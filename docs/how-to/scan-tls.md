@@ -31,7 +31,7 @@ with a service you are authorized to test.
 
 ## 1. Prerequisites
 
-[Install QuReddy](install.md) and OpenSSL 3.5.x LTS (minimum 3.5.8).
+[Install QuReddy](install.md) and [select a supported OpenSSL build](install.md#7-select-openssl-for-tls).
 Check the local executable before contacting a target.
 
 ```sh
@@ -133,7 +133,7 @@ still have missing checks. Read the fields in this order.
 | `summary.readiness` and `summary.highest_severity` | A successful hybrid exchange can coexist with a critical finding. Review each finding separately. |
 | `summary.interpretation.hndl_exposure` | Check whether a classical fallback was also observed. |
 
-For a worked example, [compare the three PostgreSQL scans](sample-output.md#postgresql-over-starttls).
+For a worked example, [compare three archived PostgreSQL scans](sample-output.md#postgresql-over-starttls).
 Changing key exchange raised the grade from **710 (B)** to **795 (A)**.
 The hybrid configuration still accepted a classical fallback.
 

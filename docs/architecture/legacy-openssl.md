@@ -10,9 +10,9 @@
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](README.md)
 
 A server can negotiate TLS 1.3 and still accept 3DES from an older client.
-QuReddy uses **OpenSSL 3.5.x** for its primary TLS checks and an isolated
-**OpenSSL 1.0.2u** helper to check older cipher suites. The Docker image
-includes both runtimes.
+The Docker image bundles two OpenSSL runtimes. The primary runtime checks
+modern TLS and post-quantum groups. An isolated legacy helper tests older
+cipher suites.
 
 ## Contents
 
@@ -22,7 +22,7 @@ includes both runtimes.
 
 ## How the scan works
 
-[![QuReddy checks one TLS endpoint through two paths. Teal shows the primary OpenSSL 3.5.x runtime and amber shows the isolated OpenSSL 1.0.2u helper.](../diagrams/scanners/dual-openssl.svg)](../diagrams/scanners/dual-openssl.svg)
+[![QuReddy checks one TLS endpoint through two paths. Teal shows the primary OpenSSL runtime and amber shows the isolated legacy helper.](../diagrams/scanners/dual-openssl.svg)](../diagrams/scanners/dual-openssl.svg)
 
 The [Docker build](../../README.md#31-tls-and-legacy-cryptography) provides **179 candidate
 suites** across TLS 1.0–1.2 (176) and TLS 1.3 (3). The number a given
@@ -91,29 +91,26 @@ jq -r '.coverage[] | select(.collector == "tls.legacy_cipher_sweep") |
   `xmpphost_unsupported_by_runtime`. The primary runtime handles the
   remaining [STARTTLS profiles](../reference/starttls-profiles.md#5-failure-and-coverage-states),
   including LDAP, PostgreSQL and MySQL.
-- **PostgreSQL coverage.** The [archived `quscore-v1` reports](../quscore.md#clean-legacy-bonus-max-30)
+- **PostgreSQL coverage.** The [archived reports](../quscore.md#clean-legacy-bonus-max-30)
   earned a 30-point bonus for three conclusive rejections from the primary
-  runtime. In TLS v2, [the STARTTLS exception](../reference/starttls-profiles.md#5-failure-and-coverage-states)
+  runtime. Under the current method, [the STARTTLS exception](../reference/starttls-profiles.md#5-failure-and-coverage-states)
   can establish A+ eligibility when the helper lacks the upgrade mode.
   It adds no points.
 
 ## Provenance
 
-The helper uses the [OpenSSL 1.0.2u source archive](https://www.openssl.org/source/old/1.0.2/openssl-1.0.2u.tar.gz)
-released on 20 December 2019. The runtime build verifies its SHA-256 digest
-`ecd0c6ffb493dd06707d38b14bb4d8c2288bb7033735606569d8f90f89669d16`.
-
-[Dockerfile.openssl-runtime](../../Dockerfile.openssl-runtime) builds the
-runtimes for each target architecture. The [QuReddy image](../../Dockerfile)
+[Dockerfile.openssl-runtime](../../Dockerfile.openssl-runtime) identifies each
+OpenSSL source archive, verifies its SHA-256 digest and builds the runtime
+for each target architecture. The [QuReddy image](../../Dockerfile)
 copies both from a digest-pinned image. Only the primary runtime is on `PATH`.
 
 | Runtime | Docker executable | Environment variable |
 | --- | --- | --- |
-| OpenSSL 3.5.x LTS (minimum 3.5.8) | `/opt/openssl/bin/openssl` | `QUREDDY_OPENSSL` |
-| OpenSSL 1.0.2u | `/opt/openssl-legacy/bin/openssl` | `QUREDDY_LEGACY_OPENSSL` |
+| Primary OpenSSL | `/opt/openssl/bin/openssl` | `QUREDDY_OPENSSL` |
+| Legacy OpenSSL | `/opt/openssl-legacy/bin/openssl` | `QUREDDY_LEGACY_OPENSSL` |
 
 On macOS, the [resolver](../../src/qureddy/scanners/tls/openssl_probe/resolver.py)
 looks for an architecture-specific helper in the wheel or
-[source tree](../../openssl-legacy/1.0.2u/) before checking other local
+[source tree](../../openssl-legacy/) before checking other local
 installations. Set `QUREDDY_LEGACY_OPENSSL` to select a specific executable.
-Use this end-of-life version only for compatibility checks.
+Use the end-of-life helper only for compatibility checks.

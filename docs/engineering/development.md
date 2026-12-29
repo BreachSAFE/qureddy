@@ -10,11 +10,11 @@
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Engineering](README.md)
 
 [![Issue tracker](https://img.shields.io/badge/feedback-GitHub%20Issues-blue?style=flat-square)](https://github.com/BreachSAFE/qureddy/issues)
-[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-FE5196?style=flat-square&logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org)
+[![Conventional Commits](https://img.shields.io/badge/commits-Conventional%20Commits-FE5196?style=flat-square&logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org)
 [![Code Style: Ruff](https://img.shields.io/badge/code%20style-ruff-D7FF64?style=flat-square&logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
 [![Type Checked: mypy strict](https://img.shields.io/badge/type%20check-mypy%20strict-blue?style=flat-square)](https://mypy-lang.org/)
 [![Coverage threshold of 90%](https://img.shields.io/badge/coverage%20threshold-90%25-blue?style=flat-square)](../../pyproject.toml)
-[![QuReddy Use and Sharing License 1.0](https://img.shields.io/badge/license-QuReddy%201.0-blue?style=flat-square)](../../LICENSE)
+[![QuReddy Use and Sharing License](https://img.shields.io/badge/license-QuReddy-blue?style=flat-square)](../../LICENSE)
 
 This guide covers setup, testing and pull requests for QuReddy maintainers
 and authorized contributors. For bug reports and documentation feedback,
@@ -66,7 +66,7 @@ cd qureddy
 # Create the dev environment
 just setup
 # Or manually:
-uv sync --locked --python 3.15.3 --extra dev
+uv sync --locked --extra dev
 
 # Install pre-commit hooks (one-time, per docs/engineering/coding-rules.md §23)
 uv run --locked pre-commit install
@@ -77,13 +77,9 @@ just gates               # runs the full Tier 1 gate suite
 just hooks               # runs pre-commit hooks against all files (CI-equivalent local check)
 ```
 
-You also need OpenSSL 3.5.x LTS (minimum 3.5.8) on your `PATH` for the TLS scanner to work end-to-end:
-
-- macOS: `brew install openssl@3.5` (the OpenSSL 3.5 LTS line)
-- Linux: use a supported vendor build or the official OpenSSL source
-- Windows: install a trusted OpenSSL 3.5.x LTS (minimum 3.5.8) build and set its path
-
-QuReddy's capability check exits 3 with a clear message when OpenSSL is missing or too old.
+For TLS, [select a supported OpenSSL build](../how-to/install.md#7-select-openssl-for-tls).
+Run `uv run --locked qureddy capabilities` to check the local collector.
+Exit code `3` indicates a local dependency issue.
 
 For a native installation, install stock `ike-scan` separately to collect live IKE evidence.
 The [container](../../Dockerfile) includes the executable. QuReddy invokes it as a subprocess.
@@ -119,7 +115,7 @@ The gate builds and audits exact wheel and source distribution bytes. See the
 
 See the [coding rules](coding-rules.md) and [examples](examples.md) for the full requirements.
 
-- Python 3.15 or newer, typed (`mypy --strict`), formatted (`ruff format`), linted (`ruff check`)
+- Python matching [`requires-python`](../../pyproject.toml), typed (`mypy --strict`), formatted (`ruff format`), linted (`ruff check`)
 - Functions ≤ 30 lines normal, 50 ceiling
 - Files ≤ 300 lines normal, 400 ceiling
 - Classes ≤ 200 lines
@@ -160,14 +156,15 @@ bash scripts/test-cli-regressions.sh wallet    # Exact wei, nonce, account ident
 bash scripts/test-cli-regressions.sh theia     # Directory, daemon, archives and local registry
 ```
 
-Use Bash, jq 1.6+, Ruby with CSV and JSON, and GNU `timeout` or `gtimeout`.
-Certificate and TLS tests need the supported OpenSSL 3.5.x. Set
+Use Bash, jq, Ruby with CSV and JSON, and GNU `timeout` or `gtimeout`.
+Certificate and TLS tests need a supported OpenSSL build. Set
 `QUREDDY_OPENSSL` to its absolute path if needed. TLS and wallet tests need
-`lsof`. The wallet test also needs curl and Foundry Anvil (tested with 1.7.1).
+`lsof`. The wallet test also needs curl and Foundry Anvil.
 Set `ANVIL_BIN` to the executable path if Anvil is outside `PATH`.
 
 Run `theia` separately with OpenSSL, cbomkit-theia, the CycloneDX CLI, curl,
-and a local Docker daemon with `registry:2` already available. Docker's image
+and a local Docker daemon. Cache the registry image specified in the
+[Theia script](../../scripts/cli-regressions/theia.sh) first. Docker's image
 export must include an OCI layout. The test publishes a disposable image
 containing one public certificate to a temporary loopback registry. It checks
 the certificate path and public key in each CBOM and confirms registry reads

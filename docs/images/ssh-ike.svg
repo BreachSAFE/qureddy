@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1289" viewBox="0 0 1280 1289" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
 <title id="t">Server offers and gateway replies</title>
-<desc id="d">SSH and SFTP use the same pre-login exchange. Three independent IKE probes record mode, response state and individual transforms where available. A rejection can still yield a notification. Neither scanner authenticates a peer.</desc>
+<desc id="d">SSH and SFTP use the same pre-login exchange. Three independent IKE probes record mode, response state and individual transforms where available. Confirmed IKEv1 Main or Aggressive Mode support scores 300 (F). Rejection, silence and IKEv2-only replies leave the gateway ungraded.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -347,7 +347,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 </g>
 <text x="280" y="716" font-size="32" text-anchor="start" letter-spacing="0" fill="#b8a2ff" >scan ike</text>
 <text class="copy" x="280" y="759" font-size="28" text-anchor="start" font-weight="650" fill="#eef6ff">Record each probe separately</text>
-<text x="1240" y="721" font-size="21" text-anchor="end" letter-spacing="0" fill="#b8a2ff" >UDP / NO GRADE</text>
+<text x="1240" y="721" font-size="21" text-anchor="end" letter-spacing="0" fill="#b8a2ff" >UDP / IKEv1 CONFIRMED · 300 (F)</text>
 <path d="M40,809L1240,809" fill="none" stroke="#344655" stroke-width="1.6"/>
 <text class="copy" x="40" y="851" font-size="23" text-anchor="start" font-weight="600" fill="#eef6ff">IKEv1 Main Mode</text>
 <text class="copy" x="40" y="886" font-size="21" text-anchor="start" font-weight="400" fill="#a3b5c7">Phase 1 policy</text>
@@ -371,8 +371,8 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#b8a2ff" stroke-width="4"/>
 </g>
 </g>
-<text x="805" y="851" font-size="22" text-anchor="start" letter-spacing="0" fill="#b8a2ff" >probe_state = negotiated</text>
-<text class="copy" x="805" y="886" font-size="20" text-anchor="start" font-weight="400" fill="#c4d1dd">Only for a confirmed selection</text>
+<text x="805" y="851" font-size="22" text-anchor="start" letter-spacing="0" fill="#b8a2ff" >ike.mode.responded</text>
+<text class="copy" x="805" y="886" font-size="20" text-anchor="start" font-weight="400" fill="#c4d1dd">Probe state · offered or negotiated</text>
 <path d="M40,913L1240,913" fill="none" stroke="#344655" stroke-width="1.6"/>
 <text class="copy" x="40" y="955" font-size="23" text-anchor="start" font-weight="600" fill="#eef6ff">IKEv1 Aggressive</text>
 <text class="copy" x="40" y="990" font-size="21" text-anchor="start" font-weight="400" fill="#a3b5c7">Pre-authentication</text>
@@ -429,7 +429,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 <g id="notes">
 <path d="M40,1222L1240,1222" fill="none" stroke="#344655" stroke-width="1.6"/>
-<text class="copy" x="40" y="1259" font-size="21" text-anchor="start" font-weight="400" fill="#c4d1dd">A selected IKE policy alone cannot prove that a tunnel was established.</text>
+<text class="copy" x="40" y="1259" font-size="21" text-anchor="start" font-weight="400" fill="#c4d1dd">Rejection, silence or IKEv2 replies alone leave the gateway ungraded.</text>
 <text x="1240" y="1259" font-size="20" text-anchor="end" letter-spacing="0" fill="#78dacc" >BREACHSAFE.IO</text>
 </g>
 </svg>

@@ -1,4 +1,4 @@
-# QuScore™ for TLS endpoints, SSH offers, email, certificates and DNS
+# QuScore™ for TLS, SSH, IKEv1, email, certificates and DNS
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
@@ -25,6 +25,7 @@
 12. [Email](#12-email)
 13. [Offline certificates](#13-offline-certificates)
 14. [Standalone DNS](#14-standalone-dns)
+15. [IKEv1 exposure](#15-ikev1-exposure)
 
 ## 1. Overview
 
@@ -34,11 +35,7 @@ transport path with separate credit for the endpoint leaf and
 deductions for confirmed exposures across the endpoint. Check the
 findings, severity and key exchange floor for weaker alternatives.
 
-The [saved PostgreSQL reports](#7-example-scores) and the diagram below
-use the earlier `quscore-v1` endpoint method. Their grade bands and
-legacy bonus differ from the [current TLS bands](#3-score-range-and-qurating).
-
-[![TLS grade bands run from F at 300–449 to A+ at 800–850. BadSSL scored 453 (D), example.com 685 (C) and the PQC lab 850 (A+). TLS scores that miss an A+ check stop at 799.](diagrams/reporting/read-quscore.svg)](diagrams/reporting/read-quscore.svg)
+[![TLS scores range from 300 to 820. BadSSL scored 398 F, BreachSAFE 680 B and the local PQC lab 820 A+.](diagrams/reporting/read-quscore.svg)](#7-example-scores)
 
 <details>
 <summary>Read a score in context</summary>
@@ -66,7 +63,7 @@ flowchart TD
 | [`scan cert`](#13-offline-certificates) | One certificate, `certificate-v2` | Subject key, issuer signature, permitted use and validity. Directories and bundles retain their inventory. |
 | [`scan email`](#12-email) | Published policy, `email-policy-v3`, or message, transport, delivery or provider evidence, `email-v2` | A domain policy cannot establish a delivery. Check the scope and unresolved controls on each assessment. |
 | [`scan dns`](#14-standalone-dns) | Direct mail-domain publications, `dns-policy-v1` | All seven controls must be measurable. A saved snapshot can establish at most five. |
-| [`scan ike`](how-to/scan-ike.md#5-interpret-the-result) | IKEv1 exposure, `ike-exposure-v1` | Confirmed IKEv1 support scores 300 (F), even alongside IKEv2. Other IKE observations remain ungraded. |
+| [`scan ike`](#15-ikev1-exposure) | IKEv1 exposure, `ike-exposure-v1` | Confirmed IKEv1 support scores 300 (F), even alongside IKEv2. Other IKE observations remain ungraded. |
 | `scan wallet` | Public account and signing evidence | An address or balance cannot establish custody or how a key was used. |
 | `scan dir` | Cryptographic assets in files | Theia returns the original CycloneDX inventory. Assess individual certificates with `scan cert`. |
 | `scan image` | Cryptographic assets in a container image | An inventory cannot establish which algorithms a running service negotiates. |
@@ -345,8 +342,8 @@ size earns zero points. Trust and validity are separate checks. The
 
 ### Clean legacy bonus (max +30)
 
-This table explains saved `quscore-v1` endpoint reports. TLS v2 omits
-the bonus. Its [A+ eligibility check](#3-score-range-and-qurating) still
+This table explains the bonus in archived endpoint reports. Current TLS
+scores exclude it. The [A+ eligibility check](#3-score-range-and-qurating) still
 requires evidence of rejection for the three earlier TLS versions.
 
 | Weak cipher families | Points |
@@ -357,19 +354,38 @@ requires evidence of rejection for the three earlier TLS versions.
 | 4+ | +0 |
 
 The archived [BadSSL report](samples/badssl/scan.json) lists 12 findings
-for 3DES. The v1 method counted them as one weak family.
+for 3DES. The archived method counted them as one weak family.
 
 The [PostgreSQL lab](reference/starttls-profiles.md#32-postgresql-comparison)
-earned the v1 bonus because the primary OpenSSL runtime recorded three
+earned the bonus because the primary OpenSSL runtime recorded three
 separate rejections. The helper could not perform the PostgreSQL upgrade.
-For TLS v2, the same [STARTTLS coverage checks](reference/starttls-profiles.md#5-failure-and-coverage-states)
+For current TLS scores, the same [STARTTLS coverage checks](reference/starttls-profiles.md#5-failure-and-coverage-states)
 can establish A+ eligibility. They add no points.
 
 ## 7. Example scores
 
+### Trace each score to a report
+
+| Report | Scored path | Base + transport + issuer − exposures | QuScore |
+| --- | --- | --- | ---: |
+| [BadSSL](samples/tls/badssl.com.pdf) | Accepted TLS 1.2 offer | 300 + 70 + 88 + 20 − 20 − 35 − 25 | **398 (F)** |
+| [BreachSAFE](samples/tls/breachsafe.io.pdf) | Primary TLS 1.3 session | 300 + 125 + 140 + 110 + 35 − 30 | **680 (B)** |
+| [Local PQC lab](samples/tls/pqc-lab.pdf) | Alternate TLS 1.3 probe | 300 + 180 + 140 + 110 + 90 | **820 (A+)** |
+
+- **BadSSL** accepted AES-256-GCM in a probe, worth 80% of 110 points.
+  The [offer](samples/tls/badssl.com.cdx.json) earned no key exchange points.
+  Deprecated TLS, 3DES and static RSA each triggered one deduction.
+- **BreachSAFE** negotiated X25519MLKEM768 in the primary session. The
+  [fallback probe](samples/tls/breachsafe.io.cdx.json) negotiated standalone
+  X25519 on a second connection, costing 30 points.
+- **Local PQC lab** used ML-KEM-1024 and ML-DSA-87 with an explicitly trusted
+  lab certificate. The [CBOM](samples/tls/pqc-lab.cdx.json) also records
+  rejection of standalone X25519 and TLS 1.0, 1.1 and 1.2.
+
 ### Measure one change on PostgreSQL
 
-Build `f413e76` recorded three `quscore-v1` reports on one listener.
+These archived reports used the endpoint scoring method on one listener.
+
 Each run earned **670 points before key exchange**.
 The base contributed 300, TLS 1.3 added 140, AES-256-GCM added 110, the
 ML-DSA-87 leaf signature added 90 and the clean legacy sweep added 30.
@@ -385,7 +401,7 @@ accepted only ML-KEM-1024 and earned A+ under that method.
 
 ### Check a grade cap
 
-These worked examples use `quscore-tls-v2` and TLS 1.3. The RSA and
+These worked examples use TLS 1.3. The RSA and
 ECDSA rows specify the verified signing key. In the mixed example, the
 primary handshake used X25519MLKEM768. A separate ML-KEM-1024 handshake
 contributes no extra points. The A+ example includes the required
@@ -405,32 +421,26 @@ ML-DSA-87 signatures, leaf key and three confirmed protocol rejections.
 
 ## 8. CLI usage
 
-For a TLS v2 bundle saved under `result/`, inspect the method and ceiling.
+From the repository root, verify the [BreachSAFE result](samples/tls/breachsafe.io.json).
+For your own bundle, substitute the path to `scan.json`.
 
 ```bash
-jq '.summary.quscore | {method, scope, status, raw_score, ceiling, score, rating, factors}' result/scan.json
+jq '.summary.quscore | {scope, status, score, rating, ceiling,
+    raw_score, check: (300 + ([.factors[].points] | add))}' docs/samples/tls/breachsafe.io.json
 ```
 
-From the repository root, check the archived `quscore-v1`
-[BadSSL scan](samples/badssl/scan.json). Its signed factors include both penalties.
-
-```bash
-jq '.summary.quscore | {scope, method, raw_score, score, rating,
-    check: (300 + ([.factors[].points] | add)), factors}' docs/samples/badssl/scan.json
-```
+The sum of the signed factors plus 300 should match `raw_score`. A ceiling
+can lower the published `score`. For BreachSAFE, both values are **680**.
 
 ## 9. Rich output
 
-A TLS v2 assessment displays the published score and rating together, such as
-`695 (B+) · TLS session`. JSON retains individual factors and the reason for any grade cap.
+Read the scope next to the grade. In the [BreachSAFE report](samples/tls/breachsafe.io.pdf),
+`680 (B) · TLS session` grades the primary handshake and accounts for a
+separate classical fallback. The factor table shows which probe cost 30 points.
 
-The archived `quscore-v1` [BadSSL assessment](how-to/sample-output.md) shows **453 (D)**.
-The TLS 1.2 offer earned 70 points. Offered AES-256-GCM earned 88
-(80% of 110), and the RSA-2048 signer earned 20. QuReddy recorded no
-scored key exchange. TLS 1.0 and 1.1 cost 25 points in total. The 3DES
-penalty and the 15-point bonus offset each other.
-
-`300 + 70 + 88 + 20 − 25 − 15 + 15 = 453`
+In the [Caddy example](../README.md#21-run-a-self-contained-tls-assessment),
+`610 (provisional) · TLS session` is the transport subtotal. The report
+explains why the certificate could not be scored.
 
 ## 10. Integration
 
@@ -438,7 +448,8 @@ penalty and the 15-point bonus offset each other.
 [`scanners/common/rollup.py`](../src/qureddy/scanners/common/rollup.py).
 The rollup selects [TLS path scoring](../src/qureddy/core/quscore.py),
 [certificate assessment](../src/qureddy/core/certificate_score.py),
-[SSH offer scoring](../src/qureddy/core/ssh_score.py) or
+[SSH offer scoring](../src/qureddy/core/ssh_score.py),
+[IKEv1 exposure](../src/qureddy/core/protocol_score.py) or
 [email scoring](../src/qureddy/core/email_score.py).
 The [DNS report](../src/qureddy/scanners/dns/report.py) calls
 [DNS scoring](../src/qureddy/core/dns_score.py) with the source of the
@@ -786,3 +797,24 @@ TLSA record. DANE earns zero and coverage is **7/7**. QuReddy scales the
 ties up. `300 + round_half_up(550 × 475 / 600)` gives **735 (B)**. This grade
 describes publication. Checking the SMTP peer requires a separate
 [server scan](reference/cli.md#smtp-server-targets).
+
+## 15. IKEv1 exposure
+
+**Confirmed IKEv1 support scores 300 (F)**, including on gateways that also
+support IKEv2. The score covers protocol exposure. The probe ends before
+authentication and tunnel establishment.
+
+| Response | Evidence | Result |
+| --- | --- | --- |
+| [Matching Main Mode proposal](samples/ike/strongswan-confirmed.pdf) | The gateway returned IKEv1 transforms. `ike.v1.present` cites `evidence/0000` in the PDF. | **300 (F)** · CWE-327 |
+| [Rejected proposals](samples/ike/strongswan-rejected.pdf) | `NO_PROPOSAL_CHOSEN` for each attempted exchange | Ungraded |
+| Only IKEv2 responded, or the gateway remained silent | IKEv1 support is unresolved | Ungraded |
+
+The [scorer](../src/qureddy/core/protocol_score.py) requires an observed
+`ike.mode.responded` record for IKEv1 Main or Aggressive Mode with state
+`offered` or `negotiated` and no probe failure. The
+[score policy](../src/qureddy/core/score_policy.py) links that observation
+to `ike.v1.present` through the same evidence ID. The protocol adds zero
+points to the 300 base. Multiple replies leave the score at 300.
+
+[Compare the two strongSwan runs](how-to/scan-ike.md#7-verify-against-a-local-responder)

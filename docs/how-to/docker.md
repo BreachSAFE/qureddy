@@ -224,7 +224,7 @@ failure.
 
 The published image includes `breachsafe-pdf`, WeasyPrint and Poppler's
 `pdftotext`. You need only Docker on the host. For a local build, follow
-[Build locally](#8-build-locally) and use `qureddy:local` with `--pull=never`.
+[Build locally](#8-build-locally) and use `qureddy-local:latest` with `--pull=never`.
 
 Replace `example.org` with a mail domain you manage. The domain check needs
 network access. Use a fresh directory writable by the container user (UID 1000).
@@ -292,13 +292,13 @@ ARC messages, public keys, mail profiles and a saved delivery receipt.
 Open [nine reports from one scan](../../tests/artifacts/README.md#2-compare-the-reports)
 in `/tests/artifacts/reports`, including PDF and HTML. To repeat the scan,
 pass `/tests/artifacts/email/delivery.json` as the input. Use
-`qureddy:local` to run the image you built.
+`qureddy-local:latest` to run the image you built.
 
 ```bash
-docker build --pull --tag qureddy:local .
-docker run --rm --pull=never --network none qureddy:local scan cert /tests/artifacts/certs/self_signed.pem --format rich4
-docker run --rm --pull=never --network none qureddy:local scan cert /tests/artifacts/certs/ml_dsa_87.pem --format json
-docker run --rm --pull=never --network none qureddy:local scan cert /tests/artifacts/certs/two_cert_chain.pem --format cbom
+docker build --pull --tag qureddy-local:latest .
+docker run --rm --pull=never --network none qureddy-local:latest scan cert /tests/artifacts/certs/self_signed.pem --format rich4
+docker run --rm --pull=never --network none qureddy-local:latest scan cert /tests/artifacts/certs/ml_dsa_87.pem --format json
+docker run --rm --pull=never --network none qureddy-local:latest scan cert /tests/artifacts/certs/two_cert_chain.pem --format cbom
 ```
 
 The first certificate uses a 2048-bit RSA key. The second is the self-signed
@@ -316,7 +316,7 @@ To package the examples and two validated runs together, use the local
 image and the locked development environment from the repository root.
 
 ```sh
-sh scripts/package-examples.sh qureddy:local
+sh scripts/package-examples.sh qureddy-local:latest
 tar -tzf dist/qureddy-examples.tar.gz
 ```
 
@@ -324,7 +324,7 @@ To copy just the examples without running the scanner, use an empty
 destination directory.
 
 ```sh
-container=$(docker create --pull=never qureddy:local) &&
+container=$(docker create --pull=never qureddy-local:latest) &&
   docker cp "$container:/tests/artifacts/." ./qureddy-examples
 docker rm "$container"
 ```
@@ -375,7 +375,7 @@ verifies.
 The Docker Hub mirror is opt-in. It runs when the `MIRROR_TO_DOCKERHUB`
 repository variable is `true` and the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`
 secrets are set. With the variable unset the two mirror steps are skipped and
-the run completes on the GHCR publish, so `docker.io/breachsafe/qureddy` holds
+the run completes on the GHCR publish, so `docker.io/breachsafe/qureddy:latest` holds
 whatever it last received. Every run ends with a parity step that reads both
 registries and annotates the run when the two `latest` digests differ, so the
 mirror's state is on the run page whether the mirror executed or was skipped.

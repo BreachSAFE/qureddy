@@ -89,7 +89,7 @@ can identify the algorithm without any subprocess or handshake.
 | `evidence_type` | Always | Signal such as `tls.negotiation` or `ssh.kex` |
 | `confidence` | Always | Evidence confidence of `high`, `medium` or `low` |
 | `source` | Always | Scanner module or source label, such as `Imported SMTP session` |
-| `runtime` | When recorded | Probe runtime, such as `openssl/3.5.8` |
+| `runtime` | When recorded | Probe runtime name and release recorded by the collector |
 | `cipher_suite` | When co-observed on another subject | Suite name recorded alongside a group or protocol |
 | `role` | When recorded | Probe role such as `hybrid_readiness` or `classical_control` |
 | `expected` | When recorded | Group the probe requested |

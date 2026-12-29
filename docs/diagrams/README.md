@@ -26,17 +26,17 @@ The maps below trace a scan through the application and into a report.
 
 ## QuScore examples
 
-[![TLS endpoint scores from three captured reports. BadSSL scored 453 D, example.com scored 685 C and the local PQC lab scored 850 A+.](reporting/read-quscore.svg)](reporting/read-quscore.svg)
+[![BadSSL scored 398 F, BreachSAFE 680 B and the local PQC lab 820 A+.](reporting/read-quscore.svg)](reporting/read-quscore.svg)
 
-Use the diagram to compare **TLS endpoints**. Follow the links below to
-inspect the individual reports or reproduce the point calculation.
+Open a report, then [check the arithmetic](../quscore.md#7-example-scores).
 
 | Scope | Visual | Evidence |
 | --- | --- | --- |
-| TLS | [BadSSL · 453 (D)](../images/badssl-rich.png) | [22 findings and the score factors](../samples/badssl/scan.json) |
-| TLS | [example.com · 685 (C)](../images/example-quscore.png) | [Hybrid exchange with a classical fallback](../samples/tls/example.com.cdx.json) |
-| TLS | [Local PQC lab · 850 (A+)](../images/quscore-850.png) | [ML-KEM-1024 with ML-DSA-87](../samples/tls/pqc.cdx.json) |
-| PostgreSQL STARTTLS | [710 (B) to 795 (A)](architecture/postgres-quscore.svg) | [The 85-point change and the 850 (A+) control](../reference/starttls-profiles.md#32-postgresql-comparison) |
+| TLS offer | [BadSSL · 398 (F)](../samples/tls/badssl.com.pdf) | [3DES, deprecated protocols and static RSA](../samples/tls/badssl.com.cdx.json) |
+| TLS session | [BreachSAFE · 680 (B)](../samples/tls/breachsafe.io.pdf) | [Hybrid exchange with a classical fallback](../samples/tls/breachsafe.io.cdx.json) |
+| Alternate TLS probe | [PQC lab · 820 (A+)](../samples/tls/pqc-lab.pdf) | [ML-KEM-1024 with ML-DSA-87](../samples/tls/pqc-lab.cdx.json) |
+| IKEv1 exposure | [strongSwan · 300 (F)](../samples/ike/strongswan-confirmed.pdf) | [Compare the rejected proposals](../samples/ike/strongswan-rejected.pdf) |
+| Archived PostgreSQL comparison | [710 (B) to 795 (A)](architecture/postgres-quscore.svg) | [The 85-point change and the 850 (A+) control](../reference/starttls-profiles.md#32-postgresql-comparison) |
 | SSH offers | [Five factors before login](architecture/ssh-rich.svg) | [How the exchange floor affects the score](../quscore.md#11-ssh-offers) |
 | DNS | [804 (A+) or ungraded](architecture/dns-score.svg) | [Measured zero versus an unresolved CAA check](../architecture/dns-evidence.md#standalone-dns-scoring-budget) |
 | Email message | [606 (C) with a verified signature](../images/dkim-pass.png) | [Signed message and public key](../../tests/artifacts/README.md#1-try-the-built-image) |

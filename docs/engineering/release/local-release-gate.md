@@ -42,7 +42,8 @@ still trigger the rule. Keep sensitive values out of logs and reports.
 
 ## 2. Run the gate
 
-Use Git, Bash, `just`, `uv` and CPython 3.15.3. Allow network access for
+Use Git, Bash, `just` and `uv`. The [release recipe](../../../justfile)
+selects the CPython interpreter. Allow network access for
 tools, dependencies and the vulnerability audit. Save any earlier evidence
 you need outside the checkout first. Each run replaces
 `dist/release-evidence/`.

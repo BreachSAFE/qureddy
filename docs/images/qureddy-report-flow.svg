@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1245" viewBox="0 0 1280 1245" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
 <title id="t">How QuReddy builds reports</title>
-<desc id="d">TLS, SSH, IKE, certificate, wallet, DNS and email scans collect evidence. Findings link to that evidence and use guidance from the finding registry. The canonical ScanResult holds the evidence, findings and scoped assessment. IKE and wallet scans have no QuScore. The result feeds Rich, Markdown, data exports, integrations and a CycloneDX CBOM. HTML and PDF use that CBOM. Directory and image scans use CBOMkit Theia to produce a separate CBOM.</desc>
+<desc id="d">TLS, SSH, IKE, certificate, wallet, DNS and email scans collect evidence. Findings link to that evidence and use guidance from the finding registry. The canonical ScanResult holds the evidence, findings and scoped assessment. Confirmed IKEv1 support scores 300 (F). Wallet scans report findings without a grade. The result feeds Rich, Markdown, data exports, integrations and a CycloneDX CBOM. HTML and PDF use that CBOM. Directory and image scans use CBOMkit Theia to produce a separate CBOM.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -759,7 +759,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 </g>
 </g>
 <text class="copy" x="640" y="589" font-size="29" text-anchor="middle" font-weight="650" fill="#eef6ff">Scan summary</text>
-<text class="copy" x="640" y="633" font-size="23" text-anchor="middle" font-weight="400" fill="#c4d1dd">QuScore for eligible TLS, SSH, certificate, DNS and email results.</text>
+<text class="copy" x="640" y="633" font-size="23" text-anchor="middle" font-weight="400" fill="#c4d1dd">QuScore for TLS, SSH, IKEv1, certificates, DNS and email.</text>
 <path d="M632 643L640 650L648 643M632 652L640 659L648 652" stroke="#78dacc" stroke-width="3" fill="none"/>
 <g transform="translate(0 6)">
 <path d="M180,526 L180,687 Q180,720 212.39,726.34 L640,810" fill="none" stroke="#010406" stroke-width="19.6" opacity="0.66"/>

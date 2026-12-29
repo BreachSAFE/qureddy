@@ -14,10 +14,11 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Masterclasses](README.md)
 
-**Three replies, six observations, one finding and no grade.** What
-did the gateway accept? In this recorded strongSwan run it rejected
-each submitted proposal. The scanner heard from a responder on every
-exchange. The configuration of a working tunnel remains unknown.
+**The same strongSwan gateway rejected all three default proposals, then
+accepted a matching IKEv1 Main Mode proposal.** Compare the
+[ungraded report](../samples/ike/strongswan-rejected.pdf) with the
+[300 (F) report](../samples/ike/strongswan-confirmed.pdf). The walkthrough
+below reconstructs the first run.
 
 ## Contents
 
@@ -125,10 +126,8 @@ the peer, completed key exchanges and negotiated Child SA for the traffic
 in question. Keep the authentication algorithm separate from the key
 exchange. A signing certificate alone cannot describe the traffic keys.
 
-This capture therefore has `summary.readiness = unknown` and no
-`summary.quscore`. The [scoring contract](../../src/qureddy/core/score_policy.py)
-requires confirmed IKEv1 support for a score of 300 (F). The saved
-rejections leave that question open. The report explains why in
-`summary.quscore_reason`.
-
-“IKE observations do not establish an authenticated tunnel grade.”
+The rejected proposals leave `summary.readiness` at `unknown` and
+`summary.quscore` empty. In the second run the matching proposal produced
+`ike.mode.responded`. Follow `evidence/0000` in the [PDF](../samples/ike/strongswan-confirmed.pdf)
+from the protocol factor to the **CWE-327** finding. That response meets
+the [IKEv1 exposure rule](../quscore.md#15-ikev1-exposure).

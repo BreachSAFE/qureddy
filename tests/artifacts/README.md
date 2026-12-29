@@ -126,8 +126,8 @@ flowchart TD
 | [SARIF 2.1.0](reports/delivery.sarif) | Rule IDs and scan ID in the run |
 | [OCSF JSONL](reports/delivery.ocsf.jsonl) | Match each `finding_info.uid` to a JSON finding ID |
 
-HTML and PDF preview up to three findings. For larger scans use the native
-JSON for all findings, supporting evidence and score factors. When a scan
+HTML and PDF list findings in severity order. Use native JSON to trace
+each finding to its evidence and score factors. When a scan
 also contains a DNS assessment, compare its policy grade separately.
 
 ## 3. Copy the examples

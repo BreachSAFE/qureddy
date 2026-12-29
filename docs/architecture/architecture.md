@@ -99,7 +99,7 @@ accepts legacy TLS versions.
 
 | Command | Evidence collected | QuScore scope or output |
 | --- | --- | --- |
-| [`scan tls`](../../src/qureddy/cli/scan.py) | Negotiated and accepted groups, versions, cipher suites and certificate chain | [Endpoint](../quscore.md#1-overview) with a measured version and accepted suite |
+| [`scan tls`](../../src/qureddy/cli/scan.py) | Negotiated and accepted groups, versions, cipher suites and certificate chain | [TLS path](../quscore.md#1-overview) with a measured protocol, accepted suite and identifiable endpoint leaf |
 | [`scan ssh`](../../src/qureddy/cli/ssh.py) | Pre-login key exchanges, host keys, ciphers and MACs for SSH and SFTP | [Server offers](../quscore.md#11-ssh-offers) with a classified host key and at least one exchange with a recorded level |
 | [`scan ike`](../../src/qureddy/cli/ike.py) | IKEv1 Main, IKEv1 Aggressive and IKEv2 discovery | [Gateway replies and findings](../masterclasses/architecture.md#ssh-offers-and-ike-replies), 300 (F) only for confirmed IKEv1 support |
 | [`scan cert`](../../src/qureddy/cli/cert.py) | Keys, issuer signatures, usage and validity in PEM chains, DER files or directories | [One certificate](../quscore.md#13-offline-certificates) per grade. Bundles and directories yield inventories. |
@@ -214,7 +214,7 @@ use `findings[].finding_hash` to locate the same conclusion.
 
 ### How QuScore measures the change
 
-We used the [local scoring build](../quscore.md#1-overview) to measure the
+The [archived comparison](../quscore.md#7-example-scores) measured the
 [same PostgreSQL listener](../reference/starttls-profiles.md#32-postgresql-comparison)
 before and after enabling hybrid key exchange. The negotiated group changed from
 `X25519` to `X25519MLKEM768`. That change accounted for all **85 additional
@@ -256,14 +256,14 @@ The second report separates [what the client negotiated from what the server acc
 
 In the [third run](../samples/tls/postgres-pure.cdx.json), the listener
 allowed only ML-KEM-1024. Key exchange earned 180 points, 55 more
-than the hybrid configuration. The listener met all three [A+ requirements](../quscore.md#3-score-range-and-qurating).
-The final result was **850 (A+)**.
+than the hybrid configuration. The archived result was **850 (A+)** with the bonus.
+The [current TLS scale](../quscore.md#3-score-range-and-qurating) tops out at **820**.
 
 ### From a BadSSL handshake to DefectDojo
 
 In the [saved BadSSL assessment](../samples/badssl/scan.json), both
 OpenSSL runtimes recorded `DES-CBC3-SHA` under TLS 1.0. The diagram
-follows the OpenSSL 1.0.2u observation.
+follows the observation from the legacy OpenSSL helper.
 
 [![BadSSL scan. The weak-cipher finding cites the TLS 1.0 protocol sweep. A separate record captures the accepted cipher for the inventory. Both observations identify the same asset.](../images/badssl-evidence.svg)](../images/badssl-evidence.svg)
 
