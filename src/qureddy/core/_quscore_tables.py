@@ -4,7 +4,7 @@
 
     Point tables -> raw score -> evidence eligibility check -> grade
 
-One probe supplies transport points. Leaf credit and Triple DES cite separate evidence.
+One probe supplies transport points. Leaf credit and exposure cite separate evidence.
 """
 
 from __future__ import annotations
@@ -63,8 +63,10 @@ CIPHER_POINTS: Final[MappingProxyType[str, int]] = MappingProxyType(
     }
 )
 
-# TLS endpoint policy replaces any path-level 3DES deduction.
-TLS_TRIPLE_DES_PENALTY: Final[int] = -75
+# Each confirmed endpoint exposure category contributes once.
+TLS_DEPRECATED_PENALTY: Final[int] = -20
+TLS_WEAK_PENALTY: Final[int] = -35
+TLS_KEX_PENALTY: Final[int] = -25
 
 # Path weights also serve email transport and rank alternate TLS paths.
 WEAK_CIPHER_PENALTIES_NEGOTIATED: Final[MappingProxyType[str, int]] = MappingProxyType(
