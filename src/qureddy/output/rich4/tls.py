@@ -14,11 +14,20 @@ from rich.text import Text
 
 from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN
 from qureddy.output.rich4.styles import outcome_style, styled
-from qureddy.output.tls_assessment import breakdown, score_bar, tls_details
+from qureddy.output.tls_assessment import breakdown, score_bar, tls_details, tls_trust
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
     from qureddy.core.quscore import QuScoreResult
+
+
+def _trust_rows(rows: Table, result: ScanResult) -> None:
+    if check := tls_trust(result):
+        code = check.get("chain_error")
+        chain = "Verified" if code == "0" else f"Failed (OpenSSL {code})" if code else "Unknown"
+        name = check.get("name", "unknown")
+        rows.add_row("", chain, "Certificate chain")
+        rows.add_row("", f"{check['reference']} · {name}", "Certificate SAN")
 
 
 def tls_panel(result: ScanResult, score: QuScoreResult, grade: Text) -> Panel:
@@ -41,8 +50,7 @@ def tls_panel(result: ScanResult, score: QuScoreResult, grade: Text) -> Panel:
     rows.add_row("", Text(score_bar(score), style=grade.style), f"{QUSCORE_MIN} to {QUSCORE_MAX}")
     rows.add_row("", "", "")
     severity = summary.highest_severity
-    count = summary.finding_count
-    total = "1 finding" if count == 1 else f"{count} findings"
+    total = "1 finding" if (count := summary.finding_count) == 1 else f"{count} findings"
     highest = f"{severity.value.title()} · {total}" if severity else total
     protection = "Negotiated protection" if score.scope == "session" else "Path protection"
     details = (
@@ -66,6 +74,7 @@ def tls_panel(result: ScanResult, score: QuScoreResult, grade: Text) -> Panel:
     )
     for value, label, tone in details:
         rows.add_row(styled("●", tone), styled(value, "bold"), label)
+    _trust_rows(rows, result)
     content: list[Table | Text] = [heading, Text(), rows]
     if summary.quscore_reason:
         content.append(styled(summary.quscore_reason, "yellow"))

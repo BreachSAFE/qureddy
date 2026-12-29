@@ -44,6 +44,8 @@ def reason_codes(
         ),
         (signals.classical_kex, classical_reason),
         (signals.classical_certificate, "classical_certificate_signature"),
+        (any(row.tls_name_matches is False for row in evidence), "tls_name_mismatch"),
+        (any(row.tls_chain_error for row in evidence), "tls_chain_verification_failed"),
         (signals.legacy_protocol, "deprecated_protocol_observed"),
         (signals.weak_algorithm, "weak_classical_algorithm_observed"),
         (

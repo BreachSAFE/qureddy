@@ -8,20 +8,23 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"net"
+	"net/netip"
 	"slices"
 	"strconv"
 	"strings"
 )
 
 type tlsAssessment struct {
-	Protocol, Protection, Fallback, Issuer   string
-	FallbackSource, FallbackStatus           string
-	PathSource, Exchange, Cipher, LeafSource string
-	Groups                                   []tlsGroup
-	Handshakes                               int
-	Minimum, Maximum, Raw, Total             int64
-	Percent                                  float64
-	Factors                                  []tlsFactor
+	TrustSource, Reference, ChainError, NameMatch string
+	Protocol, Protection, Fallback, Issuer        string
+	FallbackSource, FallbackStatus                string
+	PathSource, Exchange, Cipher, LeafSource      string
+	Groups                                        []tlsGroup
+	Handshakes                                    int
+	Minimum, Maximum, Raw, Total                  int64
+	Percent                                       float64
+	Factors                                       []tlsFactor
 }
 
 // Each group is tied to one negotiation, independent of the selected score path.
@@ -77,6 +80,10 @@ func (rd *ReportData) readTLS(props map[string]string) error {
 	panel.Fallback = strings.TrimSpace(props[prefix+"fallback"])
 	panel.FallbackSource = props[prefix+"fallback_source"]
 	panel.FallbackStatus = props[prefix+"fallback_status"]
+	panel.TrustSource = props["qureddy:scan.tls_trust_source"]
+	panel.Reference = props["qureddy:scan.tls_trust_reference"]
+	panel.NameMatch = props["qureddy:scan.tls_trust_name"]
+	panel.ChainError = props["qureddy:scan.tls_trust_chain_error"]
 	if raw, ok := props["qureddy:scan.tls_groups"]; ok {
 		if err := json.Unmarshal([]byte(raw), &panel.Groups); err != nil {
 			return fmt.Errorf("invalid TLS groups: %w", err)
@@ -144,6 +151,66 @@ func (rd *ReportData) CoverageGaps() []string {
 	return gaps
 }
 
+// Trust applies to the certificate fetched for this name, separately from the grade.
+func (rd *ReportData) checkPeerRef() error {
+	p := rd.TLS
+	if p.TrustSource == "" && p.Reference == "" && p.NameMatch == "" && p.ChainError == "" {
+		return nil
+	}
+	name := rd.Target.SNI
+	if name == "" {
+		name = rd.Target.Host
+	}
+	cert := rd.CertificateByEvidence[p.TrustSource]
+	if cert == nil || name == "" || name != p.Reference || (p.LeafSource != "" && p.LeafSource != p.TrustSource) {
+		return fmt.Errorf("TLS verification reference does not match the target or leaf")
+	}
+	expected := "tls://" + net.JoinHostPort(rd.Target.Host, rd.Target.Port)
+	if rd.Target.Scheme != "tls" || rd.Target.Host == "" || rd.Target.Port == "" || rd.Target.Locator != expected ||
+		!slices.ContainsFunc(cert.Evidence.Occurrences, func(o Occurrence) bool {
+			return o.evidenceID() == p.TrustSource && o.Location == expected
+		}) {
+		return fmt.Errorf("TLS verification certificate belongs to a different endpoint")
+	}
+	role, position := cert.certificatePosition()
+	if role != "leaf" || (position != "" && position != "0") {
+		return fmt.Errorf("TLS verification requires the presented leaf")
+	}
+	if p.ChainError != "" {
+		if _, err := strconv.ParseUint(p.ChainError, 10, 32); err != nil {
+			return fmt.Errorf("invalid TLS verification code")
+		}
+	}
+	if p.NameMatch != "" && p.NameMatch != "match" && p.NameMatch != "mismatch" {
+		return fmt.Errorf("invalid TLS identity result")
+	}
+	return nil
+}
+
+func (p *tlsAssessment) IdentityLabel() string {
+	if _, err := netip.ParseAddr(p.Reference); err == nil {
+		return "IP address"
+	}
+	return "Hostname"
+}
+
+func (p *tlsAssessment) ChainLabel() string {
+	switch p.ChainError {
+	case "":
+		return "Chain unverified"
+	case "0":
+		return "Chain verified"
+	case "20":
+		return "Issuer unavailable"
+	case "18":
+		return "Self-signed leaf"
+	case "10":
+		return "Expired certificate"
+	default:
+		return "Chain check failed"
+	}
+}
+
 // Occurrences can repeat on multiple components. A failed control may occur
 // only on the target. Resolve the citations before rendering either document.
 func (rd *ReportData) checkTLSRefs(bom *CBOM) error {
@@ -160,6 +227,9 @@ func (rd *ReportData) checkTLSRefs(bom *CBOM) error {
 		index(&bom.Components[i])
 	}
 	p := rd.TLS
+	if err := rd.checkPeerRef(); err != nil {
+		return err
+	}
 	if !refs[p.PathSource] || (p.FallbackSource != "" && !refs[p.FallbackSource]) {
 		return fmt.Errorf("missing TLS path or fallback evidence")
 	}

@@ -118,7 +118,7 @@ func (o Occurrence) evidenceID() string {
 }
 
 // Use the recorded position on the wire, including any gaps in the chain.
-func (c *Component) SignedItem() string {
+func (c *Component) certificatePosition() (string, string) {
 	var role, position string
 	for _, p := range c.Properties {
 		switch p.Name {
@@ -128,6 +128,11 @@ func (c *Component) SignedItem() string {
 			position = p.Value
 		}
 	}
+	return role, position
+}
+
+func (c *Component) SignedItem() string {
+	role, position := c.certificatePosition()
 	switch role {
 	case "leaf":
 		return "Leaf certificate"

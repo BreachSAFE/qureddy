@@ -33,7 +33,7 @@ from qureddy.output.cbom_interpretation import add_interpretation_properties
 from qureddy.output.cbom_protocol import is_protocol_observation, protocol_cipher_name
 from qureddy.output.cbom_provenance import encode_provenance_context
 from qureddy.output.cbom_public_key import classify_public_key
-from qureddy.output.tls_assessment import tls_details
+from qureddy.output.tls_assessment import tls_details, tls_trust
 
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
@@ -101,6 +101,10 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
             Property(name="qureddy:scan.protocol_identifiers", value=identifier_context)
         )
     evidence_keys = _stable_evidence_keys(result)
+    if result.scan.scanner_name == "tls":
+        for key, field in tls_trust(result).items():
+            value = evidence_keys[field] if key == "source" else field
+            bom.metadata.properties.add(Property(name=f"qureddy:scan.tls_trust_{key}", value=value))
     if observations := result.summary.signature_exposure:
         rows = [
             item.model_dump(mode="json") | {"evidence_id": evidence_keys[item.evidence_id]}

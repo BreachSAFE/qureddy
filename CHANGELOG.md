@@ -135,6 +135,9 @@ flowchart TD
   completion time. TLS reports show the scored path, endpoint fallback,
   leaf identity and signature evidence. Executive reports omit raw PEM
   text. The CBOM and certificate bundle retain the public certificates.
+- TLS scans record chain verification and the DNS or IP name check on the
+  presented leaf. Failed checks take priority in the recommended action.
+  The executive report cites the leaf evidence ID for both checks.
 - TLS executive reports cite evidence for each scored factor and the
   separate fallback check. When TLS 1.3 with X25519MLKEM768 and standalone
   X25519 both connect, the recommendation calls for enforcing the hybrid
