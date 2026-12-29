@@ -10,8 +10,10 @@ docker run --rm --pull=never --network none --entrypoint /bin/sh \
     test "$(id -u)" != 0
     /usr/local/bin/qureddy scan cert /certs/self_signed.pem --format html --format pdf -o /tmp/out
     test -s /tmp/out/report.html
+    grep -Fq "<span class=\"protocol\">CERT</span> cert://" /tmp/out/report.html
     pdftotext -layout /tmp/out/report.pdf /tmp/report.txt
-    grep -Eq "^[ ]*BREACHSAFE +QuReddy +QUANTUM THREAT READINESS REPORT" /tmp/report.txt
+    grep -Eq "^[ ]*BREACHSAFE +QUANTUM THREAT READINESS REPORT +QuReddy" /tmp/report.txt
+    grep -Eq "^[ ]*CERT +cert://" /tmp/report.txt
 '
 
 # Move only the disposable container copy. A working converter in /usr/local/bin

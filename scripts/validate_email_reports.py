@@ -249,7 +249,7 @@ def _document_errors(text: str, result: ScanResult) -> list[str]:
     """Compare the delivery export to its independently captured CLI result."""
     header = report_header(text)
     # The JSON, HTML and PDF are separate invocations with different scan times.
-    heading = "BREACHSAFE QuReddy QUANTUM THREAT READINESS REPORT "
+    heading = "BREACHSAFE QUANTUM THREAT READINESS REPORT QuReddy "
     if not header.startswith(heading):
         return ["unexpected report heading"]
     identity, *columns = _CARD_LABEL.split(header.removeprefix(heading))
@@ -257,11 +257,11 @@ def _document_errors(text: str, result: ScanResult) -> list[str]:
     for label, value in zip(columns[::2], columns[1::2], strict=True):
         fields.setdefault(label, []).append(value.strip())
     errors = []
-    if not identity.startswith(f"{_LOCATOR} EMAIL · "):
+    if not identity.startswith(f"EMAIL {_LOCATOR} "):
         errors.append("missing target domain in header or incorrect locator")
     version = result.scan.scanner_version
     if not re.fullmatch(
-        rf"{re.escape(_LOCATOR)} EMAIL · \d{{4}}-\d{{2}}-\d{{2}} \d{{2}}:\d{{2}} UTC · "
+        rf"EMAIL {re.escape(_LOCATOR)} \d{{4}}-\d{{2}}-\d{{2}} \d{{2}}:\d{{2}} UTC · "
         rf"QuReddy v{re.escape(version)}",
         identity.strip(),
     ):
