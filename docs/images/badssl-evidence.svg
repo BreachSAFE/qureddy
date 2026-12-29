@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1115" viewBox="0 0 1280 1115" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
 <title id="t">How to trace a weak cipher</title>
-<desc id="d">In a recorded BadSSL scan, a critical 3DES finding refers to a TLS 1.0 sweep by OpenSSL 1.0.2u. A second observation records the individual cipher for the inventory. Both refer to the same endpoint. The example abbreviates IDs.</desc>
+<desc id="d">In a recorded BadSSL scan, a critical 3DES finding refers to a TLS 1.0 sweep by the legacy OpenSSL helper. A second observation records the individual cipher for the inventory. Both refer to the same endpoint. The example abbreviates IDs.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -72,7 +72,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text class="copy" x="40" y="101" font-size="44" text-anchor="start" font-weight="700" fill="#eef6ff">How to trace a weak cipher</text>
 <path d="M40,130L1240,130" fill="none" stroke="#344655" stroke-width="1.6"/>
 </g>
-<text x="1238" y="50" font-size="19" text-anchor="end" letter-spacing="0" fill="#a3b5c7" >OPENSSL 1.0.2u / TLS 1.0</text>
+<text x="1238" y="50" font-size="19" text-anchor="end" letter-spacing="0" fill="#a3b5c7" >LEGACY OPENSSL / TLS 1.0</text>
 <text x="1238" y="97" font-size="28" text-anchor="end" letter-spacing="0" fill="#78dacc" >badssl.com:443</text>
 
 <g id="weak-suite">

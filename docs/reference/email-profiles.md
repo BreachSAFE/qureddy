@@ -401,9 +401,11 @@ The composite pass and reason 103 leave that failure intact. QuReddy has
 no local DKIM verification for this export.
 
 For Exchange Server, select one SMTP Send or Receive session from a
-nine-column 15.0, 15.1 or 15.2 protocol log. Retain the preamble, direction,
-timestamps, endpoint pairs and sequence numbers. Remove addresses identifying
-mailboxes, message content and credentials. The parser rejects older layouts,
+nine-column protocol log. Check its preamble against the
+[supported Exchange layouts](../../src/qureddy/scanners/email/exchange_log.py).
+Retain the preamble, direction, timestamps, endpoint pairs and sequence
+numbers. Remove addresses identifying mailboxes, message content and
+credentials. The parser rejects older layouts,
 interleaved sessions and duplicate sequence numbers. An advertised STARTTLS
 capability leaves the outcome unknown. A recorded successful negotiation
 can establish a TLS version even if the cipher and key exchange remain unknown.

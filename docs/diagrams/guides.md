@@ -46,7 +46,7 @@ examples and the detailed flow.
 
 | Illustration | Guide |
 | --- | --- |
-| [Reading a QuScore](reporting/read-quscore.svg) | [QuScore™ for TLS endpoints, SSH offers, email, certificates and DNS](../quscore.md#1-overview) |
+| [Reading a QuScore](reporting/read-quscore.svg) | [QuScore™ for TLS, SSH, IKEv1, email, certificates and DNS](../quscore.md#1-overview) |
 | [What a CBOM finding refers to](reporting/cbom-subjects.svg) | [CBOM design and CycloneDX interoperability](../explanation/cbom-design.md#2-the-document-shape-native-cyclonedx-throughout) |
 | [Two Markdown views of a scan](reporting/markdown-reports.svg) | [Markdown output architecture](../explanation/markdown-output-architecture.md#1-output-map) |
 | [How TLS evidence reaches the summary](reporting/tls-assessment.svg) | [Posture status model](../explanation/posture-status-model.md#71-the-translation-path) |

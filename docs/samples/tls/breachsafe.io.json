@@ -1,0 +1,1990 @@
+{
+  "schema_version": "qureddy.scan.v2",
+  "scan": {
+    "scan_id": "qr-scan-tls-breachsafe-io-443-20261229T233010Z-3c34aa5ebb540cd348cd",
+    "started_at": "2026-12-29T23:30:10.732596Z",
+    "completed_at": "2026-12-29T23:30:12.490811Z",
+    "scanner_name": "tls",
+    "scanner_version": "0.15.12",
+    "status": "completed",
+    "transport_mode": "direct",
+    "total_attempts": 17,
+    "duration_ms": 1758,
+    "provenance": {
+      "distribution": "unknown",
+      "source_revision": null,
+      "source_dirty": null,
+      "container_digest": null
+    }
+  },
+  "target": {
+    "original_input": "breachsafe.io:443",
+    "host": "breachsafe.io",
+    "port": 443,
+    "sni": "breachsafe.io",
+    "scheme": "tls",
+    "locator": "tls://breachsafe.io:443"
+  },
+  "dependencies": [
+    {
+      "name": "openssl",
+      "path": "/opt/homebrew/opt/openssl@3.5/bin/openssl",
+      "version": "3.5.10",
+      "supports_tls13_groups": true,
+      "supports_x25519mlkem768": true,
+      "failure_category": null
+    },
+    {
+      "name": "openssl-legacy",
+      "path": "/opt/homebrew/opt/openssl@1.0/bin/openssl",
+      "version": "1.0.2u",
+      "failure_category": null
+    }
+  ],
+  "coverage": [
+    {
+      "collector": "tls.legacy_cipher_sweep",
+      "runtime": "openssl/3.5.10",
+      "scope": "TLSv1",
+      "state": "complete",
+      "reason": null,
+      "failure_category": null,
+      "duration_ms": 51
+    },
+    {
+      "collector": "tls.legacy_cipher_sweep",
+      "runtime": "openssl/3.5.10",
+      "scope": "TLSv1.1",
+      "state": "complete",
+      "reason": null,
+      "failure_category": null,
+      "duration_ms": 45
+    },
+    {
+      "collector": "tls.legacy_cipher_sweep",
+      "runtime": "openssl/3.5.10",
+      "scope": "TLSv1.2",
+      "state": "complete",
+      "reason": null,
+      "failure_category": null,
+      "duration_ms": 50
+    },
+    {
+      "collector": "tls.legacy_cipher_sweep",
+      "runtime": "openssl-legacy/1.0.2u",
+      "scope": "TLSv1",
+      "state": "complete",
+      "reason": null,
+      "failure_category": null,
+      "duration_ms": 42
+    },
+    {
+      "collector": "tls.legacy_cipher_sweep",
+      "runtime": "openssl-legacy/1.0.2u",
+      "scope": "TLSv1.1",
+      "state": "failed",
+      "reason": "probe_timeout_before_observation",
+      "failure_category": null,
+      "duration_ms": 634
+    },
+    {
+      "collector": "tls.legacy_cipher_sweep",
+      "runtime": "openssl-legacy/1.0.2u",
+      "scope": "TLSv1.2",
+      "state": "failed",
+      "reason": "probe_timeout_before_observation",
+      "failure_category": null,
+      "duration_ms": 720
+    },
+    {
+      "collector": "tls.tls13_ciphersuite_sweep",
+      "runtime": "openssl/3.5.10",
+      "scope": "TLSv1.3",
+      "state": "complete",
+      "reason": null,
+      "failure_category": null
+    }
+  ],
+  "assets": [
+    {
+      "id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "identity_hash": "684a99d47cfd483e09f119e7ba8ad7570576b1584300987710342568cd119df2",
+      "asset_type": "tls.endpoint",
+      "locator": "tls://breachsafe.io:443",
+      "display_name": "breachsafe.io:443",
+      "protocol": "tls",
+      "protocol_version": null,
+      "algorithm": null,
+      "primitive": null,
+      "parameter_set_identifier": null,
+      "key_size": null,
+      "negotiated_group": null,
+      "bom_ref": null,
+      "oid": null,
+      "nist_quantum_security_level": null
+    }
+  ],
+  "evidence": [
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-hybrid-readiness-x255-20027c0cdaed89579cf3",
+      "identity_hash": "20027c0cdaed89579cf37190283a508e06e63c3461814a1fb065e643ebfc6bcb",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.negotiation",
+      "observation_type": "negotiated",
+      "source": "qureddy.scanners.tls.parse",
+      "runtime": "openssl/3.5.10",
+      "protocol": "tls",
+      "protocol_version": "TLSv1.3",
+      "cipher_suite": "TLS_AES_256_GCM_SHA384",
+      "algorithm": "X25519MLKEM768",
+      "primitive": "kem",
+      "oid": null,
+      "parameter_set_identifier": "ML-KEM-768",
+      "nist_quantum_security_level": 3,
+      "classical_security_level": 128,
+      "classification_status": "not_applicable_composite",
+      "negotiated_group": "X25519MLKEM768",
+      "handshake_signature": "ecdsa_secp256r1_sha256",
+      "handshake_hash": "SHA256",
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": "hybrid_readiness",
+      "expected_group": "X25519MLKEM768",
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "0x13,0x02",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLS_AES_256_GCM_SHA384",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLSv1.3",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana",
+          "value": "x25519mlkem768",
+          "case_sensitive": true
+        }
+      ],
+      "probe_result": {
+        "command": {
+          "executable": "/opt/homebrew/opt/openssl@3.5/bin/openssl",
+          "args": [
+            "s_client",
+            "-connect",
+            "breachsafe.io:443",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768",
+            "-brief",
+            "-servername",
+            "breachsafe.io"
+          ],
+          "timeout_seconds": 30,
+          "redacted": false
+        },
+        "return_code": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "fed1541c347c3281c38b6ef5c5c3089fefec7f33eb03841f6642036c3e5090c4",
+        "stdout_excerpt": "",
+        "stderr_excerpt": "Connecting to 2606:4700:3033::6815:cc6\nCONNECTION ESTABLISHED\nProtocol version: TLSv1.3\nCiphersuite: TLS_AES_256_GCM_SHA384\nPeer certificate: CN=breachsafe.io\nHash used: SHA256\nSignature type: ecdsa_secp256r1_sha256\nVerification: OK\nNegotiated TLS1.3 group: X25519MLKEM768\nDONE\n",
+        "duration_ms": 67,
+        "attempt_number": 1,
+        "failure_category": null
+      },
+      "failure_category": null,
+      "confidence": "high",
+      "notes": []
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-probe-not-offered-not-offered-hybrid-coverag-921093902c0d5f94abb9",
+      "identity_hash": "921093902c0d5f94abb964a96b79a7f56f6e9525b3f0733409783f5f3484bc9b",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.probe.not_offered",
+      "observation_type": "not_offered",
+      "source": "qureddy.openssl_probe",
+      "runtime": "openssl/3.5.10",
+      "protocol": "tls",
+      "protocol_version": null,
+      "cipher_suite": null,
+      "algorithm": null,
+      "primitive": null,
+      "oid": null,
+      "parameter_set_identifier": null,
+      "nist_quantum_security_level": null,
+      "classification_status": "not_observed",
+      "negotiated_group": null,
+      "handshake_signature": null,
+      "handshake_hash": null,
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": "hybrid_coverage",
+      "expected_group": "SecP256r1MLKEM768",
+      "probe_result": {
+        "command": {
+          "executable": "/opt/homebrew/opt/openssl@3.5/bin/openssl",
+          "args": [
+            "s_client",
+            "-connect",
+            "breachsafe.io:443",
+            "-tls1_3",
+            "-groups",
+            "SecP256r1MLKEM768",
+            "-brief",
+            "-servername",
+            "breachsafe.io"
+          ],
+          "timeout_seconds": 30,
+          "redacted": false
+        },
+        "return_code": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "4e7f54008a6dc0917aa59051e72bb7daca40520362b63f1e72b8d683ecea559c",
+        "stdout_excerpt": "",
+        "stderr_excerpt": "Connecting to 2606:4700:3033::6815:cc6\nC019140B02000000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:ssl/record/rec_layer_s3.c:918:SSL alert number 40\n",
+        "duration_ms": 38,
+        "attempt_number": 1,
+        "failure_category": null
+      },
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "server declined offered group SecP256r1MLKEM768"
+      ]
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-probe-not-offered-not-offered-hybrid-coverag-f3aa122a2d3c92f899d8",
+      "identity_hash": "f3aa122a2d3c92f899d849a04b37418e5916975fdc13d724c557531c6d7c4ac7",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.probe.not_offered",
+      "observation_type": "not_offered",
+      "source": "qureddy.openssl_probe",
+      "runtime": "openssl/3.5.10",
+      "protocol": "tls",
+      "protocol_version": null,
+      "cipher_suite": null,
+      "algorithm": null,
+      "primitive": null,
+      "oid": null,
+      "parameter_set_identifier": null,
+      "nist_quantum_security_level": null,
+      "classification_status": "not_observed",
+      "negotiated_group": null,
+      "handshake_signature": null,
+      "handshake_hash": null,
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": "hybrid_coverage",
+      "expected_group": "SecP384r1MLKEM1024",
+      "probe_result": {
+        "command": {
+          "executable": "/opt/homebrew/opt/openssl@3.5/bin/openssl",
+          "args": [
+            "s_client",
+            "-connect",
+            "breachsafe.io:443",
+            "-tls1_3",
+            "-groups",
+            "SecP384r1MLKEM1024",
+            "-brief",
+            "-servername",
+            "breachsafe.io"
+          ],
+          "timeout_seconds": 30,
+          "redacted": false
+        },
+        "return_code": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "4e7f54008a6dc0917aa59051e72bb7daca40520362b63f1e72b8d683ecea559c",
+        "stdout_excerpt": "",
+        "stderr_excerpt": "Connecting to 2606:4700:3033::6815:cc6\nC019140B02000000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:ssl/record/rec_layer_s3.c:918:SSL alert number 40\n",
+        "duration_ms": 39,
+        "attempt_number": 1,
+        "failure_category": null
+      },
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "server declined offered group SecP384r1MLKEM1024"
+      ]
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-probe-not-offered-not-offered-pure-pq-covera-ac8fbff9a0451115da29",
+      "identity_hash": "ac8fbff9a0451115da294c7fd628a1343122b52c346bab940c0f93ca5b35d245",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.probe.not_offered",
+      "observation_type": "not_offered",
+      "source": "qureddy.openssl_probe",
+      "runtime": "openssl/3.5.10",
+      "protocol": "tls",
+      "protocol_version": null,
+      "cipher_suite": null,
+      "algorithm": null,
+      "primitive": null,
+      "oid": null,
+      "parameter_set_identifier": null,
+      "nist_quantum_security_level": null,
+      "classification_status": "not_observed",
+      "negotiated_group": null,
+      "handshake_signature": null,
+      "handshake_hash": null,
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": "pure_pq_coverage",
+      "expected_group": "MLKEM512",
+      "probe_result": {
+        "command": {
+          "executable": "/opt/homebrew/opt/openssl@3.5/bin/openssl",
+          "args": [
+            "s_client",
+            "-connect",
+            "breachsafe.io:443",
+            "-tls1_3",
+            "-groups",
+            "MLKEM512",
+            "-brief",
+            "-servername",
+            "breachsafe.io"
+          ],
+          "timeout_seconds": 30,
+          "redacted": false
+        },
+        "return_code": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "4e7f54008a6dc0917aa59051e72bb7daca40520362b63f1e72b8d683ecea559c",
+        "stdout_excerpt": "",
+        "stderr_excerpt": "Connecting to 2606:4700:3033::6815:cc6\nC019140B02000000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:ssl/record/rec_layer_s3.c:918:SSL alert number 40\n",
+        "duration_ms": 38,
+        "attempt_number": 1,
+        "failure_category": null
+      },
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "server declined offered group MLKEM512"
+      ]
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-probe-not-offered-not-offered-pure-pq-covera-b8a3f758e7c297528c07",
+      "identity_hash": "b8a3f758e7c297528c07725ac0d873e630ac6aa7512c8bfabeaad670e0d5afa7",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.probe.not_offered",
+      "observation_type": "not_offered",
+      "source": "qureddy.openssl_probe",
+      "runtime": "openssl/3.5.10",
+      "protocol": "tls",
+      "protocol_version": null,
+      "cipher_suite": null,
+      "algorithm": null,
+      "primitive": null,
+      "oid": null,
+      "parameter_set_identifier": null,
+      "nist_quantum_security_level": null,
+      "classification_status": "not_observed",
+      "negotiated_group": null,
+      "handshake_signature": null,
+      "handshake_hash": null,
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": "pure_pq_coverage",
+      "expected_group": "MLKEM768",
+      "probe_result": {
+        "command": {
+          "executable": "/opt/homebrew/opt/openssl@3.5/bin/openssl",
+          "args": [
+            "s_client",
+            "-connect",
+            "breachsafe.io:443",
+            "-tls1_3",
+            "-groups",
+            "MLKEM768",
+            "-brief",
+            "-servername",
+            "breachsafe.io"
+          ],
+          "timeout_seconds": 30,
+          "redacted": false
+        },
+        "return_code": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "4e7f54008a6dc0917aa59051e72bb7daca40520362b63f1e72b8d683ecea559c",
+        "stdout_excerpt": "",
+        "stderr_excerpt": "Connecting to 2606:4700:3033::6815:cc6\nC019140B02000000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:ssl/record/rec_layer_s3.c:918:SSL alert number 40\n",
+        "duration_ms": 38,
+        "attempt_number": 1,
+        "failure_category": null
+      },
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "server declined offered group MLKEM768"
+      ]
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-probe-not-offered-not-offered-pure-pq-covera-97c535c8c139e36d7124",
+      "identity_hash": "97c535c8c139e36d712483eb6660d8c058315af3c1b8184335cc34483d401b33",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.probe.not_offered",
+      "observation_type": "not_offered",
+      "source": "qureddy.openssl_probe",
+      "runtime": "openssl/3.5.10",
+      "protocol": "tls",
+      "protocol_version": null,
+      "cipher_suite": null,
+      "algorithm": null,
+      "primitive": null,
+      "oid": null,
+      "parameter_set_identifier": null,
+      "nist_quantum_security_level": null,
+      "classification_status": "not_observed",
+      "negotiated_group": null,
+      "handshake_signature": null,
+      "handshake_hash": null,
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": "pure_pq_coverage",
+      "expected_group": "MLKEM1024",
+      "probe_result": {
+        "command": {
+          "executable": "/opt/homebrew/opt/openssl@3.5/bin/openssl",
+          "args": [
+            "s_client",
+            "-connect",
+            "breachsafe.io:443",
+            "-tls1_3",
+            "-groups",
+            "MLKEM1024",
+            "-brief",
+            "-servername",
+            "breachsafe.io"
+          ],
+          "timeout_seconds": 30,
+          "redacted": false
+        },
+        "return_code": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "4e7f54008a6dc0917aa59051e72bb7daca40520362b63f1e72b8d683ecea559c",
+        "stdout_excerpt": "",
+        "stderr_excerpt": "Connecting to 2606:4700:3033::6815:cc6\nC019140B02000000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:ssl/record/rec_layer_s3.c:918:SSL alert number 40\n",
+        "duration_ms": 39,
+        "attempt_number": 1,
+        "failure_category": null
+      },
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "server declined offered group MLKEM1024"
+      ]
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-classical-control-x25-ed9f6873238a93d9db1e",
+      "identity_hash": "ed9f6873238a93d9db1eefb0e014c2d722d315092886eccd6b4c36d046cb9b1f",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.negotiation",
+      "observation_type": "negotiated",
+      "source": "qureddy.scanners.tls.parse",
+      "runtime": "openssl/3.5.10",
+      "protocol": "tls",
+      "protocol_version": "TLSv1.3",
+      "cipher_suite": "TLS_AES_256_GCM_SHA384",
+      "algorithm": "X25519",
+      "primitive": "key-agree",
+      "oid": "1.3.101.110",
+      "parameter_set_identifier": null,
+      "nist_quantum_security_level": 0,
+      "classical_security_level": 128,
+      "classification_status": "classified",
+      "negotiated_group": "X25519",
+      "handshake_signature": "ecdsa_secp256r1_sha256",
+      "handshake_hash": "SHA256",
+      "key_bits": 253,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": "classical_control",
+      "expected_group": "X25519",
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "0x13,0x02",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLS_AES_256_GCM_SHA384",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLSv1.3",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana",
+          "value": "x25519",
+          "case_sensitive": true
+        }
+      ],
+      "probe_result": {
+        "command": {
+          "executable": "/opt/homebrew/opt/openssl@3.5/bin/openssl",
+          "args": [
+            "s_client",
+            "-connect",
+            "breachsafe.io:443",
+            "-tls1_3",
+            "-groups",
+            "X25519",
+            "-brief",
+            "-servername",
+            "breachsafe.io"
+          ],
+          "timeout_seconds": 30,
+          "redacted": false
+        },
+        "return_code": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "9803b3118da34cf69018a1c40fca62d870cc4d91f565cec4dbbe1e5e3a3105b7",
+        "stdout_excerpt": "",
+        "stderr_excerpt": "Connecting to 2606:4700:3033::6815:cc6\nCONNECTION ESTABLISHED\nProtocol version: TLSv1.3\nCiphersuite: TLS_AES_256_GCM_SHA384\nPeer certificate: CN=breachsafe.io\nHash used: SHA256\nSignature type: ecdsa_secp256r1_sha256\nVerification: OK\nPeer Temp Key: X25519, 253 bits\nDONE\n",
+        "duration_ms": 50,
+        "attempt_number": 1,
+        "failure_category": null
+      },
+      "failure_category": null,
+      "confidence": "high",
+      "notes": []
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-legacy-protocol-not-offered-6f860e2c291eb34ef2f5",
+      "identity_hash": "6f860e2c291eb34ef2f5d5b8aac738a78ed113158f2a4eb8644bf85d83bf57d7",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.legacy.protocol",
+      "observation_type": "not_offered",
+      "source": "qureddy.scanners.tls.legacy_probe",
+      "runtime": "openssl/3.5.10",
+      "protocol": "tls",
+      "protocol_version": "TLSv1",
+      "cipher_suite": null,
+      "algorithm": null,
+      "primitive": null,
+      "oid": null,
+      "parameter_set_identifier": null,
+      "nist_quantum_security_level": null,
+      "classification_status": "not_observed",
+      "negotiated_group": null,
+      "handshake_signature": null,
+      "handshake_hash": null,
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": null,
+      "expected_group": null,
+      "duration_ms": 51,
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "TLSv1",
+          "case_sensitive": false
+        }
+      ],
+      "probe_result": null,
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "not offered",
+        "runtime=openssl/3.5.10"
+      ]
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-legacy-protocol-not-offered-3e1269f661fdc88bc14c",
+      "identity_hash": "3e1269f661fdc88bc14c6fee625180524e80cb54c4793269bb63fe04f5a813dd",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.legacy.protocol",
+      "observation_type": "not_offered",
+      "source": "qureddy.scanners.tls.legacy_probe",
+      "runtime": "openssl/3.5.10",
+      "protocol": "tls",
+      "protocol_version": "TLSv1.1",
+      "cipher_suite": null,
+      "algorithm": null,
+      "primitive": null,
+      "oid": null,
+      "parameter_set_identifier": null,
+      "nist_quantum_security_level": null,
+      "classification_status": "not_observed",
+      "negotiated_group": null,
+      "handshake_signature": null,
+      "handshake_hash": null,
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": null,
+      "expected_group": null,
+      "duration_ms": 45,
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "TLSv1.1",
+          "case_sensitive": false
+        }
+      ],
+      "probe_result": null,
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "not offered",
+        "runtime=openssl/3.5.10"
+      ]
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-legacy-protocol-not-offered-f41ad3390bf329eee7af",
+      "identity_hash": "f41ad3390bf329eee7afe40a253c651b1a8aa99b584ce4ec91ba1e9eac2f6308",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.legacy.protocol",
+      "observation_type": "not_offered",
+      "source": "qureddy.scanners.tls.legacy_probe",
+      "runtime": "openssl/3.5.10",
+      "protocol": "tls",
+      "protocol_version": "TLSv1.2",
+      "cipher_suite": null,
+      "algorithm": null,
+      "primitive": null,
+      "oid": null,
+      "parameter_set_identifier": null,
+      "nist_quantum_security_level": null,
+      "classification_status": "not_observed",
+      "negotiated_group": null,
+      "handshake_signature": null,
+      "handshake_hash": null,
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": null,
+      "expected_group": null,
+      "duration_ms": 50,
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "TLSv1.2",
+          "case_sensitive": false
+        }
+      ],
+      "probe_result": null,
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "not offered",
+        "runtime=openssl/3.5.10"
+      ]
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-legacy-protocol-not-offered-c0fd1f00cb033803c967",
+      "identity_hash": "c0fd1f00cb033803c967c80583ba805393b3e545ed036fc8347dd7f0b4aee0e4",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.legacy.protocol",
+      "observation_type": "not_offered",
+      "source": "qureddy.scanners.tls.legacy_probe",
+      "runtime": "openssl-legacy/1.0.2u",
+      "protocol": "tls",
+      "protocol_version": "TLSv1",
+      "cipher_suite": null,
+      "algorithm": null,
+      "primitive": null,
+      "oid": null,
+      "parameter_set_identifier": null,
+      "nist_quantum_security_level": null,
+      "classification_status": "not_observed",
+      "negotiated_group": null,
+      "handshake_signature": null,
+      "handshake_hash": null,
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": null,
+      "expected_group": null,
+      "duration_ms": 42,
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "TLSv1",
+          "case_sensitive": false
+        }
+      ],
+      "probe_result": null,
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "not offered",
+        "runtime=openssl-legacy/1.0.2u"
+      ]
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-legacy-protocol-not-testable-ef48d1ec423434f521d0",
+      "identity_hash": "ef48d1ec423434f521d094b1e64f207a6cbb1c3633218ad71e0ca7fcfdb9a4fa",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.legacy.protocol",
+      "observation_type": "not_testable",
+      "source": "qureddy.scanners.tls.legacy_probe",
+      "runtime": "openssl-legacy/1.0.2u",
+      "protocol": "tls",
+      "protocol_version": "TLSv1.1",
+      "cipher_suite": null,
+      "algorithm": null,
+      "primitive": null,
+      "oid": null,
+      "parameter_set_identifier": null,
+      "nist_quantum_security_level": null,
+      "classification_status": "not_observed",
+      "negotiated_group": null,
+      "handshake_signature": null,
+      "handshake_hash": null,
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": null,
+      "expected_group": null,
+      "duration_ms": 634,
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "TLSv1.1",
+          "case_sensitive": false
+        }
+      ],
+      "probe_result": null,
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "probe did not complete (timeout) \u2014 protocol support undetermined"
+      ]
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-legacy-protocol-not-testable-06c3516c1a50b520573b",
+      "identity_hash": "06c3516c1a50b520573b3c06627c67ec79d9119d34ec2a314a74dd589ded2845",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.legacy.protocol",
+      "observation_type": "not_testable",
+      "source": "qureddy.scanners.tls.legacy_probe",
+      "runtime": "openssl-legacy/1.0.2u",
+      "protocol": "tls",
+      "protocol_version": "TLSv1.2",
+      "cipher_suite": null,
+      "algorithm": null,
+      "primitive": null,
+      "oid": null,
+      "parameter_set_identifier": null,
+      "nist_quantum_security_level": null,
+      "classification_status": "not_observed",
+      "negotiated_group": null,
+      "handshake_signature": null,
+      "handshake_hash": null,
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": null,
+      "expected_group": null,
+      "duration_ms": 720,
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "TLSv1.2",
+          "case_sensitive": false
+        }
+      ],
+      "probe_result": null,
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "probe did not complete (timeout) \u2014 protocol support undetermined"
+      ]
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-cert-signature-observed-ecdsa-with-sha256-7486942b15ca5115bce3",
+      "identity_hash": "7486942b15ca5115bce3213b8d700b9e982ae75c1be9e08aa3581e12d38d4195",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.cert.signature",
+      "observation_type": "observed",
+      "source": "qureddy.scanners.tls.cert_sig",
+      "runtime": "openssl/3.5.10",
+      "protocol": "tls",
+      "protocol_version": null,
+      "cipher_suite": null,
+      "algorithm": "ecdsa-with-SHA256",
+      "primitive": "signature",
+      "oid": "1.2.840.10045.4.3.2",
+      "parameter_set_identifier": null,
+      "nist_quantum_security_level": 0,
+      "classification_status": "classified",
+      "negotiated_group": null,
+      "handshake_signature": null,
+      "handshake_hash": null,
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": null,
+      "expected_group": null,
+      "duration_ms": 315,
+      "probe_result": null,
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "signature algorithm: ecdsa-with-SHA256"
+      ],
+      "certificate": {
+        "usage_readable": true,
+        "public_key_oid": "1.2.840.10045.2.1",
+        "key_usage": [
+          "digitalSignature"
+        ],
+        "extended_key_usage": [
+          "1.3.6.1.5.5.7.3.1"
+        ],
+        "basic_constraints_critical": true,
+        "signature_hash": "sha256",
+        "pem": "-----BEGIN CERTIFICATE-----\nMIIDiDCCAy6gAwIBAgIQA/eIncPyxhkTvSq7dP42PTAKBggqhkjOPQQDAjA7MQsw\nCQYDVQQGEwJVUzEeMBwGA1UEChMVR29vZ2xlIFRydXN0IFNlcnZpY2VzMQwwCgYD\nVQQDEwNXRTEwHhcNMjYxMjA0MDMwNzM5WhcNMjcwMzA0MDQwNzM2WjAYMRYwFAYD\nVQQDEw1icmVhY2hzYWZlLmlvMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEuAD7\ntQbrT+L3tLN99sbT+1t4W9wu0bA6aAOFHTHhSGiCPdnbbp4zMDcbXE0yzvt9IWwO\nxzFZCJrYo6Hepy0csqOCAjUwggIxMA4GA1UdDwEB/wQEAwIHgDATBgNVHSUEDDAK\nBggrBgEFBQcDATAMBgNVHRMBAf8EAjAAMB0GA1UdDgQWBBQYQyi3GiPSkvDcHK6l\ne7reLKWFwTAfBgNVHSMEGDAWgBSQd5I1Z8T/qMyp5nvZgHl7zJP5ODA1BggrBgEF\nBQcBAQQpMCcwJQYIKwYBBQUHMAKGGWh0dHA6Ly9pLnBraS5nb29nL3dlMS5jcnQw\nKQYDVR0RBCIwIIINYnJlYWNoc2FmZS5pb4IPKi5icmVhY2hzYWZlLmlvMBMGA1Ud\nIAQMMAowCAYGZ4EMAQIBMDYGA1UdHwQvMC0wK6ApoCeGJWh0dHA6Ly9jLnBraS5n\nb29nL3dlMS9aaEIwSHNYanplYy5jcmwwggELBgorBgEEAdZ5AgQCBIH8BIH5APcA\ndQBMY9yY5Zwdq4j2Hoo93q6Pq0SjN3tfm5TD+6Gc/MG+JgAAAaI/PIHrAAAEAwBG\nMEQCIGkEmlPDvR3JqL2NuGAplqFQEVpRKnNlJ7LwW8gJ2vhJAiBNAH2ToBulKrGv\nhvKsnt2m6qLbna3KTT6F9og4m+B/rQB+AFlubDOGlLJZcqJWyKDo3ZBKdugIPdqH\nOwEIOCgUPO5ZAAABoj88ghEACAAABQA5qQdcBAMARzBFAiBJ3gkVixmDjb1A6SMd\noe402201eaO32ikhLHTpt1jRhQIhAI0oMx9Q3wGeiqdASJ9csAbm5CbRQVJt2RhV\nXtxNbzZDMAoGCCqGSM49BAMCA0gAMEUCIQC1VLtrcsph1QD87B7i4rb1RXNe1bu+\nyLDbNcGRQouQfgIgUN+S/T6tG0ozbKfjxqekLBj9LusKxi0PbXiPFiUJu74=\n-----END CERTIFICATE-----",
+        "sha256_fingerprint": "7685d56e7ee7f2b83040a79b1d3d8795a492137ec1bd3d345d5a24fc6d054e0b",
+        "public_key_sha256": "a4db3a37c8e8aa7347e9348283fbe394b263caec0a46bd3f1639af8833aa3a0c",
+        "authority_key_identifier": "90:77:92:35:67:C4:FF:A8:CC:A9:E6:7B:D9:80:79:7B:CC:93:F9:38",
+        "subject": "CN=breachsafe.io",
+        "issuer": "C=US, O=Google Trust Services, CN=WE1",
+        "not_valid_before": "2026-12-04T03:07:39+00:00",
+        "not_valid_after": "2027-03-04T04:07:36+00:00",
+        "serial_number": "03F7889DC3F2C61913BD2ABB74FE363D",
+        "signature_algorithm": "ecdsa-with-SHA256",
+        "public_key_algorithm": "id-ecPublicKey",
+        "public_key_bits": 256,
+        "is_self_signed": false,
+        "is_post_quantum_signature": false,
+        "certificate_role": "leaf",
+        "chain": {
+          "wire_index": 0,
+          "display_index": 2,
+          "root_status": "not_observed"
+        },
+        "is_ca": false
+      },
+      "tls_reference_name": "breachsafe.io",
+      "tls_name_matches": true,
+      "tls_chain_error": 0
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-cert-signature-observed-ecdsa-with-sha384-1277366d8f96c6bebd90",
+      "identity_hash": "1277366d8f96c6bebd90925bf7b2a810b1e624d8a25b8b5d79d00b2b60f345fd",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.cert.signature",
+      "observation_type": "observed",
+      "source": "qureddy.scanners.tls.cert_sig",
+      "runtime": "openssl/3.5.10",
+      "protocol": "tls",
+      "protocol_version": null,
+      "cipher_suite": null,
+      "algorithm": "ecdsa-with-SHA384",
+      "primitive": "signature",
+      "oid": "1.2.840.10045.4.3.3",
+      "parameter_set_identifier": null,
+      "nist_quantum_security_level": 0,
+      "classification_status": "classified",
+      "negotiated_group": null,
+      "handshake_signature": null,
+      "handshake_hash": null,
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": null,
+      "expected_group": null,
+      "probe_result": null,
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "signature algorithm: ecdsa-with-SHA384"
+      ],
+      "certificate": {
+        "usage_readable": true,
+        "public_key_oid": "1.2.840.10045.2.1",
+        "key_usage": [
+          "digitalSignature",
+          "keyCertSign",
+          "cRLSign"
+        ],
+        "extended_key_usage": [
+          "1.3.6.1.5.5.7.3.1",
+          "1.3.6.1.5.5.7.3.2"
+        ],
+        "basic_constraints_critical": true,
+        "path_length_constraint": 0,
+        "signature_hash": "sha384",
+        "pem": "-----BEGIN CERTIFICATE-----\nMIICnzCCAiWgAwIBAgIQf/MZd5csIkp2FV0TttaF4zAKBggqhkjOPQQDAzBHMQsw\nCQYDVQQGEwJVUzEiMCAGA1UEChMZR29vZ2xlIFRydXN0IFNlcnZpY2VzIExMQzEU\nMBIGA1UEAxMLR1RTIFJvb3QgUjQwHhcNMjMxMjEzMDkwMDAwWhcNMjkwMjIwMTQw\nMDAwWjA7MQswCQYDVQQGEwJVUzEeMBwGA1UEChMVR29vZ2xlIFRydXN0IFNlcnZp\nY2VzMQwwCgYDVQQDEwNXRTEwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAARvzTr+\nZ1dHTCEDhUDCR127WEcPQMFcF4XGGTfn1XzthkubgdnXGhOlCgP4mMTG6J7/EFmP\nLCaY9eYmJbsPAvpWo4H+MIH7MA4GA1UdDwEB/wQEAwIBhjAdBgNVHSUEFjAUBggr\nBgEFBQcDAQYIKwYBBQUHAwIwEgYDVR0TAQH/BAgwBgEB/wIBADAdBgNVHQ4EFgQU\nkHeSNWfE/6jMqeZ72YB5e8yT+TgwHwYDVR0jBBgwFoAUgEzW63T/STaj1dj8tT7F\navCUHYwwNAYIKwYBBQUHAQEEKDAmMCQGCCsGAQUFBzAChhhodHRwOi8vaS5wa2ku\nZ29vZy9yNC5jcnQwKwYDVR0fBCQwIjAgoB6gHIYaaHR0cDovL2MucGtpLmdvb2cv\nci9yNC5jcmwwEwYDVR0gBAwwCjAIBgZngQwBAgEwCgYIKoZIzj0EAwMDaAAwZQIx\nAOcCq1HW90OVznX+0RGU1cxAQXomvtgM8zItPZCuFQ8jSBJSjz5keROv9aYsAm5V\nsQIwJonMaAFi54mrfhfoFNZEfuNMSQ6/bIBiNLiyoX46FohQvKeIoJ99cx7sUkFN\n7uJW\n-----END CERTIFICATE-----",
+        "sha256_fingerprint": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96",
+        "public_key_sha256": "908769e8d34477cc2cba0632c88605b22d7294c0840f78596d247c645b1afc0e",
+        "authority_key_identifier": "80:4C:D6:EB:74:FF:49:36:A3:D5:D8:FC:B5:3E:C5:6A:F0:94:1D:8C",
+        "subject": "C=US, O=Google Trust Services, CN=WE1",
+        "issuer": "C=US, O=Google Trust Services LLC, CN=GTS Root R4",
+        "not_valid_before": "2023-12-13T09:00:00+00:00",
+        "not_valid_after": "2029-02-20T14:00:00+00:00",
+        "serial_number": "7FF31977972C224A76155D13B6D685E3",
+        "signature_algorithm": "ecdsa-with-SHA384",
+        "public_key_algorithm": "id-ecPublicKey",
+        "public_key_bits": 256,
+        "is_self_signed": false,
+        "is_post_quantum_signature": false,
+        "certificate_role": "intermediate",
+        "chain": {
+          "wire_index": 1,
+          "display_index": 1,
+          "root_status": "not_observed"
+        },
+        "is_ca": true
+      }
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-cert-signature-observed-sha256withrsaencrypt-1a722c97d29a42d9e30f",
+      "identity_hash": "1a722c97d29a42d9e30fee64f188205061cf62bdbb3104f0844d0890a03b7beb",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.cert.signature",
+      "observation_type": "observed",
+      "source": "qureddy.scanners.tls.cert_sig",
+      "runtime": "openssl/3.5.10",
+      "protocol": "tls",
+      "protocol_version": null,
+      "cipher_suite": null,
+      "algorithm": "sha256WithRSAEncryption",
+      "primitive": "signature",
+      "oid": "1.2.840.113549.1.1.11",
+      "parameter_set_identifier": null,
+      "nist_quantum_security_level": 0,
+      "classification_status": "classified",
+      "negotiated_group": null,
+      "handshake_signature": null,
+      "handshake_hash": null,
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": null,
+      "expected_group": null,
+      "probe_result": null,
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "signature algorithm: sha256WithRSAEncryption"
+      ],
+      "certificate": {
+        "usage_readable": true,
+        "public_key_oid": "1.2.840.10045.2.1",
+        "key_usage": [
+          "digitalSignature",
+          "keyCertSign",
+          "cRLSign"
+        ],
+        "extended_key_usage": [
+          "1.3.6.1.5.5.7.3.1",
+          "1.3.6.1.5.5.7.3.2"
+        ],
+        "basic_constraints_critical": true,
+        "signature_hash": "sha256",
+        "pem": "-----BEGIN CERTIFICATE-----\nMIIDejCCAmKgAwIBAgIQf+UwvzMTQ77dghYQST2KGzANBgkqhkiG9w0BAQsFADBX\nMQswCQYDVQQGEwJCRTEZMBcGA1UEChMQR2xvYmFsU2lnbiBudi1zYTEQMA4GA1UE\nCxMHUm9vdCBDQTEbMBkGA1UEAxMSR2xvYmFsU2lnbiBSb290IENBMB4XDTIzMTEx\nNTAzNDMyMVoXDTI4MDEyODAwMDA0MlowRzELMAkGA1UEBhMCVVMxIjAgBgNVBAoT\nGUdvb2dsZSBUcnVzdCBTZXJ2aWNlcyBMTEMxFDASBgNVBAMTC0dUUyBSb290IFI0\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE83Rzp2iLYK5DuDXFgTB7S0md+8Fhzube\nRr1r1WEYNa5A3XP3iZEwWus87oV8okB2O6nGuEfYKueSkWpz6bFyOZ8pn6KY019e\nWIZlD6GEZQbR3IvJx3PIjGov5cSr0R2Ko4H/MIH8MA4GA1UdDwEB/wQEAwIBhjAd\nBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwDwYDVR0TAQH/BAUwAwEB/zAd\nBgNVHQ4EFgQUgEzW63T/STaj1dj8tT7FavCUHYwwHwYDVR0jBBgwFoAUYHtmGkUN\nl8qJUC99BM00qP/8/UswNgYIKwYBBQUHAQEEKjAoMCYGCCsGAQUFBzAChhpodHRw\nOi8vaS5wa2kuZ29vZy9nc3IxLmNydDAtBgNVHR8EJjAkMCKgIKAehhxodHRwOi8v\nYy5wa2kuZ29vZy9yL2dzcjEuY3JsMBMGA1UdIAQMMAowCAYGZ4EMAQIBMA0GCSqG\nSIb3DQEBCwUAA4IBAQAYQrsPBtYDh5bjP2OBDwmkoWhIDDkic574y04tfzHpn+cJ\nodI2D4SseesQ6bDrarZ7C30ddLibZatoKiws3UL9xnELz4ct92vID24FfVbiI1hY\n+SW6FoVHkNeWIP0GCbaM4C6uVdF5dTUsMVs/ZbzNnIdCp5Gxmx5ejvEau8otR/Cs\nkGN+hr/W5GvT1tMBjgWKZ1i4//emhA1JG1BbPzoLJQvyEotc03lXjTaCzv8mEbep\n8RqZ7a2CPsgRbuvTPBwcOMBBmuFeU88+FSBX6+7iP0il8b4Z0QFqIwwMHfs/L6K1\nvepuoxtGzi4CZ68zJpiq1UvSqTbFJjtbD4seiMHl\n-----END CERTIFICATE-----",
+        "sha256_fingerprint": "76b27b80a58027dc3cf1da68dac17010ed93997d0b603e2fadbe85012493b5a7",
+        "public_key_sha256": "9847e5653e5e9e847516e5cb818606aa7544a19be67fd7366d506988e8d84347",
+        "authority_key_identifier": "60:7B:66:1A:45:0D:97:CA:89:50:2F:7D:04:CD:34:A8:FF:FC:FD:4B",
+        "subject": "C=US, O=Google Trust Services LLC, CN=GTS Root R4",
+        "issuer": "C=BE, O=GlobalSign nv-sa, OU=Root CA, CN=GlobalSign Root CA",
+        "not_valid_before": "2023-11-15T03:43:21+00:00",
+        "not_valid_after": "2028-01-28T00:00:42+00:00",
+        "serial_number": "7FE530BF331343BEDD821610493D8A1B",
+        "signature_algorithm": "sha256WithRSAEncryption",
+        "public_key_algorithm": "id-ecPublicKey",
+        "public_key_bits": 384,
+        "is_self_signed": false,
+        "is_post_quantum_signature": false,
+        "certificate_role": "intermediate",
+        "chain": {
+          "wire_index": 2,
+          "display_index": 0,
+          "root_status": "not_observed"
+        },
+        "is_ca": true
+      }
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-ciphersuite-coverage-f3ff650de290a9a4bd94",
+      "identity_hash": "f3ff650de290a9a4bd9491a9cbf972a8e6270fd0fa39cc6cb8d47f737002da3d",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.negotiation",
+      "observation_type": "negotiated",
+      "source": "qureddy.scanners.tls.parse",
+      "runtime": "openssl/3.5.10",
+      "protocol": "tls",
+      "protocol_version": "TLSv1.3",
+      "cipher_suite": "TLS_AES_256_GCM_SHA384",
+      "algorithm": "X25519MLKEM768",
+      "primitive": "kem",
+      "oid": null,
+      "parameter_set_identifier": "ML-KEM-768",
+      "nist_quantum_security_level": 3,
+      "classical_security_level": 128,
+      "classification_status": "not_applicable_composite",
+      "negotiated_group": "X25519MLKEM768",
+      "handshake_signature": "ecdsa_secp256r1_sha256",
+      "handshake_hash": "SHA256",
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": "ciphersuite_coverage",
+      "expected_group": null,
+      "attempt_number": 1,
+      "return_code": 0,
+      "duration_ms": 50,
+      "probe_identity": "tls13-ciphersuite",
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "0x13,0x02",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLS_AES_256_GCM_SHA384",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLSv1.3",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana",
+          "value": "x25519mlkem768",
+          "case_sensitive": true
+        }
+      ],
+      "probe_result": {
+        "command": {
+          "executable": "/opt/homebrew/opt/openssl@3.5/bin/openssl",
+          "args": [
+            "s_client",
+            "-connect",
+            "breachsafe.io:443",
+            "-tls1_3",
+            "-ciphersuites",
+            "TLS_AES_256_GCM_SHA384",
+            "-brief",
+            "-servername",
+            "breachsafe.io"
+          ],
+          "timeout_seconds": 30,
+          "redacted": false
+        },
+        "return_code": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "fed1541c347c3281c38b6ef5c5c3089fefec7f33eb03841f6642036c3e5090c4",
+        "stdout_excerpt": "",
+        "stderr_excerpt": "Connecting to 2606:4700:3033::6815:cc6\nCONNECTION ESTABLISHED\nProtocol version: TLSv1.3\nCiphersuite: TLS_AES_256_GCM_SHA384\nPeer certificate: CN=breachsafe.io\nHash used: SHA256\nSignature type: ecdsa_secp256r1_sha256\nVerification: OK\nNegotiated TLS1.3 group: X25519MLKEM768\nDONE\n",
+        "duration_ms": 50,
+        "attempt_number": 1,
+        "failure_category": null
+      },
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "requested TLS 1.3 ciphersuite TLS_AES_256_GCM_SHA384"
+      ]
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-ciphersuite-coverage-5d954b28eb0d2584e367",
+      "identity_hash": "5d954b28eb0d2584e367adcc1ec07714ee4d5ec40d0096d97a8833541c4a40eb",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.negotiation",
+      "observation_type": "negotiated",
+      "source": "qureddy.scanners.tls.parse",
+      "runtime": "openssl/3.5.10",
+      "protocol": "tls",
+      "protocol_version": "TLSv1.3",
+      "cipher_suite": "TLS_CHACHA20_POLY1305_SHA256",
+      "algorithm": "X25519MLKEM768",
+      "primitive": "kem",
+      "oid": null,
+      "parameter_set_identifier": "ML-KEM-768",
+      "nist_quantum_security_level": 3,
+      "classical_security_level": 128,
+      "classification_status": "not_applicable_composite",
+      "negotiated_group": "X25519MLKEM768",
+      "handshake_signature": "ecdsa_secp256r1_sha256",
+      "handshake_hash": "SHA256",
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": "ciphersuite_coverage",
+      "expected_group": null,
+      "attempt_number": 1,
+      "return_code": 0,
+      "duration_ms": 54,
+      "probe_identity": "tls13-ciphersuite",
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "0x13,0x03",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLS_CHACHA20_POLY1305_SHA256",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLSv1.3",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana",
+          "value": "x25519mlkem768",
+          "case_sensitive": true
+        }
+      ],
+      "probe_result": {
+        "command": {
+          "executable": "/opt/homebrew/opt/openssl@3.5/bin/openssl",
+          "args": [
+            "s_client",
+            "-connect",
+            "breachsafe.io:443",
+            "-tls1_3",
+            "-ciphersuites",
+            "TLS_CHACHA20_POLY1305_SHA256",
+            "-brief",
+            "-servername",
+            "breachsafe.io"
+          ],
+          "timeout_seconds": 30,
+          "redacted": false
+        },
+        "return_code": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "ae3b60375f5f40e83ae55d9b0e4d4adb581b2c97096bb712ac3b334e06e2fb86",
+        "stdout_excerpt": "",
+        "stderr_excerpt": "Connecting to 2606:4700:3033::6815:cc6\nCONNECTION ESTABLISHED\nProtocol version: TLSv1.3\nCiphersuite: TLS_CHACHA20_POLY1305_SHA256\nPeer certificate: CN=breachsafe.io\nHash used: SHA256\nSignature type: ecdsa_secp256r1_sha256\nVerification: OK\nNegotiated TLS1.3 group: X25519MLKEM768\nDONE\n",
+        "duration_ms": 54,
+        "attempt_number": 1,
+        "failure_category": null
+      },
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "requested TLS 1.3 ciphersuite TLS_CHACHA20_POLY1305_SHA256"
+      ]
+    },
+    {
+      "id": "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-ciphersuite-coverage-174ed39adfbab869618e",
+      "identity_hash": "174ed39adfbab869618eeca355f88cbaf1ef88a5fac232a44ca5ed465c137c44",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_type": "tls.negotiation",
+      "observation_type": "negotiated",
+      "source": "qureddy.scanners.tls.parse",
+      "runtime": "openssl/3.5.10",
+      "protocol": "tls",
+      "protocol_version": "TLSv1.3",
+      "cipher_suite": "TLS_AES_128_GCM_SHA256",
+      "algorithm": "X25519MLKEM768",
+      "primitive": "kem",
+      "oid": null,
+      "parameter_set_identifier": "ML-KEM-768",
+      "nist_quantum_security_level": 3,
+      "classical_security_level": 128,
+      "classification_status": "not_applicable_composite",
+      "negotiated_group": "X25519MLKEM768",
+      "handshake_signature": "ecdsa_secp256r1_sha256",
+      "handshake_hash": "SHA256",
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": "ciphersuite_coverage",
+      "expected_group": null,
+      "attempt_number": 1,
+      "return_code": 0,
+      "duration_ms": 54,
+      "probe_identity": "tls13-ciphersuite",
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "0x13,0x01",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLS_AES_128_GCM_SHA256",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLSv1.3",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana",
+          "value": "x25519mlkem768",
+          "case_sensitive": true
+        }
+      ],
+      "probe_result": {
+        "command": {
+          "executable": "/opt/homebrew/opt/openssl@3.5/bin/openssl",
+          "args": [
+            "s_client",
+            "-connect",
+            "breachsafe.io:443",
+            "-tls1_3",
+            "-ciphersuites",
+            "TLS_AES_128_GCM_SHA256",
+            "-brief",
+            "-servername",
+            "breachsafe.io"
+          ],
+          "timeout_seconds": 30,
+          "redacted": false
+        },
+        "return_code": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "939b31f54f9c48051f5883b4828e0fcc53149c2b9f25f76484a450e1a7a7113b",
+        "stdout_excerpt": "",
+        "stderr_excerpt": "Connecting to 2606:4700:3033::6815:cc6\nCONNECTION ESTABLISHED\nProtocol version: TLSv1.3\nCiphersuite: TLS_AES_128_GCM_SHA256\nPeer certificate: CN=breachsafe.io\nHash used: SHA256\nSignature type: ecdsa_secp256r1_sha256\nVerification: OK\nNegotiated TLS1.3 group: X25519MLKEM768\nDONE\n",
+        "duration_ms": 54,
+        "attempt_number": 1,
+        "failure_category": null
+      },
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "requested TLS 1.3 ciphersuite TLS_AES_128_GCM_SHA256"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "qr-finding-684a99d47cfd483e09f1-tls-tls-hybrid-negotiated-pq-x25519mlkem768-676b61633f3c49bc3012",
+      "finding_hash": "676b61633f3c49bc30128d905d896224da91860b6e4374c71a4453de818cb644",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_ids": [
+        "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-hybrid-readiness-x255-20027c0cdaed89579cf3"
+      ],
+      "rule_id": "tls.hybrid.negotiated_pq",
+      "finding_type": "tls.kex.hybrid",
+      "title": "TLS 1.3 negotiated a post-quantum hybrid group",
+      "description": "Server selected a hybrid post-quantum group (an ML-KEM/Kyber KEM with a classical half, e.g. X25519MLKEM768 or SecP256r1MLKEM768) for TLS 1.3 key exchange. The observed TLS session negotiated hybrid post-quantum key establishment, reducing harvest-now-decrypt-later exposure for this connection. The certificate issuer and server may still rely on classical signatures that face future forgery risk. NIST IR 8547 \u00a7\u00a73.1.2\u20133.1.3 distinguishes authentication from the key establishment that protects recorded traffic.",
+      "severity": "info",
+      "readiness": "transitional_hybrid",
+      "confidence": "high",
+      "runtime": "openssl/3.5.10",
+      "algorithm": "X25519MLKEM768",
+      "primitive": "kem",
+      "parameter_set_identifier": "ML-KEM-768",
+      "key_size": null,
+      "protocol": "tls",
+      "protocol_version": "TLSv1.3",
+      "negotiated_group": "X25519MLKEM768",
+      "bom_ref": null,
+      "oid": null,
+      "nist_quantum_security_level": 3,
+      "classical_security_level": 128,
+      "classification_status": "not_applicable_composite",
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "0x13,0x02",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLS_AES_256_GCM_SHA384",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLSv1.3",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana",
+          "value": "x25519mlkem768",
+          "case_sensitive": true
+        }
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/203/final",
+        "https://datatracker.ietf.org/doc/draft-ietf-tls-ml-kem-key-agreement/",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://www.rfc-editor.org/rfc/rfc10024.html",
+        "https://breachsafe.io/hndl",
+        "https://breachsafe.io/pqc-migration"
+      ],
+      "remediation": "Track the proportion of production sessions using the intended hybrid groups. Review fallback paths, certificate issuer signatures and TLS handshake signatures separately. Verify that other client populations receive the same confidentiality protection.",
+      "cvss_score": null,
+      "cvss_metrics": null
+    },
+    {
+      "id": "qr-finding-684a99d47cfd483e09f1-tls-tls-classical-negotiated-x25519-x25519-58c5cf3def5c6d4517e9",
+      "finding_hash": "58c5cf3def5c6d4517e96e77cfb1562025cbf879dfb81381575ec0a0b7ae6ddb",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_ids": [
+        "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-classical-control-x25-ed9f6873238a93d9db1e"
+      ],
+      "rule_id": "tls.classical.negotiated_x25519",
+      "finding_type": "tls.kex.classical",
+      "title": "Classical X25519 available on TLS 1.3",
+      "description": "The observed TLS session used X25519. Classical forward secrecy protects past sessions against later disclosure of the server's long-term key. A future cryptographically relevant quantum computer could still expose traffic recorded today. NIST IR 8547 \u00a73.1.3 identifies this risk as a factor in migration timing. A later upgrade cannot protect copies already collected.",
+      "severity": "low",
+      "readiness": "quantum_vulnerable",
+      "confidence": "high",
+      "runtime": "openssl/3.5.10",
+      "algorithm": "X25519",
+      "primitive": "key-agree",
+      "parameter_set_identifier": null,
+      "key_size": null,
+      "protocol": "tls",
+      "protocol_version": "TLSv1.3",
+      "negotiated_group": "X25519",
+      "bom_ref": null,
+      "oid": "1.3.101.110",
+      "nist_quantum_security_level": 0,
+      "classical_security_level": 128,
+      "classification_status": "classified",
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "0x13,0x02",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLS_AES_256_GCM_SHA384",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLSv1.3",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana",
+          "value": "x25519",
+          "case_sensitive": true
+        }
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/sp/800/131/a/r3/final",
+        "https://www.cisa.gov/quantum-readiness",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://csrc.nist.gov/pubs/fips/203/final",
+        "https://www.rfc-editor.org/rfc/rfc10024.html",
+        "https://breachsafe.io/hndl",
+        "https://breachsafe.io/pqc-migration"
+      ],
+      "remediation": "Configure TLS 1.3 with X25519MLKEM768. Verify that required clients complete hybrid handshakes before disabling standalone X25519.",
+      "cvss_score": null,
+      "cvss_metrics": null
+    },
+    {
+      "id": "qr-finding-684a99d47cfd483e09f1-tls-tls-legacy-protocol-not-offered-43c56ecc4ec8e0258d44",
+      "finding_hash": "43c56ecc4ec8e0258d44aa4981b09c0cef0c40d4ab1c82a8f08a1345a709f126",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_ids": [
+        "qr-ev-684a99d47cfd483e09f1-tls-legacy-protocol-not-offered-6f860e2c291eb34ef2f5"
+      ],
+      "rule_id": "tls.legacy.protocol_not_offered",
+      "finding_type": "tls.legacy.protocol_not_offered",
+      "title": "TLSv1 not offered",
+      "description": "TLSv1 is deprecated per NIST SP 800-52 and was confirmed not offered by this endpoint. The assessed connection rejected a deprecated TLS version. RFC 8996 \u00a7\u00a74\u20135 prohibit negotiation of TLS 1.0 and TLS 1.1. This result covers the tested path and version. The remaining cipher suites, key exchanges and authentication signatures have their own migration requirements.",
+      "severity": "info",
+      "readiness": "not_applicable",
+      "confidence": "high",
+      "runtime": "openssl/3.5.10",
+      "algorithm": null,
+      "primitive": null,
+      "parameter_set_identifier": null,
+      "key_size": null,
+      "protocol": "tls",
+      "protocol_version": "TLSv1",
+      "negotiated_group": null,
+      "bom_ref": null,
+      "oid": null,
+      "nist_quantum_security_level": null,
+      "classification_status": "not_observed",
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "TLSv1",
+          "case_sensitive": false
+        }
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/sp/800/52/r2/final",
+        "https://www.rfc-editor.org/rfc/rfc8996.html#section-4",
+        "https://www.rfc-editor.org/rfc/rfc8996.html#section-5",
+        "https://breachsafe.io/crypto101"
+      ],
+      "remediation": "Keep the protocol restriction in the deployment baseline. Verify equivalent settings on redundant endpoints, disaster recovery systems and replacement infrastructure.",
+      "cvss_score": null,
+      "cvss_metrics": null
+    },
+    {
+      "id": "qr-finding-684a99d47cfd483e09f1-tls-tls-legacy-protocol-not-offered-dca1d9d475922cc96941",
+      "finding_hash": "dca1d9d475922cc96941610fbec6f2784e0a0adbe80e4145bfadec5f93a4981f",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_ids": [
+        "qr-ev-684a99d47cfd483e09f1-tls-legacy-protocol-not-offered-3e1269f661fdc88bc14c"
+      ],
+      "rule_id": "tls.legacy.protocol_not_offered",
+      "finding_type": "tls.legacy.protocol_not_offered",
+      "title": "TLSv1.1 not offered",
+      "description": "TLSv1.1 is deprecated per NIST SP 800-52 and was confirmed not offered by this endpoint. The assessed connection rejected a deprecated TLS version. RFC 8996 \u00a7\u00a74\u20135 prohibit negotiation of TLS 1.0 and TLS 1.1. This result covers the tested path and version. The remaining cipher suites, key exchanges and authentication signatures have their own migration requirements.",
+      "severity": "info",
+      "readiness": "not_applicable",
+      "confidence": "high",
+      "runtime": "openssl/3.5.10",
+      "algorithm": null,
+      "primitive": null,
+      "parameter_set_identifier": null,
+      "key_size": null,
+      "protocol": "tls",
+      "protocol_version": "TLSv1.1",
+      "negotiated_group": null,
+      "bom_ref": null,
+      "oid": null,
+      "nist_quantum_security_level": null,
+      "classification_status": "not_observed",
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "TLSv1.1",
+          "case_sensitive": false
+        }
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/sp/800/52/r2/final",
+        "https://www.rfc-editor.org/rfc/rfc8996.html#section-4",
+        "https://www.rfc-editor.org/rfc/rfc8996.html#section-5",
+        "https://breachsafe.io/crypto101"
+      ],
+      "remediation": "Keep the protocol restriction in the deployment baseline. Verify equivalent settings on redundant endpoints, disaster recovery systems and replacement infrastructure.",
+      "cvss_score": null,
+      "cvss_metrics": null
+    },
+    {
+      "id": "qr-finding-684a99d47cfd483e09f1-tls-tls-legacy-protocol-not-offered-8c43a0d3a626da1c1a74",
+      "finding_hash": "8c43a0d3a626da1c1a7428d4416f7c897d79f3e70d3f6a51cbe3c376bdd4a356",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_ids": [
+        "qr-ev-684a99d47cfd483e09f1-tls-legacy-protocol-not-offered-c0fd1f00cb033803c967"
+      ],
+      "rule_id": "tls.legacy.protocol_not_offered",
+      "finding_type": "tls.legacy.protocol_not_offered",
+      "title": "TLSv1 not offered",
+      "description": "TLSv1 is deprecated per NIST SP 800-52 and was confirmed not offered by this endpoint. The assessed connection rejected a deprecated TLS version. RFC 8996 \u00a7\u00a74\u20135 prohibit negotiation of TLS 1.0 and TLS 1.1. This result covers the tested path and version. The remaining cipher suites, key exchanges and authentication signatures have their own migration requirements.",
+      "severity": "info",
+      "readiness": "not_applicable",
+      "confidence": "high",
+      "runtime": "openssl-legacy/1.0.2u",
+      "algorithm": null,
+      "primitive": null,
+      "parameter_set_identifier": null,
+      "key_size": null,
+      "protocol": "tls",
+      "protocol_version": "TLSv1",
+      "negotiated_group": null,
+      "bom_ref": null,
+      "oid": null,
+      "nist_quantum_security_level": null,
+      "classification_status": "not_observed",
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "TLSv1",
+          "case_sensitive": false
+        }
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/sp/800/52/r2/final",
+        "https://www.rfc-editor.org/rfc/rfc8996.html#section-4",
+        "https://www.rfc-editor.org/rfc/rfc8996.html#section-5",
+        "https://breachsafe.io/crypto101"
+      ],
+      "remediation": "Keep the protocol restriction in the deployment baseline. Verify equivalent settings on redundant endpoints, disaster recovery systems and replacement infrastructure.",
+      "cvss_score": null,
+      "cvss_metrics": null
+    },
+    {
+      "id": "qr-finding-684a99d47cfd483e09f1-tls-tls-cert-signature-algorithm-ecdsa-with-sha2-6453a690384dbcb36663",
+      "finding_hash": "6453a690384dbcb366638505ce479ebb1181afd207a5fe4db036f99d991b249d",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_ids": [
+        "qr-ev-684a99d47cfd483e09f1-tls-cert-signature-observed-ecdsa-with-sha256-7486942b15ca5115bce3"
+      ],
+      "rule_id": "tls.cert.signature_algorithm",
+      "finding_type": "tls.cert.classical_signature",
+      "title": "Certificate issuer signature: ecdsa-with-SHA256 (classical)",
+      "description": "Leaf certificate subject='CN=breachsafe.io' was issued using ecdsa-with-SHA256 as the CA/issuer signature over the certificate. This is a classical (non-post-quantum) signature algorithm. This describes the certificate's chain-of-trust signature only \u2014 it is NOT the live TLS handshake's authentication signature (CertificateVerify), which uses the leaf's own key and can use a different algorithm (issue #226). Classical RSA and ECDSA certificate signatures face future quantum signature-forgery risk. A cryptographically relevant quantum computer could enable forged certificates and service impersonation while affected issuer keys remain trusted. Long-lived trust anchors, embedded devices and industrial controllers can extend migration timelines. NIST IR 8547 \u00a7\u00a72.2.4 and 3 describe the PKI changes and coordination required for digital signature migration. Certificate issuer \u00b7 ecdsa-with-SHA256 \u00b7 observed. Future quantum signature forgery risk.",
+      "severity": "info",
+      "readiness": "not_applicable",
+      "confidence": "high",
+      "runtime": "openssl/3.5.10",
+      "algorithm": "ecdsa-with-SHA256",
+      "primitive": "signature",
+      "parameter_set_identifier": null,
+      "key_size": null,
+      "protocol": "tls",
+      "protocol_version": null,
+      "negotiated_group": null,
+      "bom_ref": null,
+      "oid": "1.2.840.10045.4.3.2",
+      "nist_quantum_security_level": 0,
+      "classification_status": "classified",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1.1.3",
+        "https://www.rfc-editor.org/rfc/rfc9846.html#section-4.5.2",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://csrc.nist.gov/pubs/fips/204/final",
+        "https://csrc.nist.gov/pubs/fips/205/final",
+        "https://breachsafe.io/cryptographic-inventory",
+        "https://breachsafe.io/pqc-migration"
+      ],
+      "remediation": "Inventory certificate authorities, signing algorithms, trust stores and dependent applications. Identify systems that must authenticate throughout the transition. Plan migration of affected signing keys to ML-DSA or another approved post-quantum signature scheme. Verify issuance, distribution, chain validation and client interoperability before production rollout.",
+      "cvss_score": null,
+      "cvss_metrics": null
+    },
+    {
+      "id": "qr-finding-684a99d47cfd483e09f1-tls-tls-cert-role-leaf-ecdsa-with-sha256-0db8d3bbb8e573fb1e5b",
+      "finding_hash": "0db8d3bbb8e573fb1e5bf025607ef5988392c3ebef049a06145ebf33b6a70440",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_ids": [
+        "qr-ev-684a99d47cfd483e09f1-tls-cert-signature-observed-ecdsa-with-sha256-7486942b15ca5115bce3"
+      ],
+      "rule_id": "tls.cert.role.leaf",
+      "finding_type": "tls.cert.role",
+      "title": "Certificate role: leaf",
+      "description": "Certificate subject='CN=breachsafe.io' classified as leaf. A leaf certificate binds a public key to an end entity. Its intended purpose, identity and issuer path determine where clients can use it. A post-quantum issuer signature can coexist with a classical leaf key, so the two algorithms require independent assessment. For services with long replacement cycles, plan for future impersonation risk while classical authentication keys remain trusted.",
+      "severity": "info",
+      "readiness": "not_applicable",
+      "confidence": "high",
+      "runtime": "openssl/3.5.10",
+      "algorithm": "ecdsa-with-SHA256",
+      "primitive": "signature",
+      "parameter_set_identifier": null,
+      "key_size": null,
+      "protocol": "tls",
+      "protocol_version": null,
+      "negotiated_group": null,
+      "bom_ref": null,
+      "oid": "1.2.840.10045.4.3.2",
+      "nist_quantum_security_level": 0,
+      "classification_status": "classified",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.3",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.12",
+        "https://www.rfc-editor.org/rfc/rfc9525.html#section-6",
+        "https://csrc.nist.gov/pubs/sp/800/52/r2/final",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://breachsafe.io/cryptographic-inventory",
+        "https://breachsafe.io/crypto101"
+      ],
+      "remediation": "Match the certificate to its service or device owner. For TLS, verify the expected service identity, key usage, server authentication purpose and chain with representative clients. Track the leaf key and issuer signature separately when planning replacement.",
+      "cvss_score": null,
+      "cvss_metrics": null
+    },
+    {
+      "id": "qr-finding-684a99d47cfd483e09f1-tls-tls-cert-signature-algorithm-ecdsa-with-sha3-6a30826cd4c0470a0c24",
+      "finding_hash": "6a30826cd4c0470a0c24e291be130a9b1afec0be2ffec6f9261ab65dfa8bb525",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_ids": [
+        "qr-ev-684a99d47cfd483e09f1-tls-cert-signature-observed-ecdsa-with-sha384-1277366d8f96c6bebd90"
+      ],
+      "rule_id": "tls.cert.signature_algorithm",
+      "finding_type": "tls.cert.classical_signature",
+      "title": "chain[1] C=US, O=Google Trust Services, CN=WE1 \u2014 Certificate issuer signature: ecdsa-with-SHA384 (classical)",
+      "description": "Certificate chain[1] subject='C=US, O=Google Trust Services, CN=WE1' was issued using ecdsa-with-SHA384 as the CA/issuer signature over the certificate. This is a classical (non-post-quantum) signature algorithm. This describes the certificate's chain-of-trust signature only \u2014 it is NOT the live TLS handshake's authentication signature (CertificateVerify), which uses the leaf's own key and can use a different algorithm (issue #226). Classical RSA and ECDSA certificate signatures face future quantum signature-forgery risk. A cryptographically relevant quantum computer could enable forged certificates and service impersonation while affected issuer keys remain trusted. Long-lived trust anchors, embedded devices and industrial controllers can extend migration timelines. NIST IR 8547 \u00a7\u00a72.2.4 and 3 describe the PKI changes and coordination required for digital signature migration. Certificate issuer \u00b7 ecdsa-with-SHA384 \u00b7 observed. Future quantum signature forgery risk.",
+      "severity": "info",
+      "readiness": "not_applicable",
+      "confidence": "high",
+      "runtime": "openssl/3.5.10",
+      "algorithm": "ecdsa-with-SHA384",
+      "primitive": "signature",
+      "parameter_set_identifier": null,
+      "key_size": null,
+      "protocol": "tls",
+      "protocol_version": null,
+      "negotiated_group": null,
+      "bom_ref": null,
+      "oid": "1.2.840.10045.4.3.3",
+      "nist_quantum_security_level": 0,
+      "classification_status": "classified",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1.1.3",
+        "https://www.rfc-editor.org/rfc/rfc9846.html#section-4.5.2",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://csrc.nist.gov/pubs/fips/204/final",
+        "https://csrc.nist.gov/pubs/fips/205/final",
+        "https://breachsafe.io/cryptographic-inventory",
+        "https://breachsafe.io/pqc-migration"
+      ],
+      "remediation": "Inventory certificate authorities, signing algorithms, trust stores and dependent applications. Identify systems that must authenticate throughout the transition. Plan migration of affected signing keys to ML-DSA or another approved post-quantum signature scheme. Verify issuance, distribution, chain validation and client interoperability before production rollout.",
+      "cvss_score": null,
+      "cvss_metrics": null
+    },
+    {
+      "id": "qr-finding-684a99d47cfd483e09f1-tls-tls-cert-role-intermediate-ecdsa-with-sha384-7e615803318c429801b7",
+      "finding_hash": "7e615803318c429801b746d90eea32b96b494595183d0c16d963bce573f52ffa",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_ids": [
+        "qr-ev-684a99d47cfd483e09f1-tls-cert-signature-observed-ecdsa-with-sha384-1277366d8f96c6bebd90"
+      ],
+      "rule_id": "tls.cert.role.intermediate",
+      "finding_type": "tls.cert.role",
+      "title": "chain[1] C=US, O=Google Trust Services, CN=WE1 \u2014 Certificate role: intermediate",
+      "description": "Certificate subject='C=US, O=Google Trust Services, CN=WE1' classified as intermediate. An intermediate CA can support many applications and devices. Its expiry, rollover or loss of trust can interrupt all dependent paths. Classical issuer keys that remain trusted during a quantum transition carry future signature-forgery risk. NIST IR 8547 \u00a72.2.4 covers updates to issuance and certificate validation infrastructure.",
+      "severity": "info",
+      "readiness": "not_applicable",
+      "confidence": "high",
+      "runtime": "openssl/3.5.10",
+      "algorithm": "ecdsa-with-SHA384",
+      "primitive": "signature",
+      "parameter_set_identifier": null,
+      "key_size": null,
+      "protocol": "tls",
+      "protocol_version": null,
+      "negotiated_group": null,
+      "bom_ref": null,
+      "oid": "1.2.840.10045.4.3.3",
+      "nist_quantum_security_level": 0,
+      "classification_status": "classified",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.9",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.10",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1.4",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://breachsafe.io/cryptographic-inventory",
+        "https://breachsafe.io/pqc-migration"
+      ],
+      "remediation": "Map subordinate certificates and dependent trust stores. Check CA authorization, key usage, path length and any name constraints. Stage replacement intermediates before retiring the old chain. Verify client path building and revocation checks across deployed software and embedded devices.",
+      "cvss_score": null,
+      "cvss_metrics": null
+    },
+    {
+      "id": "qr-finding-684a99d47cfd483e09f1-tls-tls-cert-signature-algorithm-sha256withrsaen-f6e6ef3ca19215d5ea27",
+      "finding_hash": "f6e6ef3ca19215d5ea279a27fc65b17058676a909df42d733557c81dda2b21b7",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_ids": [
+        "qr-ev-684a99d47cfd483e09f1-tls-cert-signature-observed-sha256withrsaencrypt-1a722c97d29a42d9e30f"
+      ],
+      "rule_id": "tls.cert.signature_algorithm",
+      "finding_type": "tls.cert.classical_signature",
+      "title": "chain[2] C=US, O=Google Trust Services LLC, CN=GTS Root R4 \u2014 Certificate issuer signature: sha256WithRSAEncryption (classical)",
+      "description": "Certificate chain[2] subject='C=US, O=Google Trust Services LLC, CN=GTS Root R4' was issued using sha256WithRSAEncryption as the CA/issuer signature over the certificate. This is a classical (non-post-quantum) signature algorithm. This describes the certificate's chain-of-trust signature only \u2014 it is NOT the live TLS handshake's authentication signature (CertificateVerify), which uses the leaf's own key and can use a different algorithm (issue #226). Classical RSA and ECDSA certificate signatures face future quantum signature-forgery risk. A cryptographically relevant quantum computer could enable forged certificates and service impersonation while affected issuer keys remain trusted. Long-lived trust anchors, embedded devices and industrial controllers can extend migration timelines. NIST IR 8547 \u00a7\u00a72.2.4 and 3 describe the PKI changes and coordination required for digital signature migration. Certificate issuer \u00b7 sha256WithRSAEncryption \u00b7 observed. Future quantum signature forgery risk.",
+      "severity": "info",
+      "readiness": "not_applicable",
+      "confidence": "high",
+      "runtime": "openssl/3.5.10",
+      "algorithm": "sha256WithRSAEncryption",
+      "primitive": "signature",
+      "parameter_set_identifier": null,
+      "key_size": null,
+      "protocol": "tls",
+      "protocol_version": null,
+      "negotiated_group": null,
+      "bom_ref": null,
+      "oid": "1.2.840.113549.1.1.11",
+      "nist_quantum_security_level": 0,
+      "classification_status": "classified",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1.1.3",
+        "https://www.rfc-editor.org/rfc/rfc9846.html#section-4.5.2",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://csrc.nist.gov/pubs/fips/204/final",
+        "https://csrc.nist.gov/pubs/fips/205/final",
+        "https://breachsafe.io/cryptographic-inventory",
+        "https://breachsafe.io/pqc-migration"
+      ],
+      "remediation": "Inventory certificate authorities, signing algorithms, trust stores and dependent applications. Identify systems that must authenticate throughout the transition. Plan migration of affected signing keys to ML-DSA or another approved post-quantum signature scheme. Verify issuance, distribution, chain validation and client interoperability before production rollout.",
+      "cvss_score": null,
+      "cvss_metrics": null
+    },
+    {
+      "id": "qr-finding-684a99d47cfd483e09f1-tls-tls-cert-role-intermediate-sha256withrsaencr-5005f5bd4fd135481659",
+      "finding_hash": "5005f5bd4fd135481659578927621e208dc0cfd2dd1ec92cff87f428e503305d",
+      "asset_id": "qr-asset-tls-breachsafe-io-443-684a99d47cfd483e09f1",
+      "evidence_ids": [
+        "qr-ev-684a99d47cfd483e09f1-tls-cert-signature-observed-sha256withrsaencrypt-1a722c97d29a42d9e30f"
+      ],
+      "rule_id": "tls.cert.role.intermediate",
+      "finding_type": "tls.cert.role",
+      "title": "chain[2] C=US, O=Google Trust Services LLC, CN=GTS Root R4 \u2014 Certificate role: intermediate",
+      "description": "Certificate subject='C=US, O=Google Trust Services LLC, CN=GTS Root R4' classified as intermediate. An intermediate CA can support many applications and devices. Its expiry, rollover or loss of trust can interrupt all dependent paths. Classical issuer keys that remain trusted during a quantum transition carry future signature-forgery risk. NIST IR 8547 \u00a72.2.4 covers updates to issuance and certificate validation infrastructure.",
+      "severity": "info",
+      "readiness": "not_applicable",
+      "confidence": "high",
+      "runtime": "openssl/3.5.10",
+      "algorithm": "sha256WithRSAEncryption",
+      "primitive": "signature",
+      "parameter_set_identifier": null,
+      "key_size": null,
+      "protocol": "tls",
+      "protocol_version": null,
+      "negotiated_group": null,
+      "bom_ref": null,
+      "oid": "1.2.840.113549.1.1.11",
+      "nist_quantum_security_level": 0,
+      "classification_status": "classified",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.9",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.10",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1.4",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://breachsafe.io/cryptographic-inventory",
+        "https://breachsafe.io/pqc-migration"
+      ],
+      "remediation": "Map subordinate certificates and dependent trust stores. Check CA authorization, key usage, path length and any name constraints. Stage replacement intermediates before retiring the old chain. Verify client path building and revocation checks across deployed software and embedded devices.",
+      "cvss_score": null,
+      "cvss_metrics": null
+    }
+  ],
+  "summary": {
+    "target": "tls://breachsafe.io:443",
+    "finding_count": 11,
+    "highest_severity": "low",
+    "readiness": "transitional_hybrid",
+    "transport_mode": "direct",
+    "nist_levels": {
+      "negotiated": 3,
+      "best_offered": 3,
+      "floor": 0
+    },
+    "nist_quantum_security_levels": [
+      0,
+      3
+    ],
+    "nist_quantum_security_level_max": 3,
+    "failure_category": null,
+    "interpretation": {
+      "effective": "transitional_hybrid",
+      "headline": "Long-term confidentiality is at risk",
+      "recommended_action": "Require hybrid key exchange for data that must remain confidential for years. Verify client compatibility, then disable classical-only connections.",
+      "display": {
+        "overall_status": "Hybrid PQC protection with hardening required. Classical signatures carry a future quantum forgery risk.",
+        "quantum_protection": "Hybrid PQC key exchange observed",
+        "future_quantum_risk": "A sufficiently powerful quantum computer could decrypt traffic recorded from X25519-only sessions. Classical signatures carry a future quantum forgery risk.",
+        "current_hygiene": "The server accepts both hybrid TLS 1.3 and standalone X25519.",
+        "evaluation": {
+          "summary": "The server accepted X25519MLKEM768 and X25519 in separate TLS connections. Classical signatures carry a future quantum forgery risk.",
+          "hndl_risk": "A sufficiently powerful quantum computer could decrypt traffic recorded from X25519-only sessions.",
+          "protection": "Hybrid post-quantum protection observed",
+          "hardening": "The server accepts both hybrid TLS 1.3 and standalone X25519.",
+          "recommended_action": "Require hybrid key exchange for data that must remain confidential for years. Verify client compatibility, then disable classical-only connections.",
+          "observed_facts": [
+            "TLS negotiated X25519MLKEM768",
+            "Classical alternative accepted: X25519",
+            "Classical certificate-chain issuer signature: ecdsa-with-SHA256"
+          ]
+        }
+      },
+      "hndl_exposure": "protected_defeasible",
+      "hygiene_status": "action_needed",
+      "axes": {
+        "pqc_support": "hybrid_observed",
+        "key_exchange": "hybrid",
+        "downgrade_resistance": "action_needed",
+        "authentication": "classical",
+        "protocol_hygiene": "acceptable"
+      },
+      "reason_codes": [
+        "hybrid_pqc_observed",
+        "classical_kex_negotiated",
+        "classical_certificate_signature"
+      ],
+      "evidence_refs": [
+        "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-hybrid-readiness-x255-20027c0cdaed89579cf3",
+        "qr-ev-684a99d47cfd483e09f1-tls-probe-not-offered-not-offered-hybrid-coverag-921093902c0d5f94abb9",
+        "qr-ev-684a99d47cfd483e09f1-tls-probe-not-offered-not-offered-hybrid-coverag-f3aa122a2d3c92f899d8",
+        "qr-ev-684a99d47cfd483e09f1-tls-probe-not-offered-not-offered-pure-pq-covera-ac8fbff9a0451115da29",
+        "qr-ev-684a99d47cfd483e09f1-tls-probe-not-offered-not-offered-pure-pq-covera-b8a3f758e7c297528c07",
+        "qr-ev-684a99d47cfd483e09f1-tls-probe-not-offered-not-offered-pure-pq-covera-97c535c8c139e36d7124",
+        "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-classical-control-x25-ed9f6873238a93d9db1e",
+        "qr-ev-684a99d47cfd483e09f1-tls-legacy-protocol-not-offered-6f860e2c291eb34ef2f5",
+        "qr-ev-684a99d47cfd483e09f1-tls-legacy-protocol-not-offered-3e1269f661fdc88bc14c",
+        "qr-ev-684a99d47cfd483e09f1-tls-legacy-protocol-not-offered-f41ad3390bf329eee7af",
+        "qr-ev-684a99d47cfd483e09f1-tls-legacy-protocol-not-offered-c0fd1f00cb033803c967",
+        "qr-ev-684a99d47cfd483e09f1-tls-legacy-protocol-not-testable-ef48d1ec423434f521d0",
+        "qr-ev-684a99d47cfd483e09f1-tls-legacy-protocol-not-testable-06c3516c1a50b520573b",
+        "qr-ev-684a99d47cfd483e09f1-tls-cert-signature-observed-ecdsa-with-sha256-7486942b15ca5115bce3",
+        "qr-ev-684a99d47cfd483e09f1-tls-cert-signature-observed-ecdsa-with-sha384-1277366d8f96c6bebd90",
+        "qr-ev-684a99d47cfd483e09f1-tls-cert-signature-observed-sha256withrsaencrypt-1a722c97d29a42d9e30f",
+        "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-ciphersuite-coverage-f3ff650de290a9a4bd94",
+        "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-ciphersuite-coverage-5d954b28eb0d2584e367",
+        "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-ciphersuite-coverage-174ed39adfbab869618e"
+      ],
+      "policy_id": "qureddy-readiness",
+      "policy_version": "1"
+    },
+    "signature_exposure": [
+      {
+        "evidence_id": "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-hybrid-readiness-x255-20027c0cdaed89579cf3",
+        "role": "tls_handshake",
+        "algorithm": "ecdsa_secp256r1_sha256",
+        "basis": "observed",
+        "status": "classical",
+        "description": "TLS handshake \u00b7 ecdsa_secp256r1_sha256 \u00b7 observed. Future quantum signature forgery risk."
+      },
+      {
+        "evidence_id": "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-classical-control-x25-ed9f6873238a93d9db1e",
+        "role": "tls_handshake",
+        "algorithm": "ecdsa_secp256r1_sha256",
+        "basis": "observed",
+        "status": "classical",
+        "description": "TLS handshake \u00b7 ecdsa_secp256r1_sha256 \u00b7 observed. Future quantum signature forgery risk."
+      },
+      {
+        "evidence_id": "qr-ev-684a99d47cfd483e09f1-tls-cert-signature-observed-ecdsa-with-sha256-7486942b15ca5115bce3",
+        "role": "certificate_issuer",
+        "algorithm": "ecdsa-with-SHA256",
+        "basis": "observed",
+        "status": "classical",
+        "description": "Certificate issuer \u00b7 ecdsa-with-SHA256 \u00b7 observed. Future quantum signature forgery risk."
+      },
+      {
+        "evidence_id": "qr-ev-684a99d47cfd483e09f1-tls-cert-signature-observed-ecdsa-with-sha384-1277366d8f96c6bebd90",
+        "role": "certificate_issuer",
+        "algorithm": "ecdsa-with-SHA384",
+        "basis": "observed",
+        "status": "classical",
+        "description": "Certificate issuer \u00b7 ecdsa-with-SHA384 \u00b7 observed. Future quantum signature forgery risk."
+      },
+      {
+        "evidence_id": "qr-ev-684a99d47cfd483e09f1-tls-cert-signature-observed-sha256withrsaencrypt-1a722c97d29a42d9e30f",
+        "role": "certificate_issuer",
+        "algorithm": "sha256WithRSAEncryption",
+        "basis": "observed",
+        "status": "classical",
+        "description": "Certificate issuer \u00b7 sha256WithRSAEncryption \u00b7 observed. Future quantum signature forgery risk."
+      },
+      {
+        "evidence_id": "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-ciphersuite-coverage-f3ff650de290a9a4bd94",
+        "role": "tls_handshake",
+        "algorithm": "ecdsa_secp256r1_sha256",
+        "basis": "observed",
+        "status": "classical",
+        "description": "TLS handshake \u00b7 ecdsa_secp256r1_sha256 \u00b7 observed. Future quantum signature forgery risk."
+      },
+      {
+        "evidence_id": "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-ciphersuite-coverage-5d954b28eb0d2584e367",
+        "role": "tls_handshake",
+        "algorithm": "ecdsa_secp256r1_sha256",
+        "basis": "observed",
+        "status": "classical",
+        "description": "TLS handshake \u00b7 ecdsa_secp256r1_sha256 \u00b7 observed. Future quantum signature forgery risk."
+      },
+      {
+        "evidence_id": "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-ciphersuite-coverage-174ed39adfbab869618e",
+        "role": "tls_handshake",
+        "algorithm": "ecdsa_secp256r1_sha256",
+        "basis": "observed",
+        "status": "classical",
+        "description": "TLS handshake \u00b7 ecdsa_secp256r1_sha256 \u00b7 observed. Future quantum signature forgery risk."
+      }
+    ],
+    "quscore": {
+      "method": "quscore-tls-v2",
+      "scope": "session",
+      "factors": [
+        {
+          "category": "pq_kex",
+          "factor": "X25519MLKEM768",
+          "points": 125,
+          "source": "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-hybrid-readiness-x255-20027c0cdaed89579cf3"
+        },
+        {
+          "category": "protocol",
+          "factor": "TLSv1.3",
+          "points": 140,
+          "source": "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-hybrid-readiness-x255-20027c0cdaed89579cf3"
+        },
+        {
+          "category": "cipher",
+          "factor": "AES-256-GCM",
+          "points": 110,
+          "source": "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-hybrid-readiness-x255-20027c0cdaed89579cf3"
+        },
+        {
+          "category": "certificate",
+          "factor": "Endpoint leaf issuer \u00b7 ECDSA-256",
+          "points": 35,
+          "source": "qr-ev-684a99d47cfd483e09f1-tls-cert-signature-observed-ecdsa-with-sha256-7486942b15ca5115bce3"
+        },
+        {
+          "category": "exposure",
+          "factor": "Standalone X25519 accepted",
+          "points": -30,
+          "source": "qr-ev-684a99d47cfd483e09f1-tls-negotiation-negotiated-classical-control-x25-ed9f6873238a93d9db1e"
+        }
+      ],
+      "ceiling": 689,
+      "rating_description": "Confirmed classical fallback limits the TLS grade to B.",
+      "certificate_algorithm": "ECDSA-256",
+      "pq_groups_accepted": [
+        "X25519MLKEM768"
+      ],
+      "protocols_offered": [
+        "TLSv1.3"
+      ],
+      "weak_ciphers_found": [],
+      "status": "assessed",
+      "raw_score": 680,
+      "score": 680,
+      "rating": "B"
+    }
+  }
+}

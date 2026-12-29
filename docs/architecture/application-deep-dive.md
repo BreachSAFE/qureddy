@@ -64,7 +64,7 @@ inventories go straight to CycloneDX.
 [Scoring](#8-evaluation-and-policy) ·
 [Reports](#9-output-projections)
 
-[![Enabling hybrid exchange raised PostgreSQL from 710 (B) to 795 (A). Seven native scanners produce a ScanResult with evidence, findings and 11 report formats. Theia produces a CycloneDX CBOM directly for directories and container images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
+[![The map shows TLS scores for BadSSL, BreachSAFE and the PQC lab. Seven native scanners produce a ScanResult with evidence, findings and 11 report formats. Theia produces a CycloneDX CBOM directly for directories and container images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
 
 [Open the full-size map](../diagrams/architecture/scanner-service-map.svg)
 
@@ -298,8 +298,8 @@ To explain a TLS score, start with `summary.quscore.factors`. Resolve each
 nonempty `source` against `evidence[].id`. The source build checks these references
 and points when reloading the result. For an aggregate penalty, use
 `protocols_offered` and `weak_ciphers_found` to identify the affected
-versions and families. The [BadSSL breakdown](../quscore.md#9-rich-output)
-shows how the factors add up to **453 (D)**.
+versions and families. The [BadSSL breakdown](../quscore.md#7-example-scores)
+shows how the factors add up to **398 (F)**.
 
 ### Certificate capture and replay
 

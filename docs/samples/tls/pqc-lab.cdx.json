@@ -1,0 +1,1017 @@
+{
+  "components": [
+    {
+      "bom-ref": "crypto/algorithm/aes-256-gcm",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 256,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "ae",
+          "algorithmFamily": "AES"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.1.46"
+      },
+      "name": "AES-256-GCM",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "negotiated"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/certificate/leaf",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "issuerName": "CN=localhost",
+          "notValidAfter": "2026-12-30T23:32:46+00:00",
+          "notValidBefore": "2026-12-29T23:32:46+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm/ml-dsa-87",
+          "subjectName": "CN=localhost",
+          "subjectPublicKeyRef": "crypto/algorithm/ml-dsa-87",
+          "serialNumber": "4CA7244F77018C55683F2AECD79A4A3595D023FC",
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "39f35b46f3794cbde29d88937db4a31d76b097e2348b87219182ee9d636dea0b"
+          },
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/ml-dsa-87"
+            },
+            {
+              "type": "publicKey",
+              "ref": "crypto/algorithm/ml-dsa-87"
+            }
+          ]
+        }
+      },
+      "name": "CN=localhost",
+      "properties": [
+        {
+          "name": "qureddy:certificate.is_self_signed",
+          "value": "true"
+        },
+        {
+          "name": "qureddy:certificate.pem",
+          "value": "-----BEGIN CERTIFICATE-----\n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\nAAYLEBUjKC83\n-----END CERTIFICATE-----"
+        },
+        {
+          "name": "qureddy:certificate.role",
+          "value": "leaf"
+        },
+        {
+          "name": "qureddy:pubkey.sha256",
+          "value": "2a0169040ea69021a3488a8f88b85ce3f8c0847788a9c34159738d08712b715a"
+        },
+        {
+          "name": "qureddy:finding.aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f.readiness",
+          "value": "not_applicable"
+        },
+        {
+          "name": "qureddy:finding.aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f.rule_id",
+          "value": "tls.cert.role.leaf"
+        },
+        {
+          "name": "qureddy:finding.aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f.finding_type",
+          "value": "tls.cert.role"
+        },
+        {
+          "name": "qureddy:finding.aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f.evidence_id",
+          "value": "evidence/0013"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0013; observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig; runtime=openssl/3.5.8"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/algorithm/ml-dsa-87",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 5,
+          "parameterSetIdentifier": "ML-DSA-87",
+          "primitive": "signature",
+          "algorithmFamily": "ML-DSA"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.3.19"
+      },
+      "name": "ML-DSA-87",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "negotiated"
+        },
+        {
+          "name": "qureddy:readiness",
+          "value": "quantum_safe"
+        },
+        {
+          "name": "qureddy:severity",
+          "value": "low"
+        },
+        {
+          "name": "qureddy:signature.hash",
+          "value": "UNDEF"
+        },
+        {
+          "name": "qureddy:signature.role",
+          "value": "tls.handshake.certificate_verify"
+        },
+        {
+          "name": "qureddy:finding.58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226.readiness",
+          "value": "not_applicable"
+        },
+        {
+          "name": "qureddy:finding.58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226.rule_id",
+          "value": "tls.cert.signature_algorithm"
+        },
+        {
+          "name": "qureddy:finding.58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226.finding_type",
+          "value": "tls.cert.pq_signature"
+        },
+        {
+          "name": "qureddy:finding.58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226.evidence_id",
+          "value": "evidence/0013"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0013; observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig; runtime=openssl/3.5.8"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/algorithm/mlkem1024",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "decapsulate",
+            "encapsulate",
+            "keygen"
+          ],
+          "nistQuantumSecurityLevel": 5,
+          "parameterSetIdentifier": "ML-KEM-1024",
+          "primitive": "kem",
+          "algorithmFamily": "ML-KEM"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "MLKEM1024",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "negotiated"
+        },
+        {
+          "name": "qureddy:finding.76168600c960650e1d12eda280b99855d08df49b071db9027cee07433ce9cdfe.readiness",
+          "value": "quantum_safe"
+        },
+        {
+          "name": "qureddy:finding.76168600c960650e1d12eda280b99855d08df49b071db9027cee07433ce9cdfe.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.76168600c960650e1d12eda280b99855d08df49b071db9027cee07433ce9cdfe.rule_id",
+          "value": "tls.pq.negotiated_pure"
+        },
+        {
+          "name": "qureddy:finding.76168600c960650e1d12eda280b99855d08df49b071db9027cee07433ce9cdfe.finding_type",
+          "value": "tls.kex.pure_pq"
+        },
+        {
+          "name": "qureddy:finding.76168600c960650e1d12eda280b99855d08df49b071db9027cee07433ce9cdfe.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.76168600c960650e1d12eda280b99855d08df49b071db9027cee07433ce9cdfe.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.76168600c960650e1d12eda280b99855d08df49b071db9027cee07433ce9cdfe.evidence_id",
+          "value": "evidence/0005"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0005; observation=negotiated; evidence_type=tls.negotiation; confidence=high; source=qureddy.scanners.tls.parse; runtime=openssl/3.5.8; cipher_suite=TLS_AES_256_GCM_SHA384; role=pure_pq_coverage; expected=MLKEM1024; protocol_identifiers=iana:0x13,0x02|iana:TLS_AES_256_GCM_SHA384|iana:TLSv1.3|unknown:MLKEM1024; return_code=0; command_sha256=2f819f58001eaabfbd724087c53cebd0f7f54e097c4f318be12119bbb7a90c3b; duration_ms=3"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/algorithm/sha-384",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 192,
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "primitive": "hash",
+          "algorithmFamily": "SHA-2"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.2.2"
+      },
+      "name": "SHA-384",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "negotiated"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/protocol/tls-tlsv1.3",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "cipherSuites": [
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-256-gcm",
+                "crypto/algorithm/sha-384"
+              ],
+              "identifiers": [
+                "0x13,0x02",
+                "TLS_AES_256_GCM_SHA384"
+              ],
+              "name": "TLS_AES_256_GCM_SHA384",
+              "tlsGroups": [
+                "MLKEM1024"
+              ],
+              "tlsSignatureSchemes": [
+                "ML-DSA-87"
+              ]
+            }
+          ],
+          "type": "tls",
+          "version": "1.3",
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/aes-256-gcm"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/sha-384"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/mlkem1024"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/ml-dsa-87"
+            }
+          ]
+        }
+      },
+      "name": "TLSv1.3",
+      "properties": [
+        {
+          "name": "qureddy:transport_mode",
+          "value": "direct"
+        }
+      ],
+      "type": "cryptographic-asset"
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "crypto/algorithm/aes-256-gcm"
+    },
+    {
+      "ref": "crypto/algorithm/ml-dsa-87"
+    },
+    {
+      "ref": "crypto/algorithm/mlkem1024"
+    },
+    {
+      "ref": "crypto/algorithm/sha-384"
+    },
+    {
+      "ref": "crypto/certificate/leaf"
+    },
+    {
+      "ref": "crypto/protocol/tls-tlsv1.3"
+    },
+    {
+      "ref": "endpoint",
+      "provides": [
+        "crypto/algorithm/aes-256-gcm",
+        "crypto/algorithm/ml-dsa-87",
+        "crypto/algorithm/mlkem1024",
+        "crypto/algorithm/sha-384",
+        "crypto/certificate/leaf",
+        "crypto/protocol/tls-tlsv1.3"
+      ]
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "endpoint",
+      "name": "127.0.0.1:54443",
+      "properties": [
+        {
+          "name": "qureddy:protocol.not_offered",
+          "value": "TLSv1,TLSv1.1,TLSv1.2"
+        },
+        {
+          "name": "qureddy:finding.1c8b108580f0de9323f66903bbb3a283da49e7644d4a7c2b744d822b2378f746.readiness",
+          "value": "not_applicable"
+        },
+        {
+          "name": "qureddy:finding.1c8b108580f0de9323f66903bbb3a283da49e7644d4a7c2b744d822b2378f746.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.1c8b108580f0de9323f66903bbb3a283da49e7644d4a7c2b744d822b2378f746.rule_id",
+          "value": "tls.legacy.protocol_not_offered"
+        },
+        {
+          "name": "qureddy:finding.1c8b108580f0de9323f66903bbb3a283da49e7644d4a7c2b744d822b2378f746.finding_type",
+          "value": "tls.legacy.protocol_not_offered"
+        },
+        {
+          "name": "qureddy:finding.1c8b108580f0de9323f66903bbb3a283da49e7644d4a7c2b744d822b2378f746.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.1c8b108580f0de9323f66903bbb3a283da49e7644d4a7c2b744d822b2378f746.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.1c8b108580f0de9323f66903bbb3a283da49e7644d4a7c2b744d822b2378f746.evidence_id",
+          "value": "evidence/0007"
+        },
+        {
+          "name": "qureddy:finding.8cb8be690a19383d47eda69e3fcf3077962ae2b59da7d522e516663b0dbf93ad.readiness",
+          "value": "not_applicable"
+        },
+        {
+          "name": "qureddy:finding.8cb8be690a19383d47eda69e3fcf3077962ae2b59da7d522e516663b0dbf93ad.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.8cb8be690a19383d47eda69e3fcf3077962ae2b59da7d522e516663b0dbf93ad.rule_id",
+          "value": "tls.legacy.protocol_not_offered"
+        },
+        {
+          "name": "qureddy:finding.8cb8be690a19383d47eda69e3fcf3077962ae2b59da7d522e516663b0dbf93ad.finding_type",
+          "value": "tls.legacy.protocol_not_offered"
+        },
+        {
+          "name": "qureddy:finding.8cb8be690a19383d47eda69e3fcf3077962ae2b59da7d522e516663b0dbf93ad.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.8cb8be690a19383d47eda69e3fcf3077962ae2b59da7d522e516663b0dbf93ad.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.8cb8be690a19383d47eda69e3fcf3077962ae2b59da7d522e516663b0dbf93ad.evidence_id",
+          "value": "evidence/0008"
+        },
+        {
+          "name": "qureddy:finding.7fef82ee38a46163f2be00550345f3c97399ad98a4265f4436a4682356ad4a1e.readiness",
+          "value": "not_applicable"
+        },
+        {
+          "name": "qureddy:finding.7fef82ee38a46163f2be00550345f3c97399ad98a4265f4436a4682356ad4a1e.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.7fef82ee38a46163f2be00550345f3c97399ad98a4265f4436a4682356ad4a1e.rule_id",
+          "value": "tls.legacy.protocol_not_offered"
+        },
+        {
+          "name": "qureddy:finding.7fef82ee38a46163f2be00550345f3c97399ad98a4265f4436a4682356ad4a1e.finding_type",
+          "value": "tls.legacy.protocol_not_offered"
+        },
+        {
+          "name": "qureddy:finding.7fef82ee38a46163f2be00550345f3c97399ad98a4265f4436a4682356ad4a1e.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.7fef82ee38a46163f2be00550345f3c97399ad98a4265f4436a4682356ad4a1e.runtime",
+          "value": "openssl-legacy/1.0.2u"
+        },
+        {
+          "name": "qureddy:finding.7fef82ee38a46163f2be00550345f3c97399ad98a4265f4436a4682356ad4a1e.evidence_id",
+          "value": "evidence/0010"
+        },
+        {
+          "name": "qureddy:finding.72a3d45fc13e0605ca0d807f05479b30bb305ad73eac86fcc58e1a7ec1638aae.readiness",
+          "value": "not_applicable"
+        },
+        {
+          "name": "qureddy:finding.72a3d45fc13e0605ca0d807f05479b30bb305ad73eac86fcc58e1a7ec1638aae.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.72a3d45fc13e0605ca0d807f05479b30bb305ad73eac86fcc58e1a7ec1638aae.rule_id",
+          "value": "tls.legacy.protocol_not_offered"
+        },
+        {
+          "name": "qureddy:finding.72a3d45fc13e0605ca0d807f05479b30bb305ad73eac86fcc58e1a7ec1638aae.finding_type",
+          "value": "tls.legacy.protocol_not_offered"
+        },
+        {
+          "name": "qureddy:finding.72a3d45fc13e0605ca0d807f05479b30bb305ad73eac86fcc58e1a7ec1638aae.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.72a3d45fc13e0605ca0d807f05479b30bb305ad73eac86fcc58e1a7ec1638aae.runtime",
+          "value": "openssl-legacy/1.0.2u"
+        },
+        {
+          "name": "qureddy:finding.72a3d45fc13e0605ca0d807f05479b30bb305ad73eac86fcc58e1a7ec1638aae.evidence_id",
+          "value": "evidence/0011"
+        }
+      ],
+      "type": "application",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0000; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=hybrid_readiness; expected=X25519MLKEM768; return_code=1; command_sha256=3bd43a59b67364a80f02c6bdbe05ac29d772224da081a84f9bb6400c7dd696f9; duration_ms=2"
+          },
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0001; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=hybrid_coverage; expected=SecP256r1MLKEM768; return_code=1; command_sha256=797e2f52031b32ae898a671eac24de8fb58a9b191018865213755bb3949ac22d; duration_ms=2"
+          },
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0002; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=hybrid_coverage; expected=SecP384r1MLKEM1024; return_code=1; command_sha256=fed120d6b19036e003040cf7116750d27ed7ccfd4eae77ba879730be69791847; duration_ms=2"
+          },
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0003; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=pure_pq_coverage; expected=MLKEM512; return_code=1; command_sha256=f7e41021f6d172997e4a79a7714898b574048260155f20124d8b54775fb1beae; duration_ms=1"
+          },
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0004; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=pure_pq_coverage; expected=MLKEM768; return_code=1; command_sha256=7ee95acba01f12e2359bc37dfdc085982bd4012c34b848d99799952408dbb4a8; duration_ms=1"
+          },
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0006; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=classical_control; expected=X25519; return_code=1; command_sha256=4aa103782e181eb8ada2a7e451d5b5c73ffa141d3a8aa592a60af1dcd23ef629; duration_ms=2"
+          },
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0007; observation=not_offered; evidence_type=tls.legacy.protocol; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; protocol_identifiers=iana:TLSv1"
+          },
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0008; observation=not_offered; evidence_type=tls.legacy.protocol; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; protocol_identifiers=iana:TLSv1.1"
+          },
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0009; observation=not_offered; evidence_type=tls.legacy.protocol; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; protocol_identifiers=iana:TLSv1.2"
+          },
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0010; observation=not_offered; evidence_type=tls.legacy.protocol; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; protocol_identifiers=iana:TLSv1"
+          },
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0011; observation=not_offered; evidence_type=tls.legacy.protocol; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; protocol_identifiers=iana:TLSv1.1"
+          },
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0012; observation=not_offered; evidence_type=tls.legacy.protocol; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; protocol_identifiers=iana:TLSv1.2"
+          },
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0014; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=ciphersuite_coverage; probe_identity=tls13-ciphersuite; attempt_number=1; protocol_identifiers=iana:0x13,0x02|iana:TLS_AES_256_GCM_SHA384|iana:TLSv1.3; return_code=1; command_sha256=44681cd466014b77e4a4c92f2eacc84fbdd69f32a5249361b492b0344ab884f7; duration_ms=5"
+          },
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0015; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=ciphersuite_coverage; probe_identity=tls13-ciphersuite; attempt_number=1; protocol_identifiers=iana:0x13,0x03|iana:TLS_CHACHA20_POLY1305_SHA256|iana:TLSv1.3; return_code=1; command_sha256=d49ba71f71646dd1cfa0d5a4b8d6a0d8d094702bf68ab0ce0d1cae949eafc30d; duration_ms=4"
+          },
+          {
+            "location": "tls://127.0.0.1:54443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0016; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=ciphersuite_coverage; probe_identity=tls13-ciphersuite; attempt_number=1; protocol_identifiers=iana:0x13,0x01|iana:TLS_AES_128_GCM_SHA256|iana:TLSv1.3; return_code=1; command_sha256=32f3c2e4e557df6c01966fa994c7dc7f623f4f7d1f36b897a6b2b6909fb5d296; duration_ms=2"
+          }
+        ]
+      }
+    },
+    "properties": [
+      {
+        "name": "qureddy:provenance.distribution",
+        "value": "container"
+      },
+      {
+        "name": "qureddy:provenance.source_dirty",
+        "value": "false"
+      },
+      {
+        "name": "qureddy:provenance.source_revision",
+        "value": "5aad272947ca4137ff96d147e150ea6fb2b532d7"
+      },
+      {
+        "name": "qureddy:scan.axis.authentication",
+        "value": "pure_pq"
+      },
+      {
+        "name": "qureddy:scan.axis.downgrade_resistance",
+        "value": "acceptable"
+      },
+      {
+        "name": "qureddy:scan.axis.key_exchange",
+        "value": "pure_pq"
+      },
+      {
+        "name": "qureddy:scan.axis.protocol_hygiene",
+        "value": "acceptable"
+      },
+      {
+        "name": "qureddy:scan.completed_at",
+        "value": "2026-12-29T23:32:47.120933+00:00"
+      },
+      {
+        "name": "qureddy:scan.coverage",
+        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":2,\"reason\":null,\"runtime\":\"openssl-legacy/1.0.2u\",\"scope\":\"TLSv1.1\",\"state\":\"complete\"}"
+      },
+      {
+        "name": "qureddy:scan.coverage",
+        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":2,\"reason\":null,\"runtime\":\"openssl-legacy/1.0.2u\",\"scope\":\"TLSv1.2\",\"state\":\"complete\"}"
+      },
+      {
+        "name": "qureddy:scan.coverage",
+        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":3,\"reason\":null,\"runtime\":\"openssl/3.5.8\",\"scope\":\"TLSv1.1\",\"state\":\"complete\"}"
+      },
+      {
+        "name": "qureddy:scan.coverage",
+        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":4,\"reason\":null,\"runtime\":\"openssl/3.5.8\",\"scope\":\"TLSv1\",\"state\":\"complete\"}"
+      },
+      {
+        "name": "qureddy:scan.coverage",
+        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":4,\"reason\":null,\"runtime\":\"openssl/3.5.8\",\"scope\":\"TLSv1.2\",\"state\":\"complete\"}"
+      },
+      {
+        "name": "qureddy:scan.coverage",
+        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":5,\"reason\":null,\"runtime\":\"openssl-legacy/1.0.2u\",\"scope\":\"TLSv1\",\"state\":\"complete\"}"
+      },
+      {
+        "name": "qureddy:scan.coverage",
+        "value": "{\"collector\":\"tls.tls13_ciphersuite_sweep\",\"reason\":null,\"runtime\":\"openssl/3.5.8\",\"scope\":\"TLSv1.3\",\"state\":\"complete\"}"
+      },
+      {
+        "name": "qureddy:scan.display.current_hygiene",
+        "value": "No immediate protocol hardening issue identified"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation",
+        "value": "TLS pure post-quantum protection was observed."
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.hardening",
+        "value": "No immediate protocol hardening issue identified"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.hndl_risk",
+        "value": "Protected against observed harvest-now/decrypt-later exposure"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.observed_facts",
+        "value": "TLS negotiated MLKEM1024"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.protection",
+        "value": "Pure post-quantum protection observed"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.recommended_action",
+        "value": "Continue monitoring negotiated post-quantum protection."
+      },
+      {
+        "name": "qureddy:scan.display.future_quantum_risk",
+        "value": "Protected against observed harvest-now/decrypt-later exposure"
+      },
+      {
+        "name": "qureddy:scan.display.overall_status",
+        "value": "Post-quantum protection observed"
+      },
+      {
+        "name": "qureddy:scan.display.quantum_protection",
+        "value": "Pure post-quantum key exchange observed"
+      },
+      {
+        "name": "qureddy:scan.duration_ms",
+        "value": "49"
+      },
+      {
+        "name": "qureddy:scan.effective_readiness",
+        "value": "quantum_safe"
+      },
+      {
+        "name": "qureddy:scan.finding_count",
+        "value": "7"
+      },
+      {
+        "name": "qureddy:scan.headline",
+        "value": "Pure post-quantum key exchange was observed."
+      },
+      {
+        "name": "qureddy:scan.highest_severity",
+        "value": "info"
+      },
+      {
+        "name": "qureddy:scan.hndl_exposure",
+        "value": "protected"
+      },
+      {
+        "name": "qureddy:scan.hygiene_status",
+        "value": "ok"
+      },
+      {
+        "name": "qureddy:scan.id",
+        "value": "qr-scan-tls-127-0-0-1-54443-20261229T233247Z-68e4548314043be2d110"
+      },
+      {
+        "name": "qureddy:scan.nist.best_offered",
+        "value": "5"
+      },
+      {
+        "name": "qureddy:scan.nist.floor",
+        "value": "5"
+      },
+      {
+        "name": "qureddy:scan.nist_quantum_security_level",
+        "value": "5"
+      },
+      {
+        "name": "qureddy:scan.nist_quantum_security_level_max",
+        "value": "5"
+      },
+      {
+        "name": "qureddy:scan.policy_id",
+        "value": "qureddy-readiness"
+      },
+      {
+        "name": "qureddy:scan.policy_version",
+        "value": "1"
+      },
+      {
+        "name": "qureddy:scan.pqc_support",
+        "value": "pure_pq_observed"
+      },
+      {
+        "name": "qureddy:scan.protocol_identifiers",
+        "value": "iana:0x13,0x01|iana:0x13,0x02|iana:0x13,0x03|iana:TLS_AES_128_GCM_SHA256|iana:TLS_AES_256_GCM_SHA384|iana:TLS_CHACHA20_POLY1305_SHA256|iana:TLSv1|iana:TLSv1.1|iana:TLSv1.2|iana:TLSv1.3|unknown:MLKEM1024"
+      },
+      {
+        "name": "qureddy:scan.quscore",
+        "value": "820"
+      },
+      {
+        "name": "qureddy:scan.quscore_direction",
+        "value": "higher_is_better"
+      },
+      {
+        "name": "qureddy:scan.quscore_factors",
+        "value": "{\"factors\":[{\"category\":\"pq_kex\",\"factor\":\"ML-KEM-1024\",\"points\":180,\"source\":\"evidence/0005\"},{\"category\":\"protocol\",\"factor\":\"TLSv1.3\",\"points\":140,\"source\":\"evidence/0005\"},{\"category\":\"cipher\",\"factor\":\"AES-256-GCM\",\"points\":110,\"source\":\"evidence/0005\"},{\"category\":\"certificate\",\"factor\":\"Endpoint leaf issuer \\u00b7 ML-DSA-87\",\"points\":90,\"source\":\"evidence/0013\"}]}"
+      },
+      {
+        "name": "qureddy:scan.quscore_fallback",
+        "value": "X25519 alone rejected"
+      },
+      {
+        "name": "qureddy:scan.quscore_fallback_source",
+        "value": "evidence/0006"
+      },
+      {
+        "name": "qureddy:scan.quscore_fallback_status",
+        "value": "acceptable"
+      },
+      {
+        "name": "qureddy:scan.quscore_highlights",
+        "value": "pq_kex,protocol,cipher,certificate"
+      },
+      {
+        "name": "qureddy:scan.quscore_issuer",
+        "value": "ML-DSA-87"
+      },
+      {
+        "name": "qureddy:scan.quscore_max",
+        "value": "850"
+      },
+      {
+        "name": "qureddy:scan.quscore_method",
+        "value": "quscore-tls-v2"
+      },
+      {
+        "name": "qureddy:scan.quscore_min",
+        "value": "300"
+      },
+      {
+        "name": "qureddy:scan.quscore_protection",
+        "value": "Post-quantum"
+      },
+      {
+        "name": "qureddy:scan.quscore_protocol",
+        "value": "TLS 1.3"
+      },
+      {
+        "name": "qureddy:scan.quscore_rating",
+        "value": "A+"
+      },
+      {
+        "name": "qureddy:scan.quscore_raw",
+        "value": "820"
+      },
+      {
+        "name": "qureddy:scan.quscore_scope",
+        "value": "tls_probe"
+      },
+      {
+        "name": "qureddy:scan.quscore_status",
+        "value": "assessed"
+      },
+      {
+        "name": "qureddy:scan.readiness",
+        "value": "quantum_safe"
+      },
+      {
+        "name": "qureddy:scan.reason_codes",
+        "value": "pure_pq_observed"
+      },
+      {
+        "name": "qureddy:scan.recommended_action",
+        "value": "Continue monitoring negotiated post-quantum protection."
+      },
+      {
+        "name": "qureddy:scan.scanner_name",
+        "value": "tls"
+      },
+      {
+        "name": "qureddy:scan.signature_exposure",
+        "value": "[{\"algorithm\":\"ML-DSA-87\",\"basis\":\"observed\",\"description\":\"TLS handshake \\u00b7 ML-DSA-87 \\u00b7 observed. Post-quantum signature algorithm.\",\"evidence_id\":\"evidence/0005\",\"role\":\"tls_handshake\",\"status\":\"post_quantum\"},{\"algorithm\":\"ML-DSA-87\",\"basis\":\"observed\",\"description\":\"Certificate issuer \\u00b7 ML-DSA-87 \\u00b7 observed. Post-quantum signature algorithm.\",\"evidence_id\":\"evidence/0013\",\"role\":\"certificate_issuer\",\"status\":\"post_quantum\"}]"
+      },
+      {
+        "name": "qureddy:scan.started_at",
+        "value": "2026-12-29T23:32:47.071329+00:00"
+      },
+      {
+        "name": "qureddy:scan.status",
+        "value": "completed"
+      },
+      {
+        "name": "qureddy:scan.tls_groups",
+        "value": "[{\"evidence_id\":\"evidence/0005\",\"group\":\"ML-KEM-1024\",\"kem\":\"ML-KEM-1024\",\"nist_level\":5,\"protection\":\"Post-quantum\"}]"
+      },
+      {
+        "name": "qureddy:scan.tls_trust_chain_error",
+        "value": "0"
+      },
+      {
+        "name": "qureddy:scan.tls_trust_name",
+        "value": "match"
+      },
+      {
+        "name": "qureddy:scan.tls_trust_reference",
+        "value": "localhost"
+      },
+      {
+        "name": "qureddy:scan.tls_trust_source",
+        "value": "evidence/0013"
+      },
+      {
+        "name": "qureddy:scan.total_attempts",
+        "value": "17"
+      },
+      {
+        "name": "qureddy:target.host",
+        "value": "127.0.0.1"
+      },
+      {
+        "name": "qureddy:target.locator",
+        "value": "tls://127.0.0.1:54443"
+      },
+      {
+        "name": "qureddy:target.original_input",
+        "value": "127.0.0.1:54443"
+      },
+      {
+        "name": "qureddy:target.port",
+        "value": "54443"
+      },
+      {
+        "name": "qureddy:target.scheme",
+        "value": "tls"
+      },
+      {
+        "name": "qureddy:target.sni",
+        "value": "localhost"
+      }
+    ],
+    "timestamp": "2026-12-29T23:32:47.122650+00:00",
+    "tools": {
+      "components": [
+        {
+          "bom-ref": "tool/openssl",
+          "name": "openssl",
+          "properties": [
+            {
+              "name": "qureddy:collector.role",
+              "value": "local-probe-runtime"
+            },
+            {
+              "name": "qureddy:openssl.path",
+              "value": "openssl"
+            },
+            {
+              "name": "qureddy:openssl.supports_tls13_groups",
+              "value": "true"
+            },
+            {
+              "name": "qureddy:openssl.supports_x25519mlkem768",
+              "value": "true"
+            }
+          ],
+          "type": "application",
+          "version": "3.5.8"
+        },
+        {
+          "bom-ref": "tool/openssl-legacy",
+          "name": "openssl-legacy",
+          "properties": [
+            {
+              "name": "qureddy:collector.role",
+              "value": "local-probe-runtime"
+            },
+            {
+              "name": "qureddy:openssl.path",
+              "value": "openssl"
+            }
+          ],
+          "type": "application",
+          "version": "1.0.2u"
+        },
+        {
+          "bom-ref": "tool/qureddy",
+          "name": "qureddy",
+          "type": "application",
+          "version": "0.15.12"
+        }
+      ]
+    }
+  },
+  "serialNumber": "urn:uuid:06cfb8b5-b57e-4d16-9808-9620f2526bf8",
+  "version": 1,
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "annotations": [
+    {
+      "bom-ref": "annotation/finding/76168600c960650e1d12eda280b99855d08df49b071db9027cee07433ce9cdfe",
+      "subjects": [
+        "crypto/algorithm/mlkem1024"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-29T23:32:47.120933+00:00",
+      "text": "TLS 1.3 negotiated a pure post-quantum group\nServer selected a pure post-quantum group (a KEM with no classical half) for TLS 1.3 key exchange; this provides post-quantum confidentiality on its own. The session negotiated a post-quantum key exchange without a classical component. Its assurance depends on the selected algorithm, implementation and peer support. NIST IR 8547 \u00a73.2.1 discusses the trade-offs of hybrid key establishment during migration. Authentication signatures remain an independent dependency.\nFinding reference: 76168600c960650e1d12eda280b99855d08df49b071db9027cee07433ce9cdfe\nFinding hash: 76168600c960650e1d12eda280b99855d08df49b071db9027cee07433ce9cdfe\nRule ID: tls.pq.negotiated_pure\nFinding type: tls.kex.pure_pq\nReadiness: quantum_safe\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0005\nConfidence: high"
+    },
+    {
+      "bom-ref": "annotation/finding/1c8b108580f0de9323f66903bbb3a283da49e7644d4a7c2b744d822b2378f746",
+      "subjects": [
+        "endpoint"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-29T23:32:47.120933+00:00",
+      "text": "TLSv1 not offered\nTLSv1 is deprecated per NIST SP 800-52 and was confirmed not offered by this endpoint. The assessed connection rejected a deprecated TLS version. RFC 8996 \u00a7\u00a74\u20135 prohibit negotiation of TLS 1.0 and TLS 1.1. This result covers the tested path and version. The remaining cipher suites, key exchanges and authentication signatures have their own migration requirements.\nFinding reference: 1c8b108580f0de9323f66903bbb3a283da49e7644d4a7c2b744d822b2378f746\nFinding hash: 1c8b108580f0de9323f66903bbb3a283da49e7644d4a7c2b744d822b2378f746\nRule ID: tls.legacy.protocol_not_offered\nFinding type: tls.legacy.protocol_not_offered\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0007\nConfidence: high"
+    },
+    {
+      "bom-ref": "annotation/finding/8cb8be690a19383d47eda69e3fcf3077962ae2b59da7d522e516663b0dbf93ad",
+      "subjects": [
+        "endpoint"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-29T23:32:47.120933+00:00",
+      "text": "TLSv1.1 not offered\nTLSv1.1 is deprecated per NIST SP 800-52 and was confirmed not offered by this endpoint. The assessed connection rejected a deprecated TLS version. RFC 8996 \u00a7\u00a74\u20135 prohibit negotiation of TLS 1.0 and TLS 1.1. This result covers the tested path and version. The remaining cipher suites, key exchanges and authentication signatures have their own migration requirements.\nFinding reference: 8cb8be690a19383d47eda69e3fcf3077962ae2b59da7d522e516663b0dbf93ad\nFinding hash: 8cb8be690a19383d47eda69e3fcf3077962ae2b59da7d522e516663b0dbf93ad\nRule ID: tls.legacy.protocol_not_offered\nFinding type: tls.legacy.protocol_not_offered\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0008\nConfidence: high"
+    },
+    {
+      "bom-ref": "annotation/finding/7fef82ee38a46163f2be00550345f3c97399ad98a4265f4436a4682356ad4a1e",
+      "subjects": [
+        "endpoint"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-29T23:32:47.120933+00:00",
+      "text": "TLSv1 not offered\nTLSv1 is deprecated per NIST SP 800-52 and was confirmed not offered by this endpoint. The assessed connection rejected a deprecated TLS version. RFC 8996 \u00a7\u00a74\u20135 prohibit negotiation of TLS 1.0 and TLS 1.1. This result covers the tested path and version. The remaining cipher suites, key exchanges and authentication signatures have their own migration requirements.\nFinding reference: 7fef82ee38a46163f2be00550345f3c97399ad98a4265f4436a4682356ad4a1e\nFinding hash: 7fef82ee38a46163f2be00550345f3c97399ad98a4265f4436a4682356ad4a1e\nRule ID: tls.legacy.protocol_not_offered\nFinding type: tls.legacy.protocol_not_offered\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl-legacy/1.0.2u\nEvidence IDs: evidence/0010\nConfidence: high"
+    },
+    {
+      "bom-ref": "annotation/finding/72a3d45fc13e0605ca0d807f05479b30bb305ad73eac86fcc58e1a7ec1638aae",
+      "subjects": [
+        "endpoint"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-29T23:32:47.120933+00:00",
+      "text": "TLSv1.1 not offered\nTLSv1.1 is deprecated per NIST SP 800-52 and was confirmed not offered by this endpoint. The assessed connection rejected a deprecated TLS version. RFC 8996 \u00a7\u00a74\u20135 prohibit negotiation of TLS 1.0 and TLS 1.1. This result covers the tested path and version. The remaining cipher suites, key exchanges and authentication signatures have their own migration requirements.\nFinding reference: 72a3d45fc13e0605ca0d807f05479b30bb305ad73eac86fcc58e1a7ec1638aae\nFinding hash: 72a3d45fc13e0605ca0d807f05479b30bb305ad73eac86fcc58e1a7ec1638aae\nRule ID: tls.legacy.protocol_not_offered\nFinding type: tls.legacy.protocol_not_offered\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl-legacy/1.0.2u\nEvidence IDs: evidence/0011\nConfidence: high"
+    },
+    {
+      "bom-ref": "annotation/finding/58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226",
+      "subjects": [
+        "crypto/algorithm/ml-dsa-87"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-29T23:32:47.120933+00:00",
+      "text": "Certificate issuer signature: ML-DSA-87 (post-quantum)\nLeaf certificate subject='CN=localhost' was issued using ML-DSA-87 as the CA/issuer signature over the certificate. This is a NIST-standardized post-quantum signature algorithm (FIPS 204). This describes the certificate's chain-of-trust signature only \u2014 it is NOT the live TLS handshake's authentication signature (CertificateVerify), which uses the leaf's own key and can use a different algorithm (issue #226). Classical RSA and ECDSA certificate signatures face future quantum signature-forgery risk. A cryptographically relevant quantum computer could enable forged certificates and service impersonation while affected issuer keys remain trusted. Long-lived trust anchors, embedded devices and industrial controllers can extend migration timelines. NIST IR 8547 \u00a7\u00a72.2.4 and 3 describe the PKI changes and coordination required for digital signature migration.\nFinding reference: 58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226\nFinding hash: 58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226\nRule ID: tls.cert.signature_algorithm\nFinding type: tls.cert.pq_signature\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0013\nConfidence: high"
+    },
+    {
+      "bom-ref": "annotation/finding/aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f",
+      "subjects": [
+        "crypto/certificate/leaf"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-29T23:32:47.120933+00:00",
+      "text": "Certificate role: leaf\nCertificate subject='CN=localhost' classified as leaf. A leaf certificate binds a public key to an end entity. Its intended purpose, identity and issuer path determine where clients can use it. A post-quantum issuer signature can coexist with a classical leaf key, so the two algorithms require independent assessment. For services with long replacement cycles, plan for future impersonation risk while classical authentication keys remain trusted.\nFinding reference: aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f\nFinding hash: aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f\nRule ID: tls.cert.role.leaf\nFinding type: tls.cert.role\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0013\nConfidence: high"
+    }
+  ]
+}

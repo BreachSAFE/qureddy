@@ -375,34 +375,33 @@ A [CSV row](../../src/qureddy/output/csv_prisma.py) can therefore show
 evidence is empty. Check the matching `tls.legacy.cipher` observation
 before concluding the collector dropped the suite.
 
-To trace the `DES-CBC3-SHA` observations from OpenSSL 1.0.2u, run this
+To trace the `DES-CBC3-SHA` observations from the legacy helper, run this
 query beside the saved [`scan.json`](../samples/badssl/scan.json). It
-resolves the evidence IDs and prints the runtime from each protocol record.
+resolves the evidence IDs and prints the collector name from each protocol record.
 
 ```bash
 jq -r '
   INDEX(.evidence[]; .id) as $ev
   | .findings[]
   | select(.rule_id == "tls.transport.weak" and .algorithm == "DES-CBC3-SHA")
-  | select(.runtime == "openssl-legacy/1.0.2u")
+  | select((.runtime // "") | startswith("openssl-legacy/"))
   | . as $f | .evidence_ids[] as $id
   | [$f.protocol_version, $f.algorithm, $f.severity,
-     $ev[$id].evidence_type, $ev[$id].runtime] | @tsv
+     $ev[$id].evidence_type, ($ev[$id].runtime | split("/")[0])] | @tsv
 ' scan.json
 ```
 
 The saved BadSSL endpoint report returned three rows.
 
 ```text
-TLSv1    DES-CBC3-SHA   critical   tls.legacy.protocol   openssl-legacy/1.0.2u
-TLSv1.1  DES-CBC3-SHA   critical   tls.legacy.protocol   openssl-legacy/1.0.2u
-TLSv1.2  DES-CBC3-SHA   high       tls.legacy.protocol   openssl-legacy/1.0.2u
+TLSv1    DES-CBC3-SHA   critical   tls.legacy.protocol   openssl-legacy
+TLSv1.1  DES-CBC3-SHA   critical   tls.legacy.protocol   openssl-legacy
+TLSv1.2  DES-CBC3-SHA   high       tls.legacy.protocol   openssl-legacy
 ```
 
 The cipher stayed the same. The [severity rule](../../src/qureddy/scanners/tls/_legacy_findings.py)
 marks that cipher critical on a deprecated protocol and high on TLS 1.2.
-The final column identifies the scanner’s local OpenSSL helper. It
-does not identify the server’s TLS library.
+The final column identifies the scanner’s local OpenSSL helper.
 
 ### From Nuclei to DefectDojo
 

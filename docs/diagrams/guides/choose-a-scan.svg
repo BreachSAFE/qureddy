@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1140" viewBox="0 0 1280 1140" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
 <title id="t">Choose a scan by target</title>
-<desc id="d">The recorded example.com TLS score is 685 (C). QuReddy checks TLS, SSH, IKE, DNS, email, certificates and public wallets. TLS, SSH, DNS, email and individual certificates can earn a QuScore. Directory and image scans return CycloneDX inventories.</desc>
+<desc id="d">The BreachSAFE TLS session scored 680 (B). QuReddy grades TLS, SSH, confirmed IKEv1 exposure, DNS, email and individual certificates. Wallet scans report findings. Directory and image scans return CycloneDX inventories.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -27,9 +27,9 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <stop stop-color="#78dacc" stop-opacity="0.26"/>
 <stop offset="1" stop-color="#78dacc" stop-opacity="0"/>
 </radialGradient>
-<radialGradient id="grade-c">
-<stop stop-color="#ffab62" stop-opacity="0.26"/>
-<stop offset="1" stop-color="#ffab62" stop-opacity="0"/>
+<radialGradient id="grade-b">
+<stop stop-color="#f7d66e" stop-opacity="0.26"/>
+<stop offset="1" stop-color="#f7d66e" stop-opacity="0"/>
 </radialGradient>
 <radialGradient id="vign">
 <stop stop-color="#162531" stop-opacity="0.64"/>
@@ -72,30 +72,30 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 </g>
 <g transform="translate(146 291)">
 <g transform="scale(0.85)">
-<ellipse cx="0" cy="-20" rx="158" ry="128" fill="url(#grade-c)" stroke="none" stroke-width="1"/>
+<ellipse cx="0" cy="-20" rx="158" ry="128" fill="url(#grade-b)" stroke="none" stroke-width="1"/>
 <path d="M-77.67,56.43 A96 96 0 1 1 77.67,56.43" fill="none" stroke="#20323f" stroke-width="13"/>
-<path d="M-77.67,56.43 A96 96 0 0 1 73.97,-61.19" fill="none" stroke="#ffab62" stroke-width="12"/>
-<path d="M-88.18,64.07L-97.89,71.12" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-97.12,49.48L-102.47,52.21" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-103.67,33.68L-109.37,35.54" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-107.66,17.05L-113.58,17.99" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-109,0L-115,0" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-107.66,-17.05L-113.58,-17.99" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-103.67,-33.68L-109.37,-35.54" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-97.12,-49.48L-107.81,-54.93" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-88.18,-64.07L-93.04,-67.6" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-77.07,-77.07L-81.32,-81.32" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-64.07,-88.18L-67.6,-93.04" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-49.48,-97.12L-52.21,-102.47" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-33.68,-103.67L-35.54,-109.37" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-17.05,-107.66L-17.99,-113.58" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M0,-109L0,-121" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M17.05,-107.66L17.99,-113.58" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M33.68,-103.67L35.54,-109.37" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M49.48,-97.12L52.21,-102.47" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M64.07,-88.18L67.6,-93.04" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M77.07,-77.07L81.32,-81.32" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M88.18,-64.07L93.04,-67.6" fill="none" stroke="#496477" stroke-width="2.5"/>
+<path d="M-77.67,56.43 A96 96 0 1 1 81.55,-50.65" fill="none" stroke="#f7d66e" stroke-width="12"/>
+<path d="M-88.18,64.07L-97.89,71.12" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-97.12,49.48L-102.47,52.21" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-103.67,33.68L-109.37,35.54" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-107.66,17.05L-113.58,17.99" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-109,0L-115,0" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-107.66,-17.05L-113.58,-17.99" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-103.67,-33.68L-109.37,-35.54" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-97.12,-49.48L-107.81,-54.93" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-88.18,-64.07L-93.04,-67.6" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-77.07,-77.07L-81.32,-81.32" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-64.07,-88.18L-67.6,-93.04" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-49.48,-97.12L-52.21,-102.47" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-33.68,-103.67L-35.54,-109.37" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-17.05,-107.66L-17.99,-113.58" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M0,-109L0,-121" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M17.05,-107.66L17.99,-113.58" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M33.68,-103.67L35.54,-109.37" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M49.48,-97.12L52.21,-102.47" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M64.07,-88.18L67.6,-93.04" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M77.07,-77.07L81.32,-81.32" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M88.18,-64.07L93.04,-67.6" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
 <path d="M97.12,-49.48L107.81,-54.93" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M103.67,-33.68L109.37,-35.54" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M107.66,-17.05L113.58,-17.99" fill="none" stroke="#496477" stroke-width="2.5"/>
@@ -104,17 +104,17 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <path d="M103.67,33.68L109.37,35.54" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M97.12,49.48L102.47,52.21" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M88.18,64.07L97.89,71.12" fill="none" stroke="#496477" stroke-width="2.5"/>
-<ellipse cx="73.97" cy="-61.19" rx="6" ry="6" fill="#eef6ff" stroke="none" stroke-width="0"/>
-<text x="0" y="-4" font-size="61" text-anchor="middle" letter-spacing="0" fill="#eef6ff" >685</text>
-<text x="0" y="53" font-size="36" text-anchor="middle" letter-spacing="0" fill="#ffab62" >C</text>
+<ellipse cx="81.55" cy="-50.65" rx="6" ry="6" fill="#eef6ff" stroke="none" stroke-width="0"/>
+<text x="0" y="-4" font-size="61" text-anchor="middle" letter-spacing="0" fill="#eef6ff" >680</text>
+<text x="0" y="53" font-size="36" text-anchor="middle" letter-spacing="0" fill="#f7d66e" >B</text>
 </g>
 </g>
 <text class="copy" x="296" y="223" font-size="43" text-anchor="start" font-weight="700" fill="#78dacc">QuScore</text>
-<text x="1198" y="221" font-size="26" text-anchor="end" letter-spacing="0" fill="#f0ba69" >300 – 850   /   F – A+</text>
-<text class="copy" x="297" y="279" font-size="27" text-anchor="start" font-weight="400" fill="#eef6ff">TLS, SSH, DNS, email and individual certificates can earn a grade.</text>
-<text class="copy" x="297" y="327" font-size="25" text-anchor="start" font-weight="400" fill="#a3b5c7">Recorded TLS example</text>
-<text x="610" y="327" font-size="24" text-anchor="start" letter-spacing="0" fill="#ffab62" >example.com</text>
-<text class="copy" x="804" y="327" font-size="25" text-anchor="start" font-weight="400" fill="#c4d1dd">Hybrid · also offers TLS 1.0</text>
+<text x="1198" y="221" font-size="26" text-anchor="end" letter-spacing="0" fill="#f0ba69" >TLS   /   300 – 820   /   F – A+</text>
+<text class="copy" x="297" y="279" font-size="27" text-anchor="start" font-weight="400" fill="#eef6ff">Grades cover TLS, SSH, IKEv1 exposure, DNS, email and single certificates.</text>
+<text class="copy" x="297" y="327" font-size="25" text-anchor="start" font-weight="400" fill="#a3b5c7">TLS session</text>
+<text x="478" y="327" font-size="24" text-anchor="start" letter-spacing="0" fill="#f7d66e" >breachsafe.io</text>
+<text class="copy" x="709" y="327" font-size="25" text-anchor="start" font-weight="400" fill="#c4d1dd">Hybrid · also accepted X25519 alone</text>
 <path d="M40,393L1240,393" fill="none" stroke="#344655" stroke-width="1.6"/>
 
 <g id="scan-tls">

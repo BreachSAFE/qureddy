@@ -83,7 +83,7 @@ These are local capabilities. A peer may support a different set.
 | Option | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `--format` | `text` or `json` | `text` | Select an operator or machine-readable response |
-| `--openssl` | path | automatic | Select the local OpenSSL 3.5.x LTS executable (minimum 3.5.8) |
+| `--openssl` | path | automatic | Select the local OpenSSL executable |
 | `--timeout` | integer `1..300` | `30` | Timeout for each local capability command |
 | `-h`, `--help` | flag | n/a | Print capability help and exit |
 
@@ -162,7 +162,7 @@ ending in `.pem`, `.crt`, `.cer`, `.der` or `.cert`.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--openssl PATH` | `/opt/openssl/bin/openssl` | Use an explicit OpenSSL 3.5.x executable (minimum 3.5.8). Certificate scans ignore `QUREDDY_OPENSSL` and do not search `PATH`. |
+| `--openssl PATH` | `/opt/openssl/bin/openssl` | Use an explicit OpenSSL executable. Certificate scans ignore `QUREDDY_OPENSSL` and do not search `PATH`. |
 | `--timeout SECONDS` | `30` | Allow 1–300 seconds per local OpenSSL operation |
 | `--format`, `-o`, `--output-dir` | `rich` on stdout | Choose [formats and destinations](#10-output-formats) |
 | `--compact`, `--deterministic`, `--min-severity` | Off | Minify JSON or CBOM, omit per-run CBOM identity or filter the Rich findings table |
@@ -501,8 +501,8 @@ qureddy scan tls [OPTIONS] TARGET
 | --- | --- | --- | --- |
 | `--sni` | text | target hostname | Override TLS Server Name Indication; required for IP targets that need a virtual host |
 | `--starttls` | `smtp`, `pop3`, `imap`, `ftp`, `xmpp`, `xmpp-server`, `telnet`, `irc`, `mysql`, `postgres`, `lmtp`, `nntp`, `sieve`, or `ldap` | none | Use the listener’s [upgrade mode](starttls-profiles.md#3-profile-catalog) and pass its port explicitly. The default port remains `443`. |
-| `--openssl` | path | automatic | Select a supported OpenSSL 3.5.x LTS binary (minimum 3.5.8) |
-| `--skip-legacy-openssl` | flag | off | Skip the optional OpenSSL 1.0.2u helper. The primary runtime still runs its own probes. |
+| `--openssl` | path | automatic | Select a supported OpenSSL binary |
+| `--skip-legacy-openssl` | flag | off | Skip the optional legacy OpenSSL helper. The primary runtime still runs its own probes. |
 | `--format` | [output format](#10-output-formats) | `rich` | Repeat to select several reports from one scan |
 | `--output`, `-o` | path | format default | Name one file or select a directory for the requested formats |
 | `--output-dir` | directory | none | Write the standard bundle, requested extras and manifest |
@@ -752,8 +752,9 @@ QuReddy writes each format once. Both `--format rich` and `--format rich4`
 use the Rich4 renderer. A standalone `rich` report adds an alias warning
 on stderr, including when `rich` is the command default. Use `--format rich4`
 to skip the warning. Selecting both in file mode produces one `scan.rich.txt`.
-HTML and PDF requested together use the same CBOM. All scanners share the
-Quantum Threat Exposure Report layout. The score label identifies what
+HTML and PDF requested together use the same CBOM. The seven native scanners share the
+Quantum Threat Exposure Report layout. Directory and image scans return
+CycloneDX inventories directly. The score label identifies what
 QuReddy assessed, such as a TLS session, SSH offers or a saved email.
 An ungraded report retains the available evidence and recommended action.
 Green text lists the TLS versions the server explicitly rejected. Partial
@@ -765,7 +766,7 @@ page. In a mixed bundle, the theme applies only to those two documents.
 Rich output, the CBOM, evidence IDs and QuScore stay the same.
 
 ```sh
-qureddy scan tls localhost:8443 --format html --format pdf --theme black
+qureddy scan tls badssl.com:443 --format html --format pdf --theme black
 ```
 
 Endpoint documents use the scan's UTC completion time. For example,
@@ -862,8 +863,8 @@ there was no measurement. A zero means the assessment awarded no points.
 [Compare all nine recorded exports](../../tests/artifacts/README.md#2-compare-the-reports).
 
 Email HTML and PDF display the primary grade when available and label
-a separate DNS assessment in the recommendation. They preview up to three
-findings. Use JSON for the full evidence and score factors.
+a separate DNS assessment in the recommendation. They list findings in
+severity order. Use JSON for the underlying evidence and score factors.
 
 ### CSV examples
 
@@ -975,7 +976,7 @@ errors (`70`), see the [exit code reference](exit-codes.md#2-the-codes).
 | `QUREDDY_EMAIL_USER` | Email | IMAPS login. Enter the app password at the terminal prompt. |
 | `XDG_CONFIG_HOME` | DNS and email | Base directory for [resolver configuration](email-profiles.md#use-a-trusted-dns-validator), normally `~/.config` |
 | `QUREDDY_OPENSSL` | TLS, capabilities and email | OpenSSL path when there is no explicit override. Wallet certificate checks try this path first. |
-| `QUREDDY_LEGACY_OPENSSL` | TLS | Override discovery of the optional OpenSSL 1.0.2 compatibility helper |
+| `QUREDDY_LEGACY_OPENSSL` | TLS | Override discovery of the optional legacy OpenSSL helper |
 | `QUREDDY_RUNTIME_DIR` | TLS | Set the managed runtime root, normally `~/.cache/qureddy` |
 | `QUREDDY_THEIA` | Directory and image artifact scans | `cbomkit-theia` path used instead of the executable on `PATH` |
 | `QUREDDY_ESPLORA_URL` | Bitcoin, Litecoin wallet | Replace the public Esplora indexer base URL |

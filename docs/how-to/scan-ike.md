@@ -27,16 +27,13 @@ an endpoint you are authorized to test.
 
 ## 1. Prerequisites
 
-Install QuReddy with Python 3.15 or newer. Install stock `ike-scan` separately and confirm its
-version:
+The [Docker image](docker.md) includes `ike-scan`. For a native installation,
+install [QuReddy](install.md) and stock `ike-scan`. Check both executables.
 
 ```bash
 ike-scan --version
 qureddy scan ike --help
 ```
-
-The container includes `ike-scan`. A native installation needs the executable
-on `PATH` or a path supplied with `--ike-scan`.
 
 Direct IKE normally targets UDP 500. NAT traversal (`--nat-t`) normally
 targets UDP 4500. Both modes pass a source port of `0` to `ike-scan` by
@@ -91,7 +88,9 @@ To save a PDF and its supporting JSON from one scan, choose a fresh directory.
 qureddy scan ike free-nl.hide.me --nat-t --format pdf --format json -o evidence/vpn-review
 ```
 
-Open `report.pdf` and use `scan.json` to check the response to each proposal.
+In `evidence/vpn-review/`, open the PDF named for the gateway, port and
+UTC completion time. Use `scan.json` to check each proposal. For a PDF
+alone, use `--format pdf -o gateway.pdf`.
 See [PDF requirements](../reference/cli.md#10-output-formats).
 
 ## 5. Interpret the result
@@ -165,20 +164,25 @@ Use `-vv` for bounded process diagnostics. Diagnostic logs go to standard error.
 
 ## 7. Verify against a local responder
 
-The IKE acceptance suite requires stock `ike-scan` 1.9.5 and an authorized responder that
-supports the documented IKEv1, IKEv1 Aggressive Mode, IKEv2, and NAT-T observations. Select the
-responder explicitly when it is not listening on loopback:
+In our strongSwan lab the gateway listened on UDP 500, published on
+loopback as UDP 1500. With that port mapping in place, run the native CLI
+from the host and choose a fresh output directory.
 
 ```bash
-export QUREDDY_IKE_LIVE_TARGET="192.0.2.10"
-export QUREDDY_IKE_SCAN="/absolute/path/to/ike-scan"
-export QUREDDY_IKE_PSK_TARGET="127.0.0.1:4500"
-just test-ike-live
+qureddy scan ike localhost:1500 --format pdf --format json --format rich -o reports/strongswan
 ```
 
-This lab suite is separate from the scheduled public TLS tests because a generic hosted runner
-does not provide the required IPsec responder. A passing run reports every test as passed; missing
-tools or an incompatible responder fail the suite.
+| Two scans of the same strongSwan gateway | Gateway response | QuScore |
+| --- | --- | --- |
+| [Default proposals](../samples/ike/strongswan-rejected.pdf) | Three `NO_PROPOSAL_CHOSEN` replies | Ungraded |
+| [Lab proposal matched to the responder](../samples/ike/strongswan-confirmed.pdf) | IKEv1 Main Mode accepted, `ike.v1.present` | **300 (F)** |
+
+The second run used a custom lab proposal. The command above sends the
+default proposals. If the gateway rejects them, compare the proposed
+transforms with its configured policy before drawing conclusions about
+IKEv1 support.
+
+[Check the IKEv1 scoring rule](../quscore.md#15-ikev1-exposure) · [Trace the rejection](../masterclasses/ike.md#2-reconstruct-a-rejection)
 
 ## 8. Related documentation
 

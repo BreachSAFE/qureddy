@@ -31,7 +31,7 @@ with high-severity findings or too little evidence to assign a grade.
 
 ## 1. Prerequisites
 
-Use Bash, a running Docker engine and `jq` 1.6 or newer on the host.
+Use Bash, a running Docker engine and `jq` on the host.
 Start in a fresh, writable job directory. Docker needs registry access
 to pull `latest`. The scans use files inside the image with networking
 disabled. See [your first scan](../tutorials/your-first-scan.md) for setup.

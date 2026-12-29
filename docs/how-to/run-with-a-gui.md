@@ -36,7 +36,7 @@ the **TLS 1.3** connection.
 
 | [Download HTML](../../tests/artifacts/reports/delivery.html) | [Open PDF](../../tests/artifacts/reports/delivery.pdf) |
 | --- | --- |
-| [![HTML delivery report with a QuScore of 725 (B)](../images/delivery-html.png)](../images/delivery-html.png) | [![PDF showing the same scan ID, delivery QuScore of 725 (B) and two findings](../images/delivery-pdf.png)](../images/delivery-pdf.png) |
+| [![HTML delivery report with a QuScore of 725 (B)](../images/delivery-html.png)](../images/delivery-html.png) | [![PDF showing a delivery QuScore of 725 (B) and two findings](../images/delivery-pdf.png)](../images/delivery-pdf.png) |
 
 ## 2. Generate the report locally
 
@@ -49,10 +49,10 @@ mkdir -p reports
 docker run --rm --pull=always --network none \
   -v "$PWD/reports:/reports" docker.io/breachsafe/qureddy:latest \
   scan email /tests/artifacts/email/delivery.json --offline \
-  --format html --output-dir /reports/delivery
+  --format html --format pdf --output-dir /reports/delivery
 ```
 
-On exit `0`, open `reports/delivery/report.html` on your computer.
+Open `report.html` or `report.pdf` in `reports/delivery/`.
 The same directory contains the underlying `scan.json` and
 `scan.cdx.json`. Check [exit codes](../reference/exit-codes.md) if
 generation fails. Use a fresh output path before retrying.
@@ -63,8 +63,8 @@ For an application that launches scans, use the
 
 ## 3. Check the evidence
 
-The HTML preview shows up to three findings. Open `scan.json` for the
-full list and follow `findings[].evidence_ids` to `evidence[].id`.
+The HTML and PDF list both delivery findings in severity order. In
+`scan.json`, follow `findings[].evidence_ids` to `evidence[].id`.
 In the saved example, `summary.quscore.status` is `limited` because the
 receipt lacks a peer certificate check. The **unknown** readiness label
 applies to the domain. The [delivery score](scan/masterclass/email-security.md#3-read-the-smtp-session)

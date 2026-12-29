@@ -449,8 +449,9 @@ compatibility.
 
 ## Section 14 — Distribution and Platform Support
 
-Use stable Python 3.15 or newer for development and CPython 3.15.3 to
-match CI. Follow the [installation guide](../how-to/install.md) for
+Use stable Python matching [`requires-python`](../../pyproject.toml).
+For reproducible checks, use the CPython interpreter specified in
+[`just release-gate`](../../justfile). Follow the [installation guide](../how-to/install.md) for
 runtime dependencies and the [Docker guide](../how-to/docker.md) for
 the image. Use `pathlib.Path` and the appropriate tool resolver for each
 command. Avoid hardcoded host paths.

@@ -494,7 +494,7 @@ The [trust check](../../scripts/check-live-dnssec-trust.sh) reads the running
 `qureddy-mail-test-dns` container on Docker's default bridge. It expects the
 `qureddy.test` mapping on loopback port 15553, an existing matching MailHog
 message on port 8025 and no published SMTP TLSA record. It uses jq, OpenSSL,
-Unbound and the locally cached CoreDNS 1.15.0 image pinned in the script.
+Unbound and the locally cached CoreDNS image specified in the script.
 The check never pulls an image or sends mail.
 
 ```sh
