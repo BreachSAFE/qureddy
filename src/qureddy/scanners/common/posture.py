@@ -43,6 +43,7 @@ from qureddy.scanners.common.evaluation import (
 from qureddy.scanners.common.evaluation import reason_codes as build_reason_codes
 from qureddy.scanners.common.evaluation.display import build_display
 from qureddy.scanners.common.evaluation.headline import assessment_headline as _ciso_text
+from qureddy.scanners.common.evaluation.headline import tls_priority
 from qureddy.scanners.common.rollup import (
     highest_severity,
     scan_nist_quantum_security_levels,
@@ -150,6 +151,8 @@ def _downgrade_axis(
         return AxisStatus.NOT_TESTABLE
     if pqc_unavailable and not has_kex:
         return AxisStatus.NOT_APPLICABLE
+    if signals.fallback_status is not None:
+        return signals.fallback_status
     if signals.downgrade_action_needed:
         return AxisStatus.ACTION_NEEDED
     return AxisStatus.ACCEPTABLE if has_kex else AxisStatus.UNKNOWN
@@ -184,7 +187,7 @@ def _protocol_axis(
         AxisStatus.NOT_TESTABLE
         if not_testable
         else AxisStatus.ACTION_NEEDED
-        if signals.protocol_action_needed or signals.legacy_protocol
+        if signals.protocol_action_needed or signals.legacy_protocol or signals.weak_algorithm
         else AxisStatus.UNKNOWN
         if _has_unresolved_probe_failure(signals)
         else AxisStatus.ACCEPTABLE
@@ -287,7 +290,7 @@ def _statuses(
     return (
         _hndl_exposure(
             protocol=protocol,
-            classical=signals.classical_kex,
+            classical=signals.classical_kex or signals.fallback_status is AxisStatus.ACTION_NEEDED,
             hybrid=signals.hybrid,
             pure_pq=signals.pure_pq,
             not_testable=unresolved,
@@ -302,17 +305,31 @@ def _axis_display(
     protocol: str,
     axes: PostureAxes,
     statuses: tuple[HndlExposure, HygieneStatus],
-    *,
-    unavailable: bool,
-) -> InterpretationDisplay:
-    """Bind explanatory text to the same status pair used for policy evaluation."""
+    signals: PostureSignals,
+    codes: tuple[str, ...],
+    failure: FailureCategory | None,
+) -> tuple[str, InterpretationDisplay]:
+    """Resolve priority advice before building either view of the interpretation."""
     exposure, hygiene = statuses
-    evaluation = evaluate_posture_state(findings, evidence, protocol, axes, exposure, hygiene)
-    return build_display(
+    positive = _has_positive_evidence(evidence, failure)
+    tls = tls_priority(signals, evidence, findings) if protocol == "tls" and positive else None
+    headline, priority = tls or _ciso_text(
+        axes, codes, positive, protocol, signals.account_without_key
+    )
+    evaluation = evaluate_posture_state(
+        findings,
+        evidence,
+        protocol,
+        axes,
+        exposure,
+        hygiene,
+        signals=signals,
+        priority_action=None if protocol == "ike" and signals.classical_kex else priority,
+    )
+    return headline, build_display(
         axes,
         hndl_exposure=exposure,
-        hygiene_status=hygiene,
-        not_testable=unavailable,
+        not_testable=_is_not_testable(failure),
         evaluation=evaluation,
         protocol=protocol,
     )
@@ -326,15 +343,15 @@ def build_interpretation(
 ) -> ScanInterpretation:
     """Build stable posture axes and provenance from observed findings."""
     protocol = _resolve_protocol(findings, evidence, protocol)
-    signals = derive_signals(findings, evidence)
+    signals = derive_signals(findings, evidence, protocol=protocol)
     blocked = _is_not_testable(failure_category)
-    codes = build_reason_codes(findings, evidence, failure_category)
+    codes = build_reason_codes(findings, evidence, failure_category, signals=signals)
     unresolved = _is_pqc_unresolved(failure_category)
     if protocol == "cert":
         auth = _authentication_axis(signals, not_testable=blocked)
         axes, hygiene, display = certificate_posture(findings, evidence, auth)
         exposure = HndlExposure.UNKNOWN
-        headline, action = display.overall_status, display.evaluation.recommended_action
+        headline = display.overall_status
     else:
         # A NOTIFY or experimental response establishes presence only. Hygiene stays unknown.
         assessed = bool(findings)
@@ -342,16 +359,14 @@ def build_interpretation(
             assessed = any(item.readiness is not Readiness.UNKNOWN for item in findings)
         axes = _build_axes(signals, protocol, assessed, evidence, blocked)
         statuses = _statuses(signals, protocol, assessed, blocked=blocked, unresolved=unresolved)
-        display = _axis_display(findings, evidence, protocol, axes, statuses, unavailable=blocked)
-        positive = _has_positive_evidence(evidence, failure_category)
-        headline, action = _ciso_text(axes, codes, positive, protocol, signals.account_without_key)
-        if protocol == "ike" and signals.classical_kex:
-            action = display.evaluation.recommended_action
+        headline, display = _axis_display(
+            findings, evidence, protocol, axes, statuses, signals, codes, failure_category
+        )
         exposure, hygiene = statuses
     return ScanInterpretation(
         effective=Readiness.UNKNOWN if unresolved else scan_readiness(findings, evidence),
         headline=headline,
-        recommended_action=action,
+        recommended_action=display.evaluation.recommended_action,
         display=display,
         hndl_exposure=exposure,
         hygiene_status=hygiene,

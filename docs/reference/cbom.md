@@ -106,6 +106,18 @@ For scored TLS scans, `qureddy:scan.quscore_protocol` and
 the cipher factor. An offer alone leaves protection undetermined.
 `qureddy:scan.quscore_fallback` records whether the endpoint accepted a
 classical alternative. A rejected control covers only the group tested.
+`qureddy:scan.quscore_fallback_status` distinguishes confirmed acceptance,
+control rejection and an inconclusive check. When available,
+`qureddy:scan.quscore_fallback_source` identifies the observation.
+
+`qureddy:scan.tls_groups` lists each negotiated post-quantum or hybrid
+group once with its first successful `evidence_id`, `protection`, recognized
+`kem` and `nist_level`. For example, the category 3 rating of
+[ML-KEM-768](https://csrc.nist.gov/pubs/fips/203/final) applies to the KEM
+in [X25519MLKEM768](https://www.rfc-editor.org/rfc/rfc10024.html#section-3).
+The optional `qureddy:scan.quscore_highlights` lists comma-separated
+factor categories highlighted in the executive report.
+
 `qureddy:scan.quscore_issuer` identifies the signing algorithm on the
 leaf certificate. `qureddy:scan.quscore_raw` is the base plus signed
 contributions before any score limit.

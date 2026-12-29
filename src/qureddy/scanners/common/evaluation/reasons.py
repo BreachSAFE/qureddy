@@ -15,13 +15,18 @@ from qureddy.scanners.common.evaluation.facts import (
 
 if TYPE_CHECKING:
     from qureddy.core.models import Evidence, FailureCategory, Finding
+    from qureddy.scanners.common.evaluation.facts import PostureSignals
 
 
 def reason_codes(
-    findings: list[Finding], evidence: list[Evidence], failure_category: FailureCategory | None
+    findings: list[Finding],
+    evidence: list[Evidence],
+    failure_category: FailureCategory | None,
+    *,
+    signals: PostureSignals | None = None,
 ) -> tuple[str, ...]:
     """Return deterministic machine-readable reasons for the posture result."""
-    signals = derive_signals(findings, evidence)
+    signals = signals or derive_signals(findings, evidence)
     classical_reason = "classical_kex_negotiated"
     if any(f.rule_id == "ike.kex.classical" for f in findings):
         classical_reason = (

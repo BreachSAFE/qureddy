@@ -135,6 +135,10 @@ flowchart TD
   completion time. TLS reports show the scored path, endpoint fallback,
   leaf identity and signature evidence. Executive reports omit raw PEM
   text. The CBOM and certificate bundle retain the public certificates.
+- TLS executive reports cite evidence for each scored factor and the
+  separate fallback check. When TLS 1.3 with X25519MLKEM768 and standalone
+  X25519 both connect, the recommendation calls for enforcing the hybrid
+  exchange. QuScore weights and grades are unchanged by this guidance.
 - TLS QuScore deducts 20 points for deprecated protocols, 35 for weak
   ciphers and 25 for obsolete TLS 1.2 key exchange. Each category counts
   once per endpoint. The [score breakdown](docs/quscore.md#5-negotiated-vs-offered)
@@ -166,6 +170,9 @@ flowchart TD
 
 ### Fixed
 
+- TLS reports share one recommendation across Rich, JSON, JSONL, CBOM, HTML and
+  PDF. Restricting classical fallback requires observed acceptance. A rejected
+  control is scoped to its group, and unmeasured fallback remains unknown.
 - TLS JSON reloads directly into `ScanResult`. The renderer no longer adds
   the undeclared `tls13_ciphersuites` array. Rich and JSONL still report
   each suite from its recorded evidence (#2055).

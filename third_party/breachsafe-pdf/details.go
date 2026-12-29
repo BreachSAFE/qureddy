@@ -117,6 +117,28 @@ func (o Occurrence) evidenceID() string {
 	return ""
 }
 
+// Use the recorded position on the wire, including any gaps in the chain.
+func (c *Component) SignedItem() string {
+	var role, position string
+	for _, p := range c.Properties {
+		switch p.Name {
+		case "qureddy:certificate.role":
+			role = p.Value
+		case "qureddy:certificate.chain.wire_index":
+			position = p.Value
+		}
+	}
+	switch role {
+	case "leaf":
+		return "Leaf certificate"
+	case "intermediate":
+		return strings.TrimSpace("Intermediate " + position)
+	case "root":
+		return "Root certificate"
+	}
+	return "Certificate"
+}
+
 const (
 	dnsPolicyKey = "qureddy:dns.policy_factors"
 	signatureKey = "qureddy:scan.signature_exposure"
@@ -142,6 +164,9 @@ type DNSPolicy struct {
 type CoverageNote struct {
 	Collector string `json:"collector"`
 	Reason    string `json:"reason"`
+	State     string `json:"state"`
+	Scope     string `json:"scope"`
+	Runtime   string `json:"runtime"`
 }
 
 func (rd *ReportData) readDetails(props map[string]string) error {
@@ -215,6 +240,24 @@ type signatureRow struct {
 	Status      string `json:"status"`
 	Description string `json:"description"`
 	Extra       int    `json:"-"`
+}
+
+// Method preserves the wire name for algorithms with no display label.
+func (s signatureRow) Method() string {
+	switch s.Algorithm {
+	case "ecdsa_secp256r1_sha256":
+		return "ECDSA P-256 · SHA-256"
+	case "ecdsa_secp384r1_sha384":
+		return "ECDSA P-384 · SHA-384"
+	case "ecdsa-with-SHA256":
+		return "ECDSA · SHA-256"
+	case "ecdsa-with-SHA384":
+		return "ECDSA · SHA-384"
+	case "sha256WithRSAEncryption":
+		return "RSA · SHA-256"
+	default:
+		return s.Algorithm
+	}
 }
 
 // shortName shortens simple certificate subjects and issuers for the assessment.

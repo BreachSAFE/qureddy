@@ -55,7 +55,7 @@ def tls_panel(result: ScanResult, score: QuScoreResult, grade: Text) -> Panel:
         (
             fields["fallback"],
             "Fallback exposure",
-            "yellow" if fields["fallback"] == "Classical accepted" else "dim",
+            "yellow" if fields["fallback_status"] == "action_needed" else "dim",
         ),
         (fields["issuer"], "Leaf issuer", "cyan"),
         (

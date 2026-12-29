@@ -686,6 +686,13 @@ need stable filtering should continue to use the enum fields above.
 | `display.evaluation.recommended_action` | Evidence-backed next action |
 | `display.evaluation.observed_facts` | Flat list of algorithms and certificate facts observed by the adapter |
 
+For TLS, `recommended_action` and `display.evaluation.recommended_action` carry
+the same decision. A hybrid or pure post-quantum handshake alone leaves
+`axes.downgrade_resistance` unknown. A rejected classical control covers only
+the tested group. An accepted classical group or a confirmed legacy cipher
+takes precedence over that rejection. A classical signature can require a
+signing upgrade independently of `axes.protocol_hygiene`.
+
 ## 11. Enumerated values
 
 `observation_type`:

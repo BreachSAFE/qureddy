@@ -61,13 +61,12 @@ func NewTemplateData(rd *ReportData) *TemplateData {
 // RenderHTML renders the report to HTML
 func RenderHTML(rd *ReportData, tmplContent string, w io.Writer) error {
 	funcMap := template.FuncMap{
-		"lower":      strings.ToLower,
-		"upper":      strings.ToUpper,
-		"title":      strings.Title,
-		"shortName":  shortName,
-		"split":      strings.Split,
-		"endpoint":   func(locator string) string { return strings.TrimPrefix(locator, "tls://") },
-		"evidenceID": func(ref string) string { return strings.TrimPrefix(ref, "evidence/") },
+		"lower":     strings.ToLower,
+		"upper":     strings.ToUpper,
+		"title":     strings.Title,
+		"shortName": shortName,
+		"split":     strings.Split,
+		"endpoint":  func(locator string) string { return strings.TrimPrefix(locator, "tls://") },
 		"sub": func(a, b int) int {
 			return a - b
 		},
