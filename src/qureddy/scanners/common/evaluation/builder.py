@@ -111,6 +111,11 @@ def _protection(facts: PostureFacts) -> str:
 def _classical_action(facts: PostureFacts) -> str:
     """Name the migration action for a classical-only protocol surface."""
     if facts.protocol == "tls":
+        if facts.tls13_negotiated:
+            return (
+                "Configure TLS 1.3 to prefer the hybrid group X25519MLKEM768. "
+                "Verify that clients negotiate it before requiring hybrid key exchange."
+            )
         return "Enable TLS 1.3 with X25519MLKEM768 and verify that clients negotiate it."
     if facts.protocol == "ike":
         return (

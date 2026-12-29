@@ -173,6 +173,11 @@ BreachSAFE policy. Other scanner methods keep their own grade bands.
 
 Each letter requires one identifiable, non-CA endpoint leaf. A missing
 or ambiguous leaf leaves a transport subtotal with `rating: null`.
+
+HTML and PDF use the published grade to color the score, letter, meter and
+total. A+ and A are green, B+ and B are amber, C is orange, and D and F are
+red. Provisional subtotals and ungraded results stay gray. A certificate
+warning is independent of the transport grade.
 When a requirement prevents a higher grade, `ceiling` limits the score to
 the top of the eligible band. `raw_score` preserves the arithmetic and
 `summary.quscore_reason` explains the limit.
