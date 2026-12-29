@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.evaluation import InterpretationDisplay
-from qureddy.core.models import HndlExposure, HygieneStatus, PqcSupport
+from qureddy.core.models import AxisStatus, HndlExposure, PqcSupport
 from qureddy.core.vocabulary import SIGNATURE_ONLY_PROTOCOLS
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -20,18 +20,14 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from qureddy.core.models import PostureAxes
 
 
-def _overall_status(
-    support: PqcSupport,
-    hygiene_status: HygieneStatus,
-) -> str:
+def _overall_status(axes: PostureAxes) -> str:
+    support = axes.pqc_support
     if support is PqcSupport.PURE_PQ_OBSERVED:
         return "Post-quantum protection observed"
     if support is PqcSupport.HYBRID_OBSERVED:
-        return (
-            "Hybrid PQC protection observed"
-            if hygiene_status is HygieneStatus.OK
-            else "Hybrid PQC protection with hardening required"
-        )
+        if AxisStatus.ACTION_NEEDED in (axes.downgrade_resistance, axes.protocol_hygiene):
+            return "Hybrid PQC protection with hardening required"
+        return "Hybrid PQC protection observed"
     if support is PqcSupport.CLASSICAL_ONLY_OBSERVED:
         return "Classical-only protection observed"
     return "PQC protection could not be confirmed"
@@ -58,7 +54,6 @@ def build_display(
     axes: PostureAxes,
     *,
     hndl_exposure: HndlExposure,
-    hygiene_status: HygieneStatus,
     not_testable: bool,
     evaluation: PostureEvaluation,
     protocol: str = "",
@@ -90,16 +85,10 @@ def build_display(
         PqcSupport.UNKNOWN: "No PQC key exchange was confirmed",
         PqcSupport.NOT_TESTABLE: "PQC capability could not be tested",
     }[axes.pqc_support]
-    current_hygiene = {
-        HygieneStatus.OK: "No immediate protocol hardening issue identified",
-        HygieneStatus.ACTION_NEEDED: "Protocol hardening is required",
-        HygieneStatus.WEAK: "Weak cryptography requires remediation",
-        HygieneStatus.UNKNOWN: "Security hygiene could not be assessed",
-    }[hygiene_status]
     return InterpretationDisplay(
-        overall_status=_overall_status(axes.pqc_support, hygiene_status),
+        overall_status=_overall_status(axes),
         quantum_protection=quantum_protection,
         future_quantum_risk=_future_quantum_risk(axes, hndl_exposure, protocol),
-        current_hygiene=current_hygiene,
+        current_hygiene=evaluation.hardening,
         evaluation=evaluation,
     )

@@ -223,6 +223,11 @@ func ParseCBOM(data []byte) (*ReportData, error) {
 	if err := rd.readDetails(props); err != nil {
 		return nil, err
 	}
+	if rd.TLS != nil {
+		if err := rd.checkTLSRefs(&cbom); err != nil {
+			return nil, err
+		}
+	}
 	rd.Target = targetProperties(props)
 	if err := rd.indexCertificates(cbom.Components); err != nil {
 		return nil, err

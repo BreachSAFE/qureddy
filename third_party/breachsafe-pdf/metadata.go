@@ -72,7 +72,7 @@ func (rd *ReportData) readMetadata(meta CBOMMetadata) (map[string]string, error)
 }
 
 func duplicateDetail(p Property, prev string) bool {
-	if p.Name == dnsPolicyKey || p.Name == signatureKey {
+	if p.Name == dnsPolicyKey || p.Name == signatureKey || p.Name == "qureddy:scan.tls_groups" {
 		return true
 	}
 	return prev != p.Value && singleton(p.Name)

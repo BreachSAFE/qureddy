@@ -154,6 +154,10 @@ def _dns_evidence(properties: dict[str, str], evidence: list[dict[str, Any]]) ->
         raise ValueError("scan.cdx.json: unexpected DNS evidence")
 
 
+def _evidence_refs(canonical: dict[str, Any]) -> dict[str, str]:
+    return {row["id"]: f"evidence/{i:04d}" for i, row in enumerate(canonical["evidence"])}
+
+
 def _check_factors(canonical: dict[str, Any], primary: str | None, dns: str | None) -> None:
     """Direct DNS cites native IDs. Other scopes cite the corresponding CBOM occurrences."""
     score = canonical["summary"].get("quscore") or {}
@@ -163,7 +167,7 @@ def _check_factors(canonical: dict[str, Any], primary: str | None, dns: str | No
     else:
         raw, other = primary, dns
         if factors:
-            refs = {row["id"]: f"evidence/{i:04d}" for i, row in enumerate(canonical["evidence"])}
+            refs = _evidence_refs(canonical)
             factors = [
                 row | {"source": refs[row["source"]]} if row.get("source") is not None else row
                 for row in factors
@@ -190,6 +194,8 @@ def validate_cbom_scores(
     expected = _primary(summary)
     if tls:
         expected.update({f"quscore_{key}": value for key, value in tls.items()})
+        if source := tls.get("fallback_source"):
+            expected["quscore_fallback_source"] = _evidence_refs(canonical)[source]
     _check_factors(canonical, actual.pop("quscore_factors", None), properties.get(_DNS_FACTORS))
     for key in sorted(expected.keys() | actual.keys()):
         if key not in expected or key not in actual or actual[key] != expected[key]:

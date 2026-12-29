@@ -8,22 +8,41 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
 
 type tlsAssessment struct {
-	Protocol, Protection, Fallback, Issuer string
-	Minimum, Maximum, Raw, Total           int64
-	Percent                                float64
-	Factors                                []tlsFactor
+	Protocol, Protection, Fallback, Issuer   string
+	FallbackSource, FallbackStatus           string
+	PathSource, Exchange, Cipher, LeafSource string
+	Groups                                   []tlsGroup
+	Handshakes                               int
+	Minimum, Maximum, Raw, Total             int64
+	Percent                                  float64
+	Factors                                  []tlsFactor
+}
+
+// Each group is tied to one negotiation, independent of the selected score path.
+type tlsGroup struct {
+	Group      string `json:"group"`
+	KEM        string `json:"kem"`
+	Protection string `json:"protection"`
+	EvidenceID string `json:"evidence_id"`
+	Level      *int   `json:"nist_level"`
+}
+
+func (group tlsGroup) IsMLKEM() bool {
+	return strings.HasPrefix(group.KEM, "ML-KEM-")
 }
 
 type tlsFactor struct {
-	Category string `json:"category"`
-	Label    string `json:"factor"`
-	Points   *int32 `json:"points"`
-	Source   string `json:"source"`
+	Category  string `json:"category"`
+	Label     string `json:"factor"`
+	Points    *int32 `json:"points"`
+	Source    string `json:"source"`
+	Highlight bool   `json:"-"`
 }
 
 // SignedPoints keeps measured zeros distinct from missing contributions.
@@ -56,6 +75,13 @@ func (rd *ReportData) readTLS(props map[string]string) error {
 	panel.Protocol = strings.TrimSpace(props[prefix+"protocol"])
 	panel.Protection = strings.TrimSpace(props[prefix+"protection"])
 	panel.Fallback = strings.TrimSpace(props[prefix+"fallback"])
+	panel.FallbackSource = props[prefix+"fallback_source"]
+	panel.FallbackStatus = props[prefix+"fallback_status"]
+	if raw, ok := props["qureddy:scan.tls_groups"]; ok {
+		if err := json.Unmarshal([]byte(raw), &panel.Groups); err != nil {
+			return fmt.Errorf("invalid TLS groups: %w", err)
+		}
+	}
 	panel.Issuer = strings.TrimSpace(props[prefix+"issuer"])
 	if panel.Protocol == "" || panel.Protection == "" || panel.Fallback == "" || panel.Issuer == "" {
 		return fmt.Errorf("incomplete TLS assessment")
@@ -68,7 +94,94 @@ func (rd *ReportData) readTLS(props map[string]string) error {
 	if (!graded && s.QuScoreStatus != "provisional") || graded != (s.QuScoreRating != "") {
 		return fmt.Errorf("inconsistent TLS rating and status")
 	}
-	return panel.readPoints(s.QuScore, props[prefix+"min"], props[prefix+"max"], props[prefix+"raw"], props[prefix+"factors"])
+	if err := panel.readPoints(s.QuScore, props[prefix+"min"], props[prefix+"max"], props[prefix+"raw"], props[prefix+"factors"]); err != nil {
+		return err
+	}
+	highlights := strings.Split(props[prefix+"highlights"], ",")
+	for i, f := range panel.Factors {
+		panel.Factors[i].Highlight = *f.Points > 0 && slices.Contains(highlights, f.Category)
+		switch f.Category {
+		case "cipher":
+			panel.PathSource, panel.Cipher = f.Source, f.Label
+		case "pq_kex":
+			panel.Exchange = f.Label
+		case "certificate":
+			panel.LeafSource = f.Source
+		}
+	}
+	return nil
+}
+
+// Group incomplete collector receipts by runtime and reason. Preserve the
+// distinction between timing out before and after receiving observations.
+func (rd *ReportData) CoverageGaps() []string {
+	type gap struct{ runtime, reason string }
+	var order []gap
+	scopes := make(map[gap][]string)
+	for _, note := range rd.Coverage {
+		if note.State == "complete" {
+			continue
+		}
+		reason := strings.ReplaceAll(note.Reason, "_", " ")
+		switch note.Reason {
+		case "probe_timeout_before_observation":
+			reason = "timeout before results"
+		case "probe_timeout_after_observations":
+			reason = "timeout after partial results"
+		case "":
+			reason = strings.ReplaceAll(note.State, "_", " ")
+		}
+		key := gap{note.Runtime, reason}
+		if _, ok := scopes[key]; !ok {
+			order = append(order, key)
+		}
+		scopes[key] = append(scopes[key], note.Scope)
+	}
+	var gaps []string
+	for _, key := range order {
+		gaps = append(gaps, fmt.Sprintf("%s · %s · %s", key.runtime, strings.Join(scopes[key], ", "), key.reason))
+	}
+	return gaps
+}
+
+// Occurrences can repeat on multiple components. A failed control may occur
+// only on the target. Resolve the citations before rendering either document.
+func (rd *ReportData) checkTLSRefs(bom *CBOM) error {
+	refs := make(map[string]bool)
+	index := func(c *Component) {
+		for _, o := range c.Evidence.Occurrences {
+			if id := o.evidenceID(); id != "" {
+				refs[id] = true
+			}
+		}
+	}
+	index(&bom.Metadata.Component)
+	for i := range bom.Components {
+		index(&bom.Components[i])
+	}
+	p := rd.TLS
+	if !refs[p.PathSource] || (p.FallbackSource != "" && !refs[p.FallbackSource]) {
+		return fmt.Errorf("missing TLS path or fallback evidence")
+	}
+	for _, f := range p.Factors {
+		if !refs[f.Source] || ((f.Category == "pq_kex" || f.Category == "protocol") && f.Source != p.PathSource) {
+			return fmt.Errorf("unresolved TLS factor evidence")
+		}
+	}
+	for _, g := range p.Groups {
+		if g.Group == "" || !refs[g.EvidenceID] {
+			return fmt.Errorf("unresolved TLS group evidence")
+		}
+	}
+	for _, s := range rd.Signatures {
+		if !refs[s.EvidenceID] {
+			return fmt.Errorf("unresolved TLS signature evidence")
+		}
+		if s.Role == "tls_handshake" {
+			p.Handshakes += 1 + s.Extra
+		}
+	}
+	return nil
 }
 
 // Verify the displayed arithmetic, keeping every signed row in scanner order.

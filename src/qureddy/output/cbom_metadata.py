@@ -16,8 +16,9 @@ from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
 
+from qureddy.core.pqc import pq_kem_category
 from qureddy.core.probe_models import OPENSSL_SUPPORT_FIELDS
-from qureddy.core.quscore import QuScoreResult
+from qureddy.core.quscore import QuScoreResult, negotiated_pq_groups, path_protection
 from qureddy.core.registry_identifiers import RegistryIdentifier, format_registry_identifiers
 from qureddy.output.cbom_assets import (
     ENDPOINT_REF,
@@ -117,13 +118,34 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
         value = json.dumps(details, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
         bom.metadata.properties.add(Property(name="qureddy:scan.quscore_factors", value=value))
     if isinstance(score, QuScoreResult):
-        for key, detail in tls_details(result, score).items():
-            bom.metadata.properties.add(Property(name=f"qureddy:scan.quscore_{key}", value=detail))
+        _add_tls_details(bom, result, score, evidence_keys)
     add_interpretation_properties(bom, result.summary)
     _add_provenance_properties(bom, result)
     _add_rollup_properties(bom, result.summary)
     _add_coverage_properties(bom, result, reproducible=reproducible)
     add_ike_probe_properties(bom, result, reproducible=reproducible)
+
+
+def _add_tls_details(
+    bom: Bom, result: ScanResult, score: QuScoreResult, evidence_keys: dict[str, str]
+) -> None:
+    """Cite the actual fallback probe separately from the path that earned points."""
+    for key, detail in tls_details(result, score).items():
+        value = evidence_keys[detail] if key == "fallback_source" else detail
+        bom.metadata.properties.add(Property(name=f"qureddy:scan.quscore_{key}", value=value))
+    groups = [
+        {
+            "group": name,
+            **({"kem": kem[0]} if (kem := pq_kem_category(name)) else {}),
+            "protection": path_protection(row),
+            "evidence_id": evidence_keys[row.id],
+            "nist_level": row.nist_quantum_security_level,
+        }
+        for name, row in negotiated_pq_groups(result.evidence).items()
+    ]
+    if groups:
+        value = json.dumps(groups, sort_keys=True, separators=(",", ":"))
+        bom.metadata.properties.add(Property(name="qureddy:scan.tls_groups", value=value))
 
 
 def _nist_category_properties(summary: ScanSummary) -> tuple[Property, ...]:
