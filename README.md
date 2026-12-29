@@ -393,7 +393,7 @@ encryption independently.
 | DNS | DNSSEC, CAA, DANE and published controls |
 | Domain policy | SPF, DMARC, MTA-STS and related records |
 | Message authentication | DKIM signatures, signing keys and verification results |
-| SMTP transport | TLS negotiation and peer verification |
+| SMTP transport | Encrypted or plaintext delivery, failed or unavailable STARTTLS, and peer verification |
 | Recorded delivery | Signature and transport evidence |
 | Provider reports | Supported Google Postmaster and Microsoft Exchange exports |
 

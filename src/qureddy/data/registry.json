@@ -530,6 +530,71 @@
         "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
       ]
     },
+    "email.dkim.unsigned": {
+      "title": "Unsigned message",
+      "description": "The examined message has no DKIM signature.",
+      "remediation": "Check why the examined message was sent without a DKIM signature.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc6376.html#section-3.5",
+        "https://www.rfc-editor.org/rfc/rfc6376.html#section-5"
+      ]
+    },
+    "email.dkim.unexamined": {
+      "title": "No DKIM examination supplied",
+      "description": "The receipt leaves the presence and validity of a DKIM signature unknown.",
+      "remediation": "Supply a DKIM examination for the delivered message.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc6376.html#section-6"
+      ]
+    },
+    "email.delivery": {
+      "title": "Mail delivery",
+      "description": "No SMTP session supplied. Transport security is unknown.",
+      "remediation": "Supply a saved SMTP session with TLS version, cipher and group.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc3207.html#section-6"
+      ]
+    },
+    "email.received": {
+      "title": "Reported relay protocols",
+      "description": "Received headers record relay claims. Confirm transport protection with session evidence.",
+      "counts": "Received headers reviewed: {count}. TLS declared: {tls}. TLS marker absent: {unmarked}. Other: {other}.",
+      "unmarked": "A missing TLS marker leaves encryption on that hop unknown.",
+      "remediation": "Match each relay to its SMTP session log and verify the negotiated TLS parameters.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc3848.html#section-3",
+        "https://www.rfc-editor.org/rfc/rfc6531.html#section-4.3"
+      ]
+    },
+    "email.arc": {
+      "title": "ARC chain",
+      "description": "The chain result covers the ARC sets in this message. Sealer trust remains unassessed.",
+      "remediation": "Check the chain against the original message and verify each sealer against your trust policy.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8617.html#section-5.2",
+        "https://www.rfc-editor.org/rfc/rfc8617.html#section-9"
+      ]
+    },
+    "email.mime": {
+      "title": "Declared {content}",
+      "description": "The outer MIME header declares {content}. Content and algorithms remain unverified.",
+      "outcomes": {
+        "legacy_digest": {
+          "title": "Declared {content} · deprecated {digest} digest",
+          "description": "The outer MIME header declares {digest}, deprecated for signatures ({reference}). The signature and actual digest remain unverified.",
+          "remediation": "Verify the digest used by the signature. Replace deprecated signing digests and verify a newly signed message."
+        }
+      },
+      "remediation": "Verify the declared protection against the original MIME content.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8551.html#section-3",
+        "https://www.rfc-editor.org/rfc/rfc3156.html#section-4",
+        "https://www.rfc-editor.org/rfc/rfc3156.html#section-5",
+        "https://www.rfc-editor.org/rfc/rfc9580.html#section-9.5",
+        "https://www.rfc-editor.org/rfc/rfc8551.html#section-2.1",
+        "https://www.rfc-editor.org/rfc/rfc6151.html#section-2"
+      ]
+    },
     "email.dkim.signature": {
       "description": "DKIM signature algorithm and key observed for cryptographic inventory. NIST recommends RSA-2048+ or Ed25519 DKIM keys per SP 800-177 Rev 1. NIST recommends planning for ML-DSA DKIM signatures per FIPS 204 when ecosystem support matures.",
       "references": [
@@ -668,6 +733,12 @@
       ]
     },
     "email.mta_sts": {
+      "outcomes": {
+        "mismatch": {
+          "title": "At least one MX host falls outside the MTA-STS policy",
+          "remediation": "Compare the published MX hosts with the policy patterns. Correct the MX records or the policy and repeat the check."
+        }
+      },
       "description": "MTA-STS policy observed for cryptographic inventory purposes. NIST recommends MTA-STS for enforced TLS on inbound mail per SP 800-177 Rev 1. MTA-STS prevents opportunistic TLS downgrade attacks on SMTP delivery.",
       "references": [
         "https://www.rfc-editor.org/rfc/rfc8461.html",
@@ -721,7 +792,52 @@
     "email.bimi.logo": {
       "description": "BIMI logo retrieved successfully, indicating complete BIMI deployment with VMC certificate validation. BIMI provides visual brand verification in supporting email clients. BIMI deployment requires DMARC p=reject or p=quarantine enforcement."
     },
+    "email.smtp.certificate_verification_failed": {
+      "title": "SMTP certificate verification failed",
+      "description": "This client could not verify the peer certificate or server identity.",
+      "remediation": "Check the SMTP server name, certificate chain and trust store. Repeat the connection with verification enabled.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7817.html#section-3",
+        "https://www.rfc-editor.org/rfc/rfc9525.html#section-6"
+      ]
+    },
+    "email.smtp.starttls_not_advertised": {
+      "title": "SMTP STARTTLS was not advertised",
+      "description": "The EHLO response omitted STARTTLS. The client stopped without sending mail.",
+      "remediation": "Check STARTTLS availability on the recorded SMTP route.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc3207.html#section-3"
+      ]
+    },
     "email.smtp.session": {
+      "outcomes": {
+        "plaintext": {
+          "label": "Plaintext",
+          "headline": "The message crossed this SMTP hop without TLS.",
+          "risk": "SMTP provided no encryption on this hop.",
+          "remediation": "Require authenticated TLS on this route and verify the next delivery in the mail logs."
+        },
+        "starttls_unavailable": {
+          "label": "STARTTLS unavailable",
+          "headline": "The server did not offer STARTTLS. The final delivery status is unknown."
+        },
+        "starttls_failed": {
+          "label": "STARTTLS failed",
+          "headline": "The STARTTLS handshake failed. The final delivery status is unknown.",
+          "remediation": "Check the TLS handshake error and confirm how the sending server handled the retry."
+        },
+        "unknown": {
+          "label": "Unknown transport security",
+          "headline": "The saved session leaves transport encryption unknown."
+        },
+        "encrypted": {
+          "label": "Encrypted (incomplete TLS details)",
+          "hybrid": "One encrypted SMTP hop used hybrid key exchange.",
+          "pure_pq": "One encrypted SMTP hop used post-quantum key exchange.",
+          "classical": "One encrypted SMTP hop used classical key exchange.",
+          "unknown": "One encrypted SMTP hop was recorded. Its key exchange is unknown."
+        }
+      },
       "description": "SMTP session details recorded for cryptographic inventory. NIST recommends TLS 1.2+ for SMTP per SP 800-52 Rev 2 with STARTTLS or implicit TLS. NIST recommends planning for PQ-safe SMTP when ecosystem support matures.",
       "references": [
         "https://www.rfc-editor.org/rfc/rfc3207.html",
@@ -752,6 +868,13 @@
         "https://csrc.nist.gov/pubs/sp/800/57/pt3/r1/final",
         "https://breachsafe.io/crypto101",
         "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "wallet.indexer.certificate": {
+      "description": "This check covers the TLS endpoint of the wallet data provider. Account ownership and transaction signing require separate evidence.",
+      "remediation": "Verify the provider hostname and certificate chain against the trust store used by the wallet client.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9525.html#section-6"
       ]
     },
     "wallet.algorithm": {

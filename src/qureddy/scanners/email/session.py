@@ -11,6 +11,7 @@ from qureddy.core.coverage import CoverageReceipt, CoverageState, FailureCategor
 from qureddy.core.email_scope import LIVE_SMTP_SOURCE
 from qureddy.core.errors import QureddyError
 from qureddy.core.models import Confidence, Evidence, Finding, ObservationType, Readiness, Severity
+from qureddy.core.rules import rule_text
 from qureddy.scanners.email.posture_facts import receiver_authentication_facts
 from qureddy.scanners.tls._presented_chain import presented_chain
 from qureddy.scanners.tls.cert_probe import parse_certificate
@@ -104,8 +105,8 @@ def session_record(local: DeliveryContext, asset: Asset, evidence: Evidence) -> 
             detail += f" Key exchange group {evidence.negotiated_group or 'unreported'}."
     else:
         rule = finding_type = "email.delivery"
-        title = f"Mail delivery · {asset.display_name}"
-        detail = "No SMTP session supplied. Transport security is unknown."
+        title = f"{rule_text(rule, 'title')} · {asset.display_name}"
+        detail = rule_text(rule, "description")
     return Finding(
         id="mail-context",
         asset_id=asset.id,
@@ -182,12 +183,8 @@ def submission_failure_finding(evidence: Evidence) -> Finding | None:
     verification_failed = category is FailureCategory.TLS_CERTIFICATE_VERIFICATION_FAILED
     if verification_failed:
         rule = "email.smtp.certificate_verification_failed"
-        title = "SMTP certificate verification failed"
-        detail = "This client could not verify the peer certificate or server identity."
     elif category is FailureCategory.SMTP_STARTTLS_NOT_ADVERTISED:
         rule = "email.smtp.starttls_not_advertised"
-        title = "SMTP STARTTLS was not advertised"
-        detail = "The EHLO response omitted STARTTLS. The client stopped without sending mail."
     else:
         return None
     return Finding(
@@ -197,8 +194,8 @@ def submission_failure_finding(evidence: Evidence) -> Finding | None:
         certificate_validation="fail" if verification_failed else None,
         rule_id=rule,
         finding_type=rule,
-        title=title,
-        description=detail,
+        title=rule_text(rule, "title"),
+        description=rule_text(rule, "description"),
         severity=Severity.INFO,
         readiness=Readiness.UNKNOWN,
         confidence=Confidence.HIGH,

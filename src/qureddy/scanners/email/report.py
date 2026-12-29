@@ -39,6 +39,7 @@ from qureddy.core.models import (
     ScanSummary,
     Severity,
 )
+from qureddy.core.rules import rule_text
 from qureddy.core.signature_exposure import with_signature_risk
 from qureddy.scanners.common.assets import build_domain_asset, build_endpoint_asset
 from qureddy.scanners.common.dns_evidence import dns_attempts
@@ -121,15 +122,15 @@ def _examination_record(asset: Asset, evidence: Evidence, data: DeliveryContext)
     """Distinguish an examined message with no signature from a missing examination."""
     rule = f"email.dkim.{data.dkim_examination}"
     unsigned = data.dkim_examination == "unsigned"
-    outcome = "Unsigned message" if unsigned else "No DKIM examination supplied"
+    title = rule_text(rule, "title")
     return Finding(
         id="mail-examination",
         asset_id=asset.id,
         evidence_ids=(evidence.id,),
         rule_id=rule,
         finding_type=rule,
-        title=f"{outcome} · {asset.display_name}",
-        description=f"{outcome}. No DKIM verification result is available for this message.",
+        title=f"{title} · {asset.display_name}",
+        description=rule_text(rule, "description"),
         severity=Severity.MEDIUM if unsigned else Severity.INFO,
         readiness=Readiness.UNKNOWN,
         confidence=Confidence.MEDIUM,

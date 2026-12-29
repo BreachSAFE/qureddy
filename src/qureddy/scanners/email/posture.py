@@ -34,6 +34,7 @@ from qureddy.core.evaluation import (
     PostureEvaluation,
     ScanInterpretation,
 )
+from qureddy.core.rules import rule_text
 from qureddy.core.signature_exposure import dkim_basis
 from qureddy.core.vocabulary import AxisStatus, HndlExposure, HygieneStatus, PqcSupport, Readiness
 from qureddy.scanners.common.posture import POLICY_ID, POLICY_VERSION
@@ -61,13 +62,13 @@ _EXCHANGE_REASON = {
     AxisStatus.PURE_PQ: "pure_pq_observed",
 }
 _DKIM_KEY_REASONS = {DNS_DKIM_SOURCE: "dkim_dns_key", OFFLINE_DKIM_SOURCE: "dkim_supplied_key"}
-_SESSION_OUTCOMES = {
-    "smtp_plaintext": "This SMTP hop carried plaintext.",
-    "smtp_starttls_unavailable": "STARTTLS was unavailable. Delivery after this attempt is unknown.",
-    "smtp_starttls_failed": "STARTTLS failed. Delivery after this attempt is unknown.",
-    "smtp_connection_failed": "No verified SMTP session was established.",
-    "smtp_unknown": "Encryption of this SMTP hop is unknown.",
-}
+_SESSION_OUTCOMES = (
+    "smtp_plaintext",
+    "smtp_starttls_unavailable",
+    "smtp_starttls_failed",
+    "smtp_connection_failed",
+    "smtp_unknown",
+)
 
 
 def _exchange(item: Evidence) -> AxisStatus:
@@ -223,7 +224,7 @@ def _axes(reasons: set[str]) -> PostureAxes:
 def _exposure(axes: PostureAxes, reasons: set[str]) -> tuple[HndlExposure, str]:
     """Avoid a protected verdict when any recorded hop is exposed or unresolved."""
     if "smtp_plaintext" in reasons:
-        return HndlExposure.AT_RISK, "A recorded SMTP hop exposed plaintext at delivery."
+        return HndlExposure.AT_RISK, rule_text("email.smtp.session", "risk", outcome="plaintext")
     if axes.key_exchange is AxisStatus.CLASSICAL:
         return HndlExposure.AT_RISK, "Traffic on a recorded classical hop is at risk."
     if (
@@ -281,16 +282,13 @@ def _signature_outcomes(reasons: set[str]) -> str:
 
 
 def _hop_summary(axes: PostureAxes, reasons: set[str]) -> str:
-    for code, explanation in _SESSION_OUTCOMES.items():
+    for code in _SESSION_OUTCOMES:
         if code in reasons:
-            return explanation
+            if code == "smtp_connection_failed":
+                return "No verified SMTP session was established."
+            return rule_text("email.smtp.session", "headline", outcome=code.removeprefix("smtp_"))
     if "smtp_encrypted" in reasons:
-        return {
-            AxisStatus.HYBRID: "One encrypted SMTP hop used hybrid key exchange.",
-            AxisStatus.PURE_PQ: "One encrypted SMTP hop used post-quantum key exchange.",
-            AxisStatus.CLASSICAL: "One encrypted SMTP hop used classical key exchange.",
-            AxisStatus.UNKNOWN: "One encrypted SMTP hop was recorded. Its key exchange is unknown.",
-        }[axes.key_exchange]
+        return rule_text("email.smtp.session", axes.key_exchange.value, outcome="encrypted")
     return ""
 
 

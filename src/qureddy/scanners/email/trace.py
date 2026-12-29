@@ -12,6 +12,7 @@ import re
 from typing import TYPE_CHECKING
 
 from qureddy.core.email_policy import MAX_TRACE_HEADERS
+from qureddy.core.rules import rule_text
 
 if TYPE_CHECKING:
     from qureddy.core.email_policy import ReceivedProtocol
@@ -47,13 +48,13 @@ def trace_summary(protocols: tuple[ReceivedProtocol, ...]) -> str:
     """An omitted TLS marker alone cannot establish a plaintext hop."""
     count = len(protocols)
     scope = f"First {count}" if count == MAX_TRACE_HEADERS else str(count)
-    caveat = (
-        "An omitted marker does not establish plaintext."
-        if "unmarked" in protocols
-        else "Transport requires independent session evidence."
+    counts = rule_text(
+        "email.received",
+        "counts",
+        count=scope,
+        tls=str(protocols.count("tls_claim")),
+        unmarked=str(protocols.count("unmarked")),
+        other=str(protocols.count("other")),
     )
-    return (
-        f"{scope} Received headers. {protocols.count('tls_claim')} declare TLS, "
-        f"{protocols.count('unmarked')} omit a TLS marker, {protocols.count('other')} other. "
-        f"Unverified trace. {caveat}"
-    )
+    field = "unmarked" if "unmarked" in protocols else "description"
+    return f"{counts} {rule_text('email.received', field)}"
