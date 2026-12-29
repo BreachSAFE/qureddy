@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Load stable rule metadata and project guidance onto newly captured findings.
 
+Registry ID + field + named evidence → single-line finding text.
 Loads registry.json once and caches it. Lookup chain:
   rules[rule_id].description → cwe[rules[rule_id].cwe].description → default.description
 """
@@ -63,6 +64,19 @@ def description_for_rule(rule_id: str) -> str:
     return str(data.get("default", {}).get("description", "Review for crypto-agility gaps."))
 
 
+def rule_text(rule_id: str, field: str, **values: str) -> str:
+    """Substitute only the declared slots, without interpreting evidence as a template."""
+    rule = _load_rules()["rules"].get(rule_id, {})
+    text = rule.get(field)
+    if not isinstance(text, str) or not text.strip() or "\n" in text or "\r" in text:
+        raise ValueError(f"Invalid registry text for {rule_id}.{field}")
+    slot = r"\{([a-z_]+)\}"
+    literal = re.sub(slot, "", text)
+    if "{" in literal or "}" in literal or set(re.findall(slot, text)) != values.keys():
+        raise ValueError(f"Invalid registry slots for {rule_id}.{field}")
+    return re.sub(slot, lambda match: values[match[1]], text)
+
+
 def _merge_text(observed: str | None, guidance: str) -> str:
     """Keep scanner detail intact and append only distinct registry sentences."""
     if not observed:
@@ -92,7 +106,12 @@ def guidance_fields(finding: Finding, *, asset_protocol: str) -> dict[str, objec
     fields: dict[str, object] = {
         "references": tuple(dict.fromkeys(link.strip() for link in (*finding.references, *links))),
     }
-    if finding.finding_hash or key.partition(".")[0] in _SCANNER_WORDING:
+    if finding.finding_hash:
+        return fields
+    # Mail scanners own measured detail and can select a more specific action.
+    if key.startswith("email.") and "remediation" in rule and not finding.remediation:
+        fields["remediation"] = rule_text(key, "remediation")
+    if key.partition(".")[0] in _SCANNER_WORDING:
         return fields
     if asset_protocol in _SCANNER_WORDING:
         return fields

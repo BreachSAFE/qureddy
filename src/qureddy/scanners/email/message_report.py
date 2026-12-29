@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.models import Confidence, Finding, Readiness, Severity
+from qureddy.core.rules import rule_text
 from qureddy.scanners.email.trace import trace_summary
 
 if TYPE_CHECKING:
@@ -70,6 +71,7 @@ def _finding(
     algorithm: str | None = None,
     primitive: str | None = None,
     key_size: int | None = None,
+    remediation: str | None = None,
 ) -> Finding:
     return Finding(
         id=kind,
@@ -80,6 +82,7 @@ def _finding(
         title=title,
         description=detail,
         severity=severity,
+        remediation=remediation,
         confidence=Confidence.MEDIUM,
         readiness=Readiness.UNKNOWN,
         protocol="email",
@@ -99,7 +102,7 @@ def message_findings(
         yield _finding(
             row,
             "email.received.declared",
-            "Reported relay protocols",
+            rule_text("email.received", "title"),
             trace_summary(context.received_protocols),
             Severity.INFO,
         )
@@ -115,7 +118,7 @@ def _arc_finding(row: Evidence, arc: ARCObservation, key_ids: Mapping[str, str])
     severity = Severity.MEDIUM if verdict in {"invalid", "fail"} else Severity.INFO
     detail = (
         f"{arc.sets} ARC sets. Structure {arc.structure}. "
-        f"Key verification {arc.verification}. Sealer trust unassessed."
+        f"Key verification {arc.verification}. {rule_text('email.arc', 'description')}"
     )
     if arc.signatures:
         detail += _arc_methods(arc)
@@ -125,7 +128,7 @@ def _arc_finding(row: Evidence, arc: ARCObservation, key_ids: Mapping[str, str])
     return _finding(
         row,
         f"email.arc.{verdict}",
-        f"ARC chain · {verdict}",
+        f"{rule_text('email.arc', 'title')} · {verdict}",
         detail,
         severity,
         *refs,
@@ -146,23 +149,18 @@ def _arc_methods(arc: ARCObservation) -> str:
 
 def _mime_finding(row: Evidence, kind: str, digest: str | None) -> Finding:
     label = _CONTENT[kind]
-    title = f"Declared {label}"
-    detail = f"Outer MIME header declares {label}. Content and algorithms unverified."
-    severity = Severity.INFO
+    rule = "email.mime"
+    remediation = None
     if digest:
-        title += f" · deprecated {digest} digest"
+        title = rule_text(rule, "title_legacy_digest", content=label, digest=digest)
         reference = "RFC 6151 §2" if digest == "MD5" else "RFC 8551 §2.1"
         if kind == "openpgp_signed":
             reference = "RFC 9580 §9.5"
-        detail = (
-            f"Outer MIME header declares {digest}, deprecated for signatures ({reference}). "
-            "Content, signature and actual digest unverified."
-        )
+        detail = rule_text(rule, "description_legacy_digest", digest=digest, reference=reference)
+        remediation = rule_text(rule, "remediation_legacy_digest")
         severity = Severity.MEDIUM
-    return _finding(
-        row,
-        f"email.mime.{kind}",
-        title,
-        detail,
-        severity,
-    )
+    else:
+        title = rule_text(rule, "title", content=label)
+        detail = rule_text(rule, "description", content=label)
+        severity = Severity.INFO
+    return _finding(row, f"{rule}.{kind}", title, detail, severity, remediation=remediation)

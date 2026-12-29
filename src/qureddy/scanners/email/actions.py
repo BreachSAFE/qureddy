@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from qureddy.core.rules import rule_text
 from qureddy.core.vocabulary import AxisStatus, Confidence, HygieneStatus
 
 if TYPE_CHECKING:
@@ -13,9 +14,9 @@ if TYPE_CHECKING:
 
 TRANSPORT_ISSUES = {
     "smtp_plaintext": "Require authenticated TLS for this SMTP route before sending sensitive mail.",
-    "smtp_certificate_fail": "Resolve the SMTP peer certificate validation failure on this route.",
+    "smtp_certificate_fail": rule_text("email.smtp.certificate_verification_failed", "remediation"),
     "smtp_starttls_failed": "Review the failed STARTTLS handshake and record the retry outcome.",
-    "smtp_starttls_unavailable": "Check STARTTLS availability on the recorded SMTP route.",
+    "smtp_starttls_unavailable": rule_text("email.smtp.starttls_not_advertised", "remediation"),
     "smtp_exchange_policy": "Replace the deprecated TLS 1.2 exchange on this route.",
     "deprecated_protocol_observed": "Disable obsolete TLS versions and verify a new SMTP session.",
     "weak_classical_algorithm_observed": "Replace the weak cipher used on this SMTP hop.",
@@ -32,7 +33,7 @@ _MESSAGE_ISSUES = {
     "receiver_compauth_fail": "Review the receiver's composite authentication reason.",
     "receiver_spf_fail": "Review the receiver's SPF result for the checked identity.",
     "receiver_dmarc_fail": "Check sender alignment against the receiver's DMARC result.",
-    "dkim_unsigned": "Check why the examined message was sent without a DKIM signature.",
+    "dkim_unsigned": rule_text("email.dkim.unsigned", "remediation"),
 }
 _ROUTE_ISSUES = {
     "tlsa_mismatch": "Check the recorded TLSA mismatch for the recipient MX.",
@@ -81,11 +82,11 @@ def _coverage_action(reasons: set[str], exchange: AxisStatus) -> str:
 def _session_action(reasons: set[str], exchange: AxisStatus) -> str:
     """Ask for the next missing part of an applicable delivery."""
     if exchange is AxisStatus.UNKNOWN:
-        return "Supply a saved SMTP session with TLS version, cipher and group."
+        return rule_text("email.delivery", "remediation")
     if reasons.intersection({"smtp_certificate_unchecked", "smtp_certificate_unknown"}):
         return "Collect the SMTP peer certificate check for this hop."
     if "dkim_unexamined" in reasons:
-        return "Supply a DKIM examination for the delivered message."
+        return rule_text("email.dkim.unexamined", "remediation")
     return "Compare the saved delivery with independent records for other mail routes."
 
 
