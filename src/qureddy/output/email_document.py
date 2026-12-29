@@ -152,8 +152,7 @@ def validate_report_header(result: ScanResult, text: str, *, reproducible: bool 
         "" if reproducible else f"{result.scan.completed_at.astimezone(UTC):%Y-%m-%d %H:%M} UTC · "
     )
     fields = (
-        "BREACHSAFE QUANTUM THREAT READINESS REPORT "
-        "Cryptographic Exposure & Post-Quantum Readiness QuReddy",
+        "BREACHSAFE QUANTUM THREAT EXPOSURE REPORT QuReddy",
         f"EMAIL {result.target.locator}",
         f"{stamp}QuReddy v{result.scan.scanner_version}",
         *_assessment_fields(result),

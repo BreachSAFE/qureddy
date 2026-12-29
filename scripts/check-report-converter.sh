@@ -11,9 +11,10 @@ docker run --rm --pull=never --network none --entrypoint /bin/sh \
     /usr/local/bin/qureddy scan cert /certs/self_signed.pem --format html --format pdf -o /tmp/out
     test -s /tmp/out/report.html
     grep -Fq "<span class=\"protocol\">CERT</span> cert://" /tmp/out/report.html
-    pdftotext -raw /tmp/out/report.pdf /tmp/report.txt
-    tr -s "[:space:]" " " </tmp/report.txt | grep -Fq \
-        "BREACHSAFE QUANTUM THREAT READINESS REPORT Cryptographic Exposure & Post-Quantum Readiness QuReddy"
+    grep -Fq "<title>Quantum Threat Exposure Report</title>" /tmp/out/report.html
+    pdfinfo /tmp/out/report.pdf | grep -Eq "^Title: +Quantum Threat Exposure Report$"
+    pdftotext -layout /tmp/out/report.pdf /tmp/report.txt
+    grep -Eq "^[ ]*BREACHSAFE +QUANTUM THREAT EXPOSURE REPORT +QuReddy *$" /tmp/report.txt
     grep -Eq "^[ ]*CERT +cert://" /tmp/report.txt
 '
 

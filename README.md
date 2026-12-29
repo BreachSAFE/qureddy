@@ -678,8 +678,7 @@ docker run --rm --pull=always \
   --output-dir /reports/badssl
 ```
 
-All scanners share the Quantum Threat Readiness Report layout and subtitle
-*Cryptographic Exposure & Post-Quantum Readiness*.
+All scanners share the Quantum Threat Exposure Report layout.
 A TLS session and an SSH offer each show their own score breakdown and
 evidence IDs. Ungraded reports still show findings and available actions.
 
