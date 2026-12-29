@@ -678,7 +678,7 @@ docker run --rm --pull=always \
   --output-dir /reports/badssl
 ```
 
-The Quantum Threat Readiness Report uses one layout across scanners.
+The Quantum Cryptographic Threat Readiness Report uses one layout across scanners.
 A TLS session and an SSH offer each show their own score breakdown and
 evidence IDs. Ungraded reports still show findings and available actions.
 

@@ -249,7 +249,7 @@ def _document_errors(text: str, result: ScanResult) -> list[str]:
     """Compare the delivery export to its independently captured CLI result."""
     header = report_header(text)
     # The JSON, HTML and PDF are separate invocations with different scan times.
-    heading = "BREACHSAFE QUANTUM THREAT READINESS REPORT QuReddy "
+    heading = "BREACHSAFE QUANTUM CRYPTOGRAPHIC THREAT READINESS REPORT QuReddy "
     if not header.startswith(heading):
         return ["unexpected report heading"]
     identity, *columns = _CARD_LABEL.split(header.removeprefix(heading))
