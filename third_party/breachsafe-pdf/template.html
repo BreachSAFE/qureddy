@@ -272,7 +272,7 @@
           {{end}}
         {{end}}{{end}}<code>{{.TLS.PathSource}}</code>
       </div>
-      <div{{if eq .TLS.FallbackStatus "action_needed"}} class="caution"{{end}}>
+      <div{{if eq .TLS.FallbackStatus "acceptable"}} class="positive"{{else if eq .TLS.FallbackStatus "action_needed"}} class="caution"{{end}}>
         <span class="report-label">{{if eq .TLS.Protection "Classical"}}Classical exchange{{else}}Classical fallback{{end}}</span>
         <strong>{{or .TLS.Fallback "Unconfirmed"}}</strong>
         {{with .TLS.FallbackSource}}<code>{{.}}</code>{{end}}
