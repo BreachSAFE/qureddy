@@ -71,9 +71,11 @@ CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -buildvcs=false -
 ```
 
 The converter accepts `--theme white` (default) or `--theme black` before
-the input path. The same HTML template supplies both formats. Rebuild the
-converter with the CLI before requesting a black report.
+the input path. Both formats use the same template. The default uses warm paper
+(`#fafaf7`). The converter embeds the BreachSAFE [light](https://breachsafe.io/breachsafe_logo_light_thin.png)
+and [dark](https://breachsafe.io/breachsafe_logo.png) helmets at 128 px high.
+Each report includes only its own mark and opens offline.
 
 PDF output requires `weasyprint` on PATH. QuReddy also checks email PDFs
 with `pdftotext`. After reviewing source or template changes, refresh the
-manifest with `LC_ALL=C shasum -a 256 *.go go.mod template.html > SHA256SUMS`.
+manifest with `LC_ALL=C shasum -a 256 *.go go.mod helmet-*.png template.html > SHA256SUMS`.

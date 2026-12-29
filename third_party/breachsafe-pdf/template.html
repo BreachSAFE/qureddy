@@ -11,14 +11,16 @@
   <style>
     /* Keep the print page, browser canvas and evidence colors in the same theme. */
     :root {
-      --paper: #fff; --canvas: #fafaf7; --panel: #f2f5f7; --line: #cbd8df;
-      --ink: #112f43; --secondary: #37556b; --muted: #485563; --accent: #166c65;
-      --good: #065e34; --good-bg: #e8f9ee; --good-rule: #0aa36e;
-      --caution: #864203; --caution-bg: #fff6e7; --gold: #c7790e;
-      --action-bg: #fff5de; --action-ink: #10161c;
+      --paper: #fafaf7; --canvas: var(--panel); --panel: #f2f2ee; --line: #d8dce1;
+      --ink: #10161c; --secondary: #485563; --muted: #5f6a76; --accent: #166c65;
+      --good: #185f40; --good-bg: #e9f3eb; --good-rule: #247d52;
+      --caution: #844611; --caution-bg: #fcf1dd; --gold: #8b652b;
+      --action-bg: #f8e9cc; --action-ink: #10161c;
       --danger: #a3251f; --danger-bg: #fff1ec; --high: #af4408;
-      --hero: #102c40; --total: #055f56; --total-bg: #e7f6f2;
+      --hero: #151c24; --total: #105650; --total-bg: #e5f2ef;
+      print-color-adjust: exact;
     }
+    :root[data-theme="white"] :is(.tls-table, .dns-table) { background: #fff; }
     :root[data-theme="black"] {
       color-scheme: dark;
       --paper: #0c1015; --canvas: #0c1015; --panel: #1b232d; --line: #303940;
@@ -28,10 +30,11 @@
       --action-bg: #2a2319; --action-ink: #fff4dc;
       --danger: #ff9c97; --danger-bg: #351c22; --high: #ffac75;
       --hero: #151c24; --total: #8ee2d2; --total-bg: #102a29;
-      print-color-adjust: exact;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Atkinson Hyperlegible Next', 'Inter', system-ui, sans-serif; background: var(--canvas); color: var(--ink); }
+    .wordmark { display: flex; align-items: center; }
+    .wordmark img { width: 17px; height: 30px; margin-right: 8px; }
     .font-mono { font-family: 'JetBrains Mono', monospace; }
     /* The page already carries its own margins. Reserve the footer even when
        findings wrap so both the document and the browser keep the full text. */
@@ -149,7 +152,7 @@
     .tls-line { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; }
     .tls-line > * { min-width: 0; }
     .tls-line h2 { white-space: nowrap; flex: none; }
-    .tls-brand { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+    .tls-brand { align-items: center; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
     .tls-brand strong { font-size: 16px; letter-spacing: 1.7px; }
     .tls-brand b { margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--line); color: var(--accent); font-size: 17px; }
     .page h1, .page h2 { font-family: 'Space Grotesk', Arial, sans-serif; }
@@ -260,10 +263,11 @@
   </style>
 </head>
 <body>
+  {{- define "helmet"}}<img alt="" src="data:image/png;base64,{{.HelmetPNG}}">{{end}}
   <div class="page">
     {{if .TLS}}
     <div class="tls-line tls-brand">
-      <div><strong>BREACHSAFE</strong><b>QuReddy</b></div>
+      <div class="wordmark">{{template "helmet" .}}<strong>BREACHSAFE</strong><b>QuReddy</b></div>
       <span class="tls-label">TLS assessment &nbsp; / &nbsp; Executive report</span>
     </div>
     <div class="tls-line tls-title">
@@ -437,7 +441,7 @@
     <!-- Header: scan.completed_at, scan.id -->
     <header>
       <div>
-        <h1 class="font-mono" style="font-size: 1.1rem; font-weight: 600; letter-spacing: 0.1em; color: var(--ink);">BREACHSAFE</h1>
+        <h1 class="font-mono wordmark" style="font-size: 1.1rem; font-weight: 600; letter-spacing: 0.1em; color: var(--ink);">{{template "helmet" .}}BREACHSAFE</h1>
         <p class="font-mono text-xs text-muted mt-1">QuReddy Report{{if .ScannerVersion}} v{{.ScannerVersion}}{{end}}</p>
       </div>
       <div style="text-align: right;">
