@@ -160,8 +160,7 @@ def _record_provider_finding(builder: Builder, rows: list[Evidence]) -> None:
             observation=ObservationType.OBSERVED,
             description=(
                 f"Issued by {leaf.issuer}, valid to {leaf.not_valid_after}, "
-                f"signed with {leaf.signature_algorithm}. This authenticates the "
-                f"API host and carries no statement about the account."
+                f"signed with {leaf.signature_algorithm}."
             ),
         )
     provider = builder.findings[-1]

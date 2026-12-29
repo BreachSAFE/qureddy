@@ -27,6 +27,7 @@ from pydantic import (
 
 from qureddy.core.email_arc import ARCObservation  # noqa: TC001 -- Pydantic field
 from qureddy.core.email_destinations import report_address, tls_report_origin, tls_report_uri
+from qureddy.core.rules import rule_text
 from qureddy.core.target_models import MAX_PORT, MIN_PORT
 
 # RFC 8461 §3.2 applies the same limit to policy text and recorded routes.
@@ -170,13 +171,7 @@ class MailSession(MailRecord):
         """Give findings and Rich the same connection-scoped outcome."""
         if self.has_negotiation:
             return f"{self.tls} · {self.cipher}"
-        return {
-            "plaintext": "Plaintext",
-            "starttls_unavailable": "STARTTLS unavailable",
-            "starttls_failed": "STARTTLS failed",
-            "encrypted": "Encrypted (incomplete TLS details)",
-            "unknown": "Unknown transport security",
-        }[self.outcome]
+        return rule_text("email.smtp.session", "label", outcome=self.outcome)
 
 
 Disposition = Literal["none", "quarantine", "reject"]

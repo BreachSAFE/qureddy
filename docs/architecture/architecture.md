@@ -296,10 +296,15 @@ or trace the same fields in [native JSON](../reference/json-schema.md).
 During assembly, QuReddy [assigns IDs and updates evidence links](../../src/qureddy/core/ids.py).
 It [merges references](../../src/qureddy/core/rules.py) from the scanner
 and the [rule registry](../reference/crypto-registry.md#1-trace-a-report-field),
-keeping each URL once. DNS and email retain their scanner wording.
-For other registered rules, new findings also inherit description and
-remediation text. Exporters read the assembled finding. Use `finding_hash`
-to compare it across reports that carry the hash.
+keeping each URL once. The email scanner selects the registry text for
+each SMTP session outcome and for MX hosts outside the MTA-STS policy.
+For new `email.*` findings, the registry can supply missing remediation.
+Assembly preserves the descriptions of DNS and email findings, including
+certificate findings on SMTP assets. For other registered findings, it
+merges the description and remediation with the scanner’s observations.
+
+Exporters read the assembled finding. Use `finding_hash` to compare it
+across reports that carry the hash.
 
 | Question | Start here |
 | --- | --- |

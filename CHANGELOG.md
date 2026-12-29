@@ -121,6 +121,9 @@ flowchart TD
 
 ### Added
 
+- Email reports use distinct messages for plaintext delivery, failed STARTTLS
+  and unavailable STARTTLS. MTA-STS findings include guidance for mail
+  exchangers outside the published policy (#2087).
 - Check a single SMTP connection with `scan email HOST:PORT`, `smtp://`
   or `smtps://`. The report separates transport from domain policy and
   message signatures (#2047).

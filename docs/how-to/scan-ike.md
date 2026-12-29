@@ -85,7 +85,14 @@ qureddy scan ike free-nl.hide.me --nat-t --format cbom > vpn.cdx.json
 qureddy scan ike free-nl.hide.me --nat-t --output-dir evidence/vpn
 ```
 
-Use `--output-dir` when all projections must share the same scan and evidence identifiers.
+To save a PDF and its supporting JSON from one scan, choose a fresh directory.
+
+```bash
+qureddy scan ike free-nl.hide.me --nat-t --format pdf --format json -o evidence/vpn-review
+```
+
+Open `report.pdf` and use `scan.json` to check the response to each proposal.
+See [PDF requirements](../reference/cli.md#10-output-formats).
 
 ## 5. Interpret the result
 
