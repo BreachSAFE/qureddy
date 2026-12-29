@@ -64,9 +64,11 @@ def description_for_rule(rule_id: str) -> str:
     return str(data.get("default", {}).get("description", "Review for crypto-agility gaps."))
 
 
-def rule_text(rule_id: str, field: str, **values: str) -> str:
+def rule_text(rule_id: str, field: str, *, outcome: str | None = None, **values: str) -> str:
     """Substitute only the declared slots, without interpreting evidence as a template."""
     rule = _load_rules()["rules"].get(rule_id, {})
+    if outcome is not None:
+        rule = rule.get("outcomes", {}).get(outcome, {})
     text = rule.get(field)
     if not isinstance(text, str) or not text.strip() or "\n" in text or "\r" in text:
         raise ValueError(f"Invalid registry text for {rule_id}.{field}")

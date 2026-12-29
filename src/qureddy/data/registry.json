@@ -729,6 +729,12 @@
       ]
     },
     "email.mta_sts": {
+      "outcomes": {
+        "mismatch": {
+          "title": "At least one MX host falls outside the MTA-STS policy",
+          "remediation": "Compare the published MX hosts with the policy patterns. Correct the MX records or the policy and repeat the check."
+        }
+      },
       "description": "MTA-STS policy observed for cryptographic inventory purposes. NIST recommends MTA-STS for enforced TLS on inbound mail per SP 800-177 Rev 1. MTA-STS prevents opportunistic TLS downgrade attacks on SMTP delivery.",
       "references": [
         "https://www.rfc-editor.org/rfc/rfc8461.html",
@@ -800,6 +806,34 @@
       ]
     },
     "email.smtp.session": {
+      "outcomes": {
+        "plaintext": {
+          "label": "Plaintext",
+          "headline": "The message crossed this SMTP hop without TLS.",
+          "risk": "SMTP provided no encryption on this hop.",
+          "remediation": "Require authenticated TLS on this route and verify the next delivery in the mail logs."
+        },
+        "starttls_unavailable": {
+          "label": "STARTTLS unavailable",
+          "headline": "The server did not offer STARTTLS. The final delivery status is unknown."
+        },
+        "starttls_failed": {
+          "label": "STARTTLS failed",
+          "headline": "The STARTTLS handshake failed. The final delivery status is unknown.",
+          "remediation": "Check the TLS handshake error and confirm how the sending server handled the retry."
+        },
+        "unknown": {
+          "label": "Unknown transport security",
+          "headline": "The saved session leaves transport encryption unknown."
+        },
+        "encrypted": {
+          "label": "Encrypted (incomplete TLS details)",
+          "hybrid": "One encrypted SMTP hop used hybrid key exchange.",
+          "pure_pq": "One encrypted SMTP hop used post-quantum key exchange.",
+          "classical": "One encrypted SMTP hop used classical key exchange.",
+          "unknown": "One encrypted SMTP hop was recorded. Its key exchange is unknown."
+        }
+      },
       "description": "SMTP session details recorded for cryptographic inventory. NIST recommends TLS 1.2+ for SMTP per SP 800-52 Rev 2 with STARTTLS or implicit TLS. NIST recommends planning for PQ-safe SMTP when ecosystem support matures.",
       "references": [
         "https://www.rfc-editor.org/rfc/rfc3207.html",

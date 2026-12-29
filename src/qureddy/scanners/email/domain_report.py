@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from qureddy.core.email import bimi_owner
 from qureddy.core.email_sts import STSObservation
 from qureddy.core.models import Confidence, Evidence, Finding, ObservationType, Readiness, Severity
+from qureddy.core.rules import rule_text
 from qureddy.scanners.common.dns_evidence import dns_evidence
 from qureddy.scanners.email.domain_policy import assess_domain
 
@@ -185,6 +186,12 @@ def domain_findings(
         if not refs:
             continue
         dmarc = request if rule == "email.dmarc" else None
+        if rule == "email.mta_sts" and status == "mismatch":
+            label = rule_text(rule, "title", outcome=status)
+            action = rule_text(rule, "remediation", outcome=status)
+        else:
+            label = f"{title} · {status.replace('_', ' ')}"
+            action = None
         yield Finding(
             id=kind,
             asset_id=asset.id,
@@ -194,7 +201,8 @@ def domain_findings(
             probe_identity=_failure_identity(kind, sts),
             dmarc_request=dmarc if isinstance(dmarc, str) else None,
             dmarc_alternatives=dmarc if isinstance(dmarc, tuple) else None,
-            title=f"{title} · {status.replace('_', ' ')}",
+            title=label,
+            remediation=action,
             description=detail,
             severity=_severity(rule, status),
             references=_REFERENCES.get(rule, ()),

@@ -13,9 +13,11 @@ if TYPE_CHECKING:
     from qureddy.core.models import Finding
 
 TRANSPORT_ISSUES = {
-    "smtp_plaintext": "Require authenticated TLS for this SMTP route before sending sensitive mail.",
+    "smtp_plaintext": rule_text("email.smtp.session", "remediation", outcome="plaintext"),
     "smtp_certificate_fail": rule_text("email.smtp.certificate_verification_failed", "remediation"),
-    "smtp_starttls_failed": "Review the failed STARTTLS handshake and record the retry outcome.",
+    "smtp_starttls_failed": rule_text(
+        "email.smtp.session", "remediation", outcome="starttls_failed"
+    ),
     "smtp_starttls_unavailable": rule_text("email.smtp.starttls_not_advertised", "remediation"),
     "smtp_exchange_policy": "Replace the deprecated TLS 1.2 exchange on this route.",
     "deprecated_protocol_observed": "Disable obsolete TLS versions and verify a new SMTP session.",
