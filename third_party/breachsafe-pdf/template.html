@@ -16,7 +16,11 @@
       --caution: #844611; --caution-bg: #fcf1dd; --gold: #8b652b;
       --action-bg: #f8e9cc; --action-ink: #10161c;
       --danger: #a3251f; --danger-bg: #fff1ec; --high: #af4408;
-      --hero: #151c24; --total: #105650; --total-bg: #e5f2ef;
+      --cwe: #b73d3d; --total: #105650; --total-bg: #e5f2ef;
+      --hero: #f0ede4; --hero-ink: var(--ink); --hero-detail: var(--secondary); --hero-rule: #ccc6b8;
+      --hero-alert: var(--caution); --hero-link: var(--total);
+      --track: #d4d0c5; --fill: var(--accent); --unrated: var(--muted);
+      --grade-warn: var(--caution); --fill-warn: var(--gold); --grade-fail: var(--danger);
       print-color-adjust: exact;
     }
     :root[data-theme="white"] .report-table { background: #fff; }
@@ -28,7 +32,11 @@
       --caution: #ffbf71; --caution-bg: #30251a; --gold: #c5a36a;
       --action-bg: #2a2319; --action-ink: #fff4dc;
       --danger: #ff9c97; --danger-bg: #351c22; --high: #ffac75;
-      --hero: #151c24; --total: #8ee2d2; --total-bg: #102a29;
+      --cwe: #d47777; --total: #8ee2d2; --total-bg: #102a29;
+      --hero: #151c24; --hero-ink: white; --hero-detail: #e2edf4; --hero-rule: #466077;
+      --hero-alert: #ffd18d; --hero-link: #c5e6ed;
+      --track: #486578; --fill: #83dfca; --unrated: #acbac2;
+      --grade-warn: #ffb565; --fill-warn: #ffab52; --grade-fail: #ffb7a7;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Atkinson Hyperlegible Next', 'Inter', system-ui, sans-serif; background: var(--canvas); color: var(--ink); }
@@ -68,29 +76,30 @@
     /* Table cells keep the score and its scale together in WeasyPrint. */
     .report-band { display: table; table-layout: fixed; width: 100%; break-inside: avoid; }
     .report-band > div { display: table-cell; vertical-align: middle; }
-    .report-hero { background: var(--hero); color: white; border-radius: 9px; padding: 17px 20px; }
+    .report-hero { background: var(--hero); color: var(--hero-ink); border-radius: 9px; padding: 17px 20px; }
     .report-hero > div:first-child { padding-right: 20px; }
     .report-hero h2 { font-size: 22px; line-height: 1.16; margin: 5px 0 7px; }
-    .report-hero p { color: #e2edf4; font-size: 13px; line-height: 1.36; }
-    .report-hero .report-alert { color: #ffd18d; }
-    .report-hero a { color: #c5e6ed; text-underline-offset: 2px; }
+    .report-hero p { color: var(--hero-detail); font-size: 13px; line-height: 1.36; }
+    .report-hero .report-alert { color: var(--hero-alert); }
+    .report-hero a { color: var(--hero-link); text-underline-offset: 2px; }
     .tls-session { font-size: 12px; color: var(--secondary); margin: 7px 0 0; }
     .tls-session b { color: var(--good); }
-    .report-hero .report-label, .report-hero b { color: #8ee2d2; }
-    .report-grade { width: 27%; padding-left: 18px; border-left: 1px solid #466077; font-size: 11px; }
+    .report-hero .report-label, .report-hero b { color: var(--total); }
+    .report-grade { width: 27%; padding-left: 18px; border-left: 1px solid var(--hero-rule); font-size: 11px; }
     .report-grade strong { font-size: 40px; letter-spacing: -1px; }
     .report-grade b { font-size: 25px; margin-left: 6px; }
-    .report-track { height: 5px; background: #486578; border-radius: 3px; margin-bottom: 3px; }
-    .report-track div { height: 100%; background: #83dfca; border-radius: inherit; }
-    .report-grade:is(.grade-B,.grade-C) :is(strong,b) { color: #ffb565; }
-    .report-grade:is(.grade-B,.grade-C) .report-track div { background: #ffab52; }
-    .report-grade:is(.grade-D,.grade-F) b { color: #ffb7a7; }
-    .report-grade:is(.grade-D,.grade-F) .report-track div { background: #ffb7a7; }
+    .report-track { height: 5px; background: var(--track); border-radius: 3px; margin-bottom: 3px; }
+    .report-track div { height: 100%; background: var(--fill); border-radius: inherit; }
+    .report-grade:is(.grade-B,.grade-C) :is(strong,b) { color: var(--grade-warn); }
+    .report-grade:is(.grade-B,.grade-C) .report-track div { background: var(--fill-warn); }
+    .report-grade:is(.grade-D,.grade-F) b { color: var(--grade-fail); }
+    .report-grade:is(.grade-D,.grade-F) .report-track div { background: var(--grade-fail); }
     .report-path { border: 1px solid var(--line); border-radius: 5px; border-spacing: 0; }
     .report-path > div { padding: 10px 13px; background: var(--panel); vertical-align: top; font-size: 12px; }
     .report-path > div + div { border-left: 1px solid var(--line); }
     .report-path strong { display: block; margin: 2px 0; font-size: 15px; }
     .report-path .cwes { font-size: 13px; }
+    .cwe { color: var(--cwe); }
     .report-path .positive { border-top: 3px solid var(--good-rule); background: var(--good-bg); color: var(--good); }
     .report-path a { color: inherit; text-underline-offset: 2px; }
     .report-path code { display: block; margin-top: 3px; font-size: 11px; }
@@ -124,7 +133,7 @@
     .report-factors th:last-child, .report-factors td:last-child { width: 13%; text-align: right; font-weight: bold; }
     .report-factors tbody tr[class^="grade-"] { background: var(--total-bg); color: var(--total); font-weight: bold; }
     .report-factors tbody tr.grade- { background: var(--panel); color: var(--ink); }
-    .report-grade.grade- .report-track div { background: #acbac2; }
+    .report-grade.grade- .report-track div { background: var(--unrated); }
     .report-factors tr:last-child:is(.grade-B,.grade-C) { background: var(--action-bg); color: var(--caution); }
     .report-factors tr:last-child:is(.grade-D,.grade-F) { background: var(--danger-bg); color: var(--danger); }
     .report-table .positive { background: var(--good-bg); color: var(--good); font-weight: bold; }
@@ -197,7 +206,7 @@
     @media screen and (max-width: 650px) {
       .page { padding: 16px; }
       .report-band, .report-band > div { display: block; width: 100%; }
-      .report-grade { margin-top: 12px; padding: 10px 0 0; border-left: 0; border-top: 1px solid #466077; }
+      .report-grade { margin-top: 12px; padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--hero-rule); }
       .report-path > div + div { border-left: 0; margin-top: 6px; }
       .tls-groups { grid-template-columns: 1fr; gap: 5px; }
       .tls-groups code { float: right; }
@@ -326,7 +335,7 @@
       {{with .Scan.SMTPIssuer}}<div><span class="report-label">ISSUER SIGNATURE</span><strong>{{.}}{{with $.Scan.SMTPIssuerLevel}} · NIST {{.}}{{end}}</strong></div>{{end}}
       {{else}}
       <div><span class="report-label">Highest severity</span><strong>{{or .Scan.HighestSeverity "None" | title}}</strong></div>
-      <div><span class="report-label">CWE exposure</span><strong class="cwes">{{range $id, $n := .CWECounts}}{{$id}} ×{{$n}}  {{else}}None recorded{{end}}</strong></div>
+      <div><span class="report-label">CWE exposure</span><strong class="cwes">{{range $id, $n := .CWECounts}}<span class="cwe">{{$id}}</span> ×{{$n}}  {{else}}None recorded{{end}}</strong></div>
       {{if .InventoryLevels}}<div><span class="report-label">NIST inventory</span><strong>{{.InventoryLevels}}</strong></div>{{end}}
       {{with .Scan.Readiness}}<div><span class="report-label">Readiness</span><strong>{{. | readiness | title}}</strong></div>{{end}}
       {{end}}
@@ -477,7 +486,7 @@
         <thead><tr><th>Observation</th><th>CWE</th><th>Evidence ID</th><th>Severity</th></tr></thead>
         <tbody>
           {{range .RankedFindings}}
-          <tr title="{{.RuleID}}"><td>{{.Title}}</td><td>{{or .CWE "–"}}</td><td><code>{{or .EvidenceLabel "–"}}</code></td><td class="{{.Severity}}">{{.Severity | title}}</td></tr>
+          <tr title="{{.RuleID}}"><td>{{.Title}}</td><td{{if .CWE}} class="cwe"{{end}}>{{or .CWE "–"}}</td><td><code>{{or .EvidenceLabel "–"}}</code></td><td class="{{.Severity}}">{{.Severity | title}}</td></tr>
           {{end}}
         </tbody>
       </table>
