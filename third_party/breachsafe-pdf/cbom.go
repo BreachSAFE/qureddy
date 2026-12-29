@@ -185,7 +185,7 @@ type ReportData struct {
 	Coverage   []CoverageNote
 	DNSPolicy  *DNSPolicy
 	TLS        *tlsAssessment
-	Signatures []string
+	Signatures []signatureRow
 }
 
 // ParseCBOM extracts ReportData from CBOM JSON with 1:1 mapping
@@ -211,10 +211,10 @@ func ParseCBOM(data []byte) (*ReportData, error) {
 	if err := rd.Scan.checkGrade(); err != nil {
 		return nil, err
 	}
-	if err := rd.readDetails(props); err != nil {
+	if err := rd.readTLS(props); err != nil {
 		return nil, err
 	}
-	if err := rd.readTLS(props); err != nil {
+	if err := rd.readDetails(props); err != nil {
 		return nil, err
 	}
 	rd.Target = targetProperties(props)

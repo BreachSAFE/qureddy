@@ -131,6 +131,9 @@ flowchart TD
 
 ### Changed
 
+- Endpoint HTML and PDF filenames include the host, port and UTC scan
+  completion time. TLS assessments group matching handshake signatures and
+  link certificate evidence to the appendix below the score breakdown.
 - TLS QuScore deducts 20 points for deprecated protocols, 35 for weak
   ciphers and 25 for obsolete TLS 1.2 key exchange. Each category counts
   once per endpoint. The [score breakdown](docs/quscore.md#5-negotiated-vs-offered)

@@ -675,8 +675,10 @@ docker run --rm --pull=always \
   --output-dir /reports/badssl
 ```
 
-Open `reports/badssl/report.html` for the assessment or
-`reports/badssl/scan.rich.txt` for the point breakdown. QuReddy also writes
+Open the HTML file in `reports/badssl/` for the assessment or
+`reports/badssl/scan.rich.txt` for the point breakdown. The HTML and PDF
+filenames include the endpoint and the scan's UTC completion time, for
+example `qureddy-badssl.com-443-2026-12-29T171717Z.pdf`. QuReddy also writes
 a [SHA-256 manifest](#72-verify-the-evidence) for the files in the directory.
 
 #### Read the QuScore
