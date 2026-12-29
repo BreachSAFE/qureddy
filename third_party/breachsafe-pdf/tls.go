@@ -94,6 +94,20 @@ func (rd *ReportData) readTLS(props map[string]string) error {
 	return nil
 }
 
+// A failed probe alone cannot establish that the server declined TLS 1.3.
+func (s ScanProperties) TLS13NotOffered() bool {
+	return slices.Contains(strings.Split(s.ReasonCodes, ","), "tls13_not_offered")
+}
+
+func (p *tlsAssessment) IdentityFailed() bool {
+	return p.NameMatch == "mismatch" || (p.ChainError != "" && p.ChainError != "0")
+}
+
+// A classical control can be the scored session itself, not a second path.
+func (p *tlsAssessment) SameClassicalPath() bool {
+	return p.Protection == "Classical" && p.PathSource != "" && p.PathSource == p.FallbackSource
+}
+
 func (p *tlsAssessment) RejectedVersions() string {
 	versions := make([]string, 0, len(p.Rejected))
 	for _, name := range p.Rejected {

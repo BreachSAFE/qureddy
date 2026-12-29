@@ -43,6 +43,7 @@ class PostureFacts(BaseModel):
     protocol_hygiene: AxisStatus | None = None
     fallback_status: AxisStatus | None = None
     negotiated_algorithm: str | None = None
+    tls13_negotiated: bool = False
     classical_alternative: str | None = None
     certificate_chain_signature: str | None = None
     weak_algorithms: tuple[str, ...] = ()
@@ -302,6 +303,7 @@ def normalize_facts(
         hndl_exposure=hndl_exposure,
         hygiene_status=hygiene_status,
         negotiated_algorithm=negotiated_group(evidence),
+        tls13_negotiated=protocol == "tls" and any(is_tls13_negotiation(e) for e in evidence),
         classical_alternative=signals.classical_alternative,
         fallback_status=signals.fallback_status,
         protocol_hygiene=protocol_hygiene,
