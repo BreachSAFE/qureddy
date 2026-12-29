@@ -66,7 +66,7 @@ flowchart TD
 | [`scan cert`](#13-offline-certificates) | One certificate, `certificate-v2` | Subject key, issuer signature, permitted use and validity. Directories and bundles retain their inventory. |
 | [`scan email`](#12-email) | Published policy, `email-policy-v3`, or message, transport, delivery or provider evidence, `email-v2` | A domain policy cannot establish a delivery. Check the scope and unresolved controls on each assessment. |
 | [`scan dns`](#14-standalone-dns) | Direct mail-domain publications, `dns-policy-v1` | All seven controls must be measurable. A saved snapshot can establish at most five. |
-| [`scan ike`](how-to/scan-ike.md#5-interpret-the-result) | Reported exchange mode, replies and transforms | Ungraded. Read `summary.quscore_reason` alongside the per-probe findings. |
+| [`scan ike`](how-to/scan-ike.md#5-interpret-the-result) | IKEv1 exposure, `ike-exposure-v1` | Confirmed IKEv1 support scores 300 (F), even alongside IKEv2. Other IKE observations remain ungraded. |
 | `scan wallet` | Public account and signing evidence | An address or balance cannot establish custody or how a key was used. |
 | `scan dir` | Cryptographic assets in files | Theia returns the original CycloneDX inventory. Assess individual certificates with `scan cert`. |
 | `scan image` | Cryptographic assets in a container image | An inventory cannot establish which algorithms a running service negotiates. |

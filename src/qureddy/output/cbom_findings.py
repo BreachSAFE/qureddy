@@ -11,6 +11,7 @@ from qureddy.core.vocabulary import ObservationType
 from qureddy.output.cbom_assets import ENDPOINT_REF, algorithm_ref, protocol_ref
 from qureddy.output.cbom_cipher import decompose_cipher_suite
 from qureddy.output.cbom_components import certificate_component_ref, certificate_signature_ref
+from qureddy.output.cbom_ike_metadata import ike_references
 from qureddy.scanners.common.finding_types import (
     FINDING_TYPE_CERTIFICATE_ROLE,
     FINDING_TYPE_EXPIRED_CERTIFICATE,
@@ -126,7 +127,7 @@ def _finding_annotation(
             f"\nRuntime: {finding.runtime or 'unknown'}"
             f"\nEvidence IDs: {', '.join(evidence_ids)}"
             f"\nConfidence: {finding.confidence.value}"
-            f"{failure_text}{cwe_text}"
+            f"{failure_text}{cwe_text}{ike_references(finding)}"
         ),
     }
 

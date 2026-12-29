@@ -60,6 +60,8 @@ func (rd *ReportData) ScoreContext() string {
 	switch scope {
 	case "offered":
 		scope = "SSH offers"
+	case "ikev1":
+		scope = "IKEv1 exposure"
 	case "dns":
 		scope = "DNS policy"
 	default:
@@ -73,6 +75,16 @@ func (rd *ReportData) ScoreContext() string {
 		return scope
 	}
 	return scope + " · " + status
+}
+
+// Keep references on the IKEv1 finding. The template permits only known link destinations.
+func (rd *ReportData) IKEv1References() []string {
+	for _, f := range rd.Findings {
+		if f.RuleID == "ike.v1.present" {
+			return f.References
+		}
+	}
+	return nil
 }
 
 // Keep scope text supplied by the scanner without repeating the headline.

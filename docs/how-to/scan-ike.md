@@ -113,10 +113,19 @@ flowchart TD
 
 </details>
 
-**Why is QuScore blank?** The [scoring policy](../../src/qureddy/core/score_policy.py)
-leaves IKE ungraded even when the responder selects a transform. An
-algorithm category describes that observation. A tunnel assessment would
-also need evidence of authentication and the traffic protection in use.
+**When does IKE score 300 (F)?** A confirmed IKEv1 Main or Aggressive
+Mode response triggers `ike.v1.present` and [CWE-327](https://cwe.mitre.org/data/definitions/327.html).
+QuReddy assigns its minimum score once, even if the gateway also supports
+IKEv2. The factor cites the responding mode. Tunnel authentication and
+traffic protection remain unassessed.
+
+[RFC 9395 §3](https://www.rfc-editor.org/rfc/rfc9395.html#section-3)
+deprecates IKEv1. [NIST SP 800-77 Rev. 1 §3.11](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf#page=52)
+advises against new deployments and recommends migration to IKEv2 where
+possible. The numeric score comes from [QuReddy policy](../../src/qureddy/core/protocol_score.py).
+
+**Why is QuScore blank?** Silence, a rejected proposal or an IKEv2 response
+alone cannot confirm IKEv1 support.
 
 Follow [three strongSwan rejections](../masterclasses/ike.md#2-reconstruct-a-rejection)
 from six evidence records to one finding. The saved report explains

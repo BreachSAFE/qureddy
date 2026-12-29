@@ -99,6 +99,11 @@ func (rd *ReportData) readScore(props map[string]string) error {
 		if sum != rd.Total {
 			return fmt.Errorf("SSH factors disagree with offer score")
 		}
+	case "ike":
+		if s.QuScoreScope != "ikev1" || s.QuScoreRating != "F" || s.QuScoreStatus != "limited" ||
+			len(rd.Factors) != 1 || rd.Factors[0].Category != "protocol" || sum != rd.Total || rd.Total != rd.Minimum {
+			return fmt.Errorf("inconsistent IKEv1 exposure assessment")
+		}
 	}
 	return nil
 }

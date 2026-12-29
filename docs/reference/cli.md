@@ -581,7 +581,8 @@ qureddy scan ike 192.0.2.10 --source-port 500 --format json
 Read the confidence on each discovery record. A reported exchange mode
 does not establish an authenticated tunnel or Child SA protection.
 [Silence or a rejection alone](failure-categories.md#1-category-table)
-can exit `0` with `unknown` readiness. IKE has no QuScore.
+can exit `0` with `unknown` readiness. Only confirmed IKEv1 support
+receives a [QuScore of 300 (F)](../how-to/scan-ike.md#5-interpret-the-result).
 
 ## 6. `qureddy scan wallet`
 

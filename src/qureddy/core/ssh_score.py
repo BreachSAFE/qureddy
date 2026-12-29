@@ -4,18 +4,10 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Literal, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
-from pydantic import BaseModel, computed_field
-
-from .quscore import (
-    QuRating,
-    ScoreCategory,
-    ScoreFactor,
-    bounded_score,
-    factor_total,
-    rating_from_score,
-)
+from .protocol_score import ProtocolScore
+from .quscore import ScoreCategory, ScoreFactor
 from .ssh_algorithms import classify_kex
 from .vocabulary import ObservationType, Readiness
 
@@ -23,33 +15,6 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from .models import Evidence, Finding
-
-
-class SSHScore(BaseModel):
-    """Score advertised algorithms without asserting a negotiated session."""
-
-    model_config = {"frozen": True}
-    method: Literal["ssh-offers-v1"]
-    scope: Literal["offered"] = "offered"
-    factors: list[ScoreFactor]
-
-    @computed_field  # type: ignore[prop-decorator]
-    @property
-    def raw_score(self) -> int:
-        """Add each factor once to the shared base."""
-        return factor_total(self.factors)
-
-    @computed_field  # type: ignore[prop-decorator]
-    @property
-    def score(self) -> int:
-        """Stay within the QuScore range."""
-        return bounded_score(self.raw_score)
-
-    @computed_field  # type: ignore[prop-decorator]
-    @property
-    def rating(self) -> QuRating:
-        """Use the shared letter bands."""
-        return rating_from_score(self.score)
 
 
 class _Offer(NamedTuple):
@@ -137,7 +102,9 @@ def _offers(
     return groups if len(assets) == 1 and classified_exchange else {}
 
 
-def score_ssh_offers(evidence: Sequence[Evidence], findings: Sequence[Finding]) -> SSHScore | None:
+def score_ssh_offers(
+    evidence: Sequence[Evidence], findings: Sequence[Finding]
+) -> ProtocolScore | None:
     """Grade the strongest and weakest exchanges and the floor of each other role."""
     groups = _offers(evidence, findings)
     if not groups.get("ssh.kex") or not groups.get("ssh.hostkey"):
@@ -152,7 +119,7 @@ def score_ssh_offers(evidence: Sequence[Evidence], findings: Sequence[Finding]) 
         ),
         _factor(ScoreCategory.MAC, "MAC", min(groups.get("ssh.mac", {}).values(), default=None)),
     ]
-    return SSHScore(method="ssh-offers-v1", factors=factors)
+    return ProtocolScore(method="ssh-offers-v1", scope="offered", factors=factors)
 
 
 def _factor(category: ScoreCategory, role: str, offer: _Offer | None) -> ScoreFactor:
