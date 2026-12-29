@@ -70,10 +70,11 @@ type Annotation struct {
 // ScanProperties maps 1:1 from qureddy:* properties in CBOM
 type ScanProperties struct {
 	// Core scan identifiers
-	ID          string `prop:"qureddy:scan.id"`
-	StartedAt   string `prop:"qureddy:scan.started_at"`
-	CompletedAt string `prop:"qureddy:scan.completed_at"`
-	Status      string `prop:"qureddy:scan.status"`
+	ID              string `prop:"qureddy:scan.id"`
+	StartedAt       string `prop:"qureddy:scan.started_at"`
+	CompletedAt     string `prop:"qureddy:scan.completed_at"`
+	Status          string `prop:"qureddy:scan.status"`
+	FailureCategory string `prop:"qureddy:scan.failure_category"`
 
 	// QuScore
 	QuScore       string `prop:"qureddy:scan.quscore"`
@@ -263,6 +264,7 @@ func scanProperties(propMap map[string]string) ScanProperties {
 		StartedAt:                   propMap["qureddy:scan.started_at"],
 		CompletedAt:                 propMap["qureddy:scan.completed_at"],
 		Status:                      propMap["qureddy:scan.status"],
+		FailureCategory:             propMap["qureddy:scan.failure_category"],
 		QuScore:                     propMap["qureddy:scan.quscore"],
 		QuScoreRating:               propMap["qureddy:scan.quscore_rating"],
 		QuScoreReason:               propMap["qureddy:scan.quscore_reason"],

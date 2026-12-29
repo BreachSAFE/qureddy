@@ -142,14 +142,17 @@
     .tls-hero { background: #102c40; color: white; border-radius: 9px; padding: 17px 20px; }
     .tls-hero > div:first-child { padding-right: 20px; }
     .tls-hero h2 { font-size: 22px; line-height: 1.16; margin: 5px 0 7px; }
-    .tls-hero p { color: #deecf4; }
+    .tls-hero p { color: #e2edf4; font-size: 13px; line-height: 1.36; }
+    .tls-hero .tls-alert { color: #ffd18d; }
+    .tls-hero a { color: #c5e6ed; text-underline-offset: 2px; }
+    .tls-session { font-size: 12px; color: #37556b; margin: 7px 0 0; }
+    .tls-session b { color: #067040; }
     .tls-hero .tls-label, .tls-hero b { color: #8ee2d2; }
     .tls-grade { width: 27%; padding-left: 18px; border-left: 1px solid #466077; font-size: 11px; }
     .tls-grade strong { font-size: 40px; letter-spacing: -1px; }
     .tls-grade b { font-size: 25px; margin-left: 6px; }
     .tls-track { height: 5px; background: #486578; border-radius: 3px; margin-bottom: 3px; }
     .tls-track div { height: 100%; background: #83dfca; border-radius: inherit; }
-    .tls-hero p b { color: #9bf5bd; }
     .tls-grade.grade-B :is(strong,b) { color: #ffb565; }
     .tls-grade.grade-B .tls-track div { background: #ffab52; }
     .tls-grade:is(.grade-D,.grade-F) b { color: #ffb7a7; }
@@ -174,7 +177,6 @@
     .tls-action b { font-size: 14px; }
     .tls-action a { color: #224c62; text-underline-offset: 2px; white-space: nowrap; }
     .tls-action a + a { margin-left: 10px; }
-    .tls-action p { margin: 3px 0 0; font-size: 13px; }
     .tls-action:is(.grade-D,.grade-F) { border-color: #b42d24; background: #fff1ec; }
     .tls-action:is(.grade-D,.grade-F) strong { color: #a3251f; }
     .tls-table { border-collapse: collapse; table-layout: fixed; width: 100%; margin-top: 5px; font-size: 13px; }
@@ -194,6 +196,8 @@
     .tls-table .positive { background: #e8f9ee; color: #065e34; font-weight: bold; }
     .tls-table .positive td:first-child { border-left: 3px solid #0aa36e; }
     .tls-factors .deduction { color: #ae2821; }
+    .tls-factors .fallback { background: #fff6e7; color: #864203; }
+    .tls-factors .fallback td:first-child { border-left: 3px solid #d48c26; }
     .tls-coverage { border-top: 1px solid #c4d9e3; padding-top: 9px; break-inside: avoid; font-size: 12px; }
     .tls-coverage p { margin-top: 3px; color: #864203; }
     .tls-id { margin-top: 14px; padding-top: 8px; border-top: 1px solid #b8cbd4; font: 10px/1.4 monospace; color: #466079; break-after: avoid; }
@@ -205,6 +209,11 @@
       .page { padding: 0; }
       .page section, .tls-title, .tls-id { margin-top: 11px; }
       .tls-table th, .tls-table td { padding: 3px 8px; }
+      {{if gt (len .TLS.Groups) 1}}
+      .page section, .tls-title, .tls-id { margin-top: 8px; }
+      .tls-hero { padding: 13px 20px; }
+      .tls-table th, .tls-table td { padding: 2px 8px; }
+      {{end}}
     }
     @media screen and (max-width: 650px) {
       .page { padding: 16px; }
@@ -233,26 +242,38 @@
     </div>
     <section class="tls-band tls-hero">
       <div>
-        <span class="tls-label">{{if eq .Scan.QuScoreScope "tls_offer"}}TLS offer{{else}}{{.TLS.Protection}} key exchange{{end}}</span>
-        <h2>{{or .Scan.Headline .Scan.DisplayEvaluationProtection .TLS.Protection}}</h2>
-        <p>{{if .TLS.Highlighted "protocol"}}<b>{{.TLS.Protocol}}</b>{{else}}{{.TLS.Protocol}}{{end}}
-          &nbsp; · &nbsp; {{if .TLS.Highlighted "cipher"}}<b>{{.TLS.Cipher}}</b>{{else}}{{.TLS.Cipher}}{{end}}
-          {{with .TLS.Exchange}} &nbsp; · &nbsp; {{if $.TLS.Highlighted "pq_kex"}}<b>{{.}}</b>{{else}}{{.}}{{end}}{{end}}</p>
+        {{$exposed := eq .Scan.HNDLExposure "at_risk" "protected_defeasible"}}
+        {{$priority := or (eq .TLS.NameMatch "mismatch") (and .TLS.ChainError (ne .TLS.ChainError "0"))}}
+        <span class="tls-label">
+          {{if not .TLS.Factors}}Assessment incomplete
+          {{else if $priority}}<span class="tls-alert">Server identity</span>
+          {{else if $exposed}}<span class="tls-alert">Action needed</span> &nbsp; / &nbsp;
+            <a href="https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography">Harvest now, decrypt later</a>
+          {{else if eq .Scan.QuScoreScope "tls_offer"}}TLS offer
+          {{else}}{{.TLS.Protection}} key exchange{{end}}
+        </span>
+        <h2>{{or .Scan.Headline .Scan.DisplayEvaluationProtection "TLS assessment incomplete"}}</h2>
+        <p>{{if not .TLS.Factors}}{{.Scan.QuScoreReason}}
+          {{else if $priority}}{{.Scan.DisplayEvaluationHardening}}
+          {{else if eq .Scan.HNDLExposure "at_risk"}}{{.Scan.DisplayEvaluationHNDLRisk}}
+          {{else}}{{.Scan.DisplayEvaluationHardening}}{{if $exposed}} {{.Scan.DisplayEvaluationHNDLRisk}}{{end}}{{end}}</p>
       </div>
       <div class="tls-grade grade-{{.Scan.QuScoreRating}}">
+        {{if .TLS.Factors}}
         <span class="tls-label">{{template "tlsScope" .Scan.QuScoreScope}} QuScore</span>
         <div><strong>{{.TLS.Total}}</strong> <b>{{.Scan.QuScoreRating}}</b></div>
         <div class="tls-track" role="meter" aria-label="QuScore" aria-valuemin="{{.TLS.Minimum}}" aria-valuemax="{{.TLS.Maximum}}" aria-valuenow="{{.TLS.Total}}">
           <div style="width: {{printf "%.2f" .TLS.Percent}}%;"></div>
         </div>
         <div class="tls-line"><span>{{.TLS.Minimum}}</span><span>{{.TLS.Maximum}}</span></div>
+        {{else}}<span class="tls-label">QuScore</span><h2>Unscored</h2>{{end}}
       </div>
     </section>
-    {{with .Scan.QuScoreReason}}<p class="detail-line">{{.}}</p>{{end}}
+    {{if and .TLS.Factors .Scan.QuScoreReason}}<p class="detail-line">{{.Scan.QuScoreReason}}</p>{{end}}
     <section class="tls-band tls-path">
       <div{{if eq .TLS.Protection "Hybrid" "Post-quantum"}} class="positive"{{end}}>
-        <span class="tls-label">{{if .TLS.Exchange}}Key exchange{{else}}Score based on{{end}}</span>
-        <strong>{{if .TLS.Exchange}}{{.TLS.Exchange}}{{else}}{{.TLS.Protocol}}{{if eq .Scan.QuScoreScope "tls_offer"}} offer{{end}}{{end}}</strong>
+        <span class="tls-label">{{if .TLS.Exchange}}{{.TLS.Protection}} exchange{{else if .TLS.Factors}}Score based on{{else}}Key exchange{{end}}</span>
+        <strong>{{if .TLS.Exchange}}{{.TLS.Exchange}}{{else if .TLS.Protocol}}{{.TLS.Protocol}}{{if eq .Scan.QuScoreScope "tls_offer"}} offer{{end}}{{else}}Unconfirmed{{end}}</strong>
         {{range .TLS.Groups}}{{if eq .EvidenceID $.TLS.PathSource}}
           {{if .IsMLKEM}}
             <a href="https://csrc.nist.gov/pubs/fips/203/final" title="NIST FIPS 203">{{if eq .KEM .Group}}NIST FIPS 203{{else}}{{.KEM}}{{end}}</a>
@@ -261,8 +282,8 @@
         {{end}}{{end}}<code>{{.TLS.PathSource}}</code>
       </div>
       <div{{if eq .TLS.FallbackStatus "action_needed"}} class="caution"{{end}}>
-        <span class="tls-label">Classical fallback</span>
-        <strong>{{.TLS.Fallback}}</strong>
+        <span class="tls-label">{{if eq .TLS.Protection "Classical"}}Classical exchange{{else}}Classical fallback{{end}}</span>
+        <strong>{{or .TLS.Fallback "Unconfirmed"}}</strong>
         {{with .TLS.FallbackSource}}<code>{{.}}</code>{{end}}
       </div>
       <div{{if or (eq .TLS.NameMatch "mismatch") (and .TLS.ChainError (ne .TLS.ChainError "0"))}} class="failed"{{else if and (eq .TLS.ChainError "0") (eq .TLS.NameMatch "match")}} class="positive"{{end}}>
@@ -277,6 +298,14 @@
     <div class="tls-groups">
       {{range .TLS.Groups}}<div><strong>{{.Group}}</strong> <code>{{.EvidenceID}}</code></div>{{end}}
     </div>
+    {{end}}
+    {{if .TLS.Factors}}
+    <p class="tls-session">
+      {{template "tlsScope" .Scan.QuScoreScope}} &nbsp; · &nbsp;
+      {{if .TLS.Highlighted "protocol"}}<b>{{.TLS.Protocol}}</b>{{else}}{{.TLS.Protocol}}{{end}}
+      &nbsp; · &nbsp; {{if .TLS.Highlighted "cipher"}}<b>{{.TLS.Cipher}}</b>{{else}}{{.TLS.Cipher}}{{end}}
+      {{with .TLS.Exchange}} &nbsp; · &nbsp; {{if $.TLS.Highlighted "pq_kex"}}<b>{{.}}</b>{{else}}{{.}}{{end}}{{end}}
+    </p>
     {{end}}
     {{with or .Scan.DisplayEvaluationRecommendedAction .Scan.RecommendedAction}}
     <section class="tls-action grade-{{$.Scan.QuScoreRating}}">
@@ -300,11 +329,9 @@
         </small>
       </div>
       <b>{{.}}</b>
-      {{if and (eq $.Scan.HNDLExposure "protected_defeasible") (eq $.TLS.FallbackStatus "action_needed")}}
-        {{with $.Scan.DisplayEvaluationHNDLRisk}}<p>{{.}}</p>{{end}}
-      {{end}}
     </section>
     {{end}}
+    {{if .TLS.Factors}}
     <section>
       <div class="tls-line"><h2>QuScore breakdown</h2><small>QuScore v2 · {{template "tlsScope" .Scan.QuScoreScope}}</small></div>
       <table class="tls-table tls-factors">
@@ -312,8 +339,9 @@
         <tbody>
           <tr><td>Base</td><td>Starting score</td><td>–</td><td>{{.TLS.Minimum}}</td></tr>
           {{range .TLS.Factors}}
-          <tr{{if .Deduction}} class="deduction"{{else if .Highlight}} class="positive"{{end}}>
-            <td>{{if eq .Category "pq_kex"}}Key exchange{{else if eq .Category "certificate"}}Leaf issuer{{else}}{{.Category | title}}{{end}}</td>
+          {{$fallback := and .Deduction (eq .Source $.TLS.FallbackSource) (eq $.Scan.HNDLExposure "protected_defeasible")}}
+          <tr{{if $fallback}} class="fallback"{{else if .Deduction}} class="deduction"{{else if .Highlight}} class="positive"{{end}}>
+            <td>{{if $fallback}}Fallback{{else if eq .Category "pq_kex"}}Key exchange{{else if eq .Category "certificate"}}Leaf issuer{{else}}{{.Category | title}}{{end}}</td>
             <td>{{if eq .Category "certificate"}}{{$.TLS.Issuer}}{{else if and (eq .Category "protocol") (not .Deduction)}}{{$.TLS.Protocol}}{{else}}{{.Label}}{{end}}</td>
             <td><code>{{.Source}}</code></td><td>{{.SignedPoints}}</td>
           </tr>
@@ -326,7 +354,9 @@
         </tbody>
       </table>
     </section>
-    {{if or .Signatures .TLS.LeafSource}}
+    {{end}}
+    {{$leaf := or .TLS.LeafSource .TLS.TrustSource}}
+    {{if or .Signatures $leaf}}
     <section>
       <div class="tls-line"><h2>Signatures and identity</h2>
         <small>{{if .TLS.Handshakes}}{{.TLS.Handshakes}} handshake{{if ne .TLS.Handshakes 1}}s · first ID per signature{{end}}{{else}}No handshake signature recorded{{end}}</small>
@@ -347,7 +377,7 @@
         </tbody>
       </table>
       {{end}}
-      {{with index .CertificateByEvidence .TLS.LeafSource}}
+      {{with index .CertificateByEvidence $leaf}}
       <div class="tls-identity">
         <strong>{{shortName .Name}}</strong>
         {{with .Certificate.IssuerName}} · Issued by {{shortName .}}{{end}}
@@ -361,8 +391,9 @@
     <section class="tls-coverage">
       <div class="tls-line">
         <strong class="tls-label">{{if $gaps}}Partial coverage{{else if .TLS.Rejected}}Server rejected {{.TLS.RejectedVersions}}{{else if .Coverage}}Protocol coverage{{else}}Coverage not recorded{{end}}</strong>
-        <small>{{.Scan.FindingCount}} findings{{with .Scan.HighestSeverity}} · Highest severity {{.}}{{end}}</small>
+        <small>{{.Scan.FindingCount}} finding{{if ne .Scan.FindingCount "1"}}s{{end}}{{with .Scan.HighestSeverity}} · Highest severity {{.}}{{end}}</small>
       </div>
+      {{with .Scan.FailureCategory}}<p>Scan status · {{$.Scan.Status}}{{if ne . $.Scan.Status}} &nbsp; / &nbsp; {{.}}{{end}}</p>{{end}}
       {{range $gaps}}<p>{{.}}</p>{{end}}
     </section>
     <div class="tls-id">QuReddy {{.ScannerVersion}} &nbsp; · &nbsp; {{.Scan.ID}}</div>

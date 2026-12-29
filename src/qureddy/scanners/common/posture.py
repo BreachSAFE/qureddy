@@ -315,9 +315,12 @@ def _axis_display(
     tls = (
         tls_priority(signals, evidence, findings, codes) if protocol == "tls" and positive else None
     )
-    headline, priority = tls or _ciso_text(
-        axes, codes, positive, protocol, signals.account_without_key
-    )
+    if tls:
+        headline, priority, impact = tls
+    else:
+        headline, priority = _ciso_text(
+            axes, codes, positive, protocol, signals.account_without_key
+        )
     evaluation = evaluate_posture_state(
         findings,
         evidence,
@@ -328,6 +331,8 @@ def _axis_display(
         signals=signals,
         priority_action=None if protocol == "ike" and signals.classical_kex else priority,
     )
+    if tls:
+        evaluation = evaluation.model_copy(update={"hardening": impact})
     return headline, build_display(
         axes,
         hndl_exposure=exposure,

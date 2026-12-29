@@ -40,7 +40,11 @@ factor highlights. The trust panel links the recorded OpenSSL chain result
 and DNS or IP match to the same leaf occurrence and endpoint. Each missing
 check stays unverified. The converter never reconnects to the server.
 
-The executive header and score table share the scanner's factor highlights.
+The TLS executive report uses the scanner's headline, hardening explanation,
+long-term risk and recommended action. It pairs these with the measured TLS
+session or offer, the classical check and certificate trust. An unscored
+assessment keeps any verified identity evidence and omits the points table.
+The session line and score table share the scanner's factor highlights.
 Grade B appears in orange. A recorded protocol rejection replaces a redundant
 pre-observation timeout in the executive summary. Raw coverage receipts remain
 in the CBOM. A timeout by itself leaves the protocol result unresolved.

@@ -21,17 +21,19 @@ def tls_priority(
     evidence: list[Evidence],
     findings: list[Finding],
     codes: tuple[str, ...],
-) -> tuple[str, str | None] | None:
-    """Resolve failed identity checks before recommending transport or signing upgrades."""
+) -> tuple[str, str | None, str] | None:
+    """Pair the priority headline and action with their impact on the service."""
     if "tls_name_mismatch" in codes:
         return (
-            "Certificate identity mismatch",
+            "The certificate does not match the server name",
             "Serve a certificate whose subject alternative name matches the requested host.",
+            "Clients that verify the server name will reject this certificate.",
         )
     if "tls_chain_verification_failed" in codes:
         return (
             "Certificate chain verification failed",
             "Check the presented chain and verify it against the intended trust store.",
+            "Clients using this trust store cannot authenticate the server with the supplied chain.",
         )
     if signals.weak_algorithm:
         if any(
@@ -39,32 +41,41 @@ def tls_priority(
             and weak_cipher_family(item.algorithm or "") == "3DES"
             for item in findings
         ):
-            return "3DES accepted", "Disable 3DES and require TLS 1.3 with hybrid key exchange."
+            return (
+                "The server still accepts 3DES",
+                "Disable 3DES and require TLS 1.3 with hybrid key exchange.",
+                "Sessions using 3DES fall below NIST requirements for new encryption.",
+            )
         return None
     return _hybrid_priority(signals, evidence)
 
 
 def _hybrid_priority(
     signals: PostureSignals, evidence: list[Evidence]
-) -> tuple[str, str | None] | None:
+) -> tuple[str, str | None, str] | None:
     """Require evidence for both the proposed minimum and the accepted alternative."""
     if (
         signals.fallback_status is AxisStatus.ACCEPTABLE
         and signals.classical_certificate
         and not signals.legacy_protocol
     ):
-        return "Classical signature in the certificate chain", None
+        return (
+            "The certificate chain uses classical signatures",
+            None,
+            "A future quantum computer could forge classical signatures used to verify the server.",
+        )
     if signals.classical_alternative != "X25519":
         return None
     hybrid = negotiated_pq_groups(evidence).get("X25519MLKEM768")
     if hybrid is None or hybrid.protocol_version != "TLSv1.3":
         return None
     return (
-        "Server accepts standalone X25519 and legacy TLS"
+        "Long-term confidentiality is at risk",
+        "Require TLS 1.3 with X25519MLKEM768 for sensitive data. "
+        "Verify client compatibility, then disable classical-only key exchange.",
+        "The server accepts hybrid TLS 1.3, standalone X25519 and legacy TLS."
         if signals.legacy_protocol
-        else "Server accepts standalone X25519",
-        "Require TLS 1.3 with X25519MLKEM768 as the minimum key exchange. "
-        "Disable standalone X25519.",
+        else "The server accepts both hybrid TLS 1.3 and standalone X25519.",
     )
 
 
