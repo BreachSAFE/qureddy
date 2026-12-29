@@ -71,8 +71,8 @@ def _hybrid_priority(
         return None
     return (
         "Long-term confidentiality is at risk",
-        "Require TLS 1.3 with X25519MLKEM768 for sensitive data. "
-        "Verify client compatibility, then disable classical-only key exchange.",
+        "Require hybrid key exchange for data that must remain confidential for years. "
+        "Verify client compatibility, then disable classical-only connections.",
         "The server accepts hybrid TLS 1.3, standalone X25519 and legacy TLS."
         if signals.legacy_protocol
         else "The server accepts both hybrid TLS 1.3 and standalone X25519.",

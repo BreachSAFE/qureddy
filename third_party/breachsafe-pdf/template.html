@@ -195,6 +195,9 @@
     .tls-factors tr:last-child:is(.grade-D,.grade-F) { background: #fff0eb; color: #a3251f; }
     .tls-table .positive { background: #e8f9ee; color: #065e34; font-weight: bold; }
     .tls-table .positive td:first-child { border-left: 3px solid #0aa36e; }
+    .signature-status { font-weight: bold; color: #475569; background: #f2f5f7; }
+    .signature-status[data-status="post_quantum"] { color: #065e34; background: #e8f9ee; }
+    .signature-status[data-status="classical"] { color: #864203; background: #fff6e7; }
     .tls-factors .deduction { color: #ae2821; }
     .tls-factors .fallback { background: #fff6e7; color: #864203; }
     .tls-factors .fallback td:first-child { border-left: 3px solid #d48c26; }
@@ -370,11 +373,13 @@
         <tbody>
           {{range .}}
           {{$cert := index $.CertificateByEvidence .EvidenceID}}
-          <tr title="{{.Description}}"{{if eq .Status "post_quantum"}} class="positive"{{end}}>
+          <tr title="{{.Description}}">
             <td>{{if eq .Role "tls_handshake"}}TLS handshake{{else if $cert}}{{$cert.SignedItem}}{{else}}Certificate issuer{{end}}</td>
             <td title="{{.Algorithm}}">{{.Method}}{{if ne .Basis "observed"}} ({{.Basis}}){{end}}</td>
             <td><code>{{.EvidenceID}}</code></td>
-            <td>{{if eq .Status "classical"}}Classical{{else if eq .Status "post_quantum"}}Post-quantum{{else}}Unknown{{end}}</td>
+            <td class="signature-status" data-status="{{.Status}}">
+              {{if eq .Status "classical"}}Classical{{else if eq .Status "post_quantum"}}Post-quantum{{else}}Unknown{{end}}
+            </td>
           </tr>
           {{end}}
         </tbody>
