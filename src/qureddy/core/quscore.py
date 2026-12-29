@@ -10,7 +10,13 @@ from typing import TYPE_CHECKING, Final, Literal
 from pydantic import BaseModel, ConfigDict, computed_field
 
 from qureddy.core._quscore_evidence import endpoint_leaf, issuer_points, selected_path
-from qureddy.core._quscore_tables import PROTOCOL_POINTS, TLS_TRIPLE_DES_PENALTY, compact_label
+from qureddy.core._quscore_tables import (
+    PROTOCOL_POINTS,
+    TLS_DEPRECATED_PENALTY,
+    TLS_KEX_PENALTY,
+    TLS_WEAK_PENALTY,
+    compact_label,
+)
 from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.ciphers import weak_cipher_family
 from qureddy.core.pqc import is_pq_kem
@@ -19,6 +25,7 @@ from qureddy.core.quscore_factors import ScoreCategory as ScoreCategory  # noqa:
 from qureddy.core.quscore_factors import ScoreFactor as ScoreFactor  # noqa: PLC0414 -- score API
 from qureddy.core.quscore_factors import group_name
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
+from qureddy.core.tls_kex_policy import tls12_key_exchange_policy
 from qureddy.core.vocabulary import ObservationType, ProbeRole, StartTLSMode
 
 if TYPE_CHECKING:
@@ -331,44 +338,60 @@ def _inventory(
     return tuple(sorted(groups)), tuple(sorted(protocols)), tuple(sorted(weak))
 
 
-def _accepted_triple_des(row: Evidence) -> bool:
-    """Count completed suite observations even when a later sweep step times out."""
-    if row.protocol != "tls" or row.email is not None or not _attributable(row):
-        return False
-    if (
-        row.protocol_version not in PROTOCOL_POINTS
-        or not _legacy_accepted(row)
-        or not row.cipher_suite
-    ):
-        return False
-    if (row.evidence_type, row.observation_type) not in {
-        ("tls.legacy.cipher", ObservationType.OFFERED),
-        ("tls.negotiation", ObservationType.NEGOTIATED),
-    }:
-        return False
-    name, identifiers = cipher_suite_identity(row.cipher_suite)
-    return bool(identifiers) and weak_cipher_family(name) == "3DES"
+def _exposure_sources(rows: Sequence[Evidence]) -> dict[ScoreCategory, tuple[str, str]]:
+    """One stable supporting observation per category, independent of sweep order."""
+    sources: dict[ScoreCategory, tuple[str, str]] = {}
+    for row in sorted(rows, key=lambda item: item.id):
+        if row.protocol != "tls" or row.email is not None or not _attributable(row):
+            continue
+        if row.protocol_version not in PROTOCOL_POINTS or not _legacy_accepted(row):
+            continue
+        if (row.evidence_type, row.observation_type) not in {
+            ("tls.legacy.protocol", ObservationType.OFFERED),
+            ("tls.legacy.cipher", ObservationType.OFFERED),
+            ("tls.negotiation", ObservationType.NEGOTIATED),
+        }:
+            continue
+        if row.protocol_version in {"TLSv1", "TLSv1.1", "SSLv3"}:
+            sources.setdefault(ScoreCategory.PROTOCOL, ("Deprecated TLS accepted", row.id))
+        if row.evidence_type == "tls.legacy.protocol" or not row.cipher_suite:
+            continue
+        name, identifiers = cipher_suite_identity(row.cipher_suite)
+        if identifiers and (family := weak_cipher_family(name)):
+            label = "Triple DES" if family == "3DES" else family
+            sources.setdefault(ScoreCategory.CIPHER, (f"{label} accepted", row.id))
+        if row.protocol_version == "TLSv1.2" and (policy := tls12_key_exchange_policy(name)):
+            sources.setdefault(
+                ScoreCategory.PQ_KEX, (f"TLS 1.2 {policy.construction} accepted", row.id)
+            )
+    return sources
 
 
 def apply_tls_exposure(
     factors: tuple[ScoreFactor, ...], rows: Sequence[Evidence]
 ) -> tuple[ScoreFactor, ...]:
-    """Charge Triple DES once, citing the selected path or a stable evidence ID."""
-    sources = {row.id for row in rows if _accepted_triple_des(row)}
-    if not sources:
-        return factors
-    cipher = _path_cipher(factors)
-    selected = cipher.source in sources
-    penalty = ScoreFactor(
-        category=ScoreCategory.CIPHER if selected else ScoreCategory.EXPOSURE,
-        factor="Triple DES accepted",
-        points=TLS_TRIPLE_DES_PENALTY,
-        source=cipher.source if selected else min(sources),
-    )
-    if selected:
-        # The selected cipher already carries a path penalty. Replace it in place.
-        return tuple(penalty if f is cipher else f for f in factors)
-    return (*factors, penalty)
+    """Apply each category once, replacing any existing path-level charge."""
+    sources = _exposure_sources(rows)
+    result = list(factors)
+    for points, category in (
+        (TLS_DEPRECATED_PENALTY, ScoreCategory.PROTOCOL),
+        (TLS_WEAK_PENALTY, ScoreCategory.CIPHER),
+        (TLS_KEX_PENALTY, ScoreCategory.PQ_KEX),
+    ):
+        if category not in sources:
+            continue
+        label, source = sources[category]
+        for i, factor in enumerate(result):
+            if factor.category is category and factor.points < 0:
+                result[i] = factor.model_copy(update={"points": points})
+                break
+        else:
+            result.append(
+                ScoreFactor(
+                    category=ScoreCategory.EXPOSURE, factor=label, points=points, source=source
+                )
+            )
+    return tuple(result)
 
 
 def calculate_quscore(evidence: Sequence[Evidence]) -> QuScoreResult | None:

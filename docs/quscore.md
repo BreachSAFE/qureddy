@@ -30,8 +30,8 @@
 
 Compare grades within the same **method and scope**. A certificate grade
 describes one key and its permitted use. A TLS grade describes a measured
-transport path with separate credit for the endpoint leaf and a
-deduction for confirmed Triple DES acceptance. Check the
+transport path with separate credit for the endpoint leaf and
+deductions for confirmed exposures across the endpoint. Check the
 findings, severity and key exchange floor for weaker alternatives.
 
 The [saved PostgreSQL reports](#7-example-scores) and the diagram below
@@ -208,17 +208,29 @@ QuReddy selects one path in this order.
    exists. The suite earns 80% of its positive weight, rounded down.
    The exchange earns zero points because the collector did not measure it.
 
-The selected path supplies transport points. One endpoint-wide deduction
-applies when a successful TLS observation identifies a registered Triple DES
-(3DES) suite. QuReddy deducts 75 points once across all versions, suites and
-runtimes. If the selected path itself used 3DES, the deduction replaces its
-cipher weight. Otherwise a separate exposure factor cites the successful
-probe. Failed checks and a list of locally available ciphers cannot trigger
-this deduction. A timeout after an accepted suite preserves that observation.
+The selected path supplies transport points. QuReddy checks successful
+observations across the endpoint and deducts points once per category,
+even when several suites or runtimes confirm the same exposure.
+
+| Confirmed exposure | Points | Example evidence |
+| --- | ---: | --- |
+| Deprecated protocol | -20 | SSLv3, TLS 1.0 or TLS 1.1 accepted |
+| Weak cipher suite | -35 | Triple DES (3DES) accepted |
+| Obsolete TLS 1.2 key exchange | -25 | Static RSA accepted |
+
+An existing negative factor on the selected path takes the category weight.
+Otherwise an `exposure` factor cites a successful probe. A timeout after a
+confirmed acceptance preserves that observation. Failed checks alone leave
+support undetermined.
 
 For example, 300 + 125 for X25519MLKEM768 + 140 for TLS 1.3 + 110 for
-AES-256-GCM + 35 for an ECDSA-256 issuer gives 710 (B+). A separate
-accepted 3DES suite brings the result to **635 (C)**.
+AES-256-GCM + 35 for an ECDSA-256 issuer gives **710 (B+)**. Confirming all
+three exposures reduces that score to **630 (C)**.
+
+For a **TLS 1.3 minimum**, verify a successful TLS 1.3 handshake and explicit
+rejection of TLS 1.0, 1.1 and 1.2. With the same handshake and issuer and
+no confirmed exposures, the example stays at 710. Check the negotiated group
+separately. A TLS 1.3 connection can still use classical X25519.
 
 `pq_groups_accepted` lists negotiated pure and hybrid PQ groups across probes.
 For example, a server accepting both X25519MLKEM768 and X25519 lists only
@@ -228,24 +240,23 @@ A B+ session can coexist with critical findings.
 Check the full endpoint findings before making an acceptance decision.
 Legacy coverage affects A+ eligibility and earns no bonus.
 
-**Legacy protocol penalties:**
+The following weights rank alternate paths before the endpoint deductions
+above. Email transport also uses these weights.
 
-| Protocol | Negotiated | Offered |
+| Legacy protocol | Negotiated | Offered |
 |---|---|---|
 | SSLv3 | -60 | -40 |
 | TLSv1 | -30 | -15 |
 | TLSv1.1 | -20 | -10 |
 
-**Weak cipher penalties:**
-
-| Cipher | Negotiated | Offered |
+| Weak cipher | Negotiated | Offered |
 |---|---|---|
 | NULL | -60 | -40 |
 | EXPORT | -60 | -40 |
 | RC4 | -50 | -25 |
 | Anonymous (ANON, ADH or AECDH) | -50 | -25 |
 | DES | -40 | -20 |
-| 3DES (once per endpoint) | -75 | -75 |
+| 3DES | -30 | -15 |
 | Other recognized weak families, including IDEA | -20 | -10 |
 
 ## 6. Point tables
