@@ -439,16 +439,15 @@ reference a weakness in `cwe`, which provides its name and any configured
 CVSS defaults. A finding with an explicit score keeps it. Missing CVSS
 data is unknown. Check `coverage[]` for the outcome of each recorded check.
 
-When creating a finding, QuReddy keeps the scanner’s measurements and adds
-distinct guidance and citations. DNS and email retain their scanner wording,
-including certificates on SMTP assets. Registered references can still
-follow those findings. A saved finding with a hash keeps its existing prose
-on reload.
+QuReddy preserves the scanner’s measurements and merges citations from the
+registry. One rule can describe several outcomes. For example,
+`email.smtp.session` distinguishes encrypted delivery, plaintext delivery,
+a failed STARTTLS upgrade, unavailable STARTTLS and an unknown outcome.
+A saved finding with a `finding_hash` keeps its original wording on reload.
 
-**Read the mapping.** A registry audit counted 106 rules. Of these, 23
-had an explicit mapping to one of nine distinct CWEs. Several rules can
-point to the same weakness. Each row below gives an example rule.
-These counts describe the registry. A single scan can match a rule many times.
+**Read the mapping.** The registry maps 23 rules to nine distinct CWEs.
+Each row lists one example and the number of rules that map to that
+weakness. A single scan can match a rule many times.
 
 | Weakness | Example rule | Mapped rules |
 | --- | --- | ---: |
