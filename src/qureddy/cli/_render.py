@@ -17,7 +17,7 @@ from contextlib import AbstractContextManager, contextmanager, nullcontext
 from pathlib import Path
 from typing import IO
 
-from qureddy.cli._bundle import REPORT_NAMES, managed_names, publish_bundle
+from qureddy.cli._bundle import REPORT_NAMES, managed_names, publish_bundle, report_name
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_LOCAL_DEPENDENCY, EXIT_USAGE, _fail
 from qureddy.cli._options import DOCUMENT_FORMATS, FormatSelection, SelectedFiles
 from qureddy.core.errors import CbomError
@@ -201,8 +201,12 @@ def _render_bundle(
     if output_dir is not None:
         core = _render_projection_files(result, reproducible=reproducible, compact=compact)
         files = {name: text.encode("utf-8") for name, text in core.items()}
-    requested = {REPORT_NAMES[fmt]: fmt for fmt in selection.formats}
-    names = managed_names(files) if output_dir is not None else tuple(requested)
+    requested = {report_name(result, fmt): fmt for fmt in selection.formats}
+    names = (
+        managed_names(directory, (*files, *requested))
+        if output_dir is not None
+        else tuple(requested)
+    )
     _validate_destinations(directory, names, protected_inputs)
     cbom = _document_inventory(
         result, selection.formats, files, reproducible=reproducible, compact=compact
@@ -213,7 +217,7 @@ def _render_bundle(
         with _ReportBuffer(directory / name) as stream:
             _render_one(result, fmt, stream, verbose, min_severity, reproducible, compact, cbom)
             files[name] = stream.content()
-    publish_bundle(directory, files, manifest=output_dir is not None)
+    publish_bundle(directory, files, manifest=output_dir is not None, names=names)
     if output_dir is None:
         for name in files:
             print(f"Writing {directory / name}", file=sys.stderr)
@@ -286,6 +290,13 @@ def _render(
     protected_inputs: tuple[os.stat_result, ...] = (),
 ) -> None:
     """Route one canonical report. Severity filtering applies only to terminal views."""
+    if (
+        stream is None
+        and output_dir is None
+        and isinstance(output_format, OutputFormat)
+        and output_format in DOCUMENT_FORMATS
+    ):
+        output_format = SelectedFiles((output_format,), Path())
     if output_dir is not None or isinstance(output_format, SelectedFiles):
         _render_bundle(
             result,
@@ -355,25 +366,17 @@ def _render_data(
 def _render_document(
     result: ScanResult, fmt: OutputFormat, stream: IO[str] | None, *, cbom: bytes | None = None
 ) -> None:
-    """Use the same atomic output path for both explicit and implicit destinations."""
+    """Render into the buffer owned by the selected destination."""
     from qureddy.output.html import render_html  # noqa: PLC0415
     from qureddy.output.pdf import render_pdf  # noqa: PLC0415
 
     if shutil.which("breachsafe-pdf") is None:
         _fail("breachsafe-pdf is required for PDF and HTML output", EXIT_LOCAL_DEPENDENCY)
-    implicit = _open_output_file(default_report_path(fmt)) if stream is None else None
-    target = implicit if implicit is not None else stream
     try:
         if fmt is OutputFormat.PDF:
-            render_pdf(result, target, cbom=cbom)
+            render_pdf(result, stream, cbom=cbom)
         else:
-            render_html(result, target, cbom=cbom)
-        if implicit is not None:
-            _commit_output(implicit)
-            print(f"Writing {implicit.path}", file=sys.stderr)
+            render_html(result, stream, cbom=cbom)
     except RuntimeError, OSError, UnicodeError:
         # Converter stderr may contain private receipt details.
         _fail(f"could not render {fmt.value} with breachsafe-pdf", EXIT_INTERNAL_ERROR)
-    finally:
-        if implicit is not None:
-            implicit.close()

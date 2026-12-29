@@ -360,6 +360,8 @@ The filenames below apply to a QuReddy bundle. The linked formats open
 - **Additional formats.** Request Nuclei, SARIF, OCSF, HTML and PDF
   explicitly with `--format`. The [document converter](../../src/qureddy/output/document.py)
   uses `breachsafe-pdf` to produce HTML and PDF from the same CBOM bytes.
+  Endpoint scans replace the `report` stem shown for email delivery with
+  `qureddy-HOST-PORT-TIME` using the scan's UTC completion time.
 
 The [bundle writer](../../src/qureddy/cli/_bundle.py) stages the files
 before it replaces an existing bundle. It installs `manifest.json` last,

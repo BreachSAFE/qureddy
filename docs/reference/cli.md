@@ -742,8 +742,8 @@ Directory and image scans produce a CycloneDX CBOM through Theia.
 | `sarif` | `scan.sarif` | Rules and findings for code review |
 | `ocsf` | `scan.ocsf.jsonl` | One OCSF event per finding |
 | `markdown` | `scan.md` | Markdown summary of the scan |
-| `pdf` | `report.pdf` | Executive PDF report |
-| `html` | `report.html` | Standalone HTML report |
+| `pdf` | `qureddy-HOST-PORT-TIME.pdf` for endpoints | Executive PDF report |
+| `html` | `qureddy-HOST-PORT-TIME.html` for endpoints | Standalone HTML report |
 | `csv` | `scan.csv` | 140-column CSV for ArcherySec's Prisma CSPM importer |
 
 Repeat `--format` to collect once and write selected files from that result.
@@ -753,11 +753,21 @@ on stderr, including when `rich` is the command default. Use `--format rich4`
 to skip the warning. Selecting both in file mode produces one `scan.rich.txt`.
 HTML and PDF requested together use the same CBOM.
 
+Endpoint documents use the scan's UTC completion time. For example,
+`qureddy-breachsafe.io-443-2026-12-29T171717Z.pdf` identifies the HTTPS
+endpoint and the scan completed on December 29 at 17:17:17 UTC.
+IPv6 colons become underscores. Reports for domains without a port, files
+and wallet accounts use `report.pdf` and `report.html`. Use `-o FILE` to
+choose the exact name for a single report.
+
 Scored TLS reports in Rich, Markdown, HTML and PDF show the selected
 session, alternate probe or offer alongside the score breakdown. Highest
 severity covers all findings. A hybrid session can coexist with an accepted
 classical fallback. A provisional assessment shows a subtotal without a
 letter grade. Add `-v` to Rich output to see each factor’s evidence ID.
+In HTML and PDF, the signature table links each certificate's evidence ID
+to its appendix entry. A count such as `+4` means four additional handshakes
+used the same signature algorithm. The CBOM keeps each observation.
 
 | Destination | What QuReddy writes |
 | --- | --- |

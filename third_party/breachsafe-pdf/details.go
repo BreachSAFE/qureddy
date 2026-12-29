@@ -205,23 +205,59 @@ func (p *DNSPolicy) validate(props map[string]string) error {
 	return nil
 }
 
-// Keep all references in the CBOM. Repeated handshakes need one line per distinct description.
-func (rd *ReportData) readSignatures(raw string) error {
-	var rows []struct {
-		Description string `json:"description"`
+// The scanner owns the classification. Only the repeat count is a display field.
+type signatureRow struct {
+	EvidenceID  string `json:"evidence_id"`
+	Role        string `json:"role"`
+	Algorithm   string `json:"algorithm"`
+	KeyBits     int    `json:"key_bits"`
+	Basis       string `json:"basis"`
+	Status      string `json:"status"`
+	Description string `json:"description"`
+	Extra       int    `json:"-"`
+}
+
+// ShortName shortens simple certificate subjects for the assessment table.
+// Keep complex or escaped names intact. The evidence ID identifies the certificate.
+func (c *Component) ShortName() string {
+	if !strings.ContainsAny(c.Name, "\\+\"") {
+		for field := range strings.SplitSeq(c.Name, ", ") {
+			if cn, ok := strings.CutPrefix(field, "CN="); ok && cn != "" {
+				return cn
+			}
+		}
 	}
+	return c.Name
+}
+
+// Keep each certificate occurrence. Repeated handshakes share the first
+// evidence reference in print and retain all source observations in the CBOM.
+func (rd *ReportData) readSignatures(raw string) error {
+	var rows []signatureRow
 	if err := json.Unmarshal([]byte(raw), &rows); err != nil {
 		return fmt.Errorf("invalid signature observations: %w", err)
 	}
-	seen := make(map[string]bool)
+	seen := make(map[signatureRow]int)
 	for _, row := range rows {
 		if strings.TrimSpace(row.Description) == "" {
 			return fmt.Errorf("missing signature description")
 		}
-		if !seen[row.Description] {
-			rd.Signatures = append(rd.Signatures, row.Description)
-			seen[row.Description] = true
+		key := row
+		if rd.TLS == nil {
+			key = signatureRow{Description: row.Description}
+		} else if row.EvidenceID == "" || row.Algorithm == "" || row.Basis == "" || row.Status == "" {
+			return fmt.Errorf("incomplete TLS signature observation")
+		} else if row.Role == "tls_handshake" {
+			key.EvidenceID = ""
+		} else if row.Role != "certificate_issuer" {
+			return fmt.Errorf("invalid TLS signature role")
 		}
+		if i, ok := seen[key]; ok {
+			rd.Signatures[i].Extra++
+			continue
+		}
+		seen[key] = len(rd.Signatures)
+		rd.Signatures = append(rd.Signatures, row)
 	}
 	return nil
 }

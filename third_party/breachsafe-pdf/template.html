@@ -146,11 +146,18 @@
     .tls-facts table { width: 100%; table-layout: fixed; border-spacing: 0; background: #f1f6f8; border-radius: .5rem; }
     .tls-facts td { padding: .6rem .65rem; overflow-wrap: anywhere; font-weight: 600; }
     .tls-facts span { display: block; font-size: .75rem; font-weight: normal; color: #486272; margin-bottom: .15rem; }
-    .tls-factors { width: 100%; margin-top: .8rem; text-align: left; border-collapse: collapse; }
-    .tls-factors td, .tls-factors th { padding: .28rem .35rem; border-bottom: 1px solid #dfe7eb; overflow-wrap: anywhere; }
-    .tls-factors th { color: #486272; }
-    .tls-factors tr > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+    .tls-table { width: 100%; margin-top: .8rem; text-align: left; border-collapse: collapse; table-layout: fixed; }
+    .tls-table td, .tls-table th { padding: .28rem .35rem; border-bottom: 1px solid #dfe7eb; overflow-wrap: anywhere; }
+    .tls-table th { color: #486272; }
+    .tls-table th:first-child { width: 21%; }
+    .tls-table th:nth-child(2) { width: 40%; }
+    .tls-table th:last-child { width: 16%; }
+    .tls-table tr > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
     .tls-factors tr:last-child td { background: #e6f5f3; color: #0f6465; font-weight: bold; border: none; }
+    .tls-signatures tbody tr:last-child td { border-bottom: none; }
+    .tls-signatures a { color: inherit; text-decoration: none; }
+    .tls-signatures .classical { color: #92400e; }
+    .tls-signatures .pq { color: #076149; }
     .status-card { margin: 1.25rem 2rem; padding: 1rem 1.25rem; }
     @media print {
       header { padding: 1rem 2rem; }
@@ -172,9 +179,9 @@
       .tls-grade { padding: 0 0 .75rem; }
       .tls-facts tbody { display: grid; grid-template-columns: 1fr 1fr; }
       .tls-facts tr { display: contents; }
-      .tls-factors { table-layout: fixed; font-size: .75rem; }
-      .tls-factors th:nth-child(2) { width: 34%; }
-      .tls-factors th:last-child { width: 17%; }
+      .tls-table { font-size: .75rem; }
+      .tls-table th:nth-child(2) { width: 34%; }
+      .tls-table th:last-child { width: 19%; }
       .info-grid { grid-template-columns: 1fr; }
     }
     {{- end}}
@@ -233,7 +240,7 @@
       </div>
       {{with .Scan.QuScoreReason}}<p class="detail-line text-sm">{{.}}</p>{{end}}
       {{template "legacyCoverage" .Coverage}}
-      <table class="tls-factors text-sm">
+      <table class="tls-table tls-factors text-sm">
         <thead><tr><th>Factor</th><th>Observation</th><th>Evidence</th><th>Points</th></tr></thead>
         <tbody>
           <tr><td colspan="3">Base</td><td>{{.TLS.Minimum}}</td></tr>
@@ -250,6 +257,29 @@
           <tr><td colspan="3">{{if .Scan.QuScoreRating}}Total{{else}}Subtotal{{end}}</td><td>{{.TLS.Total}}</td></tr>
         </tbody>
       </table>
+      {{with .Signatures}}
+      <table class="tls-table tls-signatures text-sm" aria-label="Signature observations">
+        <thead><tr><th>Signed item</th><th>Signature algorithm</th><th>Evidence</th><th>Class</th></tr></thead>
+        <tbody>
+          {{range .}}
+          {{$cert := index $.CertificateByEvidence .EvidenceID}}
+          <tr title="{{.Description}}">
+            <td>{{if eq .Role "tls_handshake"}}TLS handshake{{else if $cert}}{{$cert.ShortName}}{{else}}Certificate issuer{{end}}</td>
+            <td class="font-mono text-xs">{{.Algorithm}}{{if ne .Basis "observed"}} ({{.Basis}}){{end}}</td>
+            <td class="font-mono text-xs">
+              {{if $cert}}<a href="#certificate-{{.EvidenceID}}">{{.EvidenceID}}</a>{{else}}{{.EvidenceID}}{{end}}
+              {{if .Extra}}<span class="text-muted">+{{.Extra}}</span>{{end}}
+            </td>
+            <td class="text-xs">
+              {{if eq .Status "classical"}}<span class="classical">Classical</span>
+              {{else if eq .Status "post_quantum"}}<span class="pq">Post-quantum</span>
+              {{else}}Unknown{{end}}
+            </td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+      {{end}}
     </section>
     {{else -}}
     <div class="quscore-card quscore-card-{{$tone}}{{if .DNSPolicy}} dns-card{{end}}">
@@ -364,10 +394,10 @@
       </div>
     </div>
 
-    {{with .Signatures}}
+    {{if and .Signatures (not .TLS)}}
     <section class="findings-section">
       <h2 class="label font-mono mb-2">Signature observations</h2>
-      {{range .}}<p class="detail-line text-sm">{{.}}</p>{{end}}
+      {{range .Signatures}}<p class="detail-line text-sm">{{.Description}}</p>{{end}}
     </section>
     {{end}}
 

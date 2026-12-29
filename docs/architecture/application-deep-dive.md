@@ -428,8 +428,9 @@ For a specific finding, [compare IDs in the output files](../explanation/archite
 before investigating how a downstream tool imported them.
 
 [`select_output`](../../src/qureddy/cli/_options.py) chooses a destination.
-A single format normally writes to stdout. HTML and PDF default to
-[`report.html` and `report.pdf`](../../src/qureddy/cli/_bundle.py).
+A single format normally writes to stdout. For HTML and PDF,
+[`report_name`](../../src/qureddy/cli/_bundle.py) uses the host, port and
+UTC completion time for endpoint scans and the `report` stem for other scans.
 Use `-o FILE` to choose a filename. Repeated `--format` flags write
 named files in the current directory or in `-o DIRECTORY`. A single
 format with an existing directory also selects file mode. `--output-dir`
