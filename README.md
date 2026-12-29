@@ -528,6 +528,9 @@ If the leaf is identifiable but the RSA issuer size is unknown, the
 result is **675 (B)**. Without an identifiable leaf, 675 remains provisional.
 
 QuReddy deducts points once per [confirmed exposure category](docs/quscore.md#5-negotiated-vs-offered).
+A 710-point hybrid session becomes **680 (B)** when the same server also
+negotiates standalone X25519 on a separate TLS 1.3 connection. That exposure
+limits the grade to B. An inconclusive check leaves fallback undetermined.
 A 710-point hybrid session becomes **630 (C)** if the endpoint also accepts
 TLS 1.0, Triple DES and static RSA key exchange under TLS 1.2.
 Confirmed rejection of TLS 1.0, 1.1 and 1.2 is required for

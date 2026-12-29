@@ -7,9 +7,22 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core._quscore_certificate import signature_label
-from qureddy.core._quscore_tables import CERTIFICATE_POINTS, PROTOCOL_POINTS
+from qureddy.core._quscore_tables import (
+    CERTIFICATE_POINTS,
+    PROTOCOL_POINTS,
+    TLS13_SUITES,
+    TLS_FALLBACK_PENALTY,
+)
+from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.certificate_strength import weak_signature_digest
-from qureddy.core.quscore_factors import ScoreCategory, negotiated_factors, parameter_factors
+from qureddy.core.protocol_identifiers import tls_group_name
+from qureddy.core.quscore_factors import (
+    ScoreCategory,
+    ScoreFactor,
+    group_name,
+    negotiated_factors,
+    parameter_factors,
+)
 from qureddy.core.vocabulary import ObservationType, ProbeRole
 
 if TYPE_CHECKING:
@@ -17,7 +30,74 @@ if TYPE_CHECKING:
 
     from qureddy.core.certificate import CertificateDetails
     from qureddy.core.models import Evidence
-    from qureddy.core.quscore_factors import ScoreFactor
+
+
+def attributable(row: Evidence) -> bool:
+    """Exclude untraceable observations and failures at either probe layer."""
+    return (
+        bool(row.id.strip())
+        and row.failure_category is None
+        and (row.probe_result is None or row.probe_result.failure_category is None)
+    )
+
+
+def path_protection(row: Evidence) -> str | None:
+    """Classify only a measured group. An offer cannot establish a negotiation."""
+    if row.observation_type is not ObservationType.NEGOTIATED or not row.negotiated_group:
+        return None
+    profile = classify_key_exchange(row.negotiated_group)
+    if profile is None:
+        return None
+    if profile.is_hybrid:
+        return "Hybrid"
+    if profile.primitive == "kem":
+        return "Post-quantum"
+    return "Classical" if profile.nist_quantum_security_level == 0 else None
+
+
+def _complete_tls13(row: Evidence) -> bool:
+    """Only a successful TLS handshake can demonstrate a second working path."""
+    return (
+        row.protocol == "tls"
+        and row.email is None
+        and row.evidence_type == "tls.negotiation"
+        and row.observation_type is ObservationType.NEGOTIATED
+        and row.protocol_version == "TLSv1.3"
+        and row.cipher_suite in TLS13_SUITES
+        and attributable(row)
+        and row.return_code in (None, 0)
+        and (row.probe_result is None or row.probe_result.return_code == 0)
+    )
+
+
+def classical_tls13(rows: Sequence[Evidence]) -> Evidence | None:
+    """Prefer the dedicated control when several handshakes used classical groups."""
+    return min(
+        (
+            row
+            for row in rows
+            if _complete_tls13(row)
+            and tls_group_name(row.negotiated_group or "")
+            and path_protection(row) == "Classical"
+        ),
+        key=lambda row: (row.probe_role is not ProbeRole.CLASSICAL_CONTROL, row.id),
+        default=None,
+    )
+
+
+def fallback_factor(path: Evidence, rows: Sequence[Evidence]) -> ScoreFactor | None:
+    """A classical session alone earns no second penalty for being classical."""
+    if not _complete_tls13(path) or path_protection(path) not in {"Hybrid", "Post-quantum"}:
+        return None
+    witness = classical_tls13(rows)
+    if not witness or witness.asset_id != path.asset_id or witness.id == path.id:
+        return None
+    return ScoreFactor(
+        category=ScoreCategory.EXPOSURE,
+        factor=f"Standalone {group_name(witness.negotiated_group)} accepted",
+        points=TLS_FALLBACK_PENALTY,
+        source=witness.id,
+    )
 
 
 def _transport(row: Evidence) -> tuple[ScoreFactor, ...]:

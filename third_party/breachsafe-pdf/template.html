@@ -149,6 +149,9 @@
     .tls-grade b { font-size: 25px; margin-left: 6px; }
     .tls-track { height: 5px; background: #486578; border-radius: 3px; margin-bottom: 3px; }
     .tls-track div { height: 100%; background: #83dfca; border-radius: inherit; }
+    .tls-hero p b { color: #9bf5bd; }
+    .tls-grade.grade-B :is(strong,b) { color: #ffb565; }
+    .tls-grade.grade-B .tls-track div { background: #ffab52; }
     .tls-grade:is(.grade-D,.grade-F) b { color: #ffb7a7; }
     .tls-grade:is(.grade-D,.grade-F) .tls-track div { background: #ffb7a7; }
     .tls-path { border: 1px solid #c4d9e3; border-radius: 5px; border-spacing: 0; }
@@ -169,6 +172,9 @@
     .tls-action { background: #eaf6f3; padding: 10px 13px; border-left: 4px solid #006c61; break-inside: avoid; }
     .tls-action strong { display: block; margin-bottom: 4px; color: #006c61; }
     .tls-action b { font-size: 14px; }
+    .tls-action a { color: #224c62; text-underline-offset: 2px; white-space: nowrap; }
+    .tls-action a + a { margin-left: 10px; }
+    .tls-action p { margin: 3px 0 0; font-size: 13px; }
     .tls-action:is(.grade-D,.grade-F) { border-color: #b42d24; background: #fff1ec; }
     .tls-action:is(.grade-D,.grade-F) strong { color: #a3251f; }
     .tls-table { border-collapse: collapse; table-layout: fixed; width: 100%; margin-top: 5px; font-size: 13px; }
@@ -183,6 +189,7 @@
     .tls-table code { font-size: 11.5px; font-weight: normal; }
     .tls-factors th:last-child, .tls-factors td:last-child { width: 13%; text-align: right; font-weight: bold; }
     .tls-factors tr:last-child { background: #e7f6f2; color: #055f56; font-weight: bold; }
+    .tls-factors tr:last-child.grade-B { background: #fff0dd; color: #984300; }
     .tls-factors tr:last-child:is(.grade-D,.grade-F) { background: #fff0eb; color: #a3251f; }
     .tls-table .positive { background: #e8f9ee; color: #065e34; font-weight: bold; }
     .tls-table .positive td:first-child { border-left: 3px solid #0aa36e; }
@@ -228,7 +235,9 @@
       <div>
         <span class="tls-label">{{if eq .Scan.QuScoreScope "tls_offer"}}TLS offer{{else}}{{.TLS.Protection}} key exchange{{end}}</span>
         <h2>{{or .Scan.Headline .Scan.DisplayEvaluationProtection .TLS.Protection}}</h2>
-        <p>{{.TLS.Protocol}} &nbsp; · &nbsp; {{.TLS.Cipher}}{{with .TLS.Exchange}} &nbsp; · &nbsp; <b>{{.}}</b>{{end}}</p>
+        <p>{{if .TLS.Highlighted "protocol"}}<b>{{.TLS.Protocol}}</b>{{else}}{{.TLS.Protocol}}{{end}}
+          &nbsp; · &nbsp; {{if .TLS.Highlighted "cipher"}}<b>{{.TLS.Cipher}}</b>{{else}}{{.TLS.Cipher}}{{end}}
+          {{with .TLS.Exchange}} &nbsp; · &nbsp; {{if $.TLS.Highlighted "pq_kex"}}<b>{{.}}</b>{{else}}{{.}}{{end}}{{end}}</p>
       </div>
       <div class="tls-grade grade-{{.Scan.QuScoreRating}}">
         <span class="tls-label">{{template "tlsScope" .Scan.QuScoreScope}} QuScore</span>
@@ -270,7 +279,31 @@
     </div>
     {{end}}
     {{with or .Scan.DisplayEvaluationRecommendedAction .Scan.RecommendedAction}}
-    <section class="tls-action grade-{{$.Scan.QuScoreRating}}"><strong class="tls-label">Recommended action</strong><b>{{.}}</b></section>
+    <section class="tls-action grade-{{$.Scan.QuScoreRating}}">
+      <div class="tls-line">
+        <strong class="tls-label">Recommended action</strong>
+        <small>
+          {{if eq $.TLS.NameMatch "mismatch"}}
+            <a href="https://www.rfc-editor.org/rfc/rfc9525.html#section-6">RFC 9525 §6</a>
+          {{else if and $.TLS.ChainError (ne $.TLS.ChainError "0")}}
+            <a href="https://www.rfc-editor.org/rfc/rfc5280.html#section-6">RFC 5280 §6</a>
+          {{else if eq $.Scan.QuScoreScope "tls_offer"}}
+            <a href="https://www.rfc-editor.org/rfc/rfc8996.html#section-4">RFC 8996 §§4–5</a>
+            <a href="https://www.rfc-editor.org/rfc/rfc9325.html#section-4">RFC 9325 §4</a>
+          {{else if or (eq $.TLS.Protection "Classical") (eq $.TLS.FallbackStatus "action_needed")}}
+            <a href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf#page=48">NIST FIPS 203 §8</a>
+            <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-227.pdf#page=34">NIST SP 800-227 §4.6</a>
+            <a href="https://www.rfc-editor.org/rfc/rfc10024.html#section-4">RFC 10024 §4</a>
+          {{else if $.TLS.Handshakes}}
+            <a href="https://csrc.nist.gov/pubs/fips/204/final">NIST FIPS 204</a>
+          {{end}}
+        </small>
+      </div>
+      <b>{{.}}</b>
+      {{if and (eq $.Scan.HNDLExposure "protected_defeasible") (eq $.TLS.FallbackStatus "action_needed")}}
+        {{with $.Scan.DisplayEvaluationHNDLRisk}}<p>{{.}}</p>{{end}}
+      {{end}}
+    </section>
     {{end}}
     <section>
       <div class="tls-line"><h2>QuScore breakdown</h2><small>QuScore v2 · {{template "tlsScope" .Scan.QuScoreScope}}</small></div>
@@ -327,7 +360,7 @@
     {{$gaps := .CoverageGaps}}
     <section class="tls-coverage">
       <div class="tls-line">
-        <strong class="tls-label">{{if $gaps}}Partial coverage{{else if .Coverage}}{{len .Coverage}} checks complete{{else}}Coverage not recorded{{end}}</strong>
+        <strong class="tls-label">{{if $gaps}}Partial coverage{{else if .TLS.Rejected}}Server rejected {{.TLS.RejectedVersions}}{{else if .Coverage}}Protocol coverage{{else}}Coverage not recorded{{end}}</strong>
         <small>{{.Scan.FindingCount}} findings{{with .Scan.HighestSeverity}} · Highest severity {{.}}{{end}}</small>
       </div>
       {{range $gaps}}<p>{{.}}</p>{{end}}

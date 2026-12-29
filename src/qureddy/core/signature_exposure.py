@@ -16,7 +16,12 @@ from qureddy.core.algorithm_profile import classify_signature_algorithm
 from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature
 from qureddy.core.email_scope import observed_arc, scoped_observations
 from qureddy.core.quscore import QuScoreResult
-from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE, AxisStatus, ObservationType
+from qureddy.core.vocabulary import (
+    WALLET_SIGNATURE_EVIDENCE,
+    AxisStatus,
+    ObservationType,
+    PqcSupport,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -249,7 +254,8 @@ def _advice(
     if tls:
         axes = interpretation.axes
         if (
-            "tls_name_mismatch" in interpretation.reason_codes
+            axes.pqc_support is PqcSupport.CLASSICAL_ONLY_OBSERVED
+            or "tls_name_mismatch" in interpretation.reason_codes
             or "tls_chain_verification_failed" in interpretation.reason_codes
             or axes.downgrade_resistance is not AxisStatus.ACCEPTABLE
             or axes.protocol_hygiene is not AxisStatus.ACCEPTABLE

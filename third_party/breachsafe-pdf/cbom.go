@@ -228,6 +228,11 @@ func ParseCBOM(data []byte) (*ReportData, error) {
 		return nil, err
 	}
 	if rd.TLS != nil {
+		for _, prop := range cbom.Metadata.Component.Properties {
+			if prop.Name == "qureddy:protocol.not_offered" && prop.Value != "" {
+				rd.TLS.Rejected = strings.Split(prop.Value, ",")
+			}
+		}
 		if err := rd.checkTLSRefs(&cbom); err != nil {
 			return nil, err
 		}

@@ -40,6 +40,11 @@ factor highlights. The trust panel links the recorded OpenSSL chain result
 and DNS or IP match to the same leaf occurrence and endpoint. Each missing
 check stays unverified. The converter never reconnects to the server.
 
+The executive header and score table share the scanner's factor highlights.
+Grade B appears in orange. A recorded protocol rejection replaces a redundant
+pre-observation timeout in the executive summary. Raw coverage receipts remain
+in the CBOM. A timeout by itself leaves the protocol result unresolved.
+
 Both executive formats omit the PEM appendix. The full public certificates
 and evidence IDs remain in the CBOM. In a bundle, `certificate.pem` also
 contains the public certificates.

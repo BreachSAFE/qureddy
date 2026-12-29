@@ -141,7 +141,11 @@ flowchart TD
 - TLS executive reports cite evidence for each scored factor and the
   separate fallback check. When TLS 1.3 with X25519MLKEM768 and standalone
   X25519 both connect, the recommendation calls for enforcing the hybrid
-  exchange. QuScore weights and grades are unchanged by this guidance.
+  exchange.
+- TLS QuScore deducts 30 points once and caps the grade at B when a
+  separate TLS 1.3 connection negotiates a classical group alongside
+  the scored hybrid or post-quantum exchange. The executive report cites
+  the handshake and links to the relevant standards.
 - TLS QuScore deducts 20 points for deprecated protocols, 35 for weak
   ciphers and 25 for obsolete TLS 1.2 key exchange. Each category counts
   once per endpoint. The [score breakdown](docs/quscore.md#5-negotiated-vs-offered)

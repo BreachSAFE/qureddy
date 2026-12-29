@@ -60,9 +60,9 @@ def _hybrid_priority(
     if hybrid is None or hybrid.protocol_version != "TLSv1.3":
         return None
     return (
-        "Hybrid and legacy TLS accepted"
+        "Server accepts standalone X25519 and legacy TLS"
         if signals.legacy_protocol
-        else "Clients can still use X25519 alone",
+        else "Server accepts standalone X25519",
         "Require TLS 1.3 with X25519MLKEM768 as the minimum key exchange. "
         "Disable standalone X25519.",
     )

@@ -529,6 +529,9 @@ Each [confirmed exposure category](../quscore.md#5-negotiated-vs-offered)
 contributes at most one deduction. An existing negative factor for that
 category carries the deduction. Otherwise an `exposure` factor cites the
 supporting observation. Read every `exposure` entry in `factors[]`.
+For a scored hybrid or post-quantum path, a successful separate classical
+TLS 1.3 negotiation contributes one −30 exposure with that observation's
+ID. A graded result has a ceiling of 689 when this exposure is confirmed.
 The [TLS grade bands](../quscore.md#3-score-range-and-qurating) include B+.
 An unresolved leaf leaves `rating` null with a numeric transport subtotal
 and `status: provisional`. A cap that reduces a graded score sets
