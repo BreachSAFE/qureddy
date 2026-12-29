@@ -16,6 +16,16 @@ default:
 setup:
     uv sync --locked --extra dev
 
+# Build the checkout's embedded template in the locked CLI environment.
+report-tools:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    target=$(uv run --locked python -c 'from qureddy.output.document import converter_path; print(converter_path())')
+    cd third_party/breachsafe-pdf
+    shasum -a 256 -c SHA256SUMS
+    mkdir -p "$(dirname "$target")"
+    CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -buildvcs=false -o "$target" .
+
 # ---------------------------------------------------------------------------
 # Tier 1 quality gates (run on every code-touching task)
 # ---------------------------------------------------------------------------

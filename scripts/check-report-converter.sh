@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+# A local image → offline certificate → HTML and PDF with the installed converter only.
+set -euo pipefail
+image=${1:?usage: scripts/check-report-converter.sh LOCAL_IMAGE}
+
+docker run --rm --pull=never --network none --entrypoint /bin/sh \
+    -e PATH=/usr/bin:/bin "$image" -ec '
+    test "$(id -u)" != 0
+    /usr/local/bin/qureddy scan cert /certs/self_signed.pem --format html --format pdf -o /tmp/out
+    test -s /tmp/out/report.html
+    pdftotext /tmp/out/report.pdf /tmp/report.txt
+    test -s /tmp/report.txt
+'
+
+# Move only the disposable container copy. A working converter in /usr/local/bin
+# must not mask a packaging error or overwrite reports from a prior successful run.
+docker run --rm --pull=never --network none --user 0:0 --entrypoint /bin/sh "$image" -ec '
+    mv /usr/local/libexec/qureddy/*/breachsafe-pdf /usr/local/bin/
+    command -v breachsafe-pdf
+    cd /tmp
+    for fmt in html pdf; do
+        printf previous > "report.$fmt"
+        rc=0
+        qureddy scan cert /certs/self_signed.pem --format "$fmt" -o "report.$fmt" || rc=$?
+        test "$rc" = 3
+        test "$(cat "report.$fmt")" = previous
+    done
+'

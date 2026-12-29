@@ -184,10 +184,16 @@ RUN chmod -R u=rwX,go=rX /tests/artifacts \
     && ln -s /tests/artifacts/certs /certs \
     && ln -s /tests/artifacts/email /examples/email
 
-COPY --from=report-build /out/breachsafe-pdf /usr/local/bin/breachsafe-pdf
+COPY --from=report-build /out/breachsafe-pdf /usr/local/libexec/qureddy/${QUREDDY_VERSION}/breachsafe-pdf
 COPY --from=report-build /src/README.md /usr/share/doc/breachsafe-pdf/README.md
 USER qureddy
-RUN --network=none command -v breachsafe-pdf && weasyprint --version && pdftotext -v
+# Exercise the installed wheel as the runtime user, with no public converter on PATH.
+RUN --network=none set -eu; \
+    weasyprint --version; pdftotext -v; \
+    qureddy scan cert /certs/self_signed.pem --format html --format pdf -o /tmp/report-check; \
+    test -s /tmp/report-check/report.html; \
+    pdftotext /tmp/report-check/report.pdf - >/dev/null; \
+    rm -r /tmp/report-check
 # Exercise the same default context as policy HTTPS and DNS over TLS, as the CLI user.
 RUN --network=none python - <<'PYTHON'
 import ssl
