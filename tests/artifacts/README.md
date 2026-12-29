@@ -183,7 +183,7 @@ receipt=dist/examples/email/delivery.json
 qureddy scan email "$receipt" --offline --format nuclei --format sarif --format ocsf -o runs/imports
 ```
 
-Use `-o FILE` to name one export. Outside Docker, HTML and PDF require
-`breachsafe-pdf`. For PDF, install its renderer and add Poppler's
+Use `-o FILE` to name one export. From a checkout, run `just report-tools`
+before exporting HTML or PDF. For PDF, install WeasyPrint and add Poppler's
 `pdftotext` to PATH for email validation. Prebuilt examples open without
 these tools.

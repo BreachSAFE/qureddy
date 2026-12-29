@@ -131,6 +131,9 @@ flowchart TD
 
 ### Changed
 
+- HTML and PDF use the converter installed for this QuReddy version.
+  A copy on PATH cannot override it. From a checkout, run `just report-tools`
+  before exporting documents. The Docker image includes the converter.
 - TLS QuScore deducts 20 points for deprecated protocols, 35 for weak
   ciphers and 25 for obsolete TLS 1.2 key exchange. Each category counts
   once per endpoint. The [score breakdown](docs/quscore.md#5-negotiated-vs-offered)

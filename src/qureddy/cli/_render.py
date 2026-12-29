@@ -356,11 +356,17 @@ def _render_document(
     result: ScanResult, fmt: OutputFormat, stream: IO[str] | None, *, cbom: bytes | None = None
 ) -> None:
     """Use the same atomic output path for both explicit and implicit destinations."""
+    from qureddy.output.document import converter_path  # noqa: PLC0415
     from qureddy.output.html import render_html  # noqa: PLC0415
     from qureddy.output.pdf import render_pdf  # noqa: PLC0415
 
-    if shutil.which("breachsafe-pdf") is None:
-        _fail("breachsafe-pdf is required for PDF and HTML output", EXIT_LOCAL_DEPENDENCY)
+    # An absolute argument checks only that file, even with another renderer on PATH.
+    if shutil.which(str(converter_path())) is None:
+        _fail(
+            "QuReddy's private breachsafe-pdf is unavailable. "
+            "Use the matching image or run 'just report-tools' in the checkout.",
+            EXIT_LOCAL_DEPENDENCY,
+        )
     implicit = _open_output_file(default_report_path(fmt)) if stream is None else None
     target = implicit if implicit is not None else stream
     try:

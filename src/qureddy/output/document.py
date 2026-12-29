@@ -5,16 +5,27 @@
 from __future__ import annotations
 
 import io
-import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from qureddy import __version__
 from qureddy.output.cbom import render_cbom
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
+
+
+def converter_path() -> Path:
+    """Bind the embedded template to this installation, independent of PATH and cwd.
+
+    The image and native build install the converter under the interpreter prefix.
+    A different QuReddy version must not inherit a prior release's report renderer.
+    """
+    name = "breachsafe-pdf.exe" if sys.platform == "win32" else "breachsafe-pdf"
+    return Path(sys.prefix) / "libexec" / "qureddy" / __version__ / name
 
 
 def convert_document(result: ScanResult, *, html: bool, cbom: bytes | None = None) -> bytes:
@@ -28,14 +39,10 @@ def convert_document(result: ScanResult, *, html: bool, cbom: bytes | None = Non
 
 def convert_cbom(data: bytes, *, html: bool) -> bytes:
     """Pass existing CBOM bytes unchanged, including property order during replay."""
-    # Some older binaries treat -html as a filename. Never let them replace
-    # the caller's files, even when the converter ultimately returns no output.
-    binary = shutil.which("breachsafe-pdf")
-    executable = str(Path(binary).absolute()) if binary else "breachsafe-pdf"
     try:
         with tempfile.TemporaryDirectory(prefix="qureddy-converter-") as directory:
             proc = subprocess.run(  # noqa: S603 -- fixed converter arguments, no shell
-                [executable, "-", "-html" if html else "-"],
+                [converter_path(), "-", "-html" if html else "-"],
                 cwd=directory,
                 input=data,
                 capture_output=True,
@@ -43,7 +50,7 @@ def convert_cbom(data: bytes, *, html: bool) -> bytes:
                 check=True,
             )
     except FileNotFoundError:
-        raise RuntimeError("breachsafe-pdf not found on PATH") from None
+        raise RuntimeError("QuReddy's private breachsafe-pdf is missing") from None
     except subprocess.TimeoutExpired:
         raise RuntimeError("breachsafe-pdf timed out") from None
     except subprocess.CalledProcessError as exc:

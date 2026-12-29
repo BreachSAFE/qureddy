@@ -262,7 +262,7 @@ OutputDirOpt = Annotated[
         "--output-dir",
         help="Write JSON, CBOM, JSONL, CSV, Rich, Markdown and a manifest. "
         "Repeat --format to add reports. Docker includes breachsafe-pdf. "
-        "Local installs need it on PATH.",
+        "From a checkout, run 'just report-tools'.",
     ),
 ]
 CompactOpt = Annotated[

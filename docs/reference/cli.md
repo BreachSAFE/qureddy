@@ -809,9 +809,10 @@ TLS, SSH, IKE, certificate, DNS and email scans also accept these options.
 | `--min-severity LEVEL` | Filters the standalone Rich findings table to `info`, `low`, `medium`, `high` or `critical` and above. A standard bundle keeps the full Rich report. |
 
 The [Docker build](../how-to/docker.md#save-html-and-pdf-together) includes
-the report tools. For a native install, build
-[`breachsafe-pdf` from the same checkout](../../third_party/breachsafe-pdf/README.md#build-and-run)
-and put the binary on PATH. PDF output needs WeasyPrint. Email PDF validation
+the report tools. From a source checkout, run
+[`just report-tools`](../../third_party/breachsafe-pdf/README.md#build-and-run)
+to build the converter for that environment. QuReddy ignores copies of
+`breachsafe-pdf` on PATH. PDF output needs WeasyPrint. Email PDF validation
 also needs Poppler's `pdftotext`. If an old converter drops a number or the
 assessment scope, QuReddy rejects the document before writing it.
 
