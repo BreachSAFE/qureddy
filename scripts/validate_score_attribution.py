@@ -23,8 +23,7 @@ from qureddy.core.certificate_strength import weak_signature_digest
 from qureddy.core.dns import DNSObservation
 from qureddy.core.dns_score import assess_dns
 from qureddy.core.models import Evidence
-from qureddy.core.quscore import apply_tls_exposure, legacy_versions_rejected
-from qureddy.core.quscore_factors import parameter_factors
+from qureddy.core.quscore import calculate_quscore, legacy_versions_rejected
 from qureddy.core.target_models import DNSDomainTarget
 
 type _Row = dict[str, Any]
@@ -266,18 +265,9 @@ def _tls(score: _Row, rows: _Index) -> None:
         session.get("probe_role") == "hybrid_readiness"
     ):
         raise ValueError("TLS primary and alternate probes cannot be interchanged")
-    weights = parameter_factors(
-        session["id"],
-        session.get("protocol_version"),
-        session["cipher_suite"],
-        None if offered else session.get("negotiated_group"),
-        offered=offered,
-    )
-    expected_factors = apply_tls_exposure(
-        weights, [Evidence.model_validate(r) for r in rows.values()]
-    )
-    if not same_json(non_leaf, [f.model_dump(mode="json") for f in expected_factors]):
-        raise ValueError("TLS points differ from the cited path or exposure")
+    assessment = calculate_quscore([Evidence.model_validate(r) for r in rows.values()])
+    if assessment is None or not same_json(score, assessment.model_dump(mode="json")):
+        raise ValueError("TLS score, exposure or grade ceiling differs from the evidence")
     leaf = _certificate(score, rows)
     if score["rating"] == "A+":
         _a_plus(leaf, rows, session)

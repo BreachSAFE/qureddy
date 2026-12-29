@@ -16,6 +16,8 @@ if TYPE_CHECKING:
 
 
 def _hndl_risk(facts: PostureFacts) -> str:
+    if facts.protocol == "tls" and facts.classical_alternative == "X25519":
+        return "Traffic recorded from X25519-only sessions could be decrypted by a future quantum computer."
     if facts.protocol in SIGNATURE_ONLY_PROTOCOLS:
         return "Wallet signatures do not establish traffic confidentiality."
     if facts.protocol == "ike" and facts.hndl_exposure is HndlExposure.UNKNOWN:
@@ -44,8 +46,8 @@ def _summary(facts: PostureFacts) -> str:
     if facts.support is PqcSupport.HYBRID_OBSERVED and facts.negotiated_algorithm:
         if facts.classical_alternative:
             return (
-                f"{protocol} hybrid post-quantum protection is working, "
-                "but classical downgrade remains possible."
+                f"The server accepted {facts.negotiated_algorithm} and "
+                f"{facts.classical_alternative} in separate {protocol} connections."
             )
         return f"{protocol} hybrid post-quantum protection was observed."
     if facts.support is PqcSupport.PURE_PQ_OBSERVED:
@@ -118,7 +120,11 @@ def _action(facts: PostureFacts) -> str:
         return signature[1]
     if facts.support in {PqcSupport.HYBRID_OBSERVED, PqcSupport.PURE_PQ_OBSERVED}:
         if facts.classical_alternative:
-            return "Restrict classical fallback where compatible and continue monitoring."
+            return (
+                "Require TLS 1.3 with hybrid or post-quantum key exchange. Disable classical-only groups."
+                if facts.protocol == "tls"
+                else "Restrict classical fallback where compatible and continue monitoring."
+            )
         if facts.protocol == "tls" and facts.fallback_status is not AxisStatus.ACCEPTABLE:
             return "Verify whether the endpoint accepts classical fallback."
         return "Continue monitoring negotiated post-quantum protection."

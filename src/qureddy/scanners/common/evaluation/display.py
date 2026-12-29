@@ -88,7 +88,9 @@ def build_display(
     return InterpretationDisplay(
         overall_status=_overall_status(axes),
         quantum_protection=quantum_protection,
-        future_quantum_risk=_future_quantum_risk(axes, hndl_exposure, protocol),
+        future_quantum_risk=evaluation.hndl_risk
+        if protocol == "tls"
+        else _future_quantum_risk(axes, hndl_exposure, protocol),
         current_hygiene=evaluation.hardening,
         evaluation=evaluation,
     )

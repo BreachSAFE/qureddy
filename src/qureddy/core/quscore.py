@@ -9,9 +9,18 @@ from typing import TYPE_CHECKING, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, computed_field
 
-from qureddy.core._quscore_evidence import endpoint_leaf, issuer_points, selected_path
+from qureddy.core._quscore_evidence import attributable as _attributable
+from qureddy.core._quscore_evidence import (
+    classical_tls13,
+    endpoint_leaf,
+    fallback_factor,
+    issuer_points,
+    selected_path,
+)
+from qureddy.core._quscore_evidence import path_protection as path_protection  # noqa: PLC0414
 from qureddy.core._quscore_tables import (
     PROTOCOL_POINTS,
+    TLS13_SUITES,
     TLS_DEPRECATED_PENALTY,
     TLS_KEX_PENALTY,
     TLS_WEAK_PENALTY,
@@ -193,15 +202,6 @@ def _confirmed_rejections(checks: Sequence[Evidence]) -> bool:
     ) == len(observations)
 
 
-def _attributable(row: Evidence) -> bool:
-    """Exclude untraceable observations and failures at either probe layer."""
-    return (
-        bool(row.id.strip())
-        and row.failure_category is None
-        and (row.probe_result is None or row.probe_result.failure_category is None)
-    )
-
-
 def _legacy_accepted(row: Evidence) -> bool:
     """One positive observation outweighs contradictory rejection records."""
     return row.protocol_version not in (None, "TLSv1.3") and row.observation_type in {
@@ -209,20 +209,6 @@ def _legacy_accepted(row: Evidence) -> bool:
         ObservationType.NEGOTIATED,
         ObservationType.OBSERVED,
     }
-
-
-def path_protection(row: Evidence) -> str | None:
-    """Classify only a measured group. An offer cannot establish a negotiation."""
-    if row.observation_type is not ObservationType.NEGOTIATED or not row.negotiated_group:
-        return None
-    profile = classify_key_exchange(row.negotiated_group)
-    if profile is None:
-        return None
-    if profile.is_hybrid:
-        return "Hybrid"
-    if profile.primitive == "kem":
-        return "Post-quantum"
-    return "Classical" if profile.nist_quantum_security_level == 0 else None
 
 
 def tls_fallback(
@@ -233,12 +219,18 @@ def tls_fallback(
     Acceptance on any measured path outranks rejection of a single control.
     A timeout or a session without a control leaves fallback unknown.
     """
+    if witness := classical_tls13(evidence):
+        return AxisStatus.ACTION_NEEDED, group_name(witness.negotiated_group), witness.id
     control = None
     legacy = None
     for row in evidence:
         if row.protocol != "tls" or row.email is not None or not _attributable(row):
             continue
-        if path_protection(row) == "Classical":
+        if (
+            _legacy_accepted(row)
+            and row.protocol_version in PROTOCOL_POINTS
+            and path_protection(row) == "Classical"
+        ):
             return AxisStatus.ACTION_NEEDED, row.negotiated_group, row.id
         if row.evidence_type == "tls.legacy.cipher" and row.cipher_suite and _legacy_accepted(row):
             legacy = legacy or row
@@ -284,8 +276,7 @@ def _qualified_exchange(row: Evidence) -> bool:
     group = classify_key_exchange(row.negotiated_group or "")
     return (
         row.protocol_version == "TLSv1.3"
-        and row.cipher_suite
-        in {"TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"}
+        and row.cipher_suite in TLS13_SUITES
         and group is not None
         and group.nist_quantum_security_level in (3, 5)
         and row.nist_quantum_security_level == group.nist_quantum_security_level
@@ -435,7 +426,14 @@ def calculate_quscore(evidence: Sequence[Evidence]) -> QuScoreResult | None:
             ),
         )
     factors = apply_tls_exposure(factors, rows)
-    ceiling, description = _eligibility(row, cert, rows, factor_total(factors))
+    fallback = fallback_factor(row, rows)
+    if fallback:
+        factors += (fallback,)
+    if cert and fallback:
+        ceiling = TLS_B_PLUS_MIN - 1
+        description = "Confirmed classical fallback limits the TLS grade to B."
+    else:
+        ceiling, description = _eligibility(row, cert, rows, factor_total(factors))
     groups, protocols, weak = _inventory(rows)
     return QuScoreResult(
         method="quscore-tls-v2",

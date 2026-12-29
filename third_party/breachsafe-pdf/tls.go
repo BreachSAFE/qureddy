@@ -16,6 +16,7 @@ import (
 )
 
 type tlsAssessment struct {
+	Rejected                                      []string
 	TrustSource, Reference, ChainError, NameMatch string
 	Protocol, Protection, Fallback, Issuer        string
 	FallbackSource, FallbackStatus                string
@@ -55,6 +56,13 @@ func (f tlsFactor) SignedPoints() string {
 
 func (f tlsFactor) Deduction() bool {
 	return *f.Points < 0
+}
+
+// Reuse the same scanner highlights in the headline and the points table.
+func (p *tlsAssessment) Highlighted(category string) bool {
+	return slices.ContainsFunc(p.Factors, func(f tlsFactor) bool {
+		return f.Category == category && f.Highlight
+	})
 }
 
 func (rd *ReportData) readTLS(props map[string]string) error {
@@ -119,14 +127,17 @@ func (rd *ReportData) readTLS(props map[string]string) error {
 	return nil
 }
 
-// Group incomplete collector receipts by runtime and reason. Preserve the
-// distinction between timing out before and after receiving observations.
+// Summarize explicit endpoint rejections separately from incomplete cipher sweeps.
 func (rd *ReportData) CoverageGaps() []string {
 	type gap struct{ runtime, reason string }
 	var order []gap
 	scopes := make(map[gap][]string)
 	for _, note := range rd.Coverage {
 		if note.State == "complete" {
+			continue
+		}
+		if note.Collector == "tls.legacy_cipher_sweep" && note.Reason == "probe_timeout_before_observation" &&
+			slices.Contains(rd.TLS.Rejected, note.Scope) {
 			continue
 		}
 		reason := strings.ReplaceAll(note.Reason, "_", " ")
@@ -149,6 +160,17 @@ func (rd *ReportData) CoverageGaps() []string {
 		gaps = append(gaps, fmt.Sprintf("%s · %s · %s", key.runtime, strings.Join(scopes[key], ", "), key.reason))
 	}
 	return gaps
+}
+
+func (p *tlsAssessment) RejectedVersions() string {
+	versions := make([]string, 0, len(p.Rejected))
+	for _, name := range p.Rejected {
+		if name == "TLSv1" {
+			name = "TLSv1.0"
+		}
+		versions = append(versions, strings.Replace(name, "TLSv", "TLS ", 1))
+	}
+	return strings.Join(versions, ", ")
 }
 
 // Trust applies to the certificate fetched for this name, separately from the grade.
