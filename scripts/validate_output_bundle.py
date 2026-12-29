@@ -204,6 +204,13 @@ def _validate_cbom_summary(
             [summary.get("nist_quantum_security_level_max")],
         ),
     }
+    if scan.get("scanner_name") == "tls" and (interpretation := summary.get("interpretation")):
+        action = interpretation.get("recommended_action")
+        evaluation = interpretation["display"]["evaluation"]
+        if not action or evaluation.get("recommended_action") != action:
+            raise ValueError("scan.json: conflicting or missing TLS recommendations")
+        for field in ("recommended_action", "display.evaluation.recommended_action"):
+            fields[field] = (f"qureddy:scan.{field}", [action])
     for basis in ("negotiated", "best_offered", "floor"):
         level = (summary.get("nist_levels") or {}).get(basis)
         fields[f"nist_levels.{basis}"] = (f"qureddy:scan.nist.{basis}", [level])

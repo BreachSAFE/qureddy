@@ -66,7 +66,7 @@ flowchart TD
 | [`scan cert`](#13-offline-certificates) | One certificate, `certificate-v2` | Subject key, issuer signature, permitted use and validity. Directories and bundles retain their inventory. |
 | [`scan email`](#12-email) | Published policy, `email-policy-v3`, or message, transport, delivery or provider evidence, `email-v2` | A domain policy cannot establish a delivery. Check the scope and unresolved controls on each assessment. |
 | [`scan dns`](#14-standalone-dns) | Direct mail-domain publications, `dns-policy-v1` | All seven controls must be measurable. A saved snapshot can establish at most five. |
-| [`scan ike`](how-to/scan-ike.md#5-interpret-the-result) | Reported exchange mode, replies and transforms | Ungraded. Read `summary.quscore_reason` alongside the per-probe findings. |
+| [`scan ike`](how-to/scan-ike.md#5-interpret-the-result) | IKEv1 exposure, `ike-exposure-v1` | Confirmed IKEv1 support scores 300 (F), even alongside IKEv2. Other IKE observations remain ungraded. |
 | `scan wallet` | Public account and signing evidence | An address or balance cannot establish custody or how a key was used. |
 | `scan dir` | Cryptographic assets in files | Theia returns the original CycloneDX inventory. Assess individual certificates with `scan cert`. |
 | `scan image` | Cryptographic assets in a container image | An inventory cannot establish which algorithms a running service negotiates. |
@@ -165,7 +165,7 @@ BreachSAFE policy. Other scanner methods keep their own grade bands.
 | --- | --- | --- |
 | A+ | 800–820 | All A requirements, pure ML-KEM-1024, AES-256-GCM and confirmed rejection of TLS 1.0, 1.1 and 1.2 |
 | A | 750–799 | All B+ requirements plus ML-DSA-87 for the handshake signature, leaf key and issuer signature |
-| B+ | 690–749 | A TLS 1.3 negotiation with a matching category 3 or 5 exchange and AES-GCM or ChaCha20-Poly1305 |
+| B+ | 690–749 | A TLS 1.3 negotiation with a matching category 3 or 5 exchange and AES-GCM or ChaCha20-Poly1305, with no confirmed standalone classical TLS 1.3 alternative |
 | B | 650–689 | Observed leaf |
 | C | 600–649 | Observed leaf |
 | D | 450–599 | Observed leaf |
@@ -173,6 +173,11 @@ BreachSAFE policy. Other scanner methods keep their own grade bands.
 
 Each letter requires one identifiable, non-CA endpoint leaf. A missing
 or ambiguous leaf leaves a transport subtotal with `rating: null`.
+
+HTML and PDF use the published grade to color the score, letter, meter and
+total. A+ and A are green, B+ and B are amber, C is orange, and D and F are
+red. Provisional subtotals and ungraded results stay gray. A certificate
+warning is independent of the transport grade.
 When a requirement prevents a higher grade, `ceiling` limits the score to
 the top of the eligible band. `raw_score` preserves the arithmetic and
 `summary.quscore_reason` explains the limit.
@@ -217,6 +222,7 @@ even when several suites or runtimes confirm the same exposure.
 | Deprecated protocol | -20 | SSLv3, TLS 1.0 or TLS 1.1 accepted |
 | Weak cipher suite | -35 | Triple DES (3DES) accepted |
 | Obsolete TLS 1.2 key exchange | -25 | Static RSA accepted |
+| Classical TLS 1.3 fallback | -30 | A separate connection to the same endpoint negotiated a classical group such as standalone X25519 alongside a scored hybrid or post-quantum exchange |
 
 An existing negative factor on the selected path takes the category weight.
 Otherwise an `exposure` factor cites a successful probe. A timeout after a
@@ -224,8 +230,17 @@ confirmed acceptance preserves that observation. Failed checks alone leave
 support undetermined.
 
 For example, 300 + 125 for X25519MLKEM768 + 140 for TLS 1.3 + 110 for
-AES-256-GCM + 35 for an ECDSA-256 issuer gives **710 (B+)**. Confirming all
-three exposures reduces that score to **630 (C)**.
+AES-256-GCM + 35 for an ECDSA-256 issuer gives **710 (B+)**. If a separate
+TLS 1.3 session negotiated standalone X25519, the score becomes **680 (B)**.
+The fallback deduction cites that second handshake. Rejections and inconclusive
+checks earn no deduction. A classical-only path receives no fallback deduction.
+
+Confirmed classical TLS 1.3 fallback also limits the grade to **B**.
+For example, a 765-point path with the same fallback has a raw score of 735
+and a published score of 689. A missing leaf still leaves the subtotal ungraded.
+The deduction and grade ceiling are BreachSAFE policy. [RFC 10024 §4](https://www.rfc-editor.org/rfc/rfc10024.html#section-4)
+defines the hybrid groups. A successful standalone handshake demonstrates
+server support. It does not establish that an attacker forced a downgrade.
 
 For a **TLS 1.3 minimum**, verify a successful TLS 1.3 handshake and explicit
 rejection of TLS 1.0, 1.1 and 1.2. With the same handshake and issuer and

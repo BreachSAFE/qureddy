@@ -252,7 +252,7 @@
     },
     "tls.classical.negotiated_x25519": {
       "description": "The observed TLS session used X25519. Classical forward secrecy protects past sessions against later disclosure of the server's long-term key. A future cryptographically relevant quantum computer could still expose traffic recorded today. NIST IR 8547 §3.1.3 identifies this risk as a factor in migration timing. A later upgrade cannot protect copies already collected.",
-      "remediation": "Identify data whose confidentiality lifetime extends beyond the planned migration. Enable TLS 1.3 hybrid key agreement such as X25519MLKEM768 where both peers support it. Validate client interoperability and verify the selected group on production paths.",
+      "remediation": "Configure TLS 1.3 with X25519MLKEM768. Verify that required clients complete hybrid handshakes before disabling standalone X25519.",
       "references": [
         "https://csrc.nist.gov/pubs/ir/8547/final",
         "https://csrc.nist.gov/pubs/fips/203/final",
@@ -415,11 +415,12 @@
     },
     "ike.v1.present": {
       "cwe": "CWE-327",
-      "description": "The VPN gateway responded using IKEv1. RFC 9395 moved IKEv1 to Historic status. Keeping this protocol available can prolong dependence on older authentication methods and cryptographic proposals across remote access and site-to-site VPNs. NIST SP 800-77 Rev. 1 §3.9 recommends moving existing deployments to IKEv2.",
+      "description": "RFC 9395 §3 deprecates IKEv1. NIST SP 800-77 Rev. 1 §3.11 advises against new IKEv1 deployments and recommends migrating existing deployments to IKEv2 where possible.",
       "remediation": "Migrate VPN gateways, clients and partner tunnels to IKEv2. Update the proposals on both peers, confirm authentication and rekeying, then disable IKEv1. Verify that remote users and scheduled connections no longer require it.",
       "references": [
-        "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf#page=50",
         "https://www.rfc-editor.org/rfc/rfc9395.html#section-3",
+        "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf#page=52",
+        "https://cwe.mitre.org/data/definitions/327.html",
         "https://breachsafe.io/pqc-migration",
         "https://breachsafe.io/cryptographic-inventory"
       ]

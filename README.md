@@ -528,6 +528,9 @@ If the leaf is identifiable but the RSA issuer size is unknown, the
 result is **675 (B)**. Without an identifiable leaf, 675 remains provisional.
 
 QuReddy deducts points once per [confirmed exposure category](docs/quscore.md#5-negotiated-vs-offered).
+A 710-point hybrid session becomes **680 (B)** when the same server also
+negotiates standalone X25519 on a separate TLS 1.3 connection. That exposure
+limits the grade to B. An inconclusive check leaves fallback undetermined.
 A 710-point hybrid session becomes **630 (C)** if the endpoint also accepts
 TLS 1.0, Triple DES and static RSA key exchange under TLS 1.2.
 Confirmed rejection of TLS 1.0, 1.1 and 1.2 is required for
@@ -675,8 +678,18 @@ docker run --rm --pull=always \
   --output-dir /reports/badssl
 ```
 
-Open `reports/badssl/report.html` for the assessment or
-`reports/badssl/scan.rich.txt` for the point breakdown. QuReddy also writes
+All scanners share the Quantum Threat Exposure Report layout.
+A TLS session and an SSH offer each show their own score breakdown and
+evidence IDs. Ungraded reports still show findings and available actions.
+
+HTML and PDF use warm white by default. Add `--theme black` to generate
+both reports with a dark background. The theme leaves the scan data and
+terminal output unchanged.
+
+Open the HTML file in `reports/badssl/` for the assessment or
+`reports/badssl/scan.rich.txt` for the point breakdown. The HTML and PDF
+filenames include the endpoint and the scan's UTC completion time, for
+example `qureddy-badssl.com-443-2026-12-29T171717Z.pdf`. QuReddy also writes
 a [SHA-256 manifest](#72-verify-the-evidence) for the files in the directory.
 
 #### Read the QuScore
@@ -774,9 +787,10 @@ To trace a finding across reports, match its identifier in these files.
 
 ### 6.6 Executive reporting and audit evidence
 
-The [executive PDF](docs/samples/badssl/report.pdf) puts the grade, highest
-severity and CWE counts on the first page. The following three pages
-contain the public certificates observed during the assessment.
+The [executive PDF](docs/samples/badssl/report.pdf) shows the grade, highest
+severity and CWE counts. HTML and PDF omit raw certificate text. Use the
+[CBOM](docs/samples/badssl/scan.cdx.json) or `certificate.pem` in a scan
+bundle to inspect the full certificates.
 
 <p align="center">
   <a href="docs/samples/badssl/report.pdf">

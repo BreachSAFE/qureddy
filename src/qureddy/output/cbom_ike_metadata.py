@@ -11,7 +11,14 @@ from cyclonedx.model import Property
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
 
-    from qureddy.core.models import Evidence, ScanResult
+    from qureddy.core.models import Evidence, Finding, ScanResult
+
+
+def ike_references(finding: Finding) -> str:
+    """Keep registered migration guidance attached to its IKEv1 finding."""
+    if finding.rule_id != "ike.v1.present":
+        return ""
+    return "".join(f"\nReference: {url}" for url in finding.references if url.isprintable())
 
 
 def add_ike_probe_properties(bom: Bom, result: ScanResult, *, reproducible: bool) -> None:

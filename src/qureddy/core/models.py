@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from qureddy.core import email_policy  # noqa: TC001 -- typed verdicts for Pydantic
 from qureddy.core.certificate import CertificateDetails  # noqa: TC001
+from qureddy.core.certificate_identity import matches_san
 from qureddy.core.certificate_score import CertificateScore
 from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cvss_for_cwe, cwe_ids_for_rule
@@ -35,11 +36,11 @@ from qureddy.core.probe_models import ProbeResult as ProbeResult  # noqa: TC001,
 from qureddy.core.probe_models import RuntimeDependency as RuntimeDependency  # noqa: TC001, PLC0414
 from qureddy.core.probe_models import ScanMetadata as ScanMetadata  # noqa: TC001, PLC0414 -- public API
 from qureddy.core.probe_models import ScanProvenance as ScanProvenance  # noqa: PLC0414 -- public API
+from qureddy.core.protocol_score import ProtocolScore
 from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN, QuScoreResult
 from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
 from qureddy.core.score_policy import validate_assessment
 from qureddy.core.signature_exposure import SignatureExposure, assess_signatures
-from qureddy.core.ssh_score import SSHScore
 from qureddy.core.target_models import (
     HOSTNAME_PATTERN as HOSTNAME_PATTERN,  # noqa: PLC0414 -- public API
 )
@@ -55,7 +56,7 @@ from qureddy.core.target_models import (
     EmailDomainTarget as EmailDomainTarget,  # noqa: PLC0414 -- public API
 )
 from qureddy.core.target_models import (
-    ReportTarget as ReportTarget,  # noqa: PLC0414, TC001 -- public API
+    ReportTarget as ReportTarget,  # noqa: PLC0414 -- public API
 )
 from qureddy.core.target_models import ScanTarget as ScanTarget  # noqa: PLC0414 -- public API
 from qureddy.core.vocabulary import (
@@ -172,12 +173,28 @@ class Evidence(BaseModel):
     dns: DNSObservation | None = _optional_metadata_field()
     email: EmailObservation | None = Field(default=None, exclude_if=lambda value: value is None)
     certificate: CertificateDetails | None = Field(default=None, exclude_if=operator.is_none)
+    tls_reference_name: str | None = _optional_metadata_field()
+    tls_name_matches: bool | None = Field(default=None, strict=True, exclude_if=operator.is_none)
+    tls_chain_error: int | None = Field(
+        default=None, ge=0, strict=True, exclude_if=operator.is_none
+    )
 
     @model_validator(mode="after")
     def _validate_certificate(self) -> Evidence:
         public = self.certificate
+        checked = (self.tls_reference_name, self.tls_name_matches, self.tls_chain_error)
+        if any(value is not None for value in checked) and (
+            not self.tls_reference_name or not public or not public.is_presented_leaf
+        ):
+            raise ValueError("TLS verification requires a reference name and the presented leaf")
         if public is None:
             return self
+        if (
+            self.tls_reference_name
+            and public.pem
+            and self.tls_name_matches is not matches_san(public.pem, self.tls_reference_name)
+        ):
+            raise ValueError("TLS identity result differs from the certificate SAN")
         if (
             self.evidence_type != "tls.cert.signature"
             or self.observation_type is not ObservationType.OBSERVED
@@ -264,7 +281,7 @@ class Finding(BaseModel):
         return normalized
 
 
-type ScanScore = SSHScore | QuScoreResult | EmailScore | CertificateScore | DNSScore
+type ScanScore = ProtocolScore | QuScoreResult | EmailScore | CertificateScore | DNSScore
 
 
 class ScanSummary(BaseModel):
@@ -301,7 +318,7 @@ class ScanSummary(BaseModel):
             fields.update(quscore_reason=self.quscore_reason, quscore_status="insufficient")
         score = self.quscore
         if score is not None and score.score is not None:
-            if isinstance(score, SSHScore):
+            if isinstance(score, ProtocolScore):
                 status = "limited" if self.quscore_reason else "assessed"
             else:
                 status = score.status
@@ -340,6 +357,13 @@ class ScanResult(BaseModel):
     def _validate_assessment(self) -> ScanResult:
         """Reject replayed grades that moved, duplicated or changed a contribution."""
         validate_assessment(self)
+        for row in self.evidence:
+            if row.tls_reference_name is not None and (
+                not isinstance(self.target, ScanTarget)
+                or self.target.scheme != "tls"
+                or row.tls_reference_name != (self.target.sni or self.target.host)
+            ):
+                raise ValueError("TLS identity check belongs to a different target")
         if self.summary.signature_exposure and self.summary.signature_exposure != assess_signatures(
             self.evidence
         ):
@@ -359,6 +383,12 @@ class ScanResult(BaseModel):
         """Match a finding to the assessed transport or delivery."""
         score = self.summary.quscore
         if isinstance(score, QuScoreResult) and score.path_source not in finding.evidence_ids:
+            return None
+        if (
+            isinstance(score, ProtocolScore)
+            and score.scope == "ikev1"
+            and finding.rule_id != "ike.v1.present"
+        ):
             return None
         if isinstance(score, EmailScore):
             # A resolver failure is independent of policy controls using the same question.

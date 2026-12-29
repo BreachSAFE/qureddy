@@ -8,7 +8,7 @@ import io
 import sys
 from typing import IO, TYPE_CHECKING
 
-from qureddy.output.document import convert_document
+from qureddy.output.document import DocumentTheme, convert_document
 from qureddy.output.email_document import validate_email_pdf
 
 if TYPE_CHECKING:
@@ -16,21 +16,28 @@ if TYPE_CHECKING:
 
 
 def render_pdf(
-    result: ScanResult, stream: IO[bytes] | IO[str] | None = None, *, cbom: bytes | None = None
+    result: ScanResult,
+    stream: IO[bytes] | IO[str] | None = None,
+    *,
+    cbom: bytes | None = None,
+    theme: DocumentTheme = "white",
+    reproducible: bool = False,
 ) -> None:
     """Render a ScanResult as PDF via breachsafe-pdf binary.
 
     Use the supplied CBOM from this scan when writing a bundle.
     Accepts binary or text streams; uses buffer attribute when available.
     """
-    pdf_bytes = convert_document(result, html=False, cbom=cbom)
+    pdf_bytes = convert_document(
+        result, html=False, cbom=cbom, theme=theme, reproducible=reproducible
+    )
     if not pdf_bytes:
         raise RuntimeError("breachsafe-pdf produced empty output")
     if not pdf_bytes.startswith(b"%PDF"):
         raise RuntimeError("breachsafe-pdf output is not a valid PDF (missing %PDF header)")
 
     if result.target.scheme == "email":
-        validate_email_pdf(result, pdf_bytes)
+        validate_email_pdf(result, pdf_bytes, reproducible=reproducible)
     _write_pdf(stream, pdf_bytes)
 
 

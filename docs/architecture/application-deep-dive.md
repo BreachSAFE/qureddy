@@ -277,7 +277,8 @@ shows how the best exchange and the weakest fallback affect the grade.
 [`IkeScanAdapter`](../../src/qureddy/scanners/ike/adapter.py) for IKEv1 Main,
 IKEv1 Aggressive and IKEv2. With `--nat-t`, each mode tries UDP 4500 first.
 A response skips that mode's fallback to a different target port. Responder
-observations alone cannot establish an authenticated tunnel, so IKE is ungraded.
+observations alone cannot establish an authenticated tunnel. Confirmed
+IKEv1 support scores 300 (F) for protocol exposure.
 Compare [SSH offers with IKE replies](../masterclasses/architecture.md#ssh-offers-and-ike-replies)
 or [trace three rejections to one finding](../masterclasses/ike.md#2-reconstruct-a-rejection).
 
@@ -428,8 +429,9 @@ For a specific finding, [compare IDs in the output files](../explanation/archite
 before investigating how a downstream tool imported them.
 
 [`select_output`](../../src/qureddy/cli/_options.py) chooses a destination.
-A single format normally writes to stdout. HTML and PDF default to
-[`report.html` and `report.pdf`](../../src/qureddy/cli/_bundle.py).
+A single format normally writes to stdout. For HTML and PDF,
+[`report_name`](../../src/qureddy/cli/_bundle.py) uses the host, port and
+UTC completion time for endpoint scans and the `report` stem for other scans.
 Use `-o FILE` to choose a filename. Repeated `--format` flags write
 named files in the current directory or in `-o DIRECTORY`. A single
 format with an existing directory also selects file mode. `--output-dir`

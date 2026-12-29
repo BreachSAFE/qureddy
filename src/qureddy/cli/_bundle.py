@@ -10,14 +10,18 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 import tempfile
+from collections.abc import Iterable
 from contextlib import ExitStack
+from datetime import UTC
 from pathlib import Path
 from types import MappingProxyType
 
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_USAGE, _fail
-from qureddy.core.models import OutputFormat
+from qureddy.cli._options import DOCUMENT_FORMATS
+from qureddy.core.models import OutputFormat, ScanResult, ScanTarget
 from qureddy.output.certificate_files import CERTIFICATE_FILES
 
 REPORT_NAMES = MappingProxyType(
@@ -46,11 +50,25 @@ _OPTIONAL = (
 )
 _MANIFEST = "manifest.json"
 _SCHEMA = "qureddy.output_bundle.v1"
+_MAX_HOST_LENGTH = 200
+_ENDPOINT_DOCUMENT = re.compile(
+    rf"qureddy-[A-Za-z0-9_.-]{{1,{_MAX_HOST_LENGTH}}}-"
+    r"[0-9]{1,5}-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z\.(?:html|pdf)"
+)
 
 
-def managed_names(files: dict[str, bytes]) -> tuple[str, ...]:
-    """Include possible stale artifacts in both input alias checks and rollback."""
-    return tuple(dict.fromkeys((_MANIFEST, *files, *_OPTIONAL)))
+def report_name(result: ScanResult, fmt: OutputFormat) -> str:
+    """Name endpoint documents from the same target and UTC completion time as the report."""
+    target = result.target
+    if fmt not in DOCUMENT_FORMATS or not isinstance(target, ScanTarget) or target.subject:
+        return REPORT_NAMES[fmt]
+    host = re.sub(r"[^A-Za-z0-9_.-]", "_", target.host)
+    if len(host) > _MAX_HOST_LENGTH:
+        # Keep long DNS names distinct within a 255-byte filename.
+        suffix = "-" + hashlib.sha256(host.encode()).hexdigest()[:12]
+        host = host[: _MAX_HOST_LENGTH - len(suffix)] + suffix
+    stamp = result.scan.completed_at.astimezone(UTC).strftime("%Y-%m-%dT%H%M%SZ")
+    return f"qureddy-{host}-{target.port}-{stamp}.{fmt.value}"
 
 
 def _artifact(path: Path) -> dict[str, str | int]:
@@ -60,50 +78,74 @@ def _artifact(path: Path) -> dict[str, str | int]:
     return {"name": path.name, "size": path.stat().st_size, "sha256": digest}
 
 
-def _owns_artifact(path: Path) -> bool:
-    """Only retire an artifact that still matches the prior completed manifest."""
-    manifest = path.parent / _MANIFEST
-    if not manifest.is_file():
-        return False
+def _prior_artifacts(directory: Path) -> list[dict[str, str | int]]:
+    """Read only completed manifests. Treat artifact names as untrusted input."""
+    manifest = directory / _MANIFEST
+    if manifest.is_symlink() or not manifest.is_file():
+        return []
     try:
         prior = json.loads(manifest.read_bytes())
     except ValueError, RecursionError:
-        return False
-    return (
+        return []
+    if (
         isinstance(prior, dict)
         and prior.get("schema_version") == _SCHEMA
         and prior.get("status") == "complete"
         and isinstance(prior.get("artifacts"), list)
-        and _artifact(path) in prior["artifacts"]
+    ):
+        return [entry for entry in prior["artifacts"] if isinstance(entry, dict)]
+    return []
+
+
+def managed_names(directory: Path, files: Iterable[str]) -> tuple[str, ...]:
+    """Check the same paths before conversion and during rollback, including old reports."""
+    try:
+        prior = _prior_artifacts(directory)
+    except OSError as exc:
+        _fail(f"cannot read bundle manifest in {directory}: {exc.strerror}", EXIT_USAGE)
+    # Only accept generated basenames. A manifest must never name an arbitrary path.
+    documents = (
+        name
+        for entry in prior
+        if isinstance(name := entry.get("name"), str) and _ENDPOINT_DOCUMENT.fullmatch(name)
     )
+    return tuple(dict.fromkeys((_MANIFEST, *files, *_OPTIONAL, *documents)))
 
 
-def _check_retired_artifacts(output_dir: Path, files: dict[str, bytes]) -> None:
-    """Only remove unselected artifacts belonging to the preceding bundle."""
-    for name in _OPTIONAL:
-        path = output_dir / name
-        if name not in files and path.exists() and not _owns_artifact(path):
+def _check_ownership(
+    directory: Path, files: dict[str, bytes], names: tuple[str, ...], *, manifest: bool
+) -> None:
+    """Recheck file digests just before publication so a user edit survives a refresh."""
+    prior = _prior_artifacts(directory)
+    for name in names:
+        path = directory / name
+        if name == _MANIFEST or not path.is_file():
+            continue
+        document = _ENDPOINT_DOCUMENT.fullmatch(name)
+        if manifest and name in files and not document:
+            continue
+        owned = _artifact(path) in prior
+        if not manifest and owned:
+            _fail("reports belong to a bundle. Use --output-dir or another directory", EXIT_USAGE)
+        if not owned and (manifest or document):
             _fail(
-                f"move unrelated or edited artifact before reusing --output-dir: {path}",
+                f"move unrelated or edited artifact before reusing output directory: {path}",
                 EXIT_USAGE,
             )
 
 
-def _check_standalone_files(output_dir: Path, files: dict[str, bytes]) -> None:
-    """A selection cannot silently invalidate a completed bundle's manifest."""
-    for name in files:
-        path = output_dir / name
-        if path.is_file() and _owns_artifact(path):
-            _fail("reports belong to a bundle. Use --output-dir or another directory", EXIT_USAGE)
-
-
-def publish_bundle(output_dir: Path, files: dict[str, bytes], *, manifest: bool = True) -> None:
+def publish_bundle(
+    output_dir: Path,
+    files: dict[str, bytes],
+    *,
+    manifest: bool = True,
+    names: tuple[str, ...] | None = None,
+) -> None:
     """Selections replace only their named files. A bundle also owns its manifest."""
     try:
-        if manifest:
-            _check_retired_artifacts(output_dir, files)
-        else:
-            _check_standalone_files(output_dir, files)
+        if names is None:
+            names = managed_names(output_dir, files) if manifest else tuple(files)
+        _check_ownership(output_dir, files, names, manifest=manifest)
         with tempfile.TemporaryDirectory(
             prefix=".qureddy-bundle-", dir=output_dir, ignore_cleanup_errors=True
         ) as folder:
@@ -116,7 +158,6 @@ def publish_bundle(output_dir: Path, files: dict[str, bytes], *, manifest: bool 
                 path.write_bytes(content)
             if manifest:
                 _stage_manifest(stage, files)
-            names = managed_names(files) if manifest else tuple(files)
             _install_staged_bundle(output_dir, stage, files, names)
     except OSError as exc:
         _fail(

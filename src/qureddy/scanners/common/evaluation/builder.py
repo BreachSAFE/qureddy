@@ -7,14 +7,24 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.evaluation import PostureEvaluation
-from qureddy.core.models import HndlExposure, HygieneStatus, PqcSupport
+from qureddy.core.models import AxisStatus, HndlExposure, HygieneStatus, PqcSupport
 from qureddy.core.vocabulary import SIGNATURE_ONLY_PROTOCOLS
+from qureddy.scanners.common.signature_posture import signature_only_ciso_text
 
 if TYPE_CHECKING:
     from qureddy.scanners.common.evaluation.facts import PostureFacts
 
 
 def _hndl_risk(facts: PostureFacts) -> str:
+    if facts.protocol == "tls" and facts.hndl_exposure in {
+        HndlExposure.AT_RISK,
+        HndlExposure.PROTECTED_DEFEASIBLE,
+    }:
+        exchange = "X25519-only" if facts.classical_alternative == "X25519" else "classical"
+        return (
+            "A sufficiently powerful quantum computer could decrypt traffic "
+            f"recorded from {exchange} sessions."
+        )
     if facts.protocol in SIGNATURE_ONLY_PROTOCOLS:
         return "Wallet signatures do not establish traffic confidentiality."
     if facts.protocol == "ike" and facts.hndl_exposure is HndlExposure.UNKNOWN:
@@ -43,8 +53,8 @@ def _summary(facts: PostureFacts) -> str:
     if facts.support is PqcSupport.HYBRID_OBSERVED and facts.negotiated_algorithm:
         if facts.classical_alternative:
             return (
-                f"{protocol} hybrid post-quantum protection is working, "
-                "but classical downgrade remains possible."
+                f"The server accepted {facts.negotiated_algorithm} and "
+                f"{facts.classical_alternative} in separate {protocol} connections."
             )
         return f"{protocol} hybrid post-quantum protection was observed."
     if facts.support is PqcSupport.PURE_PQ_OBSERVED:
@@ -100,9 +110,13 @@ def _protection(facts: PostureFacts) -> str:
 
 def _classical_action(facts: PostureFacts) -> str:
     """Name the migration action for a classical-only protocol surface."""
-    if facts.protocol in SIGNATURE_ONLY_PROTOCOLS:
-        # No configuration on this side changes a chain's signing algorithm.
-        return "Track the published key, since exposure begins at publication."
+    if facts.protocol == "tls":
+        if facts.tls13_negotiated:
+            return (
+                "Configure TLS 1.3 to prefer the hybrid group X25519MLKEM768. "
+                "Verify that clients negotiate it before requiring hybrid key exchange."
+            )
+        return "Enable TLS 1.3 with X25519MLKEM768 and verify that clients negotiate it."
     if facts.protocol == "ike":
         return (
             "Use IKEv2 and remove weak transforms. Evaluate an additional key exchange "
@@ -112,15 +126,29 @@ def _classical_action(facts: PostureFacts) -> str:
 
 
 def _action(facts: PostureFacts) -> str:
-    if facts.account_without_key:
-        return "Assess the owner and upgrade keys, which are held off this address."
-    if facts.support is PqcSupport.HYBRID_OBSERVED:
-        return "Restrict classical fallback where compatible and continue monitoring."
-    if facts.support is PqcSupport.PURE_PQ_OBSERVED:
+    """A TLS path and the endpoint's other accepted paths are separate observations."""
+    signature = signature_only_ciso_text(
+        protocol=facts.protocol, account_without_key=facts.account_without_key
+    )
+    if signature:
+        return signature[1]
+    if facts.support in {PqcSupport.HYBRID_OBSERVED, PqcSupport.PURE_PQ_OBSERVED}:
+        if facts.classical_alternative:
+            return (
+                "Require TLS 1.3 with hybrid or post-quantum key exchange. Disable classical-only groups."
+                if facts.protocol == "tls"
+                else "Restrict classical fallback where compatible and continue monitoring."
+            )
+        if facts.protocol == "tls" and facts.fallback_status is not AxisStatus.ACCEPTABLE:
+            return "Verify whether the endpoint accepts classical fallback."
         return "Continue monitoring negotiated post-quantum protection."
     if facts.support is PqcSupport.CLASSICAL_ONLY_OBSERVED:
         return _classical_action(facts)
-    return "Resolve probe limitations and re-run the assessment."
+    return (
+        "Resolve the scan failure and re-run the assessment."
+        if facts.support is PqcSupport.NOT_TESTABLE
+        else "Resolve probe limitations and re-run the assessment."
+    )
 
 
 def _hardening(facts: PostureFacts) -> str:
@@ -133,15 +161,17 @@ def _hardening(facts: PostureFacts) -> str:
     """
     if facts.protocol in SIGNATURE_ONLY_PROTOCOLS:
         return ""
-    status = facts.hygiene_status
-    if status in {HygieneStatus.ACTION_NEEDED, HygieneStatus.WEAK}:
+    status = facts.protocol_hygiene or facts.hygiene_status
+    if status in {AxisStatus.ACTION_NEEDED, HygieneStatus.ACTION_NEEDED, HygieneStatus.WEAK}:
         return "Protocol hardening is required"
-    if status is HygieneStatus.UNKNOWN:
-        return "Hardening posture could not be assessed"
-    return "No immediate hardening issue identified"
+    if status in {AxisStatus.ACCEPTABLE, HygieneStatus.OK}:
+        return "No immediate protocol hardening issue identified"
+    return "Hardening posture could not be assessed"
 
 
-def build_evaluation(facts: PostureFacts) -> PostureEvaluation:
+def build_evaluation(
+    facts: PostureFacts, *, priority_action: str | None = None
+) -> PostureEvaluation:
     """Build CISO language from normalized protocol facts."""
     protocol = facts.protocol.upper()
     observed: list[str] = []
@@ -166,6 +196,6 @@ def build_evaluation(facts: PostureFacts) -> PostureEvaluation:
         hndl_risk=_hndl_risk(facts),
         protection=_protection(facts),
         hardening=_hardening(facts),
-        recommended_action=_action(facts),
+        recommended_action=priority_action or _action(facts),
         observed_facts=tuple(observed),
     )

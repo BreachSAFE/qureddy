@@ -72,11 +72,11 @@ func certificateEnvelope(der []byte) bool {
 // Match the DER against this component's native fingerprint, never the
 // subject key digest or a certificate that shares the same name.
 func (c *Component) matchesFingerprint(der []byte) bool {
-	var properties map[string]json.RawMessage
-	var fingerprint map[string]string
-	return json.Unmarshal(c.CryptoProperties["certificateProperties"], &properties) == nil &&
-		json.Unmarshal(properties["fingerprint"], &fingerprint) == nil &&
-		fingerprint["alg"] == "SHA-256" && fingerprint["content"] == fmt.Sprintf("%x", sha256.Sum256(der))
+	if err := json.Unmarshal(c.CryptoProperties["certificateProperties"], &c.Certificate); err != nil {
+		return false
+	}
+	fp := c.Certificate.Fingerprint
+	return fp.Alg == "SHA-256" && fp.Content == fmt.Sprintf("%x", sha256.Sum256(der))
 }
 
 // Index the original components by occurrence. Fingerprints and names can
@@ -117,6 +117,33 @@ func (o Occurrence) evidenceID() string {
 	return ""
 }
 
+// Use the recorded position on the wire, including any gaps in the chain.
+func (c *Component) certificatePosition() (string, string) {
+	var role, position string
+	for _, p := range c.Properties {
+		switch p.Name {
+		case "qureddy:certificate.role":
+			role = p.Value
+		case "qureddy:certificate.chain.wire_index":
+			position = p.Value
+		}
+	}
+	return role, position
+}
+
+func (c *Component) SignedItem() string {
+	role, position := c.certificatePosition()
+	switch role {
+	case "leaf":
+		return "Leaf certificate"
+	case "intermediate":
+		return strings.TrimSpace("Intermediate " + position)
+	case "root":
+		return "Root certificate"
+	}
+	return "Certificate"
+}
+
 const (
 	dnsPolicyKey = "qureddy:dns.policy_factors"
 	signatureKey = "qureddy:scan.signature_exposure"
@@ -125,23 +152,21 @@ const (
 // DNSPolicy keeps policy publication, assessment coverage and quantum scope
 // separate. The engine owns their wording even when no grade is available.
 type DNSPolicy struct {
-	Units       string `json:"-"`
-	Budget      string `json:"-"`
-	Publication string `json:"-"`
-	Coverage    string `json:"-"`
-	Readiness   string `json:"-"`
-	Factors     []struct {
-		Category string `json:"category"`
-		Label    string `json:"factor"`
-		Points   *int   `json:"points"`
-		Source   string `json:"source"`
-	} `json:"factors"`
+	Units       string        `json:"-"`
+	Budget      string        `json:"-"`
+	Publication string        `json:"-"`
+	Coverage    string        `json:"-"`
+	Readiness   string        `json:"-"`
+	Factors     []scoreFactor `json:"factors"`
 }
 
 // CoverageNote is the scanner's reason for a completed or unresolved check.
 type CoverageNote struct {
 	Collector string `json:"collector"`
 	Reason    string `json:"reason"`
+	State     string `json:"state"`
+	Scope     string `json:"scope"`
+	Runtime   string `json:"runtime"`
 }
 
 func (rd *ReportData) readDetails(props map[string]string) error {
@@ -194,7 +219,7 @@ func (p *DNSPolicy) validate(props map[string]string) error {
 	}
 	for _, row := range p.Factors {
 		key := "qureddy:scan.quscore_" + row.Category + "_units"
-		if row.Source == "" || row.Label == "" || row.Points == nil || strconv.Itoa(*row.Points) != remaining[key] {
+		if row.Source == "" || row.Label == "" || row.Points == nil || strconv.FormatInt(int64(*row.Points), 10) != remaining[key] {
 			return fmt.Errorf("inconsistent DNS policy factor")
 		}
 		delete(remaining, key)
@@ -205,23 +230,78 @@ func (p *DNSPolicy) validate(props map[string]string) error {
 	return nil
 }
 
-// Keep all references in the CBOM. Repeated handshakes need one line per distinct description.
-func (rd *ReportData) readSignatures(raw string) error {
-	var rows []struct {
-		Description string `json:"description"`
+// The scanner owns the classification. Only the repeat count is a display field.
+type signatureRow struct {
+	EvidenceID  string `json:"evidence_id"`
+	Role        string `json:"role"`
+	Algorithm   string `json:"algorithm"`
+	KeyBits     int    `json:"key_bits"`
+	Basis       string `json:"basis"`
+	Status      string `json:"status"`
+	Description string `json:"description"`
+	Extra       int    `json:"-"`
+}
+
+// Method preserves the wire name for algorithms with no display label.
+func (s signatureRow) Method() string {
+	switch s.Algorithm {
+	case "ecdsa_secp256r1_sha256":
+		return "ECDSA P-256 · SHA-256"
+	case "ecdsa_secp384r1_sha384":
+		return "ECDSA P-384 · SHA-384"
+	case "ecdsa-with-SHA256":
+		return "ECDSA · SHA-256"
+	case "ecdsa-with-SHA384":
+		return "ECDSA · SHA-384"
+	case "sha256WithRSAEncryption":
+		return "RSA · SHA-256"
+	default:
+		return s.Algorithm
 	}
+}
+
+// shortName shortens simple certificate subjects and issuers for the assessment.
+// Keep complex or escaped names intact. The evidence ID identifies the certificate.
+func shortName(name string) string {
+	if !strings.ContainsAny(name, "\\+\"") {
+		for field := range strings.SplitSeq(name, ", ") {
+			if cn, ok := strings.CutPrefix(field, "CN="); ok && cn != "" {
+				return cn
+			}
+		}
+	}
+	return name
+}
+
+// Keep each certificate occurrence. Repeated handshakes share the first
+// evidence reference in print and retain all source observations in the CBOM.
+func (rd *ReportData) readSignatures(raw string) error {
+	var rows []signatureRow
 	if err := json.Unmarshal([]byte(raw), &rows); err != nil {
 		return fmt.Errorf("invalid signature observations: %w", err)
 	}
-	seen := make(map[string]bool)
+	seen := make(map[signatureRow]int)
 	for _, row := range rows {
 		if strings.TrimSpace(row.Description) == "" {
 			return fmt.Errorf("missing signature description")
 		}
-		if !seen[row.Description] {
-			rd.Signatures = append(rd.Signatures, row.Description)
-			seen[row.Description] = true
+		key := row
+		if row.EvidenceID == "" || row.Algorithm == "" || row.Basis == "" || row.Status == "" {
+			return fmt.Errorf("incomplete signature observation")
 		}
+		if rd.TLS != nil {
+			if row.Role == "tls_handshake" {
+				key.EvidenceID = ""
+			} else if row.Role != "certificate_issuer" {
+				return fmt.Errorf("invalid TLS signature role")
+			}
+		}
+		if i, ok := seen[key]; ok {
+			rd.Signatures[i].Extra++
+			continue
+		}
+		seen[key] = len(rd.Signatures)
+		rd.Signatures = append(rd.Signatures, row)
 	}
 	return nil
 }

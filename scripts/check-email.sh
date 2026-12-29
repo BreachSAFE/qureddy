@@ -62,14 +62,6 @@ grep -q 'qureddy.test' "$out/detail.rich4" || {
 
 printf '\nFile exports\n'
 for fmt in rich4 rich json jsonl cbom markdown csv nuclei sarif ocsf html pdf; do
-  case "$fmt" in
-    html|pdf)
-      if ! command -v breachsafe-pdf >/dev/null 2>&1; then
-        printf 'NOT RUN %s requires breachsafe-pdf on PATH\n' "$fmt" >&2
-        failed=1
-        continue
-      fi ;;
-  esac
   rc=0
   render_email --format "$fmt" -o "$out/report.$fmt" >"$out/$fmt.stdout" 2>"$out/$fmt.stderr" || rc=$?
   if [ "$rc" -ne 0 ]; then

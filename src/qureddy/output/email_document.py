@@ -13,10 +13,12 @@ from __future__ import annotations
 
 import re
 import subprocess
+from datetime import UTC
 from html.parser import HTMLParser
 from typing import TYPE_CHECKING
 
 from qureddy.core.email_score import EmailScore
+from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN
 from qureddy.output.cbom_email import smtp_algorithms
 from qureddy.output.cbom_interpretation import document_action
 
@@ -48,22 +50,12 @@ _HIDDEN_STYLE = re.compile(
     r"\s*(?:!important\s*)?(?:;|}|$)",
     re.IGNORECASE,
 )
-_CARD_END = re.compile(r"(?<!\S)(?:CWE EXPOSURE|HIGHEST SEVERITY|FINDINGS)\b", re.IGNORECASE)
-_FINDINGS = re.compile(r"(?<!\S)FINDINGS\b", re.IGNORECASE)
-_EXTRA_CARD = re.compile(
-    r"(?<!\S)(?:QuReddy Report|TARGET|QUSCORE(?:™|TM)?|READINESS|NIST INVENTORY|"
-    r"NEGOTIATED KEX|ISSUER SIGNATURE)(?!\S)",
-    re.IGNORECASE,
+_CARD_END = re.compile(
+    r"(?<!\S)(?:QuScore breakdown|Message scoring inputs|Measured factors|Signatures and identity|"
+    r"Measured DNS controls|DNS observations|Findings|Partial coverage|Scan coverage|"
+    r"Scan (?:completed|failed|rejected|partial))\b"
 )
-_CONTRADICTORY = re.compile(
-    r"(?<!\S)(?:PQC\s*Ready|Limited\s*PQC|Not\s*Protected)\b", re.IGNORECASE
-)
-# The converter puts a timestamp and scan ID beside the title. Poppler can join
-# the words in the explanatory line, but never use that line as the verdict.
-_AUXILIARY = re.compile(
-    r"(?<!\S)(?:BREACHSAFE|\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC|qr-scan-email-\S+"
-    r")(?!\S)"
-)
+_CONTRADICTORY = re.compile(r"(?<!\S)(?:PQC\s*Ready|Limited\s*PQC|Not\s*Protected)\b", re.I)
 
 
 class _VisibleText(HTMLParser):
@@ -104,40 +96,38 @@ class _VisibleText(HTMLParser):
 
 
 def report_header(text: str) -> str:
-    """Separate the summary from finding prose and reject conflicting cards in the margins."""
+    """Isolate the visible first-page assessment before the evidence tables."""
     visible = " ".join(text.partition("\f")[0].split())
-    summary = _FINDINGS.split(visible, maxsplit=1)[0]
-    header = _CARD_END.split(summary, maxsplit=1)[0]
-    if _EXTRA_CARD.search(summary[len(header) :]):
-        raise RuntimeError("unexpected repeated report field")
-    if _CONTRADICTORY.search(summary):
+    header = _CARD_END.split(visible, maxsplit=1)[0]
+    if _CONTRADICTORY.search(header):
         raise RuntimeError("unexpected email report verdict")
+    if visible.upper().count("QUSCORE™") != 1:
+        raise RuntimeError("missing or ambiguous email report grade")
     return header
 
 
-def _remove_assessment(result: ScanResult, header: str) -> str:
-    """Match exact card contents. Poppler may concatenate the words in a PDF line."""
+def _assessment_fields(result: ScanResult) -> tuple[str, ...]:
+    """Require the scanner's scope, subtotal, limitation and action independently."""
     summary = result.summary
     score = summary.quscore
     if not isinstance(score, EmailScore) or not summary.interpretation:
         raise RuntimeError("missing email report header assessment")
-    if score.rating is None:
-        # A provisional subtotal has a number and no letter. Require it on the
-        # card itself even if the same number occurs again in the explanation.
-        description = summary.quscore_reason or ""
-        grade = "Ungraded" if score.score is None else str(score.score)
-    else:
-        evaluation = summary.interpretation.display.evaluation
-        action = document_action(summary, evaluation.recommended_action)
-        description = f"RECOMMENDED ACTION {action} {evaluation.hardening}"
-        grade = f"{score.score} {score.rating.value}"
+    evaluation = summary.interpretation.display.evaluation
+    action = document_action(summary, evaluation.recommended_action)
+    grade = "Ungraded" if score.score is None else str(score.score)
+    if score.rating is not None:
+        grade += f" {score.rating.value}"
     context = f"{score.scope.title()} · {score.status.title()}"
-    for field in (f"QUSCORE™ {grade} {context}", description):
-        pattern = r" *".join(map(re.escape, field.split()))
-        header, occurrences = re.subn(rf"(?<!\S){pattern}(?!\S)", " ", header)
-        if not pattern or occurrences != 1:
-            raise RuntimeError("missing or ambiguous email report header assessment")
-    return header
+    fields = [
+        f"EMAIL SECURITY {summary.interpretation.headline}",
+        f"QUSCORE™ {grade} {context}",
+        f"RECOMMENDED ACTION {action} {evaluation.hardening}",
+    ]
+    if score.score is not None:
+        fields.append(f"{QUSCORE_MIN} {QUSCORE_MAX}")
+    if summary.quscore_reason and summary.quscore_reason not in action:
+        fields.append(summary.quscore_reason)
+    return tuple(fields)
 
 
 def _smtp_fields(result: ScanResult) -> tuple[str, ...]:
@@ -154,24 +144,29 @@ def _smtp_fields(result: ScanResult) -> tuple[str, ...]:
     return tuple(rows)
 
 
-def validate_report_header(result: ScanResult, text: str) -> None:
+def validate_report_header(result: ScanResult, text: str, *, reproducible: bool = False) -> None:
     """Accept each exact field once, in either column order, without additional grades."""
-    header = _remove_assessment(result, report_header(text))
-    levels = sorted(result.summary.nist_quantum_security_levels or ())
-    inventory = ", ".join(map(str, levels)) or "Unreported"
+    header = report_header(text)
+    inventory = ", ".join(map(str, sorted(result.summary.nist_quantum_security_levels or ())))
+    stamp = (
+        "" if reproducible else f"{result.scan.completed_at.astimezone(UTC):%Y-%m-%d %H:%M} UTC · "
+    )
     fields = (
-        f"NIST INVENTORY {inventory}",
-        *_smtp_fields(result),
-        f"QuReddy Report v{result.scan.scanner_version}",
-        f"TARGET {result.target.locator}",
+        "BREACHSAFE QUANTUM THREAT EXPOSURE REPORT QuReddy",
+        f"EMAIL {result.target.locator}",
+        f"{stamp}QuReddy v{result.scan.scanner_version}",
+        *_assessment_fields(result),
         "READINESS unknown",
+        f"NIST INVENTORY {inventory or 'Unreported'}",
+        *_smtp_fields(result),
     )
     for field in fields:
-        header, occurrences = re.subn(rf"(?<!\S){re.escape(field)}(?!\S)", " ", header)
-        if occurrences != 1:
+        # Poppler may join adjacent words but cannot supply an omitted field.
+        pattern = r" *".join(map(re.escape, field.split()))
+        header, occurrences = re.subn(rf"(?<!\S){pattern}(?!\S)", " ", header)
+        if not pattern or occurrences != 1:
             raise RuntimeError("missing or ambiguous email report header")
-    # Reject extra verdict text, including the obsolete NIST-based status card.
-    if _AUXILIARY.sub("", header).strip():
+    if header.strip():
         raise RuntimeError("unexpected email report header content")
 
 
@@ -183,12 +178,12 @@ def visible_html_text(html: str) -> str:
     return " ".join(parser.parts)
 
 
-def validate_email_html(result: ScanResult, html: str) -> None:
+def validate_email_html(result: ScanResult, html: str, *, reproducible: bool = False) -> None:
     """Validate the converted document before writing any text to its destination."""
-    validate_report_header(result, visible_html_text(html))
+    validate_report_header(result, visible_html_text(html), reproducible=reproducible)
 
 
-def validate_email_pdf(result: ScanResult, pdf: bytes) -> None:
+def validate_email_pdf(result: ScanResult, pdf: bytes, *, reproducible: bool = False) -> None:
     """Read only the first page through pipes. Never expose PDF text or extractor errors."""
     if not pdf.startswith(b"%PDF-") or not pdf.rstrip().endswith(b"%%EOF"):
         raise RuntimeError("incomplete email PDF")
@@ -204,4 +199,4 @@ def validate_email_pdf(result: ScanResult, pdf: bytes) -> None:
         text = extracted.stdout.decode("utf-8")
     except OSError, subprocess.SubprocessError, UnicodeError:
         raise RuntimeError("could not validate email PDF with pdftotext") from None
-    validate_report_header(result, text)
+    validate_report_header(result, text, reproducible=reproducible)

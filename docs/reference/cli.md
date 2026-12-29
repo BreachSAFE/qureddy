@@ -581,7 +581,8 @@ qureddy scan ike 192.0.2.10 --source-port 500 --format json
 Read the confidence on each discovery record. A reported exchange mode
 does not establish an authenticated tunnel or Child SA protection.
 [Silence or a rejection alone](failure-categories.md#1-category-table)
-can exit `0` with `unknown` readiness. IKE has no QuScore.
+can exit `0` with `unknown` readiness. Only confirmed IKEv1 support
+receives a [QuScore of 300 (F)](../how-to/scan-ike.md#5-interpret-the-result).
 
 ## 6. `qureddy scan wallet`
 
@@ -742,8 +743,8 @@ Directory and image scans produce a CycloneDX CBOM through Theia.
 | `sarif` | `scan.sarif` | Rules and findings for code review |
 | `ocsf` | `scan.ocsf.jsonl` | One OCSF event per finding |
 | `markdown` | `scan.md` | Markdown summary of the scan |
-| `pdf` | `report.pdf` | Executive PDF report |
-| `html` | `report.html` | Standalone HTML report |
+| `pdf` | `qureddy-HOST-PORT-TIME.pdf` for endpoints | Executive PDF report |
+| `html` | `qureddy-HOST-PORT-TIME.html` for endpoints | Standalone HTML report |
 | `csv` | `scan.csv` | 140-column CSV for ArcherySec's Prisma CSPM importer |
 
 Repeat `--format` to collect once and write selected files from that result.
@@ -751,13 +752,39 @@ QuReddy writes each format once. Both `--format rich` and `--format rich4`
 use the Rich4 renderer. A standalone `rich` report adds an alias warning
 on stderr, including when `rich` is the command default. Use `--format rich4`
 to skip the warning. Selecting both in file mode produces one `scan.rich.txt`.
-HTML and PDF requested together use the same CBOM.
+HTML and PDF requested together use the same CBOM. All scanners share the
+Quantum Threat Exposure Report layout. The score label identifies what
+QuReddy assessed, such as a TLS session, SSH offers or a saved email.
+An ungraded report retains the available evidence and recommended action.
+Green text lists the TLS versions the server explicitly rejected. Partial
+coverage stays neutral.
+
+HTML and PDF use warm white by default (`--theme white`). Choose
+`--theme black` with `--format html`, `--format pdf`, or both for a dark
+page. In a mixed bundle, the theme applies only to those two documents.
+Rich output, the CBOM, evidence IDs and QuScore stay the same.
+
+```sh
+qureddy scan tls localhost:8443 --format html --format pdf --theme black
+```
+
+Endpoint documents use the scan's UTC completion time. For example,
+`qureddy-breachsafe.io-443-2026-12-29T171717Z.pdf` identifies the HTTPS
+endpoint and the scan completed on December 29 at 17:17:17 UTC.
+IPv6 colons become underscores. Reports for domains without a port, files
+and wallet accounts use `report.pdf` and `report.html`. Use `-o FILE` to
+choose the exact name for a single report.
 
 Scored TLS reports in Rich, Markdown, HTML and PDF show the selected
 session, alternate probe or offer alongside the score breakdown. Highest
 severity covers all findings. A hybrid session can coexist with an accepted
 classical fallback. A provisional assessment shows a subtotal without a
 letter grade. Add `-v` to Rich output to see each factor’s evidence ID.
+In HTML and PDF, the score and signature tables show the CBOM evidence
+IDs. Look up the same ID, such as `evidence/0016`, in `scan.cdx.json`.
+A count such as `+4` means four additional handshakes used the same
+signature algorithm. The executive reports omit the PEM text. The bundle
+retains the public certificates in `certificate.pem` and `scan.cdx.json`.
 
 | Destination | What QuReddy writes |
 | --- | --- |
@@ -809,9 +836,10 @@ TLS, SSH, IKE, certificate, DNS and email scans also accept these options.
 | `--min-severity LEVEL` | Filters the standalone Rich findings table to `info`, `low`, `medium`, `high` or `critical` and above. A standard bundle keeps the full Rich report. |
 
 The [Docker build](../how-to/docker.md#save-html-and-pdf-together) includes
-the report tools. For a native install, build
-[`breachsafe-pdf` from the same checkout](../../third_party/breachsafe-pdf/README.md#build-and-run)
-and put the binary on PATH. PDF output needs WeasyPrint. Email PDF validation
+the report tools. From a source checkout, run
+[`just report-tools`](../../third_party/breachsafe-pdf/README.md#build-and-run)
+to build the converter for that environment. QuReddy ignores copies of
+`breachsafe-pdf` on PATH. PDF output needs WeasyPrint. Email PDF validation
 also needs Poppler's `pdftotext`. If an old converter drops a number or the
 assessment scope, QuReddy rejects the document before writing it.
 

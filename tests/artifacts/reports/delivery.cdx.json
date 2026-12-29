@@ -458,7 +458,7 @@
       },
       {
         "name": "qureddy:provenance.source_revision",
-        "value": "317d5db3968b94239dac84dc677b7896a7117a72"
+        "value": "4d4ac3733c5abd22a9067d2e3cf754c8454624fa"
       },
       {
         "name": "qureddy:scan.axis.authentication",
@@ -478,7 +478,7 @@
       },
       {
         "name": "qureddy:scan.completed_at",
-        "value": "2026-12-28T19:49:45.480320+00:00"
+        "value": "2026-12-29T22:23:44.312827+00:00"
       },
       {
         "name": "qureddy:scan.coverage",
@@ -582,7 +582,7 @@
       },
       {
         "name": "qureddy:scan.id",
-        "value": "qr-scan-email-qureddy-test-20261228T194945Z-f224eb339e60c6e2b8a2"
+        "value": "qr-scan-email-qureddy-test-20261229T222344Z-dcd53be60ffc2ef3e71a"
       },
       {
         "name": "qureddy:scan.nist_quantum_security_level",
@@ -698,7 +698,7 @@
       },
       {
         "name": "qureddy:scan.started_at",
-        "value": "2026-12-28T19:49:45.478278+00:00"
+        "value": "2026-12-29T22:23:44.311309+00:00"
       },
       {
         "name": "qureddy:scan.status",
@@ -725,19 +725,19 @@
         "value": "email"
       }
     ],
-    "timestamp": "2026-12-28T19:49:45.516530+00:00",
+    "timestamp": "2026-12-29T22:23:44.313757+00:00",
     "tools": {
       "components": [
         {
           "bom-ref": "tool/qureddy",
           "name": "qureddy",
           "type": "application",
-          "version": "0.15.11"
+          "version": "0.15.12"
         }
       ]
     }
   },
-  "serialNumber": "urn:uuid:86a1ba40-a08b-46d8-8ed2-9b90e4626195",
+  "serialNumber": "urn:uuid:a2b7dc4a-96e1-4dc1-bb21-118cbd6ec2e9",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
@@ -754,7 +754,7 @@
           "type": "application"
         }
       },
-      "timestamp": "2026-12-28T19:49:45.480320+00:00",
+      "timestamp": "2026-12-29T22:23:44.312827+00:00",
       "text": "DKIM (saved pass) \u00b7 qureddy.test \u00b7 delivery \u00b7 RSA-2048\nSaved result for one rsa-sha256 signature. reported success. DKIM policy no_conflict. The RSA key meets the RFC 8301 \u00a73.2 recommendation of at least 2048 bits. Key owner delivery._domainkey.qureddy.test. SPKI SHA-256 4eb44fc5c9cdd43fc5af77eb446009c64c4d77ff0c9521b21e720d0502e1c788. DKIM \u00b7 RSA-2048 (rsa-sha256) \u00b7 reported. Future quantum signature forgery risk if used.\nFinding reference: 544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c\nFinding hash: 544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c\nRule ID: email.dkim.signature\nFinding type: email.dkim.signature\nReadiness: unknown\nSeverity: info\nRuntime: unknown\nEvidence IDs: evidence/0000\nConfidence: medium"
     },
     {
@@ -768,7 +768,7 @@
           "type": "application"
         }
       },
-      "timestamp": "2026-12-28T19:49:45.480320+00:00",
+      "timestamp": "2026-12-29T22:23:44.312827+00:00",
       "text": "SMTP session \u00b7 qureddy.test \u00b7 TLSv1.3 \u00b7 TLS_AES_256_GCM_SHA384\nOne saved SMTP session. TLSv1.3 \u00b7 TLS_AES_256_GCM_SHA384. Key exchange group X25519MLKEM768.\nFinding reference: 8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce\nFinding hash: 8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce\nRule ID: email.smtp.session\nFinding type: email.smtp.session.encrypted\nReadiness: unknown\nSeverity: info\nRuntime: unknown\nEvidence IDs: evidence/0001\nConfidence: medium"
     }
   ]

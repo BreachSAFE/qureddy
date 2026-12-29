@@ -25,6 +25,7 @@ from qureddy.cli._options import (
     OutputOpt,
     QuietOpt,
     SourcePortOpt,
+    ThemeOpt,
     TimeoutOpt,
     VerboseOpt,
     configure_output_logging,
@@ -94,6 +95,7 @@ def _select_ike_scanner(
 def scan_ike_cmd(
     target: IkeTargetArg,
     formats: FormatOpt = None,
+    theme: ThemeOpt = "white",
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
     compact: CompactOpt = False,
@@ -109,7 +111,7 @@ def scan_ike_cmd(
     reproducible: DeprecatedReproducibleOpt = False,
 ) -> None:
     """Scan an IKE endpoint with the optional stock ike-scan executable."""
-    fmt, output = select_output(formats, output, output_dir)
+    fmt, output = select_output(formats, output, output_dir, theme=theme)
     machine_format = configure_output_logging(output_dir, fmt, verbose, quiet, json_logs)
     scan_target = _parse_ike_scan_target(target)
     with managed_output(output_dir, output) as output_stream:
@@ -123,6 +125,7 @@ def scan_ike_cmd(
             result,
             fmt,
             verbose,
+            theme=theme,
             reproducible=deterministic or reproducible,
             compact=compact,
             min_severity=min_severity,

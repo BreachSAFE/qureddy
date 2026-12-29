@@ -48,6 +48,9 @@ LEGACY_PENALTIES_OFFERED: Final[MappingProxyType[str, int]] = MappingProxyType(
 )
 
 # TLS cipher weights.
+TLS13_SUITES: Final = frozenset(
+    {"TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"}
+)
 # CNSA 2.0: AES-256 only. ChaCha20 is strong but not CNSA-approved.
 CIPHER_POINTS: Final[MappingProxyType[str, int]] = MappingProxyType(
     {
@@ -67,6 +70,7 @@ CIPHER_POINTS: Final[MappingProxyType[str, int]] = MappingProxyType(
 TLS_DEPRECATED_PENALTY: Final[int] = -20
 TLS_WEAK_PENALTY: Final[int] = -35
 TLS_KEX_PENALTY: Final[int] = -25
+TLS_FALLBACK_PENALTY: Final[int] = -30
 
 # Path weights also serve email transport and rank alternate TLS paths.
 WEAK_CIPHER_PENALTIES_NEGOTIATED: Final[MappingProxyType[str, int]] = MappingProxyType(

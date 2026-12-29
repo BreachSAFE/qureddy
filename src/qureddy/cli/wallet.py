@@ -18,6 +18,7 @@ from qureddy.cli._options import (
     FormatOpt,
     OutputDirOpt,
     OutputOpt,
+    ThemeOpt,
     VerboseOpt,
     is_human_output,
     select_output,
@@ -182,12 +183,13 @@ def scan_wallet_cmd(
     address: WalletAddressArg,
     chain: WalletChainOpt = None,
     formats: FormatOpt = None,
+    theme: ThemeOpt = "white",
     output_dir: OutputDirOpt = None,
     verbose: VerboseOpt = 0,
     output: OutputOpt = None,
 ) -> None:
     """Scan a cryptocurrency wallet account for published key material."""
-    fmt, output = select_output(formats, output, output_dir)
+    fmt, output = select_output(formats, output, output_dir, theme=theme)
     machine_format = not is_human_output(output_dir, fmt)
     start_run_logging(
         verbosity=verbose, json_logs=False, quiet=machine_format and verbose == 0, log=None
@@ -200,7 +202,7 @@ def scan_wallet_cmd(
             DEFAULT_TIMEOUT_SECONDS,
             machine_format=machine_format,
         )
-        _render(result, fmt, verbose, stream=stream, output_dir=output_dir)
+        _render(result, fmt, verbose, theme=theme, stream=stream, output_dir=output_dir)
         _commit_output(stream)
     if exit_code != EXIT_OK:
         raise typer.Exit(code=exit_code)

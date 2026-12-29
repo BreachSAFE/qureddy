@@ -119,6 +119,17 @@ class CertificateDetails(BaseModel):
         return data
 
     @property
+    def is_presented_leaf(self) -> bool:
+        """Only the first server certificate can identify the peer."""
+        return (
+            self.input_kind is None
+            and self.pem is not None
+            and self.certificate_role == "leaf"
+            and self.is_ca is False
+            and (self.chain is None or self.chain.wire_index == 0)
+        )
+
+    @property
     def verified_signer_bits(self) -> int | None:
         """Preserve signer attribution on serialized input."""
         return self.public_key_bits if self.pem and self.is_self_signed is True else None
