@@ -11,8 +11,9 @@ docker run --rm --pull=never --network none --entrypoint /bin/sh \
     /usr/local/bin/qureddy scan cert /certs/self_signed.pem --format html --format pdf -o /tmp/out
     test -s /tmp/out/report.html
     grep -Fq "<span class=\"protocol\">CERT</span> cert://" /tmp/out/report.html
-    pdftotext -layout /tmp/out/report.pdf /tmp/report.txt
-    grep -Eq "^[ ]*BREACHSAFE +QUANTUM CRYPTOGRAPHIC THREAT READINESS REPORT +QuReddy" /tmp/report.txt
+    pdftotext -raw /tmp/out/report.pdf /tmp/report.txt
+    tr -s "[:space:]" " " </tmp/report.txt | grep -Fq \
+        "BREACHSAFE QUANTUM THREAT READINESS REPORT Cryptographic Exposure & Post-Quantum Readiness QuReddy"
     grep -Eq "^[ ]*CERT +cert://" /tmp/report.txt
 '
 
@@ -50,6 +51,8 @@ qureddy scan tls 127.0.0.1:54443 --sni localhost --format html --format pdf -o /
 cd tls
 pdftotext -layout ./*.pdf text.txt
 grep -F 'X25519 alone rejected' text.txt
+grep -F 'SERVER REJECTED TLS 1.0, TLS 1.1, TLS 1.2' text.txt
+grep -F '<strong class="report-label positive">Server rejected TLS 1.0, TLS 1.1, TLS 1.2</strong>' ./*.html
 grep -B1 'Classical fallback</span>' ./*.html | grep -F '<div class="positive">'
 grep -B1 'Trust check · OpenSSL' ./*.html | grep -F '<div class="failed">'
 LAB
