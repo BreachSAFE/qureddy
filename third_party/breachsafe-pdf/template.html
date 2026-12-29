@@ -7,7 +7,8 @@
   {{- if .TLS}}
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {{- end}}
-  <title>{{if .TLS}}{{.Target.Locator | endpoint}} · {{end}}BreachSAFE Executive Readiness</title>
+  {{- $title := "Quantum Threat Readiness Report"}}
+  <title>{{if .TLS}}{{.Target.Locator | endpoint}} · {{end}}QuReddy · {{$title}}</title>
   <style>
     /* Keep the print page, browser canvas and evidence colors in the same theme. */
     :root {
@@ -62,9 +63,14 @@
     .findings-section h2, .policy-summary { break-after: avoid; }
     .dns-table thead { display: table-header-group; }
 
-    .header-strip { height: 6px; background: linear-gradient(90deg, #009da6 0%, #00c4b4 50%, #009da6 100%); }
-
-    header { padding: 1.5rem 3rem; display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--line); }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 6px; padding: 1.5rem 2rem 6px; border-bottom: 1px solid var(--line); }
+    .wordmark strong { font-size: 16px; letter-spacing: 1.7px; }
+    .wordmark b { margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--line); color: var(--accent); font-size: 17px; }
+    .report-title, .tls-label { font: bold 11px/1.4 'JetBrains Mono', monospace; letter-spacing: 1px; text-transform: uppercase; }
+    .scan-meta { display: flex; flex-wrap: wrap; justify-content: space-between; margin: 10px 2rem 0;
+      font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+    .scan-meta code { font-size: 10px; }
 
     /* QuScore card - color based on rating */
     .quscore-card {
@@ -151,16 +157,12 @@
       font: 14px/1.4 'Atkinson Hyperlegible Next', Arial, sans-serif; overflow-wrap: anywhere; }
     .tls-line { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; }
     .tls-line > * { min-width: 0; }
-    .tls-line h2 { white-space: nowrap; flex: none; }
-    .tls-brand { align-items: center; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
-    .tls-brand strong { font-size: 16px; letter-spacing: 1.7px; }
-    .tls-brand b { margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--line); color: var(--accent); font-size: 17px; }
-    .page h1, .page h2 { font-family: 'Space Grotesk', Arial, sans-serif; }
-    .page h1 { font-size: 27px; letter-spacing: -.7px; }
-    .page h2 { font-size: 18px; letter-spacing: -.3px; break-after: avoid; }
+    section .tls-line h2 { white-space: nowrap; flex: none; }
+    header { padding: 0 0 6px; }
+    .page .tls-title h2 { font-size: 27px; letter-spacing: -.7px; }
+    .page h2 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 18px; letter-spacing: -.3px; break-after: avoid; }
     .page section, .tls-title { margin-top: 14px; }
     .page small, .tls-muted { color: var(--muted); font-size: 12px; }
-    .tls-label { font: bold 11px/1.4 'JetBrains Mono', monospace; letter-spacing: 1px; text-transform: uppercase; }
     /* Table cells keep the score and its scale together in WeasyPrint. */
     .tls-band { display: table; table-layout: fixed; width: 100%; break-inside: avoid; }
     .tls-band > div { display: table-cell; vertical-align: middle; }
@@ -263,16 +265,16 @@
   </style>
 </head>
 <body>
-  {{- define "helmet"}}<img alt="" src="data:image/png;base64,{{.HelmetPNG}}">{{end}}
+  {{- define "scanStamp"}}{{with .Scan.ScannerName}}{{upper .}} &nbsp; · &nbsp; {{end}}{{.Scan.CompletedAt | formatTimestamp}}{{end}}
   <div class="page">
+    <header>
+      <div class="wordmark"><img alt="" src="data:image/png;base64,{{.HelmetPNG}}"><strong>BREACHSAFE</strong><b>QuReddy</b></div>
+      <h1 class="report-title">{{$title}}</h1>
+    </header>
     {{if .TLS}}
-    <div class="tls-line tls-brand">
-      <div class="wordmark">{{template "helmet" .}}<strong>BREACHSAFE</strong><b>QuReddy</b></div>
-      <span class="tls-label">TLS assessment &nbsp; / &nbsp; Executive report</span>
-    </div>
     <div class="tls-line tls-title">
-      <h1>{{or (.Target.Locator | endpoint) "Unavailable"}}</h1>
-      <span class="tls-muted">{{.Scan.CompletedAt | formatTimestamp}}</span>
+      <h2>{{or (.Target.Locator | endpoint) "Unavailable"}}</h2>
+      <span class="tls-muted">{{template "scanStamp" .}}</span>
     </div>
     <section class="tls-band tls-hero">
       <div>
@@ -436,19 +438,10 @@
     </section>
     <div class="tls-id">QuReddy {{.ScannerVersion}} &nbsp; · &nbsp; {{.Scan.ID}}</div>
     {{else}}
-    <div class="header-strip"></div>
-
-    <!-- Header: scan.completed_at, scan.id -->
-    <header>
-      <div>
-        <h1 class="font-mono wordmark" style="font-size: 1.1rem; font-weight: 600; letter-spacing: 0.1em; color: var(--ink);">{{template "helmet" .}}BREACHSAFE</h1>
-        <p class="font-mono text-xs text-muted mt-1">QuReddy Report{{if .ScannerVersion}} v{{.ScannerVersion}}{{end}}</p>
-      </div>
-      <div style="text-align: right;">
-        <p class="font-mono text-xs text-muted">{{.Scan.CompletedAt | formatTimestamp}}</p>
-        <p class="font-mono mt-1" style="font-size: 0.6rem; color: var(--muted);">{{.Scan.ID}}</p>
-      </div>
-    </header>
+    <div class="scan-meta">
+      <span>{{template "scanStamp" .}}</span>
+      <code>{{if .ScannerVersion}}QuReddy {{.ScannerVersion}} · {{end}}{{.Scan.ID}}</code>
+    </div>
 
     <!-- Target metadata -> endpoint, or account and provider for a wallet. -->
     {{- $grade := .Scan.QuScoreRating -}}
