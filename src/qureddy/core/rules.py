@@ -4,6 +4,7 @@
 
 Loads registry.json once and caches it. Lookup chain:
   rules[rule_id].description → cwe[rules[rule_id].cwe].description → default.description
+  confirmed protocol labels → rule headline and remediation → assessment only
 """
 
 from __future__ import annotations
@@ -61,6 +62,20 @@ def description_for_rule(rule_id: str) -> str:
     if isinstance(text := cwe.get("description"), str) and text:
         return text
     return str(data.get("default", {}).get("description", "Review for crypto-agility gaps."))
+
+
+def protocol_guidance(rule_id: str, protocol: str) -> tuple[str, str]:
+    """Render a single literal protocol slot without evaluating template expressions."""
+    rule = _load_rules()["rules"][rule_id]
+    headline = rule.get("headline")
+    if not isinstance(headline, str) or not re.fullmatch(
+        r"[^{}\r\n]*\{protocol\}[^{}\r\n]*", headline
+    ):
+        raise ValueError(f"Invalid protocol headline for {rule_id}")
+    action = rule.get("remediation")
+    if not isinstance(action, str) or not action.strip():
+        raise ValueError(f"Invalid remediation for {rule_id}")
+    return headline.replace("{protocol}", protocol), action
 
 
 def _merge_text(observed: str | None, guidance: str) -> str:

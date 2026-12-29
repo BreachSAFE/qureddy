@@ -13,6 +13,7 @@ from qureddy.scanners.common.evaluation.facts import (
     normalize_facts,
     tls13_not_offered,
 )
+from qureddy.scanners.common.evaluation.legacy_tls import legacy_tls_guidance
 from qureddy.scanners.common.evaluation.reasons import reason_codes
 
 __all__ = [
@@ -22,6 +23,7 @@ __all__ = [
     "derive_signals",
     "evaluate_posture",
     "evaluate_posture_state",
+    "legacy_tls_guidance",
     "normalize_facts",
     "reason_codes",
     "tls13_not_offered",

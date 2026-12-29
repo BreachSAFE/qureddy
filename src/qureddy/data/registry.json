@@ -16,6 +16,7 @@
     },
     "tls.legacy.protocol_offered": {
       "cwe": "CWE-757",
+      "headline": "The server still accepts {protocol}, exposing clients to legacy security risks",
       "description": "The endpoint accepts a deprecated TLS version. A single legacy client population can keep an obsolete protocol in service for years and delay adoption of quantum-resistant key establishment. RFC 8996 §§4–5 prohibit negotiation of TLS 1.0 and TLS 1.1. NIST SP 800-52 Rev. 2 §3.1 covers TLS server version support.",
       "remediation": "Disable TLS 1.0 and TLS 1.1 and prioritize TLS 1.3. Where existing clients require TLS 1.2, document the dependency and its retirement date. Confirm that every TLS termination point rejects the deprecated versions.",
       "references": [

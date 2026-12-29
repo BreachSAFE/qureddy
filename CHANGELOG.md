@@ -136,6 +136,8 @@ flowchart TD
   once per endpoint. The [score breakdown](docs/quscore.md#5-negotiated-vs-offered)
   links each deduction to evidence. Rescan endpoints whose saved scores
   used earlier weights before strict validation.
+- TLS assessments name the deprecated versions the server accepted. The
+  headline and recommended action use the same registry rule (#2087).
 - DNS reports distinguish direct publication units, assessment coverage
   and the full DNS grade. Quantum readiness is outside DNS policy scope.
   CBOMs identify the DNS scoring policy and Markdown includes collector coverage.

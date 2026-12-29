@@ -38,6 +38,7 @@ from qureddy.scanners.common.evaluation import (
     PostureSignals,
     derive_signals,
     evaluate_posture_state,
+    legacy_tls_guidance,
     tls13_not_offered,
 )
 from qureddy.scanners.common.evaluation import reason_codes as build_reason_codes
@@ -348,6 +349,14 @@ def build_interpretation(
         if protocol == "ike" and signals.classical_kex:
             action = display.evaluation.recommended_action
         exposure, hygiene = statuses
+    if (
+        protocol == "tls"
+        and failure_category is None
+        and (guidance := legacy_tls_guidance(findings, evidence, codes))
+    ):
+        headline, action = guidance
+        evaluation = display.evaluation.model_copy(update={"recommended_action": action})
+        display = display.model_copy(update={"evaluation": evaluation})
     return ScanInterpretation(
         effective=Readiness.UNKNOWN if unresolved else scan_readiness(findings, evidence),
         headline=headline,

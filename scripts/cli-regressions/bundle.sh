@@ -22,6 +22,12 @@ check_reports() {
         --slurpfile nuclei scan.nuclei.jsonl --slurpfile ocsf scan.ocsf.jsonl \
         --slurpfile sarif scan.sarif --slurpfile bom scan.cdx.json '
         $doc[0] as $scan | $scan.findings as $rows | $scan.summary.quscore.score as $score |
+        # Only findings linked to the scored TLS cipher carry a per-finding score.
+        ([$scan.summary.quscore.factors[]? | select(.category == "cipher") | .source]) as $paths |
+        ($rows | map({key:.id, value:(
+            if $scan.target.scheme != "tls" or (.evidence_ids | index($paths[0])) != null
+            then $score else null end
+        )}) | from_entries) as $scores |
         ($rows | map(.finding_hash) | sort) as $hashes |
         ($rows | map([.id, .finding_hash, .evidence_ids]) | sort) as $links |
         ($bom[0].metadata.properties | map({key:.name,value}) | from_entries) as $props |
@@ -44,10 +50,16 @@ check_reports() {
         expect($bom[0].specVersion == "1.7" and $props["qureddy:scan.id"] == $scan.scan.scan_id and
             $props["qureddy:scan.finding_count"] == ($rows | length | tostring);
             "CBOM identity or count differs") |
-        expect(all($nuclei[].meta; ."qureddy:quscore" == $score) and
-            all($sarif[0].runs[0].results[]; .properties.quscore == $score) and
-            all($ocsf[]; [.enrichments[] | select(.type == "qureddy_assessment") |
-                .data.quscore] == [$score]) and
+        expect($scan.target.scheme != "tls" or
+            (($paths | length) == 1 and ($paths[0] | type) == "string" and
+             any($rows[]; (.evidence_ids | index($paths[0])) != null));
+            "TLS cipher evidence missing from findings") |
+        expect(all($nuclei[].meta; ."qureddy:quscore" == $scores[."qureddy:finding_id"]) and
+            all($sarif[0].runs[0].results[].properties; .quscore == $scores[.finding_id]) and
+            all($ocsf[]; .finding_info.uid as $id |
+                [.enrichments[] | select(.type == "qureddy_assessment") | .data.quscore] ==
+                (if $scan.target.scheme == "tls" and $scores[$id] == null
+                 then [] else [$score] end)) and
             ($props["qureddy:scan.quscore"] | if . == null then . else tonumber end) == $score;
             "QuScore differs from canonical JSON") | true
     ' >/dev/null || die "$1 output consistency"
@@ -63,8 +75,12 @@ check_csv() {
             [scan.fetch("scan").fetch("scan_id"), finding.fetch("id"), finding.fetch("finding_hash")]
         end
         abort "CSV identity mismatch" unless reported.sort == expected.sort
-        score = scan.dig("summary", "quscore", "score").to_s
-        abort "CSV score mismatch" unless rows.all? { |r| r["quscore_score"].to_s == score }
+        # check_reports already compared these per-finding scores with native evidence.
+        scores = File.foreach("scan.nuclei.jsonl").to_h do |line|
+            meta = JSON.parse(line).fetch("meta")
+            [meta.fetch("qureddy:finding_id"), meta["qureddy:quscore"].to_s]
+        end
+        abort "CSV score mismatch" unless rows.all? { |r| r["quscore_score"].to_s == scores.fetch(r["finding_id"]) }
         if scan.dig("target", "scheme") == "eth"
             id = scan.fetch("assets").first.fetch("locator")
             abort "CSV lost the wallet account" unless rows.all? { |r| r["Resource ID"] == id }
