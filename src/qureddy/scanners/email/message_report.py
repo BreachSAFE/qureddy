@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING
 
 from qureddy.core.models import Confidence, Finding, Readiness, Severity
@@ -152,12 +153,13 @@ def _mime_finding(row: Evidence, kind: str, digest: str | None) -> Finding:
     rule = "email.mime"
     remediation = None
     if digest:
-        title = rule_text(rule, "title_legacy_digest", content=label, digest=digest)
+        legacy = partial(rule_text, rule, outcome="legacy_digest")
+        title = legacy("title", content=label, digest=digest)
         reference = "RFC 6151 §2" if digest == "MD5" else "RFC 8551 §2.1"
         if kind == "openpgp_signed":
             reference = "RFC 9580 §9.5"
-        detail = rule_text(rule, "description_legacy_digest", digest=digest, reference=reference)
-        remediation = rule_text(rule, "remediation_legacy_digest")
+        detail = legacy("description", digest=digest, reference=reference)
+        remediation = legacy("remediation")
         severity = Severity.MEDIUM
     else:
         title = rule_text(rule, "title", content=label)

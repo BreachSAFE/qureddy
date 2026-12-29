@@ -578,9 +578,13 @@
     "email.mime": {
       "title": "Declared {content}",
       "description": "The outer MIME header declares {content}. Content and algorithms remain unverified.",
-      "title_legacy_digest": "Declared {content} · deprecated {digest} digest",
-      "description_legacy_digest": "The outer MIME header declares {digest}, deprecated for signatures ({reference}). The signature and actual digest remain unverified.",
-      "remediation_legacy_digest": "Verify the digest used by the signature. Replace deprecated signing digests and verify a newly signed message.",
+      "outcomes": {
+        "legacy_digest": {
+          "title": "Declared {content} · deprecated {digest} digest",
+          "description": "The outer MIME header declares {digest}, deprecated for signatures ({reference}). The signature and actual digest remain unverified.",
+          "remediation": "Verify the digest used by the signature. Replace deprecated signing digests and verify a newly signed message."
+        }
+      },
       "remediation": "Verify the declared protection against the original MIME content.",
       "references": [
         "https://www.rfc-editor.org/rfc/rfc8551.html#section-3",

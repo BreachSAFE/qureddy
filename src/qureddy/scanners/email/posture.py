@@ -288,13 +288,7 @@ def _hop_summary(axes: PostureAxes, reasons: set[str]) -> str:
                 return "No verified SMTP session was established."
             return rule_text("email.smtp.session", "headline", outcome=code.removeprefix("smtp_"))
     if "smtp_encrypted" in reasons:
-        field = {
-            AxisStatus.HYBRID: "hybrid",
-            AxisStatus.PURE_PQ: "pure_pq",
-            AxisStatus.CLASSICAL: "classical",
-            AxisStatus.UNKNOWN: "unknown",
-        }[axes.key_exchange]
-        return rule_text("email.smtp.session", field, outcome="encrypted")
+        return rule_text("email.smtp.session", axes.key_exchange.value, outcome="encrypted")
     return ""
 
 

@@ -13,7 +13,7 @@ import json
 import re
 from functools import cache
 from importlib import resources
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 if TYPE_CHECKING:
     from qureddy.core.models import Finding
@@ -30,20 +30,22 @@ def _load_rules() -> dict[str, Any]:
     return data
 
 
+def _entry(table: Literal["rules", "cwe"], key: str | None) -> dict[str, Any]:
+    """Look up metadata. Callers decide whether a missing entry is an error."""
+    rows: dict[str, dict[str, Any]] = _load_rules()[table]
+    return rows.get(key, {}) if key else {}
+
+
 def cwe_ids_for_rule(rule_id: str) -> tuple[str, ...]:
     """Return CWE IDs for a rule, or empty tuple if unmapped."""
-    data = _load_rules()
-    rule = data.get("rules", {}).get(rule_id)
-    if rule and rule.get("cwe"):
-        return (rule["cwe"],)
-    return ()
+    cwe = _entry("rules", rule_id).get("cwe")
+    return (cwe,) if cwe else ()
 
 
 def cvss_for_cwe(cwe_id: str) -> tuple[float, str] | None:
     """Return (cvss_score, cvss_metrics) for a CWE, or None if unmapped."""
-    data = _load_rules()
-    cwe = data.get("cwe", {}).get(cwe_id)
-    if cwe and cwe.get("cvss_score") is not None:
+    cwe = _entry("cwe", cwe_id)
+    if cwe.get("cvss_score") is not None:
         return (cwe["cvss_score"], cwe.get("cvss_metrics", ""))
     return None
 
@@ -53,20 +55,17 @@ def description_for_rule(rule_id: str) -> str:
 
     Lookup: rules[rule_id].description → cwe[cwe_id].description → default.description
     """
-    data = _load_rules()
-    rule = data.get("rules", {}).get(rule_id)
-
-    if rule and isinstance(text := rule.get("description"), str) and text:
-        return text
-    cwe = data.get("cwe", {}).get(rule.get("cwe"), {}) if rule else {}
-    if isinstance(text := cwe.get("description"), str) and text:
-        return text
-    return str(data.get("default", {}).get("description", "Review for crypto-agility gaps."))
+    rule = _entry("rules", rule_id)
+    for row in (rule, _entry("cwe", rule.get("cwe"))):
+        if isinstance(text := row.get("description"), str) and text:
+            return text
+    default = _load_rules().get("default", {})
+    return str(default.get("description", "Review for crypto-agility gaps."))
 
 
 def rule_text(rule_id: str, field: str, *, outcome: str | None = None, **values: str) -> str:
     """Substitute only the declared slots, without interpreting evidence as a template."""
-    rule = _load_rules()["rules"].get(rule_id, {})
+    rule = _entry("rules", rule_id)
     if outcome is not None:
         rule = rule.get("outcomes", {}).get(outcome, {})
     text = rule.get(field)
@@ -97,8 +96,8 @@ def _merge_text(observed: str | None, guidance: str) -> str:
 def guidance_fields(finding: Finding, *, asset_protocol: str) -> dict[str, object]:
     """Merge citations for every registered rule before deciding who owns the wording."""
     key = finding.rule_id
-    rule = _load_rules()["rules"].get(key)
-    if rule is None:
+    rule = _entry("rules", key)
+    if not rule:
         return {}
     links = rule.get("references", [])
     if not isinstance(links, list) or not all(
@@ -119,9 +118,7 @@ def guidance_fields(finding: Finding, *, asset_protocol: str) -> dict[str, objec
         return fields
     if not links:
         raise ValueError(f"Missing references for {key}")
-    action = rule.get("remediation")
-    if not isinstance(action, str) or not action.strip():
-        raise ValueError(f"Invalid remediation for {key}")
+    action = rule_text(key, "remediation")
     fields["description"] = _merge_text(finding.description, description_for_rule(key))
     fields["remediation"] = _merge_text(finding.remediation, action)
     return fields
@@ -129,7 +126,5 @@ def guidance_fields(finding: Finding, *, asset_protocol: str) -> dict[str, objec
 
 def cwe_name(cwe_id: str) -> str | None:
     """Return display name for a CWE ID."""
-    data = _load_rules()
-    cwe = data.get("cwe", {}).get(cwe_id)
-    name = cwe.get("name") if cwe else None
+    name = _entry("cwe", cwe_id).get("name")
     return name if isinstance(name, str) else None

@@ -32,7 +32,7 @@ scan() {
             $catalog[0].rules[$id] as $rule |
             [.findings[] | select(.rule_id == $id)] as $rows |
             (if $label == "sha1" and $id == "email.mime"
-             then $rule.remediation_legacy_digest else $rule.remediation end) as $action |
+             then $rule.outcomes.legacy_digest.remediation else $rule.remediation end) as $action |
             ($rows | length) == 1 and ($rule.references | length) > 0 and
             ($action | length) > 0 and
             ($rows[0] | .remediation == $action and
