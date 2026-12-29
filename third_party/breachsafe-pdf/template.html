@@ -204,6 +204,9 @@
     footer { position: static; background: white; border: 0; }
     .footer-inner { padding: 8px 0 0; flex-wrap: wrap; }
     .footer-links { flex-wrap: wrap; white-space: normal; }
+    .footer-hndl { margin-left: auto; white-space: nowrap; }
+    .footer-hndl a { color: #036459; font-size: 12px; font-weight: bold;
+      text-decoration: underline; text-underline-offset: 2px; }
     .footer-strip { display: none; }
     @media print {
       .page { padding: 0; }
@@ -622,7 +625,12 @@
             Docker
           </a>
         </div>
+        {{if .TLS}}
+        {{/* WeasyPrint needs an inline link inside the flex item to emit a PDF annotation. */}}
+        <span class="footer-hndl"><a href="https://breachsafe.io/hndl">Harvest now, decrypt later ↗</a></span>
+        {{else}}
         <strong class="font-mono">BreachSAFE</strong>
+        {{end}}
       </div>
       <div class="footer-strip"></div>
     </footer>
