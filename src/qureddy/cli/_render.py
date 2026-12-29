@@ -387,11 +387,17 @@ def _render_document(
     reproducible: bool,
 ) -> None:
     """Render into the buffer owned by the selected destination."""
+    from qureddy.output.document import converter_path  # noqa: PLC0415
     from qureddy.output.html import render_html  # noqa: PLC0415
     from qureddy.output.pdf import render_pdf  # noqa: PLC0415
 
-    if shutil.which("breachsafe-pdf") is None:
-        _fail("breachsafe-pdf is required for PDF and HTML output", EXIT_LOCAL_DEPENDENCY)
+    # An absolute argument checks only that file, even with another renderer on PATH.
+    if shutil.which(str(converter_path())) is None:
+        _fail(
+            "QuReddy's private breachsafe-pdf is unavailable. "
+            "Use the matching image or run 'just report-tools' in the checkout.",
+            EXIT_LOCAL_DEPENDENCY,
+        )
     try:
         if fmt is OutputFormat.PDF:
             render_pdf(result, stream, cbom=cbom, theme=theme, reproducible=reproducible)

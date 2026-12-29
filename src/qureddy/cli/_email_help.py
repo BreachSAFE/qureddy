@@ -53,7 +53,7 @@ to ignore both settings and disable all network access."""
 _REPORT_TOOLS = (
     "Report tools are included. Mount a writable directory to keep the files."
     if _IN_IMAGE
-    else "Install breachsafe-pdf and its PDF renderer. Email PDF also needs pdftotext."
+    else "Run 'just report-tools' in the checkout. Email PDF needs WeasyPrint and pdftotext."
 )
 _EXAMPLES = f"""\
 EXAMPLES:

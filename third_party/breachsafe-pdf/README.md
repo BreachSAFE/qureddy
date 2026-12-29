@@ -65,6 +65,26 @@ when the document fields change.
 
 ## Build and run
 
+For the QuReddy CLI, run `just report-tools` at the repository root. Rebuild
+after changing the converter or template. The recipe verifies the manifest
+and installs into the project's Python environment. The Docker build does
+this during image creation. Neither CLI searches PATH for `breachsafe-pdf`.
+
+The Python wheel does not include a platform binary. For a separate wheel
+installation, activate its environment and run these commands from the root
+of the matching release with Go installed.
+
+```sh
+(
+  set -eu
+  target=$(python -c 'from qureddy.output.document import converter_path; print(converter_path())')
+  cd third_party/breachsafe-pdf
+  shasum -a 256 -c SHA256SUMS
+  mkdir -p "$(dirname "$target")"
+  CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -buildvcs=false -o "$target" .
+)
+```
+
 Run these commands in this directory for a local build and a current CBOM.
 
 ```sh

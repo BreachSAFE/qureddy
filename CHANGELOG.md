@@ -134,6 +134,9 @@ flowchart TD
 
 ### Changed
 
+- HTML and PDF use the converter installed for this QuReddy version.
+  A copy on PATH cannot override it. From a checkout, run `just report-tools`
+  before exporting documents. The Docker image includes the converter.
 - Endpoint HTML and PDF filenames include the host, port and UTC scan
   completion time. TLS reports show the scored path, endpoint fallback,
   leaf identity and signature evidence. Executive reports omit raw PEM
