@@ -67,8 +67,8 @@ preserves the original evidence records and probe results.
 | `version` | CycloneDX document revision, currently `1` |
 
 QuReddy validates the final document against its own semantic rules.
-[Conformance checks](#14-validation-contract) use the pinned CycloneDX
-1.7.2 assets. The document’s `specVersion` remains `1.7`.
+[Conformance checks](#14-validation-contract) verify the schema files against the
+[conformance manifest](../../tests/conformance/manifest.json).
 
 ## 3. Metadata
 
@@ -80,8 +80,8 @@ selected.
 
 Read `qureddy:scan.quscore_method` and `qureddy:scan.quscore_scope`
 alongside `qureddy:scan.quscore` and `qureddy:scan.quscore_rating`.
-For example, the [PostgreSQL CBOM](../samples/tls/postgres-after.cdx.json)
-records **795 (A)** for method `quscore-v1` and scope `endpoint`. Its
+The [archived PostgreSQL CBOM](../samples/tls/postgres-after.cdx.json)
+records **795 (A)** with `endpoint` scope under the earlier method. Its
 [five factors](starttls-profiles.md#32-postgresql-comparison) total
 495 points above the 300-point base.
 
@@ -712,8 +712,8 @@ the completed document before QuReddy writes it. They reject the following.
 - Secret-like fields or material detected by the exporter
 
 The [conformance gate](../engineering/cbom-conformance.md) checks the
-generator against the pinned CycloneDX 1.7.2 JSON schemas and
-`cyclonedx-cli` 0.33.1. These CI checks use a fixture matrix with
+generator against the CycloneDX JSON schemas and the independent
+`cyclonedx-cli` validator. These checks use a fixture matrix with
 positive and negative cases. The installed console canary checks
 successful and failed scan bytes and rendering determinism.
 

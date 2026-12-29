@@ -90,8 +90,8 @@ immediately, including implicit FTPS or a direct TLS PostgreSQL service.
 
 ### 3.1 Recorded STARTTLS results
 
-All 14 saved CBOMs use `quscore-v1` endpoint grading. The
-[TLS v2 method](../quscore.md#3-score-range-and-qurating) grades one
+The 14 archived CBOMs use endpoint grading. The
+[current TLS method](../quscore.md#3-score-range-and-qurating) grades one
 observed path and omits the legacy bonus.
 
 The PostgreSQL, MySQL and GreenMail rows use local servers. Nine
@@ -142,8 +142,8 @@ TLS versions from the [protocol components](cbom.md#protocols).
 
 ### 3.2 PostgreSQL comparison
 
-We ran [`quscore-v1` build `f413e76`](../quscore.md#7-example-scores) against one
-PostgreSQL 19 listener and changed only [`ssl_groups`](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-SSL-GROUPS).
+The [archived comparison](../quscore.md#7-example-scores) used one
+PostgreSQL listener. We changed only [`ssl_groups`](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-SSL-GROUPS).
 Both scans used `--starttls postgres` and the same ML-DSA-87 server
 certificate. The TLS version and cipher suite stayed fixed.
 
@@ -259,7 +259,7 @@ with `state = not_run`.
 | `tls.legacy_cipher_sweep` | `starttls_unsupported_by_runtime` | The helper cannot perform the requested upgrade. |
 | `tls.legacy_cipher_sweep` | `xmpphost_unsupported_by_runtime` | The XMPP request needs `-xmpphost`, which the helper lacks. |
 
-QuReddy permits the optional [OpenSSL 1.0.2 helper](https://docs.openssl.org/1.0.2/man1/s_client/#options)
+QuReddy permits the optional [legacy OpenSSL helper](../architecture/legacy-openssl.md#coverage-and-limits)
 for `smtp`, `pop3`, `imap` and `ftp`. It also permits `xmpp` when SNI
 is absent. When the primary probes reach the service, the primary runtime
 can continue even if QuReddy skips the helper. For a missing, disabled
@@ -278,8 +278,8 @@ A timeout, another gap or any acceptance of an older version blocks
 the exception. The coverage receipt remains in the report.
 
 The [recorded PostgreSQL runs](#32-postgresql-comparison) satisfied
-those checks. Their `quscore-v1` reports included a 30-point bonus.
-TLS v2 uses the rejections only for grade eligibility.
+those checks. The archived reports included a 30-point bonus.
+The current method uses the rejections only for grade eligibility.
 
 A failed OpenSSL invocation alone cannot establish a server refusal.
 Check the [failure category](failure-categories.md#1-category-table) and

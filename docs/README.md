@@ -27,7 +27,7 @@ Start with the target. A service scan shows what a client can negotiate
 or what the server offers. A file inventory shows what ships on disk or
 inside an image. [QuScore](quscore.md) explains which results earn a grade.
 
-[![QuReddy checks TLS, SSH, IKE, DNS, email, certificates and public wallets. TLS, SSH, DNS, email and individual certificates can earn a QuScore. Directory and image scans return CycloneDX inventories.](diagrams/guides/choose-a-scan.svg)](diagrams/guides/choose-a-scan.svg)
+[![QuReddy checks TLS, SSH, IKE, DNS, email, certificates and public wallets. TLS, SSH, confirmed IKEv1 exposure, DNS, email and individual certificates can earn a QuScore. Directory and image scans return CycloneDX inventories.](diagrams/guides/choose-a-scan.svg)](diagrams/guides/choose-a-scan.svg)
 
 [Browse the illustrated guides](diagrams/guides.md) · [All diagrams](diagrams/README.md) · [Compare reports](reference/cli.md#10-output-formats)
 
@@ -35,7 +35,7 @@ inside an image. [QuScore](quscore.md) explains which results earn a grade.
 | --- | --- | --- |
 | [TLS and STARTTLS](how-to/scan-tls.md) | `scan tls` | Negotiated group, accepted cipher suites, certificate chain and [server name](how-to/scan-ip-with-sni.md) |
 | [SSH and SFTP](how-to/scan-ssh.md) | `scan ssh` | Key exchange, host keys, ciphers and MACs offered before login |
-| [IKE gateway](how-to/scan-ike.md) | `scan ike` | Replies, notifications and transforms for each proposal |
+| [IKE gateway](how-to/scan-ike.md) | `scan ike` | [Confirmed IKEv1 exposure](quscore.md#15-ikev1-exposure), replies and rejected proposals |
 | [Mail domain](reference/cli.md#mail-domain-dns) | `scan dns` | Published controls, DNSSEC and TLSA records |
 | [Email](how-to/scan/masterclass/email-security.md) | `scan email` | Domain policy, SMTP transport, message signatures or saved delivery evidence |
 | [X.509 certificates](how-to/sample-output.md#5-compare-certificate-and-tls-results) | `scan cert` | Public keys, signatures, validity and permitted use |

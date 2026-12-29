@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
 <title id="t">One TLS scan, two OpenSSL runtimes</title>
-<desc id="d">QuReddy checks one TLS endpoint with OpenSSL 3.5.x and an isolated OpenSSL 1.0.2u helper. The teal path shows the primary runtime. The amber path shows the additional checks for older cipher suites.</desc>
+<desc id="d">QuReddy checks one TLS endpoint with two OpenSSL runtimes. The primary runtime checks modern TLS and post-quantum key exchange. An isolated helper checks legacy cipher suites.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -854,12 +854,12 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text x="519" y="228" font-size="23" text-anchor="middle" letter-spacing="3.5" fill="#78dacc" >QUREDDY</text>
 <text x="1115" y="536" font-size="21" text-anchor="middle" letter-spacing="1.25" fill="#c4d2df" >TLS ENDPOINT</text>
 <text x="178" y="550" font-size="21" text-anchor="middle" letter-spacing="1.25" fill="#c4d2df" >SCAN TLS</text>
-<text x="481" y="118" font-size="24" text-anchor="end" letter-spacing="0.3" fill="#78dacc" >OpenSSL 3.5.x</text>
-<text x="481" y="146" font-size="17" text-anchor="end" letter-spacing="1.4" fill="#90a4b6" >PRIMARY RUNTIME</text>
+<text x="481" y="118" font-size="24" text-anchor="end" letter-spacing="0.3" fill="#78dacc" >Primary OpenSSL</text>
+<text x="481" y="146" font-size="17" text-anchor="end" letter-spacing="1.4" fill="#90a4b6" >MODERN TLS + PQC</text>
 <path d="M500 111h40l75 44" fill="none" stroke="#536573" stroke-width="1.4" />
 <ellipse cx="615" cy="155" rx="3" ry="3" fill="#78dacc" stroke="none" stroke-width="0" />
-<text x="456" y="635" font-size="24" text-anchor="end" letter-spacing="0.3" fill="#f0ba69" >OpenSSL 1.0.2u</text>
-<text x="456" y="663" font-size="17" text-anchor="end" letter-spacing="1.4" fill="#90a4b6" >LEGACY HELPER</text>
+<text x="456" y="635" font-size="24" text-anchor="end" letter-spacing="0.3" fill="#f0ba69" >Legacy OpenSSL</text>
+<text x="456" y="663" font-size="17" text-anchor="end" letter-spacing="1.4" fill="#90a4b6" >OLDER CIPHER SUITES</text>
 <path d="M475 628h40l58 -34" fill="none" stroke="#536573" stroke-width="1.4" />
 <ellipse cx="573" cy="594" rx="3" ry="3" fill="#f0ba69" stroke="none" stroke-width="0" />
 </svg>

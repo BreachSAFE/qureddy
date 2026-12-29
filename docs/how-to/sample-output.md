@@ -9,14 +9,15 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
-Follow the [BadSSL assessment](../../README.md#62-run-a-badssl-assessment)
-from QuScore to DefectDojo and CycloneDX. [Download the saved reports](../samples/badssl/)
-to inspect the same findings offline. To [create your own import files](#3-create-files-for-import),
-use the self-contained Docker example.
+The [current BadSSL PDF](../samples/tls/badssl.com.pdf) shows **398 (F)**
+and 22 findings. [Check the scoring calculation](../quscore.md#7-example-scores)
+and [open the matching CBOM](../samples/tls/badssl.com.cdx.json).
 
-The saved TLS reports and screenshots in this guide use the earlier
-`quscore-v1` endpoint method. The [TLS v2 method](../quscore.md#3-score-range-and-qurating)
-grades one path, introduces B+ and omits the legacy bonus.
+This guide traces an earlier **22-finding** BadSSL import from the
+[archived PDF](../samples/badssl/report.pdf) to DefectDojo and CycloneDX.
+Its TLS comparisons use the earlier endpoint method, which included a
+legacy coverage bonus. [Download the import files](../samples/badssl/) or
+[create your own with Docker](#3-create-files-for-import).
 
 ## Contents
 
@@ -35,6 +36,18 @@ grades one path, introduces B+ and omits the legacy bonus.
    - [Trace ISRG Root X1 to its files](#trace-isrg-root-x1-to-its-files)
 
 ## 1. Read QuScore and findings
+
+The [current export](../samples/tls/badssl.com.nuclei.jsonl) and the
+[DefectDojo import](../samples/badssl/scan.nuclei.jsonl) contain the same
+22 finding hashes. The grade changed because the scoring method changed.
+From the repository root, compare the identifiers in both files.
+
+```bash
+jq -n --slurpfile imported docs/samples/badssl/scan.nuclei.jsonl \
+  --slurpfile current docs/samples/tls/badssl.com.nuclei.jsonl \
+  'def hashes: map(."matcher-name") | sort;
+   {findings: ($current | length), match: (($imported | hashes) == ($current | hashes))}'
+```
 
 The [Rich terminal report](../images/badssl-rich.png) gives this TLS endpoint
 a [QuScore](../quscore.md) of 453 (D). In `--format json`, the same values
@@ -189,14 +202,14 @@ when the command finishes.
    Choose the **Info** threshold and upload `reports/caddy/scan.nuclei.jsonl`.
 2. **Inventory** — Open `reports/caddy/scan.cdx.json` in a CycloneDX viewer
    that supports cryptographic assets. The
-   [BreachSAFE CBOM Visualizer](../../README.md#11-compare-cryptographic-exposure)
+   [BreachSAFE CBOM Visualizer](#compare-saved-reports)
    displays the key exchange, certificate and QuScore for a measured TLS endpoint.
 
 For a [full evidence bundle](../../README.md#71-generate-a-complete-evidence-package), replace
 `--format cbom -o /reports/caddy` with `--output-dir /reports/bundle`.
 Keep `--format nuclei` to include the DefectDojo export in the same run.
 
-[![Seven native scans produce a ScanResult. TLS, SSH, certificate, DNS and email can include QuScore. HTML and PDF read the CycloneDX inventory. Theia returns directory and image inventories directly.](../images/qureddy-report-flow.svg)](../images/qureddy-report-flow.svg)
+[![Seven native scans produce a ScanResult. TLS, SSH, confirmed IKEv1, certificate, DNS and email results can include QuScore. HTML and PDF read the CycloneDX inventory. Theia returns directory and image inventories directly.](../images/qureddy-report-flow.svg)](../images/qureddy-report-flow.svg)
 
 ## 4. Save a CBOM in CRYPT
 
@@ -264,8 +277,8 @@ key from the issuer's signature. [Try the bundled ML-DSA-87 example](../../READM
 
 ![Local TLS result of 850 A+ and the BadSSL result of 453 D](../images/tls-comparison.png)
 
-The archived [direct TLS lab](../samples/tls/pqc.cdx.json) earned
-**850 (A+)** under `quscore-v1`.
+The [direct TLS lab](../samples/tls/pqc.cdx.json) earned
+**850 (A+)** under the archived endpoint method.
 ML-KEM-1024 contributed 180 points, TLS 1.3 added 140, AES-256-GCM added
 110 and the ML-DSA-87 leaf signature added 90. The completed legacy checks
 earned 30, bringing the 300-point base to 850.
@@ -278,9 +291,45 @@ a dash. The highest observed category and the floor are both 5.
 
 ### Compare saved reports
 
-![Saved example.com assessment at 685 C with hybrid key exchange](../images/example-quscore.png)
+These archived reports graded the endpoint as a whole and included a legacy
+coverage bonus. Compare their scores within this set.
 
-The primary connection negotiated hybrid `X25519MLKEM768`. The same endpoint
+<table>
+  <tbody>
+    <tr>
+      <th width="50%" align="center">🟢 Local PQC lab · 850 (A+)</th>
+      <th width="50%" align="center">🟢 PostgreSQL STARTTLS · 795 (A)</th>
+    </tr>
+    <tr>
+      <td><a href="../images/lab-quscore.png"><img src="../images/lab-quscore.png" alt="Local lab, 850 A+, ML-KEM-1024 and ML-DSA-87"></a></td>
+      <td><a href="../images/postgres-quscore.png"><img src="../images/postgres-quscore.png" alt="PostgreSQL, 795 A, X25519MLKEM768 and ML-DSA-87"></a></td>
+    </tr>
+    <tr>
+      <th align="center">🟠 example.com · 685 (C)</th>
+      <th align="center">🔴 badssl.com · 453 (D)</th>
+    </tr>
+    <tr>
+      <td><a href="../images/example-quscore.png"><img src="../images/example-quscore.png" alt="example.com, 685 C, X25519MLKEM768 and ECDSA"></a></td>
+      <td><a href="../images/badssl-quscore.png"><img src="../images/badssl-quscore.png" alt="BadSSL, 453 D, RSA-2048 and 16 findings with CWE citations"></a></td>
+    </tr>
+  </tbody>
+</table>
+
+*The proprietary BreachSAFE CBOM Visualizer maps each CycloneDX inventory
+to the endpoint, algorithms, certificates and findings.*
+
+Three differences explain PostgreSQL’s **110-point advantage** over example.com.
+
+- **55 points for the leaf signature.** ML-DSA-87 earned 90 points and ECDSA-256 earned 35.
+- **40 points in penalties.** The website accepted TLS 1.0, TLS 1.1 and 3DES.
+- **15 points in bonus credit.** PostgreSQL rejected older TLS versions and earned 30 points with no weak cipher families. The website earned 15 with one.
+
+Inspect the CycloneDX evidence for the [PQC lab](../samples/tls/pqc.cdx.json),
+[PostgreSQL](../samples/tls/postgres-after.cdx.json),
+[example.com](../samples/tls/example.com.cdx.json) and
+[BadSSL](../samples/badssl/scan.cdx.json).
+
+On example.com, the primary connection negotiated hybrid `X25519MLKEM768`. The same endpoint
 also accepted classical `X25519`. The saved report includes these
 [CycloneDX properties](../reference/cbom.md) for the [685 (C) assessment](../samples/tls/example.com.cdx.json).
 
@@ -314,7 +363,7 @@ to see why the same cipher earned different points.
 
 ### PostgreSQL over STARTTLS
 
-The [archived `quscore-v1` reports](../quscore.md#7-example-scores) compare three
+The [archived endpoint reports](../quscore.md#7-example-scores) compare three
 key exchange configurations on one PostgreSQL listener.
 Each run earned **670 points before key exchange**.
 The base contributed 300, TLS 1.3 added 140, AES-256-GCM added 110,

@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1122" viewBox="0 0 1280 1122" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
 <title id="t">Reading a QuScore</title>
-<desc id="d">BadSSL scored 453 (D), example.com 685 (C) and the local PQC lab 850 (A+). The published bands are F 300–449, D 450–599, C 600–699, B 700–749, A 750–799 and A+ 800–850. A TLS result missing any A+ requirement is capped at 799. Compare scores within the same scope and method.</desc>
+<desc id="d">BadSSL 398 (F), BreachSAFE 680 (B), local PQC lab 820 (A+). TLS grades by score, subject to eligibility checks. F 300–449, D 450–599, C 600–649, B 650–689, B+ 690–749, A 750–799, A+ 800–820.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -23,9 +23,9 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <stop stop-color="#78dacc" stop-opacity="0.26"/>
 <stop offset="1" stop-color="#78dacc" stop-opacity="0"/>
 </radialGradient>
-<radialGradient id="grade-c">
-<stop stop-color="#ffab62" stop-opacity="0.26"/>
-<stop offset="1" stop-color="#ffab62" stop-opacity="0"/>
+<radialGradient id="grade-b">
+<stop stop-color="#f7d66e" stop-opacity="0.26"/>
+<stop offset="1" stop-color="#f7d66e" stop-opacity="0"/>
 </radialGradient>
 <radialGradient id="grade-d">
 <stop stop-color="#ff8c8d" stop-opacity="0.26"/>
@@ -71,20 +71,20 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <path d="M40,150L1240,150" fill="none" stroke="#344655" stroke-width="1.6"/>
 </g>
 <text x="42" y="206" font-size="21" text-anchor="start" letter-spacing="0" fill="#78dacc" >RECORDED TLS RESULTS</text>
-<text x="1238" y="206" font-size="22" text-anchor="end" letter-spacing="0" fill="#a3b5c7" >quscore-v1   /   300 – 850</text>
+<text x="1238" y="206" font-size="22" text-anchor="end" letter-spacing="0" fill="#a3b5c7" >TLS PATH   /   300 – 820</text>
 <g transform="translate(223 383)">
 <g transform="scale(1.15)">
 <ellipse cx="0" cy="-20" rx="158" ry="128" fill="url(#grade-d)" stroke="none" stroke-width="1"/>
 <path d="M-77.67,56.43 A96 96 0 1 1 77.67,56.43" fill="none" stroke="#20323f" stroke-width="13"/>
-<path d="M-77.67,56.43 A96 96 0 0 1 -79.49,-53.82" fill="none" stroke="#ff8c8d" stroke-width="12"/>
+<path d="M-77.67,56.43 A96 96 0 0 1 -94.08,-19.13" fill="none" stroke="#ff8c8d" stroke-width="12"/>
 <path d="M-88.18,64.07L-97.89,71.12" fill="none" stroke="#ff8c8d" stroke-width="2.5"/>
 <path d="M-97.12,49.48L-102.47,52.21" fill="none" stroke="#ff8c8d" stroke-width="2.5"/>
 <path d="M-103.67,33.68L-109.37,35.54" fill="none" stroke="#ff8c8d" stroke-width="2.5"/>
 <path d="M-107.66,17.05L-113.58,17.99" fill="none" stroke="#ff8c8d" stroke-width="2.5"/>
 <path d="M-109,0L-115,0" fill="none" stroke="#ff8c8d" stroke-width="2.5"/>
 <path d="M-107.66,-17.05L-113.58,-17.99" fill="none" stroke="#ff8c8d" stroke-width="2.5"/>
-<path d="M-103.67,-33.68L-109.37,-35.54" fill="none" stroke="#ff8c8d" stroke-width="2.5"/>
-<path d="M-97.12,-49.48L-107.81,-54.93" fill="none" stroke="#ff8c8d" stroke-width="2.5"/>
+<path d="M-103.67,-33.68L-109.37,-35.54" fill="none" stroke="#496477" stroke-width="2.5"/>
+<path d="M-97.12,-49.48L-107.81,-54.93" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M-88.18,-64.07L-93.04,-67.6" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M-77.07,-77.07L-81.32,-81.32" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M-64.07,-88.18L-67.6,-93.04" fill="none" stroke="#496477" stroke-width="2.5"/>
@@ -106,39 +106,39 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <path d="M103.67,33.68L109.37,35.54" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M97.12,49.48L102.47,52.21" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M88.18,64.07L97.89,71.12" fill="none" stroke="#496477" stroke-width="2.5"/>
-<ellipse cx="-79.49" cy="-53.82" rx="6" ry="6" fill="#eef6ff" stroke="none" stroke-width="0"/>
-<text x="0" y="-4" font-size="61" text-anchor="middle" letter-spacing="0" fill="#eef6ff" >453</text>
-<text x="0" y="53" font-size="36" text-anchor="middle" letter-spacing="0" fill="#ff8c8d" >D</text>
+<ellipse cx="-94.08" cy="-19.13" rx="6" ry="6" fill="#eef6ff" stroke="none" stroke-width="0"/>
+<text x="0" y="-4" font-size="61" text-anchor="middle" letter-spacing="0" fill="#eef6ff" >398</text>
+<text x="0" y="53" font-size="36" text-anchor="middle" letter-spacing="0" fill="#ff8c8d" >F</text>
 </g>
 </g>
 <text class="copy" x="223" y="515" font-size="32" text-anchor="middle" font-weight="680" fill="#eef6ff">badssl.com</text>
-<text class="copy" x="223" y="561" font-size="26" text-anchor="middle" font-weight="480" fill="#ff8c8d">TLS 1.0 and 3DES</text>
+<text class="copy" x="223" y="561" font-size="26" text-anchor="middle" font-weight="480" fill="#ff8c8d">TLS offer · 3DES</text>
 <g transform="translate(640 383)">
 <g transform="scale(1.15)">
-<ellipse cx="0" cy="-20" rx="158" ry="128" fill="url(#grade-c)" stroke="none" stroke-width="1"/>
+<ellipse cx="0" cy="-20" rx="158" ry="128" fill="url(#grade-b)" stroke="none" stroke-width="1"/>
 <path d="M-77.67,56.43 A96 96 0 1 1 77.67,56.43" fill="none" stroke="#20323f" stroke-width="13"/>
-<path d="M-77.67,56.43 A96 96 0 0 1 73.97,-61.19" fill="none" stroke="#ffab62" stroke-width="12"/>
-<path d="M-88.18,64.07L-97.89,71.12" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-97.12,49.48L-102.47,52.21" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-103.67,33.68L-109.37,35.54" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-107.66,17.05L-113.58,17.99" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-109,0L-115,0" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-107.66,-17.05L-113.58,-17.99" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-103.67,-33.68L-109.37,-35.54" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-97.12,-49.48L-107.81,-54.93" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-88.18,-64.07L-93.04,-67.6" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-77.07,-77.07L-81.32,-81.32" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-64.07,-88.18L-67.6,-93.04" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-49.48,-97.12L-52.21,-102.47" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-33.68,-103.67L-35.54,-109.37" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M-17.05,-107.66L-17.99,-113.58" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M0,-109L0,-121" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M17.05,-107.66L17.99,-113.58" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M33.68,-103.67L35.54,-109.37" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M49.48,-97.12L52.21,-102.47" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M64.07,-88.18L67.6,-93.04" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M77.07,-77.07L81.32,-81.32" fill="none" stroke="#ffab62" stroke-width="2.5"/>
-<path d="M88.18,-64.07L93.04,-67.6" fill="none" stroke="#496477" stroke-width="2.5"/>
+<path d="M-77.67,56.43 A96 96 0 1 1 81.55,-50.65" fill="none" stroke="#f7d66e" stroke-width="12"/>
+<path d="M-88.18,64.07L-97.89,71.12" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-97.12,49.48L-102.47,52.21" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-103.67,33.68L-109.37,35.54" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-107.66,17.05L-113.58,17.99" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-109,0L-115,0" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-107.66,-17.05L-113.58,-17.99" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-103.67,-33.68L-109.37,-35.54" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-97.12,-49.48L-107.81,-54.93" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-88.18,-64.07L-93.04,-67.6" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-77.07,-77.07L-81.32,-81.32" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-64.07,-88.18L-67.6,-93.04" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-49.48,-97.12L-52.21,-102.47" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-33.68,-103.67L-35.54,-109.37" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-17.05,-107.66L-17.99,-113.58" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M0,-109L0,-121" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M17.05,-107.66L17.99,-113.58" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M33.68,-103.67L35.54,-109.37" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M49.48,-97.12L52.21,-102.47" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M64.07,-88.18L67.6,-93.04" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M77.07,-77.07L81.32,-81.32" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M88.18,-64.07L93.04,-67.6" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
 <path d="M97.12,-49.48L107.81,-54.93" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M103.67,-33.68L109.37,-35.54" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M107.66,-17.05L113.58,-17.99" fill="none" stroke="#496477" stroke-width="2.5"/>
@@ -147,13 +147,13 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <path d="M103.67,33.68L109.37,35.54" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M97.12,49.48L102.47,52.21" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M88.18,64.07L97.89,71.12" fill="none" stroke="#496477" stroke-width="2.5"/>
-<ellipse cx="73.97" cy="-61.19" rx="6" ry="6" fill="#eef6ff" stroke="none" stroke-width="0"/>
-<text x="0" y="-4" font-size="61" text-anchor="middle" letter-spacing="0" fill="#eef6ff" >685</text>
-<text x="0" y="53" font-size="36" text-anchor="middle" letter-spacing="0" fill="#ffab62" >C</text>
+<ellipse cx="81.55" cy="-50.65" rx="6" ry="6" fill="#eef6ff" stroke="none" stroke-width="0"/>
+<text x="0" y="-4" font-size="61" text-anchor="middle" letter-spacing="0" fill="#eef6ff" >680</text>
+<text x="0" y="53" font-size="36" text-anchor="middle" letter-spacing="0" fill="#f7d66e" >B</text>
 </g>
 </g>
-<text class="copy" x="640" y="515" font-size="32" text-anchor="middle" font-weight="680" fill="#eef6ff">example.com</text>
-<text class="copy" x="640" y="561" font-size="26" text-anchor="middle" font-weight="480" fill="#ffab62">Hybrid · also offers TLS 1.0</text>
+<text class="copy" x="640" y="515" font-size="32" text-anchor="middle" font-weight="680" fill="#eef6ff">breachsafe.io</text>
+<text class="copy" x="640" y="561" font-size="26" text-anchor="middle" font-weight="480" fill="#f7d66e">Hybrid · X25519 fallback</text>
 <g transform="translate(1057 383)">
 <g transform="scale(1.15)">
 <ellipse cx="0" cy="-20" rx="158" ry="128" fill="url(#glow)" stroke="none" stroke-width="1"/>
@@ -189,25 +189,27 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <path d="M97.12,49.48L102.47,52.21" fill="none" stroke="#78dacc" stroke-width="2.5"/>
 <path d="M88.18,64.07L97.89,71.12" fill="none" stroke="#78dacc" stroke-width="2.5"/>
 <ellipse cx="77.67" cy="56.43" rx="6" ry="6" fill="#eef6ff" stroke="none" stroke-width="0"/>
-<text x="0" y="-4" font-size="61" text-anchor="middle" letter-spacing="0" fill="#eef6ff" >850</text>
+<text x="0" y="-4" font-size="61" text-anchor="middle" letter-spacing="0" fill="#eef6ff" >820</text>
 <text x="0" y="53" font-size="36" text-anchor="middle" letter-spacing="0" fill="#78dacc" >A+</text>
 </g>
 </g>
 <text class="copy" x="1057" y="515" font-size="32" text-anchor="middle" font-weight="680" fill="#eef6ff">Local PQC lab</text>
 <text class="copy" x="1057" y="561" font-size="26" text-anchor="middle" font-weight="480" fill="#78dacc">ML-KEM-1024 · ML-DSA-87</text>
 <g id="published-grade-bands">
-<rect x="46" y="602" width="188" height="4" rx="2" fill="#ff8c8d"/>
-<text x="140" y="657" text-anchor="middle" font-size="25" fill="#eef6ff"><tspan fill="#ff8c8d" font-size="28">F</tspan> 300–449</text>
-<rect x="246" y="602" width="188" height="4" rx="2" fill="#ff8c8d"/>
-<text x="340" y="657" text-anchor="middle" font-size="25" fill="#eef6ff"><tspan fill="#ff8c8d" font-size="28">D</tspan> 450–599</text>
-<rect x="446" y="602" width="188" height="4" rx="2" fill="#ffab62"/>
-<text x="540" y="657" text-anchor="middle" font-size="25" fill="#eef6ff"><tspan fill="#ffab62" font-size="28">C</tspan> 600–699</text>
-<rect x="646" y="602" width="188" height="4" rx="2" fill="#f7d66e"/>
-<text x="740" y="657" text-anchor="middle" font-size="25" fill="#eef6ff"><tspan fill="#f7d66e" font-size="28">B</tspan> 700–749</text>
-<rect x="846" y="602" width="188" height="4" rx="2" fill="#78dacc"/>
-<text x="940" y="657" text-anchor="middle" font-size="25" fill="#eef6ff"><tspan fill="#78dacc" font-size="28">A</tspan> 750–799</text>
-<rect x="1046" y="602" width="188" height="4" rx="2" fill="#78dacc"/>
-<text x="1140" y="657" text-anchor="middle" font-size="25" fill="#eef6ff"><tspan fill="#78dacc" font-size="28">A+</tspan> 800–850</text>
+<rect x="48" y="602" width="158" height="4" rx="2" fill="#ff8c8d"/>
+<text x="127" y="656" text-anchor="middle" font-size="20" fill="#eef6ff"><tspan fill="#ff8c8d" font-size="23">F</tspan> 300–449</text>
+<rect x="219" y="602" width="158" height="4" rx="2" fill="#ff8c8d"/>
+<text x="298" y="656" text-anchor="middle" font-size="20" fill="#eef6ff"><tspan fill="#ff8c8d" font-size="23">D</tspan> 450–599</text>
+<rect x="390" y="602" width="158" height="4" rx="2" fill="#ffab62"/>
+<text x="469" y="656" text-anchor="middle" font-size="20" fill="#eef6ff"><tspan fill="#ffab62" font-size="23">C</tspan> 600–649</text>
+<rect x="561" y="602" width="158" height="4" rx="2" fill="#f7d66e"/>
+<text x="640" y="656" text-anchor="middle" font-size="20" fill="#eef6ff"><tspan fill="#f7d66e" font-size="23">B</tspan> 650–689</text>
+<rect x="732" y="602" width="158" height="4" rx="2" fill="#f7d66e"/>
+<text x="811" y="656" text-anchor="middle" font-size="20" fill="#eef6ff"><tspan fill="#f7d66e" font-size="23">B+</tspan> 690–749</text>
+<rect x="903" y="602" width="158" height="4" rx="2" fill="#78dacc"/>
+<text x="982" y="656" text-anchor="middle" font-size="20" fill="#eef6ff"><tspan fill="#78dacc" font-size="23">A</tspan> 750–799</text>
+<rect x="1074" y="602" width="158" height="4" rx="2" fill="#78dacc"/>
+<text x="1153" y="656" text-anchor="middle" font-size="20" fill="#eef6ff"><tspan fill="#78dacc" font-size="23">A+</tspan> 800–820</text>
 </g>
 <text class="copy" x="45" y="717" font-size="24" font-weight="550" fill="#eef6ff">TLS A+ requires one TLS 1.3 handshake with ML-KEM-1024, AES-256-GCM and an ML-DSA-87 signature.</text>
 <text class="copy" x="45" y="752" font-size="24" fill="#c4d1dd">The leaf key and issuer signature must use ML-DSA-87. The endpoint must reject TLS 1.0, 1.1 and 1.2.</text>

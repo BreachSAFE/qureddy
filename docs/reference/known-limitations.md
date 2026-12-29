@@ -15,12 +15,12 @@ requires. A completed command can report a gap.
 
 ## Contents
 
-1. [OpenSSL 3.x cipher coverage](#1-openssl-3x-cipher-coverage)
+1. [OpenSSL cipher coverage](#1-openssl-cipher-coverage)
 2. [DNS and mail](#2-dns-and-mail)
 3. [What each scan can establish](#3-what-each-scan-can-establish)
 4. [Missing results in an export](#4-missing-results-in-an-export)
 
-## 1. OpenSSL 3.x cipher coverage
+## 1. OpenSSL cipher coverage
 
 An OpenSSL build can only offer the suites it supports. A modern client may
 miss a legacy suite that the server still accepts. QuReddy runs bounded probes
@@ -84,7 +84,7 @@ The former is direct adverse evidence. The latter leaves the connection unassess
 | --- | --- |
 | [TLS](../how-to/scan-tls.md) | A negotiated hybrid exchange describes that connection. Check the other accepted versions and suites for fallback paths. |
 | [SSH](../how-to/scan-ssh.md#4-read-the-verdict) | The offer grade covers advertised algorithms. Readiness can remain `unknown` because the client has yet to select an exchange. |
-| [IKE](../how-to/scan-ike.md#5-interpret-the-result) | A rejection can establish responder presence. The scan does not authenticate a tunnel or assign it a grade. |
+| [IKE](../how-to/scan-ike.md#5-interpret-the-result) | Confirmed IKEv1 Main or Aggressive Mode support scores **300 (F)** for protocol exposure. A rejected proposal establishes that the gateway responded and leaves the assessment ungraded. |
 | [Certificate](../quscore.md#13-offline-certificates) | A single certificate can earn a grade. Bundles and directories provide an inventory. Offline input cannot establish deployment. |
 | [Wallet](cli.md#6-qureddy-scan-wallet) | Public accounts have no custody or signing grade. Online queries disclose the address to the indexer. |
 | [Directory](cli.md#7-qureddy-scan-dir) and [image](cli.md#8-qureddy-scan-image) | Theia identifies cryptographic assets in files. A library or configuration file alone cannot establish a negotiated protocol. |

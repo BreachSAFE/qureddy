@@ -30,10 +30,11 @@ virtual environment. For a bundled runtime, use the [Docker guide](docker.md).
 
 ## 1. Prerequisites
 
-- Use macOS, Linux or Windows with Python 3.15 or newer. Check with
-  `python3.15 --version` on macOS or Linux, or `py -3.15 --version` in PowerShell.
-- TLS and certificate scans require an OpenSSL 3.5.x LTS executable
-  (minimum 3.5.8). SSH scanning works without OpenSSL.
+- Use macOS, Linux or Windows with a Python interpreter that meets
+  [`requires-python`](../../pyproject.toml). Check `python3 --version` on
+  macOS or Linux and `py --version` in PowerShell.
+- For TLS and certificate scans, use the [supported OpenSSL LTS series](../../src/qureddy/scanners/tls/openssl_probe/_constants.py).
+  SSH scans work without OpenSSL.
 - Install stock `ike-scan` for IKE scans.
 - Provide network access for downloads, dependency installation and remote scans.
 
@@ -131,7 +132,7 @@ and run the following commands from the directory containing the wheel.
 
 ```bash
 pipx ensurepath
-pipx install --python python3.15 "./${wheel:?Verify the latest wheel first}"
+pipx install --python python3 "./${wheel:?Verify the latest wheel first}"
 qureddy --version
 ```
 
@@ -141,10 +142,10 @@ The [Windows instructions](#5-install-on-windows) use the Python launcher.
 
 ## 3. Install on macOS
 
-Homebrew can install Python and pipx:
+Install Python and pipx with Homebrew.
 
 ```bash
-brew install python@3.15 pipx
+brew install python pipx
 pipx ensurepath
 ```
 
@@ -158,35 +159,28 @@ ike-scan --version
 From the directory containing the [verified wheel](#verify-a-signed-source-archive), run the install command.
 
 ```bash
-pipx install --python "$(brew --prefix python@3.15)/bin/python3.15" "./${wheel:?Verify the latest wheel first}"
+pipx install --python "$(brew --prefix)/bin/python3" "./${wheel:?Verify the latest wheel first}"
 ```
 
-QuReddy rejects LibreSSL for TLS scans. Check the OpenSSL executable
-before choosing the system default on macOS.
+Check which OpenSSL build QuReddy found and which LTS series it supports.
 
 ```bash
-brew install openssl@3.5
-QUREDDY_OPENSSL_CANDIDATE="$(brew --prefix openssl@3.5)/bin/openssl"
-"$QUREDDY_OPENSSL_CANDIDATE" version
-"$QUREDDY_OPENSSL_CANDIDATE" list -tls1_3 -tls-groups
+qureddy capabilities --help
+qureddy capabilities
 ```
 
-Export the candidate only when the executable and any explicitly reported
-`Library:` version is within the supported 3.5.x series (at least 3.5.8) and
-the group list contains
-`X25519MLKEM768`:
+If the capability check fails, use the Homebrew command printed in the
+diagnostic and repeat `qureddy capabilities`. QuReddy searches Homebrew’s
+installation directories for a compatible executable. Confirm that the
+report lists `X25519MLKEM768: yes`.
 
-```bash
-export QUREDDY_OPENSSL="$QUREDDY_OPENSSL_CANDIDATE"
-```
-
-If the formula has moved, use the repository's
-[checksum-pinned OpenSSL source-build recipe](../../.github/actions/setup-openssl/action.yml)
+If Homebrew lacks the required formula, use the
+[checksum-verified OpenSSL build recipe](../../.github/actions/setup-openssl/action.yml)
 or the [QuReddy container](docker.md).
 
 ## 4. Install on Linux
 
-Install Python 3.15 or newer and pipx from your distribution. Then
+Install a supported Python interpreter and pipx from your distribution. Then
 [verify the latest wheel](#verify-a-signed-source-archive) and
 [install it with pipx](#2-install-with-pipx).
 
@@ -230,15 +224,15 @@ After successful verification, install with pipx or continue to the
 [virtual environment instructions](#6-install-in-a-virtual-environment).
 
 ```powershell
-py -3.15 -m pip install --user pipx
-py -3.15 -m pipx ensurepath
+py -m pip install --user pipx
+py -m pipx ensurepath
 if (!$wheel) { throw 'Verify the latest wheel first' }
-py -3.15 -m pipx install --python 3.15 ".\$wheel"
+py -m pipx install --python (py -c "import sys; print(sys.executable)") ".\$wheel"
 qureddy --version
 ```
 
-For TLS scans, install a trusted OpenSSL 3.5.x LTS Windows build (minimum
-3.5.8) and set the full path to its executable.
+For TLS scans, check `qureddy capabilities --help` for the required LTS
+series. Install a trusted Windows build and set the full path to its executable.
 
 ```powershell
 $env:QUREDDY_OPENSSL = "C:\Path\To\OpenSSL\bin\openssl.exe"
@@ -252,7 +246,7 @@ SSH scans do not need this step.
 Continue in the same shell and directory used to [verify the latest wheel](#verify-a-signed-source-archive).
 
 ```bash
-python3.15 -m venv .venv
+python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install "./${wheel:?Verify the latest wheel first}"
 qureddy --version
@@ -261,7 +255,7 @@ qureddy --version
 On Windows PowerShell, activate with:
 
 ```powershell
-py -3.15 -m venv .venv
+py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 if (!$wheel) { throw 'Verify the latest wheel first' }
 python -m pip install ".\$wheel"
@@ -278,16 +272,15 @@ QuReddy resolves the collector binary in this order:
 2. `QUREDDY_OPENSSL`
 3. `openssl` on `PATH`
 
-Confirm both the version and required group:
+Read the installed CLI’s OpenSSL requirements and check the local collector.
 
 ```bash
-"${QUREDDY_OPENSSL:-openssl}" version
-"${QUREDDY_OPENSSL:-openssl}" list -tls1_3 -tls-groups
+qureddy capabilities --help
+qureddy capabilities
 ```
 
-The selected binary must report a supported OpenSSL 3.5.x version (minimum
-3.5.8) and list
-`X25519MLKEM768`.
+Confirm the reported path and look for `X25519MLKEM768: yes`.
+To check a specific binary, use `qureddy capabilities --openssl PATH`.
 
 ## 8. Verify the installation
 
@@ -352,10 +345,11 @@ pipx list
 
 ### Python version is rejected
 
-Select Python 3.15 explicitly when installing with `pipx`.
+Check that `python3 --version` meets [`requires-python`](../../pyproject.toml).
+Select that interpreter explicitly when installing the verified wheel.
 
 ```bash
-pipx install --python python3.15 "./${wheel:?Verify the latest wheel first}"
+pipx install --python python3 "./${wheel:?Verify the latest wheel first}"
 ```
 
 ### TLS scan exits 3
