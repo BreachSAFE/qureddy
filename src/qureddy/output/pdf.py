@@ -21,20 +21,23 @@ def render_pdf(
     *,
     cbom: bytes | None = None,
     theme: DocumentTheme = "white",
+    reproducible: bool = False,
 ) -> None:
     """Render a ScanResult as PDF via breachsafe-pdf binary.
 
     Use the supplied CBOM from this scan when writing a bundle.
     Accepts binary or text streams; uses buffer attribute when available.
     """
-    pdf_bytes = convert_document(result, html=False, cbom=cbom, theme=theme)
+    pdf_bytes = convert_document(
+        result, html=False, cbom=cbom, theme=theme, reproducible=reproducible
+    )
     if not pdf_bytes:
         raise RuntimeError("breachsafe-pdf produced empty output")
     if not pdf_bytes.startswith(b"%PDF"):
         raise RuntimeError("breachsafe-pdf output is not a valid PDF (missing %PDF header)")
 
     if result.target.scheme == "email":
-        validate_email_pdf(result, pdf_bytes)
+        validate_email_pdf(result, pdf_bytes, reproducible=reproducible)
     _write_pdf(stream, pdf_bytes)
 
 

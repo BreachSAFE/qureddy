@@ -21,12 +21,17 @@ DocumentTheme = Literal["white", "black"]
 
 
 def convert_document(
-    result: ScanResult, *, html: bool, cbom: bytes | None = None, theme: DocumentTheme = "white"
+    result: ScanResult,
+    *,
+    html: bool,
+    cbom: bytes | None = None,
+    theme: DocumentTheme = "white",
+    reproducible: bool = False,
 ) -> bytes:
     """Reuse the bundle's CBOM verbatim, including its serial number and timestamps."""
     if cbom is None:
         with io.StringIO() as buffer:
-            render_cbom(result, buffer, reproducible=False, compact=True)
+            render_cbom(result, buffer, reproducible=reproducible, compact=True)
             cbom = buffer.getvalue().encode("utf-8")
     return convert_cbom(cbom, html=html, theme=theme)
 

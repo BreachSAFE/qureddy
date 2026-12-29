@@ -152,17 +152,12 @@ const (
 // DNSPolicy keeps policy publication, assessment coverage and quantum scope
 // separate. The engine owns their wording even when no grade is available.
 type DNSPolicy struct {
-	Units       string `json:"-"`
-	Budget      string `json:"-"`
-	Publication string `json:"-"`
-	Coverage    string `json:"-"`
-	Readiness   string `json:"-"`
-	Factors     []struct {
-		Category string `json:"category"`
-		Label    string `json:"factor"`
-		Points   *int   `json:"points"`
-		Source   string `json:"source"`
-	} `json:"factors"`
+	Units       string        `json:"-"`
+	Budget      string        `json:"-"`
+	Publication string        `json:"-"`
+	Coverage    string        `json:"-"`
+	Readiness   string        `json:"-"`
+	Factors     []scoreFactor `json:"factors"`
 }
 
 // CoverageNote is the scanner's reason for a completed or unresolved check.
@@ -224,7 +219,7 @@ func (p *DNSPolicy) validate(props map[string]string) error {
 	}
 	for _, row := range p.Factors {
 		key := "qureddy:scan.quscore_" + row.Category + "_units"
-		if row.Source == "" || row.Label == "" || row.Points == nil || strconv.Itoa(*row.Points) != remaining[key] {
+		if row.Source == "" || row.Label == "" || row.Points == nil || strconv.FormatInt(int64(*row.Points), 10) != remaining[key] {
 			return fmt.Errorf("inconsistent DNS policy factor")
 		}
 		delete(remaining, key)
@@ -291,14 +286,15 @@ func (rd *ReportData) readSignatures(raw string) error {
 			return fmt.Errorf("missing signature description")
 		}
 		key := row
-		if rd.TLS == nil {
-			key = signatureRow{Description: row.Description}
-		} else if row.EvidenceID == "" || row.Algorithm == "" || row.Basis == "" || row.Status == "" {
-			return fmt.Errorf("incomplete TLS signature observation")
-		} else if row.Role == "tls_handshake" {
-			key.EvidenceID = ""
-		} else if row.Role != "certificate_issuer" {
-			return fmt.Errorf("invalid TLS signature role")
+		if row.EvidenceID == "" || row.Algorithm == "" || row.Basis == "" || row.Status == "" {
+			return fmt.Errorf("incomplete signature observation")
+		}
+		if rd.TLS != nil {
+			if row.Role == "tls_handshake" {
+				key.EvidenceID = ""
+			} else if row.Role != "certificate_issuer" {
+				return fmt.Errorf("invalid TLS signature role")
+			}
 		}
 		if i, ok := seen[key]; ok {
 			rd.Signatures[i].Extra++

@@ -23,9 +23,6 @@ type tlsAssessment struct {
 	PathSource, Exchange, Cipher, LeafSource      string
 	Groups                                        []tlsGroup
 	Handshakes                                    int
-	Minimum, Maximum, Raw, Total                  int64
-	Percent                                       float64
-	Factors                                       []tlsFactor
 }
 
 // Each group is tied to one negotiation, independent of the selected score path.
@@ -39,30 +36,6 @@ type tlsGroup struct {
 
 func (group tlsGroup) IsMLKEM() bool {
 	return strings.HasPrefix(group.KEM, "ML-KEM-")
-}
-
-type tlsFactor struct {
-	Category  string `json:"category"`
-	Label     string `json:"factor"`
-	Points    *int32 `json:"points"`
-	Source    string `json:"source"`
-	Highlight bool   `json:"-"`
-}
-
-// SignedPoints keeps measured zeros distinct from missing contributions.
-func (f tlsFactor) SignedPoints() string {
-	return fmt.Sprintf("%+d", *f.Points)
-}
-
-func (f tlsFactor) Deduction() bool {
-	return *f.Points < 0
-}
-
-// Reuse the same scanner highlights in the headline and the points table.
-func (p *tlsAssessment) Highlighted(category string) bool {
-	return slices.ContainsFunc(p.Factors, func(f tlsFactor) bool {
-		return f.Category == category && f.Highlight
-	})
 }
 
 func (rd *ReportData) readTLS(props map[string]string) error {
@@ -108,12 +81,7 @@ func (rd *ReportData) readTLS(props map[string]string) error {
 	if (!graded && s.QuScoreStatus != "provisional") || graded != (s.QuScoreRating != "") {
 		return fmt.Errorf("inconsistent TLS rating and status")
 	}
-	if err := panel.readPoints(s.QuScore, props[prefix+"min"], props[prefix+"max"], props[prefix+"raw"], props[prefix+"factors"]); err != nil {
-		return err
-	}
-	highlights := strings.Split(props[prefix+"highlights"], ",")
-	for i, f := range panel.Factors {
-		panel.Factors[i].Highlight = *f.Points > 0 && slices.Contains(highlights, f.Category)
+	for _, f := range rd.Factors {
 		switch f.Category {
 		case "cipher":
 			panel.PathSource, panel.Cipher = f.Source, f.Label
@@ -124,41 +92,6 @@ func (rd *ReportData) readTLS(props map[string]string) error {
 		}
 	}
 	return nil
-}
-
-// Summarize explicit endpoint rejections separately from incomplete cipher sweeps.
-func (rd *ReportData) CoverageGaps() []string {
-	type gap struct{ runtime, reason string }
-	var order []gap
-	scopes := make(map[gap][]string)
-	for _, note := range rd.Coverage {
-		if note.State == "complete" {
-			continue
-		}
-		if note.Collector == "tls.legacy_cipher_sweep" && note.Reason == "probe_timeout_before_observation" &&
-			slices.Contains(rd.TLS.Rejected, note.Scope) {
-			continue
-		}
-		reason := strings.ReplaceAll(note.Reason, "_", " ")
-		switch note.Reason {
-		case "probe_timeout_before_observation":
-			reason = "timeout before results"
-		case "probe_timeout_after_observations":
-			reason = "timeout after partial results"
-		case "":
-			reason = strings.ReplaceAll(note.State, "_", " ")
-		}
-		key := gap{note.Runtime, reason}
-		if _, ok := scopes[key]; !ok {
-			order = append(order, key)
-		}
-		scopes[key] = append(scopes[key], note.Scope)
-	}
-	var gaps []string
-	for _, key := range order {
-		gaps = append(gaps, fmt.Sprintf("%s · %s · %s", key.runtime, strings.Join(scopes[key], ", "), key.reason))
-	}
-	return gaps
 }
 
 func (p *tlsAssessment) RejectedVersions() string {
@@ -232,21 +165,7 @@ func (p *tlsAssessment) ChainLabel() string {
 	}
 }
 
-// Occurrences can repeat on multiple components. A failed control may occur
-// only on the target. Resolve the citations before rendering either document.
-func (rd *ReportData) checkTLSRefs(bom *CBOM) error {
-	refs := make(map[string]bool)
-	index := func(c *Component) {
-		for _, o := range c.Evidence.Occurrences {
-			if id := o.evidenceID(); id != "" {
-				refs[id] = true
-			}
-		}
-	}
-	index(&bom.Metadata.Component)
-	for i := range bom.Components {
-		index(&bom.Components[i])
-	}
+func (rd *ReportData) checkTLSRefs(refs map[string]bool) error {
 	p := rd.TLS
 	if err := rd.checkPeerRef(); err != nil {
 		return err
@@ -254,8 +173,8 @@ func (rd *ReportData) checkTLSRefs(bom *CBOM) error {
 	if (rd.Scan.QuScore != "" && !refs[p.PathSource]) || (p.FallbackSource != "" && !refs[p.FallbackSource]) {
 		return fmt.Errorf("missing TLS path or fallback evidence")
 	}
-	for _, f := range p.Factors {
-		if !refs[f.Source] || ((f.Category == "pq_kex" || f.Category == "protocol") && f.Source != p.PathSource) {
+	for _, f := range rd.Factors {
+		if (f.Category == "pq_kex" || f.Category == "protocol") && f.Source != p.PathSource {
 			return fmt.Errorf("unresolved TLS factor evidence")
 		}
 	}
@@ -265,47 +184,9 @@ func (rd *ReportData) checkTLSRefs(bom *CBOM) error {
 		}
 	}
 	for _, s := range rd.Signatures {
-		if !refs[s.EvidenceID] {
-			return fmt.Errorf("unresolved TLS signature evidence")
-		}
 		if s.Role == "tls_handshake" {
 			p.Handshakes += 1 + s.Extra
 		}
 	}
-	return nil
-}
-
-// Verify the displayed arithmetic, keeping every signed row in scanner order.
-// A legacy protocol can contribute both a weight and a separate penalty.
-func (p *tlsAssessment) readPoints(score, minimum, maximum, raw, factors string) error {
-	var errScore, errMin, errMax, errRaw error
-	p.Total, errScore = strconv.ParseInt(score, 10, 32)
-	p.Minimum, errMin = strconv.ParseInt(minimum, 10, 32)
-	p.Maximum, errMax = strconv.ParseInt(maximum, 10, 32)
-	p.Raw, errRaw = strconv.ParseInt(raw, 10, 32)
-	if errScore != nil || errMin != nil || errMax != nil || errRaw != nil {
-		return fmt.Errorf("invalid TLS assessment points")
-	}
-	if p.Minimum >= p.Maximum || p.Total < p.Minimum || p.Total > p.Maximum {
-		return fmt.Errorf("invalid TLS assessment range")
-	}
-	p.Percent = 100 * float64(p.Total-p.Minimum) / float64(p.Maximum-p.Minimum)
-	var rows struct {
-		Factors []tlsFactor `json:"factors"`
-	}
-	if err := json.Unmarshal([]byte(factors), &rows); err != nil || len(rows.Factors) == 0 {
-		return fmt.Errorf("invalid TLS assessment factors")
-	}
-	sum := p.Minimum
-	for _, row := range rows.Factors {
-		if row.Category == "" || row.Label == "" || row.Source == "" || row.Points == nil {
-			return fmt.Errorf("incomplete TLS assessment factor")
-		}
-		sum += int64(*row.Points)
-	}
-	if sum != p.Raw {
-		return fmt.Errorf("TLS factors disagree with raw score")
-	}
-	p.Factors = rows.Factors
 	return nil
 }

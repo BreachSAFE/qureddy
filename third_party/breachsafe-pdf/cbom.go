@@ -174,10 +174,13 @@ type ReportData struct {
 	Timestamp   string
 
 	// Component (target)
-	ComponentName   string
-	ComponentType   string
-	ScannerVersion  string
-	InventoryLevels string
+	ComponentName                string
+	ComponentType                string
+	ScannerVersion               string
+	InventoryLevels              string
+	Minimum, Maximum, Raw, Total int64
+	Percent                      float64
+	Factors                      []scoreFactor
 
 	// Extracted properties
 	Scan   ScanProperties
@@ -218,6 +221,9 @@ func ParseCBOM(data []byte) (*ReportData, error) {
 	if err := rd.Scan.checkGrade(); err != nil {
 		return nil, err
 	}
+	if err := rd.readScore(props); err != nil {
+		return nil, err
+	}
 	if err := rd.readTLS(props); err != nil {
 		return nil, err
 	}
@@ -234,9 +240,9 @@ func ParseCBOM(data []byte) (*ReportData, error) {
 				rd.TLS.Rejected = strings.Split(prop.Value, ",")
 			}
 		}
-		if err := rd.checkTLSRefs(&cbom); err != nil {
-			return nil, err
-		}
+	}
+	if err := rd.checkReportRefs(&cbom); err != nil {
+		return nil, err
 	}
 	// Parse findings from annotations
 	for _, ann := range cbom.Annotations {

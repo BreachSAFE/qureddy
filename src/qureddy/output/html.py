@@ -20,14 +20,17 @@ def render_html(
     *,
     cbom: bytes | None = None,
     theme: DocumentTheme = "white",
+    reproducible: bool = False,
 ) -> None:
     """Render a ScanResult as HTML via breachsafe-pdf binary.
 
     Use the supplied CBOM from this scan when writing a bundle.
     """
-    html_text = _decode_html(convert_document(result, html=True, cbom=cbom, theme=theme))
+    html_text = _decode_html(
+        convert_document(result, html=True, cbom=cbom, theme=theme, reproducible=reproducible)
+    )
     if result.target.scheme == "email":
-        validate_email_html(result, html_text)
+        validate_email_html(result, html_text, reproducible=reproducible)
     target = stream if stream is not None else sys.stdout
     target.write(html_text)
 
