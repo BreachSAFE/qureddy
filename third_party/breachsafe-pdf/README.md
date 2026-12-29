@@ -66,7 +66,13 @@ shasum -a 256 -c SHA256SUMS
 CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -buildvcs=false -o /tmp/breachsafe-pdf-bin .
 /tmp/breachsafe-pdf-bin - -html < scan.cdx.json > report.html
 /tmp/breachsafe-pdf-bin - - < scan.cdx.json > report.pdf
+/tmp/breachsafe-pdf-bin --theme black - -html < scan.cdx.json > report-black.html
+/tmp/breachsafe-pdf-bin --theme black - - < scan.cdx.json > report-black.pdf
 ```
+
+The converter accepts `--theme white` (default) or `--theme black` before
+the input path. The same HTML template supplies both formats. Rebuild the
+converter with the CLI before requesting a black report.
 
 PDF output requires `weasyprint` on PATH. QuReddy also checks email PDFs
 with `pdftotext`. After reviewing source or template changes, refresh the

@@ -25,6 +25,7 @@ from qureddy.cli._options import (
     MinSeverityOpt,
     OutputDirOpt,
     OutputOpt,
+    ThemeOpt,
     VerboseOpt,
     configure_output_logging,
     select_output,
@@ -207,6 +208,7 @@ def scan_email_cmd(
     offline: _OfflineOpt = False,
     inbox: _InboxOpt = None,
     formats: FormatOpt = None,
+    theme: ThemeOpt = "white",
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
     compact: CompactOpt = False,
@@ -215,7 +217,9 @@ def scan_email_cmd(
     verbose: VerboseOpt = 0,
 ) -> None:
     """Check mail policy, verify an SMTP connection, collect from an inbox or inspect saved mail."""
-    fmt, output = select_output(formats, output, output_dir, default=OutputFormat.RICH4)
+    fmt, output = select_output(
+        formats, output, output_dir, default=OutputFormat.RICH4, theme=theme
+    )
     configure_output_logging(output_dir, fmt, verbose, quiet=False, json_logs=False)
     if file and evidence:
         _fail("supply only one input file", EXIT_USAGE)
@@ -228,6 +232,7 @@ def scan_email_cmd(
             result,
             fmt,
             verbose,
+            theme=theme,
             compact=compact,
             stream=stream,
             output_dir=output_dir,

@@ -20,6 +20,7 @@ from qureddy.cli._errors import EXIT_OK, EXIT_USAGE, _fail
 from qureddy.core.logging import start_run_logging
 from qureddy.core.models import OutputFormat, Severity
 from qureddy.core.retry import MAX_RETRIES, MAX_RETRY_DELAY_SECONDS, RETRYABLE_CATEGORY_VALUES
+from qureddy.output.document import DocumentTheme
 from qureddy.scanners.tls.connection import StartTLSMode
 from qureddy.scanners.tls.openssl_probe import MIN_OPENSSL_VERSION
 
@@ -46,11 +47,14 @@ def select_output(
     output_dir: Path | None,
     *,
     default: OutputFormat = OutputFormat.RICH,
+    theme: DocumentTheme = "white",
 ) -> tuple[FormatSelection, Path | None]:
     """Choose a single stream or a set of named files before starting the scan."""
     if output is not None and output_dir is not None:
         _fail("--output and --output-dir cannot be used together", EXIT_USAGE)
     requested = formats or [default]
+    if theme == "black" and DOCUMENT_FORMATS.isdisjoint(requested):
+        _fail("--theme black requires --format pdf or --format html", EXIT_USAGE)
     if len(requested) == 1 and (output is None or not output.is_dir()):
         return requested[0], output
     # Repetition selects file mode even if every flag maps to the same artifact.
@@ -170,6 +174,10 @@ FormatOpt = Annotated[
         "Repeat --format to write selected files to the current directory or -o DIR.",
         case_sensitive=False,
     ),
+]
+ThemeOpt = Annotated[
+    DocumentTheme,
+    typer.Option("--theme", help="Color theme for PDF and HTML reports.", case_sensitive=False),
 ]
 DeterministicOpt = Annotated[
     bool,

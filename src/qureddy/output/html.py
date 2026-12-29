@@ -7,7 +7,7 @@ from __future__ import annotations
 import sys
 from typing import IO, TYPE_CHECKING
 
-from qureddy.output.document import convert_document
+from qureddy.output.document import DocumentTheme, convert_document
 from qureddy.output.email_document import validate_email_html
 
 if TYPE_CHECKING:
@@ -15,13 +15,17 @@ if TYPE_CHECKING:
 
 
 def render_html(
-    result: ScanResult, stream: IO[str] | None = None, *, cbom: bytes | None = None
+    result: ScanResult,
+    stream: IO[str] | None = None,
+    *,
+    cbom: bytes | None = None,
+    theme: DocumentTheme = "white",
 ) -> None:
     """Render a ScanResult as HTML via breachsafe-pdf binary.
 
     Use the supplied CBOM from this scan when writing a bundle.
     """
-    html_text = _decode_html(convert_document(result, html=True, cbom=cbom))
+    html_text = _decode_html(convert_document(result, html=True, cbom=cbom, theme=theme))
     if result.target.scheme == "email":
         validate_email_html(result, html_text)
     target = stream if stream is not None else sys.stdout

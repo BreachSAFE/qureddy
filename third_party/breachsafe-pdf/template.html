@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- SPDX-FileCopyrightText: 2026 BreachSAFE -->
 <!-- SPDX-License-Identifier: LicenseRef-QuReddy-1.0 -->
-<html lang="en">
+<html lang="en" data-theme="{{.Theme}}">
 <head>
   <meta charset="UTF-8">
   {{- if .TLS}}
@@ -9,14 +9,35 @@
   {{- end}}
   <title>{{if .TLS}}{{.Target.Locator | endpoint}} · {{end}}BreachSAFE Executive Readiness</title>
   <style>
+    /* Keep the print page, browser canvas and evidence colors in the same theme. */
+    :root {
+      --paper: #fff; --canvas: #fafaf7; --panel: #f2f5f7; --line: #cbd8df;
+      --ink: #112f43; --secondary: #37556b; --muted: #485563; --accent: #166c65;
+      --good: #065e34; --good-bg: #e8f9ee; --good-rule: #0aa36e;
+      --caution: #864203; --caution-bg: #fff6e7; --gold: #c7790e;
+      --action-bg: #fff5de; --action-ink: #10161c;
+      --danger: #a3251f; --danger-bg: #fff1ec; --high: #af4408;
+      --hero: #102c40; --total: #055f56; --total-bg: #e7f6f2;
+    }
+    :root[data-theme="black"] {
+      color-scheme: dark;
+      --paper: #0c1015; --canvas: #0c1015; --panel: #1b232d; --line: #303940;
+      --ink: #f1f4f5; --secondary: #c5d1da; --muted: #a4afb9; --accent: #71c7c0;
+      --good: #86ddb5; --good-bg: #102a23; --good-rule: #71c7a0;
+      --caution: #ffbf71; --caution-bg: #30251a; --gold: #c5a36a;
+      --action-bg: #2a2319; --action-ink: #fff4dc;
+      --danger: #ff9c97; --danger-bg: #351c22; --high: #ffac75;
+      --hero: #151c24; --total: #8ee2d2; --total-bg: #102a29;
+      print-color-adjust: exact;
+    }
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Inter', system-ui, sans-serif; background: #f8f9fa; color: #1a1a1a; }
+    body { font-family: 'Atkinson Hyperlegible Next', 'Inter', system-ui, sans-serif; background: var(--canvas); color: var(--ink); }
     .font-mono { font-family: 'JetBrains Mono', monospace; }
     /* The page already carries its own margins. Reserve the footer even when
        findings wrap so both the document and the browser keep the full text. */
-    @page { size: A4; margin: 0; }
-    .page { width: 210mm; min-height: 297mm; margin: 0 auto; padding-bottom: 4rem; background: white; position: relative; }
-    @media print { html { font-size: 15px; } body { background: white; } }
+    @page { size: A4; margin: 0; background: var(--paper); }
+    .page { width: 210mm; min-height: 297mm; margin: 0 auto; padding-bottom: 4rem; background: var(--paper); position: relative; }
+    @media print { html { font-size: 15px; } body { background: var(--paper); } }
     .quscore-card > div:first-child { width: 65%; min-width: 0; overflow-wrap: anywhere; }
     .quscore-card, .info-grid, .finding-card, .status-card { break-inside: avoid; }
     .finding-card .gap-2 svg { flex: none; margin-right: 0.5rem; }
@@ -25,14 +46,14 @@
     .status-card > div:last-child { max-width: 90%; }
 
     .dns-table { width: 100%; border-collapse: collapse; text-align: left; }
-    .dns-table th, .dns-table td { padding: 0.35rem; border-bottom: 1px solid #e5e7eb; }
+    .dns-table th, .dns-table td { padding: 0.35rem; border-bottom: 1px solid var(--line); }
     .dns-table td:first-child { width: 44%; overflow-wrap: anywhere; }
     .dns-table tr, .detail-line { break-inside: avoid; }
     .detail-line { margin-top: 0.45rem; line-height: 1.4; overflow-wrap: anywhere; }
     .policy-summary { display: flex; align-items: baseline; justify-content: space-between; }
     .quscore-card.dns-card { padding: 1.25rem 2.5rem; }
     .dns-scope { width: 35%; padding: 0.75rem; overflow-wrap: anywhere; line-height: 1.35; }
-    .policy-units { color: #0f6465; font-weight: 600; }
+    .policy-units { color: var(--accent); font-weight: 600; }
     .policy-table td:first-child { width: auto; }
     .policy-table td:last-child, .policy-table th:last-child { width: 5rem; text-align: right; }
     .findings-section h2, .policy-summary { break-after: avoid; }
@@ -40,7 +61,7 @@
 
     .header-strip { height: 6px; background: linear-gradient(90deg, #009da6 0%, #00c4b4 50%, #009da6 100%); }
 
-    header { padding: 1.5rem 3rem; display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #e5e7eb; }
+    header { padding: 1.5rem 3rem; display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--line); }
 
     /* QuScore card - color based on rating */
     .quscore-card {
@@ -51,49 +72,49 @@
       justify-content: space-between;
       align-items: center;
     }
-    .quscore-card-a { background: linear-gradient(135deg, #f0fdfa 0%, #ecfdf5 50%, white 100%); border: 1px solid #a7f3d0; }
-    .quscore-card-b { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 50%, white 100%); border: 1px solid #86efac; }
-    .quscore-card-c { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 50%, white 100%); border: 1px solid #fcd34d; }
-    .quscore-card-d { background: linear-gradient(135deg, #fef2f2 0%, #fff5f5 50%, white 100%); border: 1px solid #fecaca; }
+    .quscore-card-a { background: linear-gradient(135deg, var(--total-bg) 0%, var(--paper) 100%); border: 1px solid var(--line); }
+    .quscore-card-b { background: linear-gradient(135deg, var(--good-bg) 0%, var(--paper) 100%); border: 1px solid var(--line); }
+    .quscore-card-c { background: linear-gradient(135deg, var(--caution-bg) 0%, var(--paper) 100%); border: 1px solid var(--line); }
+    .quscore-card-d { background: linear-gradient(135deg, var(--danger-bg) 0%, var(--paper) 100%); border: 1px solid var(--line); }
 
     .score-container { white-space: nowrap; }
     .score-number { font-size: 5rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
     .score-grade { font-size: 3.5rem; font-weight: 600; line-height: 1; margin-left: 1rem; }
 
-    .score-d { color: #dc2626; }
-    .score-c { color: #f59e0b; }
-    .score-b { color: #22c55e; }
-    .score-a { color: #009da6; }
+    .score-d { color: var(--danger); }
+    .score-c { color: var(--caution); }
+    .score-b { color: var(--good); }
+    .score-a { color: var(--accent); }
 
     .nist-box { flex: none; text-align: center; padding: 1.25rem 1.75rem; border-radius: 12px; }
-    .nist-box-good { background: #f0fdfa; border: 1px solid #99f6e4; }
-    .nist-box-bad { background: white; border: 1px solid #fecaca; }
+    .nist-box-good { background: var(--total-bg); border: 1px solid var(--line); }
+    .nist-box-bad { background: var(--paper); border: 1px solid var(--line); }
 
     .info-grid { margin: 0 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-    .info-card { padding: 1rem 1.25rem; background: #f8f9fa; border-radius: 10px; border: 1px solid #e5e7eb; }
+    .info-card { padding: 1rem 1.25rem; background: var(--panel); border-radius: 10px; border: 1px solid var(--line); }
 
     .findings-section { margin: 1.5rem 2rem; }
-    .finding-card { padding: 1rem 1.25rem; background: white; border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 0.75rem; border-left: 4px solid; }
+    .finding-card { padding: 1rem 1.25rem; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 0.75rem; border-left: 4px solid; }
 
-    .finding-critical { border-left-color: #dc2626; background: linear-gradient(90deg, #fef2f2 0%, white 30%); }
-    .finding-high { border-left-color: #ea580c; background: linear-gradient(90deg, #fff7ed 0%, white 30%); }
-    .finding-medium { border-left-color: #f59e0b; background: linear-gradient(90deg, #fffbeb 0%, white 30%); }
-    .finding-low { border-left-color: #22c55e; background: linear-gradient(90deg, #f0fdf4 0%, white 30%); }
-    .finding-info { border-left-color: #22c55e; background: linear-gradient(90deg, #f0fdf4 0%, white 30%); }
+    .finding-critical { border-left-color: var(--danger); background: linear-gradient(90deg, var(--danger-bg) 0%, var(--paper) 30%); }
+    .finding-high { border-left-color: var(--high); background: linear-gradient(90deg, var(--caution-bg) 0%, var(--paper) 30%); }
+    .finding-medium { border-left-color: var(--caution); background: linear-gradient(90deg, var(--caution-bg) 0%, var(--paper) 30%); }
+    .finding-low { border-left-color: var(--good); background: linear-gradient(90deg, var(--good-bg) 0%, var(--paper) 30%); }
+    .finding-info { border-left-color: var(--good); background: linear-gradient(90deg, var(--good-bg) 0%, var(--paper) 30%); }
 
     .severity-badge { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.25rem 0.5rem; border-radius: 4px; }
-    .severity-critical { background: #fef2f2; color: #dc2626; }
-    .severity-high { background: #fff7ed; color: #ea580c; }
-    .severity-medium { background: #fffbeb; color: #b45309; }
-    .severity-low { background: #f0fdf4; color: #16a34a; }
-    .severity-info { background: #f0fdf4; color: #16a34a; }
+    .severity-critical { background: var(--danger-bg); color: var(--danger); }
+    .severity-high { background: var(--caution-bg); color: var(--high); }
+    .severity-medium { background: var(--caution-bg); color: var(--caution); }
+    .severity-low { background: var(--good-bg); color: var(--good); }
+    .severity-info { background: var(--good-bg); color: var(--good); }
 
     .cwe-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.5rem; background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%); color: white; font-size: 0.7rem; border-radius: 4px; margin-left: 0.5rem; }
 
     .status-card { margin: 1.5rem 2rem; padding: 1.5rem 1.75rem; border-radius: 12px; display: flex; align-items: flex-start; }
-    .status-card-good { background: linear-gradient(135deg, #f0fdfa 0%, #ecfdf5 100%); border: 1px solid #a7f3d0; }
-    .status-card-mixed { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border: 1px solid #fcd34d; }
-    .status-card-bad { background: linear-gradient(135deg, #fef2f2 0%, #fff5f5 100%); border: 1px solid #fecaca; }
+    .status-card-good { background: var(--total-bg); border: 1px solid var(--line); }
+    .status-card-mixed { background: var(--caution-bg); border: 1px solid var(--line); }
+    .status-card-bad { background: var(--danger-bg); border: 1px solid var(--line); }
 
     .status-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-right: 1rem; }
     .status-icon-good { background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); }
@@ -101,17 +122,17 @@
     .status-icon-bad { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); }
     .status-icon svg { width: 20px; height: 20px; }
 
-    footer { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(180deg, white 0%, #f8fafb 100%); border-top: 1px solid #e5e7eb; }
+    footer { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(180deg, var(--paper) 0%, var(--panel) 100%); border-top: 1px solid var(--line); }
     .footer-inner { padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
     .footer-links { white-space: nowrap; }
-    .footer-link { display: inline-block; margin-right: 1rem; color: #6b7280; text-decoration: none; font-size: 0.7rem; }
-    .footer-link:hover { color: #009da6; }
+    .footer-link { display: inline-block; margin-right: 1rem; color: var(--muted); text-decoration: none; font-size: 0.7rem; }
+    .footer-link:hover { color: var(--accent); }
     .footer-link svg { vertical-align: middle; }
     .footer-strip { height: 3px; background: linear-gradient(90deg, #009da6 0%, #00c4b4 50%, #009da6 100%); }
 
-    .label { font-size: 0.7rem; color: #6b7280; letter-spacing: 0.08em; text-transform: uppercase; }
-    .text-muted { color: #6b7280; }
-    .text-teal { color: #009da6; }
+    .label { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+    .text-muted { color: var(--muted); }
+    .text-teal { color: var(--accent); }
     .text-sm { font-size: 0.875rem; }
     .text-xs { font-size: 0.75rem; }
     .mt-1 { margin-top: 0.25rem; }
@@ -123,30 +144,31 @@
     .justify-between { justify-content: space-between; }
     {{- if .TLS}}
     @page { margin: 7mm 10mm; }
-    .page { width: 100%; max-width: 210mm; min-height: 0; padding: 24px 36px; color: #112f43;
-      font: 14px/1.4 Arial, sans-serif; overflow-wrap: anywhere; }
+    .page { width: 100%; max-width: 210mm; min-height: 0; padding: 24px 36px; color: var(--ink);
+      font: 14px/1.4 'Atkinson Hyperlegible Next', Arial, sans-serif; overflow-wrap: anywhere; }
     .tls-line { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; }
     .tls-line > * { min-width: 0; }
     .tls-line h2 { white-space: nowrap; flex: none; }
-    .tls-brand { padding-bottom: 12px; border-bottom: 1px solid #b8cbd4; }
+    .tls-brand { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
     .tls-brand strong { font-size: 16px; letter-spacing: 1.7px; }
-    .tls-brand b { margin-left: 12px; padding-left: 12px; border-left: 1px solid #adc4cd; color: #006c61; font-size: 17px; }
+    .tls-brand b { margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--line); color: var(--accent); font-size: 17px; }
+    .page h1, .page h2 { font-family: 'Space Grotesk', Arial, sans-serif; }
     .page h1 { font-size: 27px; letter-spacing: -.7px; }
     .page h2 { font-size: 18px; letter-spacing: -.3px; break-after: avoid; }
     .page section, .tls-title { margin-top: 14px; }
-    .page small, .tls-muted { color: #436076; font-size: 12px; }
-    .tls-label { font: bold 11px/1.4 monospace; letter-spacing: 1px; text-transform: uppercase; }
+    .page small, .tls-muted { color: var(--muted); font-size: 12px; }
+    .tls-label { font: bold 11px/1.4 'JetBrains Mono', monospace; letter-spacing: 1px; text-transform: uppercase; }
     /* Table cells keep the score and its scale together in WeasyPrint. */
     .tls-band { display: table; table-layout: fixed; width: 100%; break-inside: avoid; }
     .tls-band > div { display: table-cell; vertical-align: middle; }
-    .tls-hero { background: #102c40; color: white; border-radius: 9px; padding: 17px 20px; }
+    .tls-hero { background: var(--hero); color: white; border-radius: 9px; padding: 17px 20px; }
     .tls-hero > div:first-child { padding-right: 20px; }
     .tls-hero h2 { font-size: 22px; line-height: 1.16; margin: 5px 0 7px; }
     .tls-hero p { color: #e2edf4; font-size: 13px; line-height: 1.36; }
     .tls-hero .tls-alert { color: #ffd18d; }
     .tls-hero a { color: #c5e6ed; text-underline-offset: 2px; }
-    .tls-session { font-size: 12px; color: #37556b; margin: 7px 0 0; }
-    .tls-session b { color: #067040; }
+    .tls-session { font-size: 12px; color: var(--secondary); margin: 7px 0 0; }
+    .tls-session b { color: var(--good); }
     .tls-hero .tls-label, .tls-hero b { color: #8ee2d2; }
     .tls-grade { width: 27%; padding-left: 18px; border-left: 1px solid #466077; font-size: 11px; }
     .tls-grade strong { font-size: 40px; letter-spacing: -1px; }
@@ -157,32 +179,34 @@
     .tls-grade.grade-B .tls-track div { background: #ffab52; }
     .tls-grade:is(.grade-D,.grade-F) b { color: #ffb7a7; }
     .tls-grade:is(.grade-D,.grade-F) .tls-track div { background: #ffb7a7; }
-    .tls-path { border: 1px solid #c4d9e3; border-radius: 5px; border-spacing: 0; }
-    .tls-path > div { padding: 10px 13px; background: #f2f6f9; vertical-align: top; font-size: 12px; }
-    .tls-path > div + div { border-left: 1px solid #cadce4; }
+    .tls-path { border: 1px solid var(--line); border-radius: 5px; border-spacing: 0; }
+    .tls-path > div { padding: 10px 13px; background: var(--panel); vertical-align: top; font-size: 12px; }
+    .tls-path > div + div { border-left: 1px solid var(--line); }
     .tls-path strong { display: block; margin: 2px 0; font-size: 15px; }
-    .tls-path .positive { border-top: 3px solid #0aa36e; background: #e5f9ed; color: #065e34; }
+    .tls-path .positive { border-top: 3px solid var(--good-rule); background: var(--good-bg); color: var(--good); }
     .tls-path a { color: inherit; text-underline-offset: 2px; }
     .tls-path code { display: block; margin-top: 3px; font-size: 11px; }
-    .tls-path .caution { background: #fff6e7; color: #864203; }
-    .tls-path .failed { background: #fff1ec; color: #a3251f; }
-    .tls-groups { display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 10px; border: 1px solid #c4d9e3;
-      border-top: 0; font-size: 11px; color: #065e34; break-before: avoid; break-inside: avoid; }
-    .tls-groups code { color: #35536a; font-size: 10px; }
+    .tls-path .caution { background: var(--caution-bg); color: var(--caution); }
+    .tls-path .failed { background: var(--danger-bg); color: var(--danger); }
+    .tls-groups { display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 10px; border: 1px solid var(--line);
+      border-top: 0; font-size: 11px; color: var(--good); break-before: avoid; break-inside: avoid; }
+    .tls-groups code { color: var(--secondary); font-size: 10px; }
     .page code { font-family: 'JetBrains Mono', monospace; }
     .tls-identity { margin-top: 9px; font-size: 13px; break-inside: avoid; }
-    .tls-identity code { display: block; color: #476580; font-size: 11px; }
-    .tls-action { background: #eaf6f3; padding: 10px 13px; border-left: 4px solid #006c61; break-inside: avoid; }
-    .tls-action strong { display: block; margin-bottom: 4px; color: #006c61; }
-    .tls-action b { font-size: 14px; }
-    .tls-action a { color: #224c62; text-underline-offset: 2px; white-space: nowrap; }
+    .tls-identity code { display: block; color: var(--muted); font-size: 11px; }
+    .tls-action { background: var(--action-bg); padding: 9px 14px 10px; border-left: 5px solid var(--gold); break-inside: avoid; }
+    .tls-action strong { display: block; margin-bottom: 5px; color: var(--caution);
+      font-family: 'Atkinson Hyperlegible Next', Arial, sans-serif; letter-spacing: 1.18px; }
+    .tls-action b { display: block; color: var(--action-ink); font-size: 15px; line-height: 1.36; }
+    .tls-action p { color: var(--secondary); margin-top: 2px; font-size: 13.5px; line-height: 1.3; }
+    .tls-action a { color: var(--secondary); text-underline-offset: 2px; white-space: nowrap; }
     .tls-action a + a { margin-left: 10px; }
-    .tls-action:is(.grade-D,.grade-F) { border-color: #b42d24; background: #fff1ec; }
-    .tls-action:is(.grade-D,.grade-F) strong { color: #a3251f; }
+    .tls-action:is(.grade-D,.grade-F) { --action-ink: var(--ink); border-color: var(--danger); background: var(--danger-bg); }
+    .tls-action:is(.grade-D,.grade-F) strong { color: var(--danger); }
     .tls-table { border-collapse: collapse; table-layout: fixed; width: 100%; margin-top: 5px; font-size: 13px; }
     .tls-table tr, .tls-finding { break-inside: avoid; }
-    .tls-table th, .tls-table td { padding: 4px 8px; text-align: left; border-bottom: 1px solid #d4e2e8; }
-    .tls-table th { font-size: 12px; color: #35536a; background: #f1f5f7; }
+    .tls-table th, .tls-table td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+    .tls-table th { font-size: 12px; color: var(--secondary); background: var(--panel); }
     .tls-table th:nth-child(2) { width: 34%; }
     .tls-table th:nth-child(3) { width: 24%; }
     .tls-table th:last-child { width: 19%; }
@@ -190,25 +214,25 @@
     .tls-table td:last-child, .tls-table th:last-child { text-align: right; }
     .tls-table code { font-size: 11.5px; font-weight: normal; }
     .tls-factors th:last-child, .tls-factors td:last-child { width: 13%; text-align: right; font-weight: bold; }
-    .tls-factors tr:last-child { background: #e7f6f2; color: #055f56; font-weight: bold; }
-    .tls-factors tr:last-child.grade-B { background: #fff0dd; color: #984300; }
-    .tls-factors tr:last-child:is(.grade-D,.grade-F) { background: #fff0eb; color: #a3251f; }
-    .tls-table .positive { background: #e8f9ee; color: #065e34; font-weight: bold; }
-    .tls-table .positive td:first-child { border-left: 3px solid #0aa36e; }
-    .signature-status { font-weight: bold; color: #475569; background: #f2f5f7; }
-    .signature-status[data-status="post_quantum"] { color: #065e34; background: #e8f9ee; }
-    .signature-status[data-status="classical"] { color: #864203; background: #fff6e7; }
-    .tls-factors .deduction { color: #ae2821; }
-    .tls-factors .fallback { background: #fff6e7; color: #864203; }
-    .tls-factors .fallback td:first-child { border-left: 3px solid #d48c26; }
-    .tls-coverage { border-top: 1px solid #c4d9e3; padding-top: 9px; break-inside: avoid; font-size: 12px; }
-    .tls-coverage p { margin-top: 3px; color: #864203; }
-    .tls-id { margin-top: 14px; padding-top: 8px; border-top: 1px solid #b8cbd4; font: 10px/1.4 monospace; color: #466079; break-after: avoid; }
-    footer { position: static; background: white; border: 0; }
+    .tls-factors tr:last-child { background: var(--total-bg); color: var(--total); font-weight: bold; }
+    .tls-factors tr:last-child.grade-B { background: var(--action-bg); color: var(--caution); }
+    .tls-factors tr:last-child:is(.grade-D,.grade-F) { background: var(--danger-bg); color: var(--danger); }
+    .tls-table .positive { background: var(--good-bg); color: var(--good); font-weight: bold; }
+    .tls-table .positive td:first-child { border-left: 3px solid var(--good-rule); }
+    .signature-status { font-weight: bold; color: var(--secondary); background: var(--panel); }
+    .signature-status[data-status="post_quantum"] { color: var(--good); background: var(--good-bg); }
+    .signature-status[data-status="classical"] { color: var(--caution); background: var(--caution-bg); }
+    .tls-factors .deduction { color: var(--danger); }
+    .tls-factors .fallback { background: var(--caution-bg); color: var(--caution); }
+    .tls-factors .fallback td:first-child { border-left: 3px solid var(--gold); }
+    .tls-coverage { border-top: 1px solid var(--line); padding-top: 9px; break-inside: avoid; font-size: 12px; }
+    .tls-coverage p { margin-top: 3px; color: var(--caution); }
+    .tls-id { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line); font: 10px/1.4 monospace; color: var(--muted); break-after: avoid; }
+    footer { position: static; background: var(--paper); border: 0; }
     .footer-inner { padding: 8px 0 0; flex-wrap: wrap; }
     .footer-links { flex-wrap: wrap; white-space: normal; }
     .footer-hndl { margin-left: auto; white-space: nowrap; }
-    .footer-hndl a { color: #036459; font-size: 12px; font-weight: bold;
+    .footer-hndl a { color: var(--accent); font-size: 12px; font-weight: bold;
       text-decoration: underline; text-underline-offset: 2px; }
     .footer-strip { display: none; }
     @media print {
@@ -334,7 +358,9 @@
           {{end}}
         </small>
       </div>
-      <b>{{.}}</b>
+      {{range $i, $line := actionLines .}}
+        {{if eq $i 0}}<b>{{$line}}</b>{{else}}<p>{{$line}}</p>{{end}}
+      {{end}}
     </section>
     {{end}}
     {{if .TLS.Factors}}
@@ -411,12 +437,12 @@
     <!-- Header: scan.completed_at, scan.id -->
     <header>
       <div>
-        <h1 class="font-mono" style="font-size: 1.1rem; font-weight: 600; letter-spacing: 0.1em; color: #1e293b;">BREACHSAFE</h1>
+        <h1 class="font-mono" style="font-size: 1.1rem; font-weight: 600; letter-spacing: 0.1em; color: var(--ink);">BREACHSAFE</h1>
         <p class="font-mono text-xs text-muted mt-1">QuReddy Report{{if .ScannerVersion}} v{{.ScannerVersion}}{{end}}</p>
       </div>
       <div style="text-align: right;">
         <p class="font-mono text-xs text-muted">{{.Scan.CompletedAt | formatTimestamp}}</p>
-        <p class="font-mono mt-1" style="font-size: 0.6rem; color: #9ca3af;">{{.Scan.ID}}</p>
+        <p class="font-mono mt-1" style="font-size: 0.6rem; color: var(--muted);">{{.Scan.ID}}</p>
       </div>
     </header>
 
@@ -458,7 +484,7 @@
         {{end}}
       </div>
       {{if and .DNSPolicy .DNSPolicy.Publication}}
-      <div class="nist-box dns-scope text-sm" style="background: #f1f5f9; color: #334155;">
+      <div class="nist-box dns-scope text-sm" style="background: var(--panel); color: var(--secondary);">
         <p class="font-mono text-xs">DIRECT PUBLICATION</p>
         <p class="policy-units">{{.DNSPolicy.Publication}}</p>
         <p class="font-mono text-xs mt-2">COVERAGE</p>
@@ -471,7 +497,7 @@
         {{end}}
       </div>
       {{else if ne .Scan.QuScoreScope "dns"}}
-      <div class="nist-box" style="background: #f1f5f9; color: #334155;">
+      <div class="nist-box" style="background: var(--panel); color: var(--secondary);">
         <p class="font-mono text-xs">READINESS</p>
         <p style="font-size: 1.25rem; font-weight: 600;">{{or .Scan.Readiness "unknown"}}</p>
         <p class="font-mono text-xs mt-1">NIST INVENTORY</p>
@@ -506,7 +532,7 @@
       </div>
       <div>
         <p class="label font-mono mb-2">RECOMMENDED ACTION</p>
-        <p class="text-sm" style="color: {{if eq $action "good"}}#15803d{{else if eq $action "mixed"}}#92400e{{else}}#b91c1c{{end}}; font-weight: 500;">{{.Scan.DisplayEvaluationRecommendedAction}}</p>
+        <p class="text-sm" style="color: {{if eq $action "good"}}var(--good){{else if eq $action "mixed"}}var(--caution){{else}}var(--danger){{end}}; font-weight: 500;">{{.Scan.DisplayEvaluationRecommendedAction}}</p>
         <p class="text-muted text-sm mt-1">{{.Scan.DisplayCurrentHygiene}}</p>
       </div>
     </div>
@@ -520,13 +546,13 @@
           {{range $cwe, $count := .CWECounts}}
           <span class="cwe-badge font-mono">{{$cwe}} ×{{$count}}</span>
           {{else}}
-          <span class="font-mono text-xs" style="color: #16a34a;">None detected</span>
+          <span class="font-mono text-xs" style="color: var(--good);">None detected</span>
           {{end}}
         </div>
       </div>
       <div class="info-card">
         <p class="label font-mono">HIGHEST SEVERITY</p>
-        <p class="mt-2" style="font-size: 0.875rem; font-weight: 500; color: {{if eq .Scan.HighestSeverity "critical"}}#dc2626{{else if eq .Scan.HighestSeverity "high"}}#ea580c{{else if eq .Scan.HighestSeverity "medium"}}#b45309{{else}}#16a34a{{end}};">{{with .Scan.HighestSeverity}}{{. | title}}{{else}}No findings{{end}}</p>
+        <p class="mt-2" style="font-size: 0.875rem; font-weight: 500; color: {{if eq .Scan.HighestSeverity "critical"}}var(--danger){{else if eq .Scan.HighestSeverity "high"}}var(--high){{else if eq .Scan.HighestSeverity "medium"}}var(--caution){{else}}var(--good){{end}};">{{with .Scan.HighestSeverity}}{{. | title}}{{else}}No findings{{end}}</p>
       </div>
     </div>
 
@@ -589,7 +615,7 @@
             {{else}}
             <svg width="16" height="16" viewBox="0 0 20 20" fill="#dc2626"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
             {{end}}
-            <span class="font-mono text-sm" style="color: {{if or (eq $f.Severity "low") (eq $f.Severity "info")}}#15803d{{else if eq $f.Severity "medium"}}#92400e{{else}}#b91c1c{{end}}; font-weight: 500;">{{$f.RuleID}}</span>
+            <span class="font-mono text-sm" style="color: {{if or (eq $f.Severity "low") (eq $f.Severity "info")}}var(--good){{else if eq $f.Severity "medium"}}var(--caution){{else}}var(--danger){{end}}; font-weight: 500;">{{$f.RuleID}}</span>
             {{if $f.CWE}}<span class="cwe-badge font-mono">{{$f.CWE}}</span>{{end}}
           </div>
           <span class="severity-badge severity-{{$f.Severity}} font-mono">{{$f.Severity | title}}</span>
@@ -613,20 +639,22 @@
     <footer>
       <div class="footer-inner">
         <div class="footer-links">
+          {{/* WeasyPrint renders inline SVGs separately, without the link's currentColor. */}}
+          {{$icon := "#485563"}}{{if eq .Theme "black"}}{{$icon = "#a4afb9"}}{{end}}
           <a href="mailto:secure@breachsafe.io" class="footer-link font-mono">
-            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/></svg>
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="{{$icon}}"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/></svg>
             secure@breachsafe.io
           </a>
           <a href="https://breachsafe.io" class="footer-link font-mono">
-            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM4.332 8.027a6.012 6.012 0 011.912-2.706C6.512 5.73 6.974 6 7.5 6A1.5 1.5 0 019 7.5V8a2 2 0 004 0 2 2 0 011.523-1.943A5.977 5.977 0 0116 10c0 .34-.028.675-.083 1H15a2 2 0 00-2 2v2.197A5.973 5.973 0 0110 16v-2a2 2 0 00-2-2 2 2 0 01-2-2 2 2 0 00-1.668-1.973z" clip-rule="evenodd"/></svg>
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="{{$icon}}"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM4.332 8.027a6.012 6.012 0 011.912-2.706C6.512 5.73 6.974 6 7.5 6A1.5 1.5 0 019 7.5V8a2 2 0 004 0 2 2 0 011.523-1.943A5.977 5.977 0 0116 10c0 .34-.028.675-.083 1H15a2 2 0 00-2 2v2.197A5.973 5.973 0 0110 16v-2a2 2 0 00-2-2 2 2 0 01-2-2 2 2 0 00-1.668-1.973z" clip-rule="evenodd"/></svg>
             breachsafe.io
           </a>
           <a href="https://github.com/BreachSAFE/qureddy" class="footer-link font-mono">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="{{$icon}}"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
             GitHub
           </a>
           <a href="https://hub.docker.com/r/breachsafe/qureddy" class="footer-link font-mono">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M13.983 11.078h2.119a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.119a.185.185 0 00-.185.185v1.888c0 .102.083.185.185.185m-2.954-5.43h2.118a.186.186 0 00.186-.186V3.574a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.186m0 2.716h2.118a.187.187 0 00.186-.186V6.29a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.887c0 .102.082.185.185.186m-2.93 0h2.12a.186.186 0 00.184-.186V6.29a.185.185 0 00-.185-.185H8.1a.185.185 0 00-.185.185v1.887c0 .102.083.185.185.186m-2.964 0h2.119a.186.186 0 00.185-.186V6.29a.185.185 0 00-.185-.185H5.136a.186.186 0 00-.186.185v1.887c0 .102.084.185.186.186m5.893 2.715h2.118a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m-2.93 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.083.185.185.185m-2.964 0h2.119a.185.185 0 00.185-.185V9.006a.185.185 0 00-.184-.186h-2.12a.186.186 0 00-.186.186v1.887c0 .102.084.185.186.185m-2.92 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.082.185.185.185M23.763 9.89c-.065-.051-.672-.51-1.954-.51-.338.001-.676.03-1.01.087-.248-1.7-1.653-2.53-1.716-2.566l-.344-.199-.226.327c-.284.438-.49.922-.612 1.43-.23.97-.09 1.882.403 2.661-.595.332-1.55.413-1.744.42H.751a.751.751 0 00-.75.748 11.376 11.376 0 00.692 4.062c.545 1.428 1.355 2.48 2.41 3.124 1.18.723 3.1 1.137 5.275 1.137.983.003 1.963-.086 2.93-.266a12.248 12.248 0 003.823-1.389c.98-.567 1.86-1.288 2.61-2.136 1.252-1.418 1.998-2.997 2.553-4.4h.221c1.372 0 2.215-.549 2.68-1.009.309-.293.55-.65.707-1.046l.098-.288Z"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="{{$icon}}"><path d="M13.983 11.078h2.119a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.119a.185.185 0 00-.185.185v1.888c0 .102.083.185.185.185m-2.954-5.43h2.118a.186.186 0 00.186-.186V3.574a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.186m0 2.716h2.118a.187.187 0 00.186-.186V6.29a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.887c0 .102.082.185.185.186m-2.93 0h2.12a.186.186 0 00.184-.186V6.29a.185.185 0 00-.185-.185H8.1a.185.185 0 00-.185.185v1.887c0 .102.083.185.185.186m-2.964 0h2.119a.186.186 0 00.185-.186V6.29a.185.185 0 00-.185-.185H5.136a.186.186 0 00-.186.185v1.887c0 .102.084.185.186.186m5.893 2.715h2.118a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m-2.93 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.083.185.185.185m-2.964 0h2.119a.185.185 0 00.185-.185V9.006a.185.185 0 00-.184-.186h-2.12a.186.186 0 00-.186.186v1.887c0 .102.084.185.186.185m-2.92 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.082.185.185.185M23.763 9.89c-.065-.051-.672-.51-1.954-.51-.338.001-.676.03-1.01.087-.248-1.7-1.653-2.53-1.716-2.566l-.344-.199-.226.327c-.284.438-.49.922-.612 1.43-.23.97-.09 1.882.403 2.661-.595.332-1.55.413-1.744.42H.751a.751.751 0 00-.75.748 11.376 11.376 0 00.692 4.062c.545 1.428 1.355 2.48 2.41 3.124 1.18.723 3.1 1.137 5.275 1.137.983.003 1.963-.086 2.93-.266a12.248 12.248 0 003.823-1.389c.98-.567 1.86-1.288 2.61-2.136 1.252-1.418 1.998-2.997 2.553-4.4h.221c1.372 0 2.215-.549 2.68-1.009.309-.293.55-.65.707-1.046l.098-.288Z"/></svg>
             Docker
           </a>
         </div>

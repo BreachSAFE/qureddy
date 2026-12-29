@@ -120,6 +120,9 @@ flowchart TD
 
 ### Added
 
+- Use `--theme black` to generate dark HTML and PDF reports. White remains the
+  default. Both layouts use the same scan, QuScore and evidence IDs.
+
 - Check a single SMTP connection with `scan email HOST:PORT`, `smtp://`
   or `smtps://`. The report separates transport from domain policy and
   message signatures (#2047).

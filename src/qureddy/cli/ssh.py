@@ -33,6 +33,7 @@ from qureddy.cli._options import (
     OutputOpt,
     QuietOpt,
     SshTargetArg,
+    ThemeOpt,
     TimeoutOpt,
     VerboseOpt,
     configure_output_logging,
@@ -135,6 +136,7 @@ def _clean_ssh_error(msg: str) -> str:
 def scan_ssh_cmd(
     target: SshTargetArg,
     formats: FormatOpt = None,
+    theme: ThemeOpt = "white",
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
     compact: CompactOpt = False,
@@ -147,7 +149,7 @@ def scan_ssh_cmd(
     reproducible: DeprecatedReproducibleOpt = False,
 ) -> None:
     """Scan an SSH endpoint for post-quantum readiness."""
-    fmt, output = select_output(formats, output, output_dir)
+    fmt, output = select_output(formats, output, output_dir, theme=theme)
     machine_format = configure_output_logging(output_dir, fmt, verbose, quiet, json_logs)
     scan_target = _parse_ssh_scan_target(target)
     with managed_output(output_dir, output) as output_stream:
@@ -162,6 +164,7 @@ def scan_ssh_cmd(
                 result,
                 fmt,
                 verbose,
+                theme=theme,
                 reproducible=deterministic or reproducible,
                 compact=compact,
                 min_severity=min_severity,

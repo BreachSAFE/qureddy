@@ -50,6 +50,7 @@ from qureddy.cli._options import (
     SniOpt,
     StartTLSOpt,
     TargetArg,
+    ThemeOpt,
     TimeoutOpt,
     VerboseOpt,
     effective_quiet,
@@ -66,6 +67,7 @@ from qureddy.core.models import FailureCategory, ScanResult, ScanTarget, Severit
 from qureddy.core.registry import CollectorRegistry
 from qureddy.core.retry import parse_retry_on, validate_retry_args
 from qureddy.core.targets import parse_target
+from qureddy.output.document import DocumentTheme
 from qureddy.scanners.tls.connection import StartTLSMode
 from qureddy.scanners.tls.openssl_probe import DEFAULT_TIMEOUT_SECONDS
 from qureddy.scanners.tls.scanner import (
@@ -171,7 +173,7 @@ Project: {PROJECT_URL}
 
 
 def _open_run_log(
-    *, log: Path | None, machine_format: bool, verbose: int, json_logs: bool, quiet: bool
+    log: Path | None, machine_format: bool, verbose: int, *, json_logs: bool, quiet: bool
 ) -> TextIO | None:
     """Report a log path failure as a usage error before starting the scan."""
     # Keep documents clean under 2>&1 (#194, #1076). The shared logger owns
@@ -204,6 +206,7 @@ def scan_tls(
     openssl: OpenSSLOpt = None,
     skip_legacy_openssl: SkipLegacyOpenSSLOpt = False,
     formats: FormatOpt = None,
+    theme: ThemeOpt = "white",
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
     compact: CompactOpt = False,
@@ -220,11 +223,9 @@ def scan_tls(
     reproducible: DeprecatedReproducibleOpt = False,
 ) -> None:
     """Scan a TLS endpoint for post-quantum readiness."""
-    output_format, output = select_output(formats, output, output_dir)
+    output_format, output = select_output(formats, output, output_dir, theme=theme)
     machine_format = not is_human_output(output_dir, output_format)
-    log_stream = _open_run_log(
-        log=log, machine_format=machine_format, verbose=verbose, json_logs=json_logs, quiet=quiet
-    )
+    log_stream = _open_run_log(log, machine_format, verbose, json_logs=json_logs, quiet=quiet)
     try:
         exit_code = _scan_and_render(
             target=target,
@@ -233,6 +234,7 @@ def scan_tls(
             openssl=openssl,
             skip_legacy_openssl=skip_legacy_openssl,
             output_format=output_format,
+            theme=theme,
             machine_format=machine_format,
             output=output,
             output_dir=output_dir,
@@ -258,6 +260,7 @@ def _scan_and_render(
     openssl: str | None,
     skip_legacy_openssl: bool,
     output_format: FormatSelection,
+    theme: DocumentTheme,
     machine_format: bool,
     output: Path | None,
     output_dir: Path | None,
@@ -287,6 +290,7 @@ def _scan_and_render(
             result,
             output_format,
             verbose,
+            theme=theme,
             reproducible=reproducible,
             compact=compact,
             min_severity=min_severity,
@@ -305,6 +309,7 @@ def _render_result(
     output_format: FormatSelection,
     verbose: int,
     *,
+    theme: DocumentTheme,
     reproducible: bool,
     compact: bool,
     min_severity: Severity | None,
@@ -318,6 +323,7 @@ def _render_result(
             result,
             output_format,
             verbose,
+            theme=theme,
             reproducible=reproducible,
             compact=compact,
             min_severity=min_severity,

@@ -24,6 +24,7 @@ from qureddy.cli._options import (
     MinSeverityOpt,
     OutputDirOpt,
     OutputOpt,
+    ThemeOpt,
     VerboseOpt,
     select_output,
 )
@@ -128,6 +129,7 @@ def _read_input(
 def scan_dns_cmd(
     source: Annotated[str, typer.Argument(help="Mail domain or saved DNS snapshot.")],
     formats: FormatOpt = None,
+    theme: ThemeOpt = "white",
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
     compact: CompactOpt = False,
@@ -137,7 +139,9 @@ def scan_dns_cmd(
     verbose: VerboseOpt = 0,
 ) -> None:
     """Read published mail DNS records or inspect a saved DNS snapshot."""
-    fmt, output = select_output(formats, output, output_dir, default=OutputFormat.RICH4)
+    fmt, output = select_output(
+        formats, output, output_dir, default=OutputFormat.RICH4, theme=theme
+    )
     destination = report_destination(fmt, output, output_dir)
     with report_output(output_dir, output) as stream:
         try:
@@ -150,6 +154,7 @@ def scan_dns_cmd(
             result,
             fmt,
             verbose,
+            theme=theme,
             compact=compact,
             stream=stream,
             output_dir=output_dir,
