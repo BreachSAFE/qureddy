@@ -16,8 +16,15 @@ if TYPE_CHECKING:
 
 
 def _hndl_risk(facts: PostureFacts) -> str:
-    if facts.protocol == "tls" and facts.classical_alternative == "X25519":
-        return "Traffic recorded from X25519-only sessions could be decrypted by a future quantum computer."
+    if facts.protocol == "tls" and facts.hndl_exposure in {
+        HndlExposure.AT_RISK,
+        HndlExposure.PROTECTED_DEFEASIBLE,
+    }:
+        exchange = "X25519-only" if facts.classical_alternative == "X25519" else "classical"
+        return (
+            "A sufficiently powerful quantum computer could decrypt traffic "
+            f"recorded from {exchange} sessions."
+        )
     if facts.protocol in SIGNATURE_ONLY_PROTOCOLS:
         return "Wallet signatures do not establish traffic confidentiality."
     if facts.protocol == "ike" and facts.hndl_exposure is HndlExposure.UNKNOWN:
@@ -103,6 +110,8 @@ def _protection(facts: PostureFacts) -> str:
 
 def _classical_action(facts: PostureFacts) -> str:
     """Name the migration action for a classical-only protocol surface."""
+    if facts.protocol == "tls":
+        return "Enable TLS 1.3 with X25519MLKEM768 and verify that clients negotiate it."
     if facts.protocol == "ike":
         return (
             "Use IKEv2 and remove weak transforms. Evaluate an additional key exchange "

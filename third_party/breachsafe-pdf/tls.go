@@ -71,18 +71,9 @@ func (rd *ReportData) readTLS(props map[string]string) error {
 		return nil
 	}
 	const prefix = "qureddy:scan.quscore_"
-	var panel tlsAssessment
-	// Archived reports may predate all five properties. Never fill a partial
-	// panel from inventory levels, other probes or the prose of a finding.
-	for _, key := range []string{"protocol", "protection", "fallback", "issuer", "raw"} {
-		if _, present := props[prefix+key]; present {
-			rd.TLS = &panel
-			break
-		}
-	}
-	if rd.TLS == nil {
-		return nil
-	}
+	// A certificate check can succeed even when no transport path earned a score.
+	panel := &tlsAssessment{}
+	rd.TLS = panel
 	panel.Protocol = strings.TrimSpace(props[prefix+"protocol"])
 	panel.Protection = strings.TrimSpace(props[prefix+"protection"])
 	panel.Fallback = strings.TrimSpace(props[prefix+"fallback"])
@@ -98,6 +89,14 @@ func (rd *ReportData) readTLS(props map[string]string) error {
 		}
 	}
 	panel.Issuer = strings.TrimSpace(props[prefix+"issuer"])
+	if s.QuScore == "" && s.QuScoreRating == "" && (s.QuScoreStatus == "insufficient" || s.QuScoreStatus == "") {
+		for key := range props {
+			if strings.HasPrefix(key, prefix) && key != prefix+"reason" && key != prefix+"status" {
+				return fmt.Errorf("unscored TLS assessment contains %s", key)
+			}
+		}
+		return nil
+	}
 	if panel.Protocol == "" || panel.Protection == "" || panel.Fallback == "" || panel.Issuer == "" {
 		return fmt.Errorf("incomplete TLS assessment")
 	}
@@ -252,7 +251,7 @@ func (rd *ReportData) checkTLSRefs(bom *CBOM) error {
 	if err := rd.checkPeerRef(); err != nil {
 		return err
 	}
-	if !refs[p.PathSource] || (p.FallbackSource != "" && !refs[p.FallbackSource]) {
+	if (rd.Scan.QuScore != "" && !refs[p.PathSource]) || (p.FallbackSource != "" && !refs[p.FallbackSource]) {
 		return fmt.Errorf("missing TLS path or fallback evidence")
 	}
 	for _, f := range p.Factors {
