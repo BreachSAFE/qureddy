@@ -546,9 +546,11 @@ and scope `offered` describe the algorithms advertised by one server.
 Use each factor’s `source`, when present, to find its `evidence[].id`.
 A hybrid offer can earn points while readiness stays `unknown`.
 
-IKE and wallet reports omit `quscore`. Their `quscore_reason` explains
-the limits of the observations. A missing assessment differs from an
-assessment with a null score, such as an incomplete DNS policy.
+Confirmed IKEv1 support uses method `ike-exposure-v1` and scope `ikev1`.
+The single protocol factor cites an observed `ike.mode.responded` record
+and adds zero points to the base of 300 (F). Only `ike.v1.present` carries
+the grade in finding exports. Other IKE reports and wallet reports omit
+`quscore`. Their `quscore_reason` explains the limits of the observations.
 
 For DNS, `summary.quscore` has method `dns-policy-v1` and scope `dns`.
 Each factor's `source` matches an `evidence[].id`. Its `points` count toward

@@ -17,6 +17,7 @@ _SCOPES = {
     "dns": "DNS policy",
     "certificate": "Certificate",
     "offered": "SSH offers",
+    "ikev1": "IKEv1 exposure",
     "delivery": "Email delivery",
     "message": "Email message",
     "transport": "SMTP transport",

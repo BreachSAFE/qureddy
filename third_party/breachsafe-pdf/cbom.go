@@ -162,6 +162,7 @@ type Finding struct {
 	Runtime         string
 	EvidenceIDs     string
 	CertificateRefs []string
+	References      []string
 	Confidence      string
 	CWE             string // optional
 }
@@ -370,5 +371,7 @@ func (f *Finding) setAnnotation(key, value string) {
 		f.Confidence = value
 	case "CWE":
 		f.CWE = value
+	case "Reference":
+		f.References = append(f.References, value)
 	}
 }

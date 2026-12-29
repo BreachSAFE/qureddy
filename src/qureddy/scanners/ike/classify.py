@@ -158,11 +158,8 @@ def _protocol_findings(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
                 ikev1,
                 rule_id="ike.v1.present",
                 finding_type="ike.protocol.historic",
-                title="IKEv1 responder detected",
-                description=(
-                    "The external probe received an IKEv1 response. RFC 9395 moved IKEv1 "
-                    "to Historic status and calls for migration to IKEv2."
-                ),
+                title="Deprecated IKEv1 supported",
+                description="The gateway responded using IKEv1 before peer authentication.",
                 severity=Severity.HIGH,
                 readiness=Readiness.CLASSICALLY_WEAK,
             )

@@ -315,12 +315,18 @@ def _axis_display(
     tls = (
         tls_priority(signals, evidence, findings, codes) if protocol == "tls" and positive else None
     )
+    ikev1 = protocol == "ike" and any(f.rule_id == "ike.v1.present" for f in findings)
     if tls:
         headline, priority, impact = tls
+    elif ikev1:
+        headline = "The gateway supports deprecated IKEv1."
+        priority = "Migrate clients and peers to IKEv2, verify connectivity, then disable IKEv1."
     else:
         headline, priority = _ciso_text(
             axes, codes, positive, protocol, signals.account_without_key
         )
+        if protocol == "ike" and signals.classical_kex:
+            priority = None
     evaluation = evaluate_posture_state(
         findings,
         evidence,
@@ -329,7 +335,7 @@ def _axis_display(
         exposure,
         hygiene,
         signals=signals,
-        priority_action=None if protocol == "ike" and signals.classical_kex else priority,
+        priority_action=priority,
     )
     if tls:
         evaluation = evaluation.model_copy(update={"hardening": impact})

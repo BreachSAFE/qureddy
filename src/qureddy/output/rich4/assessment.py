@@ -35,6 +35,7 @@ _SCOPE_LABELS = {
     "certificate": "Certificate",
     "dns": "DNS policy",
     "offered": "SSH offers",
+    "ikev1": "IKEv1 exposure",
     "message": "Email message",
     "delivery": "Email delivery",
     "transport": "SMTP transport",

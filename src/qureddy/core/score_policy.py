@@ -14,6 +14,7 @@ from .certificate_score import score_certificate
 from .dns_budget import DNS_METHOD
 from .dns_score import score_dns
 from .email_score import EmailScore, email_scores
+from .protocol_score import score_ike_exposure
 from .quscore import calculate_quscore
 from .ssh_score import score_ssh_offers
 from .target_models import DNSDomainTarget
@@ -34,7 +35,7 @@ SCORE_METHODS: dict[str, dict[str, str]] = {
         "provider": "email-v2",
     },
     "dns": {"dns": DNS_METHOD},
-    "ike": {},
+    "ike": {"ikev1": "ike-exposure-v1"},
     "wallet": {},
     "dir": {},
     "image": {},
@@ -61,6 +62,24 @@ def _validate_ssh(result: ScanResult) -> None:
         raise ValueError("SSH assessment differs from the advertised offers")
 
 
+def _validate_ike(result: ScanResult) -> None:
+    """Bind the exposure grade to a confirmed IKEv1 response and its finding."""
+    expected, reason = score_ike_exposure(result.evidence)
+    if result.summary.quscore != expected:
+        raise ValueError("IKEv1 exposure assessment differs from the observed response")
+    if expected is None:
+        return
+    source = expected.factors[0].source
+    if (
+        result.target.scheme != "ike"
+        or result.summary.quscore_reason != reason
+        or not any(
+            f.rule_id == "ike.v1.present" and source in f.evidence_ids for f in result.findings
+        )
+    ):
+        raise ValueError("IKEv1 exposure requires the matching finding and scope")
+
+
 def validate_assessment(result: ScanResult) -> None:
     """Check method ownership and reproduce assessments from their source observations."""
     scanner = result.scan.scanner_name
@@ -71,6 +90,8 @@ def validate_assessment(result: ScanResult) -> None:
         _validate_tls(result)
     if scanner == "ssh":
         _validate_ssh(result)
+    if scanner == "ike":
+        _validate_ike(result)
     if scanner == "cert":
         _validate_certificate(result)
     if scanner == "dns" or result.target.scheme == "dns":

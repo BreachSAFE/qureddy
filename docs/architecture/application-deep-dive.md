@@ -277,7 +277,8 @@ shows how the best exchange and the weakest fallback affect the grade.
 [`IkeScanAdapter`](../../src/qureddy/scanners/ike/adapter.py) for IKEv1 Main,
 IKEv1 Aggressive and IKEv2. With `--nat-t`, each mode tries UDP 4500 first.
 A response skips that mode's fallback to a different target port. Responder
-observations alone cannot establish an authenticated tunnel, so IKE is ungraded.
+observations alone cannot establish an authenticated tunnel. Confirmed
+IKEv1 support scores 300 (F) for protocol exposure.
 Compare [SSH offers with IKE replies](../masterclasses/architecture.md#ssh-offers-and-ike-replies)
 or [trace three rejections to one finding](../masterclasses/ike.md#2-reconstruct-a-rejection).
 
