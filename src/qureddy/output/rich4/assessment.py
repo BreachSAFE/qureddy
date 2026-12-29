@@ -12,7 +12,7 @@ from qureddy.core.certificate_score import CertificateScore
 from qureddy.core.coverage import CoverageState
 from qureddy.core.dns_score import DNSScore
 from qureddy.core.email_score import DKIM_COVERAGE_MAX, MESSAGE_MAX, SIGNATURE_MAX, EmailScore
-from qureddy.core.models import AxisStatus, HygieneStatus, Readiness
+from qureddy.core.models import AxisStatus, Readiness
 from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN, QuScoreResult
 from qureddy.core.target_models import EmailDomainTarget
 from qureddy.core.vocabulary import SIGNATURE_ONLY_PROTOCOLS
@@ -35,6 +35,7 @@ _SCOPE_LABELS = {
     "certificate": "Certificate",
     "dns": "DNS policy",
     "offered": "SSH offers",
+    "ikev1": "IKEv1 exposure",
     "message": "Email message",
     "delivery": "Email delivery",
     "transport": "SMTP transport",
@@ -253,7 +254,7 @@ def _print_endpoint_observations(console: Console, summary: ScanSummary) -> None
                     ),
                     (
                         "Protocol hygiene",
-                        _axis_value("protocol_hygiene", interpretation.hygiene_status),
+                        _axis_value("protocol_hygiene", interpretation.axes.protocol_hygiene),
                     ),
                 ),
             )
@@ -315,17 +316,16 @@ _AXIS_LABELS: dict[str, dict[str, str]] = {
         "unknown": "Unknown",
     },
     "protocol_hygiene": {
-        "ok": "Acceptable",
         "acceptable": "Acceptable",
         "action_needed": "Review recommended",
-        "weak": "Weak algorithms observed",
+        "not_applicable": "Not applicable",
         "not_testable": "Not testable",
         "unknown": "Unknown",
     },
 }
 
 
-def _axis_value(field: str, axis: AxisStatus | HygieneStatus) -> Text:
+def _axis_value(field: str, axis: AxisStatus) -> Text:
     """Render one axis with field-specific human wording and shared state colors."""
     label = _AXIS_LABELS[field].get(axis.value, axis.value)
     style = (

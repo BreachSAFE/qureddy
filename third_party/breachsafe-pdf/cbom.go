@@ -38,6 +38,12 @@ type Component struct {
 	Evidence         Evidence                   `json:"evidence"`
 	Properties       []Property                 `json:"properties"`
 	CryptoProperties map[string]json.RawMessage `json:"cryptoProperties"`
+	// Populated only by validatePEM from the native CycloneDX properties.
+	Certificate struct {
+		IssuerName    string
+		NotValidAfter string
+		Fingerprint   struct{ Alg, Content string }
+	} `json:"-"`
 }
 
 type Evidence struct {
@@ -64,10 +70,11 @@ type Annotation struct {
 // ScanProperties maps 1:1 from qureddy:* properties in CBOM
 type ScanProperties struct {
 	// Core scan identifiers
-	ID          string `prop:"qureddy:scan.id"`
-	StartedAt   string `prop:"qureddy:scan.started_at"`
-	CompletedAt string `prop:"qureddy:scan.completed_at"`
-	Status      string `prop:"qureddy:scan.status"`
+	ID              string `prop:"qureddy:scan.id"`
+	StartedAt       string `prop:"qureddy:scan.started_at"`
+	CompletedAt     string `prop:"qureddy:scan.completed_at"`
+	Status          string `prop:"qureddy:scan.status"`
+	FailureCategory string `prop:"qureddy:scan.failure_category"`
 
 	// QuScore
 	QuScore       string `prop:"qureddy:scan.quscore"`
@@ -155,6 +162,7 @@ type Finding struct {
 	Runtime         string
 	EvidenceIDs     string
 	CertificateRefs []string
+	References      []string
 	Confidence      string
 	CWE             string // optional
 }
@@ -167,10 +175,13 @@ type ReportData struct {
 	Timestamp   string
 
 	// Component (target)
-	ComponentName   string
-	ComponentType   string
-	ScannerVersion  string
-	InventoryLevels string
+	ComponentName                string
+	ComponentType                string
+	ScannerVersion               string
+	InventoryLevels              string
+	Minimum, Maximum, Raw, Total int64
+	Percent                      float64
+	Factors                      []scoreFactor
 
 	// Extracted properties
 	Scan   ScanProperties
@@ -185,7 +196,7 @@ type ReportData struct {
 	Coverage   []CoverageNote
 	DNSPolicy  *DNSPolicy
 	TLS        *tlsAssessment
-	Signatures []string
+	Signatures []signatureRow
 }
 
 // ParseCBOM extracts ReportData from CBOM JSON with 1:1 mapping
@@ -211,14 +222,27 @@ func ParseCBOM(data []byte) (*ReportData, error) {
 	if err := rd.Scan.checkGrade(); err != nil {
 		return nil, err
 	}
-	if err := rd.readDetails(props); err != nil {
+	if err := rd.readScore(props); err != nil {
 		return nil, err
 	}
 	if err := rd.readTLS(props); err != nil {
 		return nil, err
 	}
+	if err := rd.readDetails(props); err != nil {
+		return nil, err
+	}
 	rd.Target = targetProperties(props)
 	if err := rd.indexCertificates(cbom.Components); err != nil {
+		return nil, err
+	}
+	if rd.TLS != nil {
+		for _, prop := range cbom.Metadata.Component.Properties {
+			if prop.Name == "qureddy:protocol.not_offered" && prop.Value != "" {
+				rd.TLS.Rejected = strings.Split(prop.Value, ",")
+			}
+		}
+	}
+	if err := rd.checkReportRefs(&cbom); err != nil {
 		return nil, err
 	}
 	// Parse findings from annotations
@@ -247,6 +271,7 @@ func scanProperties(propMap map[string]string) ScanProperties {
 		StartedAt:                   propMap["qureddy:scan.started_at"],
 		CompletedAt:                 propMap["qureddy:scan.completed_at"],
 		Status:                      propMap["qureddy:scan.status"],
+		FailureCategory:             propMap["qureddy:scan.failure_category"],
 		QuScore:                     propMap["qureddy:scan.quscore"],
 		QuScoreRating:               propMap["qureddy:scan.quscore_rating"],
 		QuScoreReason:               propMap["qureddy:scan.quscore_reason"],
@@ -346,5 +371,7 @@ func (f *Finding) setAnnotation(key, value string) {
 		f.Confidence = value
 	case "CWE":
 		f.CWE = value
+	case "Reference":
+		f.References = append(f.References, value)
 	}
 }

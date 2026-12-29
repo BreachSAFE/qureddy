@@ -15,12 +15,18 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field
 from qureddy.core.algorithm_profile import classify_signature_algorithm
 from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature
 from qureddy.core.email_scope import observed_arc, scoped_observations
-from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE, ObservationType
+from qureddy.core.quscore import QuScoreResult
+from qureddy.core.vocabulary import (
+    WALLET_SIGNATURE_EVIDENCE,
+    AxisStatus,
+    ObservationType,
+    PqcSupport,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
-    from qureddy.core.models import Evidence, Finding, ScanSummary
+    from qureddy.core.models import Evidence, Finding, ScanInterpretation, ScanSummary
 
 type _Role = Literal[
     "dkim",
@@ -240,8 +246,27 @@ def signature_headline(methods: tuple[SignatureExposure, ...]) -> str:
     return "All listed signature algorithms are post-quantum." if methods else ""
 
 
-def _advice(action: str, methods: tuple[SignatureExposure, ...]) -> str:
+def _advice(
+    interpretation: ScanInterpretation, methods: tuple[SignatureExposure, ...], *, tls: bool
+) -> str:
     """Keep urgent recommendations first. A method offer cannot establish actual use."""
+    action = interpretation.display.evaluation.recommended_action
+    if tls:
+        axes = interpretation.axes
+        if (
+            axes.pqc_support is PqcSupport.CLASSICAL_ONLY_OBSERVED
+            or "tls_name_mismatch" in interpretation.reason_codes
+            or "tls_chain_verification_failed" in interpretation.reason_codes
+            or axes.downgrade_resistance is not AxisStatus.ACCEPTABLE
+            or axes.protocol_hygiene is not AxisStatus.ACCEPTABLE
+        ):
+            return action
+        observed = {row.role for row in methods if row.basis == "observed"}
+        if "tls_handshake" in observed:
+            return "Migrate TLS handshake signatures to ML-DSA-87 and verify the certificate chain."
+        if "certificate_issuer" in observed:
+            action = "Replace classical issuer signatures in the certificate chain with ML-DSA-87."
+        return action
     roles = {row.role for row in methods}
     if roles.intersection({"tls_handshake", "certificate_issuer"}):
         return f"{action} Plan a signing upgrade to reduce future quantum forgery risk."
@@ -279,10 +304,11 @@ def with_signature_risk(
     risk = signature_headline(methods)
     if risk in evaluation.summary:
         return summary
+    action = _advice(interpretation, methods, tls=isinstance(summary.quscore, QuScoreResult))
     evaluation = evaluation.model_copy(
         update={
             "summary": _with_risk(evaluation.summary, risk),
-            "recommended_action": _advice(evaluation.recommended_action, methods),
+            "recommended_action": action,
         }
     )
     display = display.model_copy(
@@ -293,9 +319,6 @@ def with_signature_risk(
         }
     )
     interpretation = interpretation.model_copy(
-        update={
-            "display": display,
-            "recommended_action": _advice(interpretation.recommended_action, methods),
-        }
+        update={"display": display, "recommended_action": action}
     )
     return summary.model_copy(update={"interpretation": interpretation})

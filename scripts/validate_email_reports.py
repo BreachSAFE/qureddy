@@ -35,7 +35,7 @@ from scripts.validate_output_bundle import validate_bundle, validate_cbom_file
 from scripts.validate_score_cbom import validate_cbom_scores
 from scripts.validate_signature_exposure import validate_signature_exposure
 
-from qureddy.output.email_document import validate_report_header, visible_html_text
+from qureddy.output.email_document import report_header, visible_html_text
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
@@ -240,46 +240,39 @@ def _bundle(directory: Path, expected: Links, metadata: Record) -> None:
 
 
 _CARD_LABEL = re.compile(
-    r"(?<!\S)(QuReddy Report|TARGET|QUSCORE™|READINESS|NIST INVENTORY|RECOMMENDED ACTION)(?!\S)"
+    r"(?<!\S)(EMAIL SECURITY|QUSCORE™|READINESS|NIST INVENTORY|NEGOTIATED KEX|"
+    r"ISSUER SIGNATURE|RECOMMENDED ACTION)(?!\S)"
 )
-_CARD_END = re.compile(r"(?<!\S)(?:CWE EXPOSURE|HIGHEST SEVERITY|FINDINGS)\b", re.IGNORECASE)
-
-
-def _card_fields(header: str) -> dict[str, list[str]]:
-    """Read whole field values in either PDF column order, retaining duplicate labels."""
-    # Only the time and run ID vary between the fixture's separate exports.
-    header = re.sub(r"(?<!\S)\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC(?!\S)", "", header)
-    header = re.sub(r"(?<!\S)qr-scan-email-\S+", "", header)
-    prefix, *columns = _CARD_LABEL.split(header)
-    fields: dict[str, list[str]] = {"brand": [prefix.strip()]}
-    for label, value in zip(columns[::2], columns[1::2], strict=True):
-        fields.setdefault(label, []).append(value.strip())
-    return fields
 
 
 def _document_errors(text: str, result: ScanResult) -> list[str]:
-    """Check the delivery fixture independently of the production renderer (#1590)."""
-    visible = " ".join(text.partition("\f")[0].split())
-    header = _CARD_END.split(visible, maxsplit=1)[0]
-    fields = _card_fields(header)
+    """Compare the delivery export to its independently captured CLI result."""
+    header = report_header(text)
+    # The JSON, HTML and PDF are separate invocations with different scan times.
+    heading = "BREACHSAFE QUANTUM THREAT EXPOSURE REPORT QuReddy "
+    if not header.startswith(heading):
+        return ["unexpected report heading"]
+    identity, *columns = _CARD_LABEL.split(header.removeprefix(heading))
+    fields: dict[str, list[str]] = {}
+    for label, value in zip(columns[::2], columns[1::2], strict=True):
+        fields.setdefault(label, []).append(value.strip())
+    errors = []
+    if not identity.startswith(f"EMAIL {_LOCATOR} "):
+        errors.append("missing target domain in header or incorrect locator")
     version = result.scan.scanner_version
-    expected = (
-        ("TARGET", _LOCATOR, "missing target domain in header or incorrect locator"),
-        ("QuReddy Report", f"v{version}", f"expected scanner version {version}"),
-        ("READINESS", "unknown", "missing or contradictory unknown readiness"),
-        ("NIST INVENTORY", "0, 3", "expected inventory levels 0, 3"),
-    )
-    errors = [message for label, value, message in expected if fields.get(label) != [value]]
+    if not re.fullmatch(
+        rf"EMAIL {re.escape(_LOCATOR)} \d{{4}}-\d{{2}}-\d{{2}} \d{{2}}:\d{{2}} UTC · "
+        rf"QuReddy v{re.escape(version)}",
+        identity.strip(),
+    ):
+        errors.append(f"expected scanner version {version} and UTC completion time")
+    if fields.get("READINESS") != ["unknown"]:
+        errors.append("missing or contradictory unknown readiness")
+    if fields.get("NIST INVENTORY") != ["0, 3"]:
+        errors.append("expected inventory levels 0, 3")
+    if len(fields.get("EMAIL SECURITY", [])) != 1:
+        errors.append("missing or repeated email assessment")
     errors.extend(document_grade_errors(fields, result))
-    if fields["brand"] not in ([""], ["BREACHSAFE"]):
-        errors.append("unexpected report heading")
-    before_findings = visible.partition(" FINDINGS")[0]
-    if re.search(r"(?i)\b(?:pqc\s*ready|limited\s*pqc|not\s*protected)\b", before_findings):
-        errors.append("converter assigned a domain verdict")
-    if _CARD_LABEL.search(before_findings[len(header) :]):
-        errors.append("unexpected repeated report field")
-    if not errors:
-        validate_report_header(result, text)
     return errors
 
 

@@ -217,14 +217,7 @@ MVP_POLICY: tuple[PolicyRule, ...] = (
         id="tls.classical.negotiated_x25519",
         finding_type="tls.kex.classical",
         title="Classical X25519 available on TLS 1.3",
-        description=(
-            "The TLS 1.3 probe negotiated X25519. This "
-            "demonstrates the server still accepts pure classical key "
-            "exchange when offered, which provides no protection against "
-            "harvest-now-decrypt-later. A separate hybrid finding may "
-            "also be present if the server prefers X25519MLKEM768 when "
-            "both groups are offered."
-        ),
+        description="The observed TLS session used X25519.",
         severity=Severity.LOW,
         readiness=Readiness.QUANTUM_VULNERABLE,
         confidence=Confidence.HIGH,
@@ -238,10 +231,6 @@ MVP_POLICY: tuple[PolicyRule, ...] = (
         references=(
             "https://csrc.nist.gov/pubs/sp/800/131/a/r3/final",
             "https://www.cisa.gov/quantum-readiness",
-        ),
-        remediation=(
-            "Enable post-quantum hybrid key exchange (X25519MLKEM768) alongside classical groups. "
-            "Configure server to prefer hybrid groups when client supports them."
         ),
     ),
     PolicyRule(
@@ -260,17 +249,10 @@ MVP_POLICY: tuple[PolicyRule, ...] = (
     PolicyRule(
         id="tls.classical.control_rejected",
         finding_type="tls.kex.classical_control_rejected",
-        title="Classical control probe rejected — no pure-classical fallback accepted",
+        title="Classical control handshake rejected",
         description=(
-            "The forced classical-only control probe did not negotiate. When "
-            "the hybrid probe succeeded, this is a positive hardening signal: "
-            "the server offers no pure-classical downgrade path. Readiness is "
-            "deliberately NOT_APPLICABLE — it never overrides the hybrid or "
-            "legacy-protocol axes, which are the actual readiness signal; this "
-            "finding only records that the control probe itself was rejected "
-            "(issue #232 — this was previously misattributed to "
-            "tls.hybrid.probe_failed, incorrectly turning a successful hybrid "
-            "scan into a reported failure)."
+            "The classical-only probe failed to negotiate the tested group. "
+            "Other groups and TLS versions are assessed separately."
         ),
         severity=Severity.INFO,
         readiness=Readiness.NOT_APPLICABLE,

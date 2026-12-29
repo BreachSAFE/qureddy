@@ -40,6 +40,7 @@ from qureddy.cli._options import (
     OutputOpt,
     QuietOpt,
     SelectedFiles,
+    ThemeOpt,
     TimeoutOpt,
     VerboseOpt,
     effective_quiet,
@@ -60,6 +61,7 @@ from qureddy.scanners.cert.scanner import certificate_files, scan_certificates
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult, Severity
+    from qureddy.output.document import DocumentTheme
 
 _CERT_EPILOG = _colorize_help_text(f"""\
 EXAMPLES:
@@ -99,6 +101,7 @@ def scan_cert_cmd(
     path: CertPathArg,
     openssl: OpenSSLOpt = None,
     formats: FormatOpt = None,
+    theme: ThemeOpt = "white",
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
     compact: CompactOpt = False,
@@ -112,7 +115,7 @@ def scan_cert_cmd(
 ) -> None:
     """Scan PEM/DER certificate files or a directory without network access."""
     _validate_path(path)
-    fmt, output = select_output(formats, output, output_dir)
+    fmt, output = select_output(formats, output, output_dir, theme=theme)
     inputs = _certificate_inputs(path, fmt, output, output_dir)
     log_stream = _start_cert_logging(verbose, json_logs, quiet, output_dir, fmt)
     output_stream = prepare_output(output_dir, output)
@@ -128,6 +131,7 @@ def scan_cert_cmd(
             min_severity,
             deterministic or reproducible,
             inputs,
+            theme=theme,
         )
         # Issue #1513: commit output only after successful render.
         _commit_output(output_stream)
@@ -198,12 +202,15 @@ def _render_cert_result(
     min_severity: Severity | None,
     reproducible: bool,
     inputs: tuple[os.stat_result, ...],
+    *,
+    theme: DocumentTheme,
 ) -> None:
     try:
         _render(
             result,
             fmt,
             verbose,
+            theme=theme,
             reproducible=reproducible,
             compact=compact,
             min_severity=min_severity,

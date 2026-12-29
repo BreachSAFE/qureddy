@@ -298,7 +298,8 @@ def document_grade_errors(fields: dict[str, list[str]], result: ScanResult) -> l
     # Poppler can join the number and rating or drop spaces between words.
     context = f"{score['quscore_scope']}·{score['quscore_status']}".title()
     observed = [field.replace(" ", "") for field in fields.get("QUSCORE™", [])]
-    if observed != [f"{number}{rating}{context}"]:
+    scale = f"{score['quscore_min']}{score['quscore_max']}"
+    if observed != [f"{number}{rating}{context}{scale}"]:
         errors.append("missing or contradictory delivery grade")
     actions = fields.get("RECOMMENDED ACTION", [])
     scope = "Saved delivery only. No domain grade."

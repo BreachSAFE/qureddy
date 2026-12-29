@@ -53,7 +53,7 @@ to ignore both settings and disable all network access."""
 _REPORT_TOOLS = (
     "Report tools are included. Mount a writable directory to keep the files."
     if _IN_IMAGE
-    else "Install breachsafe-pdf and its PDF renderer. Email PDF also needs pdftotext."
+    else "Run 'just report-tools' in the checkout. Email PDF needs WeasyPrint and pdftotext."
 )
 _EXAMPLES = f"""\
 EXAMPLES:
@@ -223,7 +223,8 @@ markdown       Portable report for reviews and tickets.
 html / pdf     Executive reports from the same CBOM.
 
 Repeated formats produce one file per view. Rich and Rich4 share
-scan.rich.txt. HTML and PDF use report.html and report.pdf.
+scan.rich.txt. SMTP endpoint reports include the host, port and UTC
+scan time. Other email reports use report.html and report.pdf.
 
 The full bundle includes JSON, CBOM, JSONL, CSV, Rich, two Markdown views
 and manifest.json. Add --format for HTML, PDF, SARIF, Nuclei or OCSF.

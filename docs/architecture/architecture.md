@@ -101,7 +101,7 @@ accepts legacy TLS versions.
 | --- | --- | --- |
 | [`scan tls`](../../src/qureddy/cli/scan.py) | Negotiated and accepted groups, versions, cipher suites and certificate chain | [Endpoint](../quscore.md#1-overview) with a measured version and accepted suite |
 | [`scan ssh`](../../src/qureddy/cli/ssh.py) | Pre-login key exchanges, host keys, ciphers and MACs for SSH and SFTP | [Server offers](../quscore.md#11-ssh-offers) with a classified host key and at least one exchange with a recorded level |
-| [`scan ike`](../../src/qureddy/cli/ike.py) | IKEv1 Main, IKEv1 Aggressive and IKEv2 discovery | [Gateway replies and findings](../masterclasses/architecture.md#ssh-offers-and-ike-replies), ungraded |
+| [`scan ike`](../../src/qureddy/cli/ike.py) | IKEv1 Main, IKEv1 Aggressive and IKEv2 discovery | [Gateway replies and findings](../masterclasses/architecture.md#ssh-offers-and-ike-replies), 300 (F) only for confirmed IKEv1 support |
 | [`scan cert`](../../src/qureddy/cli/cert.py) | Keys, issuer signatures, usage and validity in PEM chains, DER files or directories | [One certificate](../quscore.md#13-offline-certificates) per grade. Bundles and directories yield inventories. |
 | [`scan wallet`](../../src/qureddy/cli/wallet.py) | Public account and signing evidence, plus the provider’s TLS connection | [Account and provider findings](../masterclasses/architecture.md#certificate-and-wallet-identities), ungraded |
 | [`scan dns`](../../src/qureddy/cli/dns.py) | Live DNS answers or a saved snapshot, including DNSSEC and DANE | [Domain policy](../quscore.md#14-standalone-dns) when all seven controls are measurable |
@@ -324,7 +324,7 @@ still count as observations. Check these three fields before using a report.
 | --- | --- |
 | [Process exit code](../reference/exit-codes.md) | Whether the command completed successfully. An optional TLS probe may fail while the command succeeds. |
 | [`scan.status` and `coverage[]`](../../src/qureddy/core/coverage.py) | Run status and the outcome of each recorded check. For a partial or skipped check, read `coverage[].reason`. |
-| [`summary.quscore_reason`](../../src/qureddy/core/score_policy.py) | Why an assessment is unavailable or limited. For example, IKE has no grading method, while DNS needs measurements for all seven controls. |
+| [`summary.quscore_reason`](../../src/qureddy/core/score_policy.py) | Why an assessment is unavailable or limited. IKEv1 grades cover protocol exposure only. DNS needs measurements for all seven controls. |
 
 ## 3. Report generation and publication
 
@@ -360,6 +360,8 @@ The filenames below apply to a QuReddy bundle. The linked formats open
 - **Additional formats.** Request Nuclei, SARIF, OCSF, HTML and PDF
   explicitly with `--format`. The [document converter](../../src/qureddy/output/document.py)
   uses `breachsafe-pdf` to produce HTML and PDF from the same CBOM bytes.
+  Endpoint scans replace the `report` stem shown for email delivery with
+  `qureddy-HOST-PORT-TIME` using the scan's UTC completion time.
 
 The [bundle writer](../../src/qureddy/cli/_bundle.py) stages the files
 before it replaces an existing bundle. It installs `manifest.json` last,

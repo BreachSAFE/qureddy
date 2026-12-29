@@ -263,6 +263,9 @@ It is not a favorable or unfavorable result.
 | `public_key`, `public_key_format` | strings or null | Observed public key in hexadecimal and its encoding |
 | `server_software`, `server_version` | strings or null | Product and version from an SSH server banner |
 | `certificate` | object or absent | Parsed certificate facts for observed `tls.cert.signature` evidence |
+| `tls_reference_name` | string or absent | SNI override or target host checked against the presented leaf certificate |
+| `tls_name_matches` | boolean or absent | DNS or IP subject alternative name matched (`true`), mismatched (`false`), or undetermined (absent). Common names are ignored. |
+| `tls_chain_error` | integer or absent | OpenSSL server certificate verification with the scanner's trust store. Zero means verified, a positive number identifies a verification failure, and absence means undetermined. |
 | `probe_role` | string or null | `hybrid_readiness`, `classical_control`, `hybrid_coverage`, `pure_pq_coverage` or `ciphersuite_coverage` for TLS probes |
 | `expected_group` | string or null | Group requested by a TLS probe |
 | `ike_exchange_mode` | enum or absent | `ikev1_main`, `ikev1_aggressive`, or `ikev2` |
@@ -339,7 +342,10 @@ travel with the observations. Replay checks their identity without opening
 the source or reading a sidecar. Private keys, extra blocks and conflicting
 identity fields are rejected. JSONL, SARIF, OCSF and Nuclei associate public
 certificates with finding evidence IDs via `certificate_pem_by_evidence`.
-JSONL escapes the line breaks. Rich, Markdown, HTML and PDF preserve them.
+JSONL escapes the line breaks. Rich and Markdown preserve them. The executive
+HTML and its PDF show certificate details and evidence IDs without the PEM body.
+Replay checks the recorded name against the leaf SAN and retains the original
+chain result. It does not consult the reader's trust store.
 
 ## 8. Probe result
 
@@ -523,6 +529,9 @@ Each [confirmed exposure category](../quscore.md#5-negotiated-vs-offered)
 contributes at most one deduction. An existing negative factor for that
 category carries the deduction. Otherwise an `exposure` factor cites the
 supporting observation. Read every `exposure` entry in `factors[]`.
+For a scored hybrid or post-quantum path, a successful separate classical
+TLS 1.3 negotiation contributes one −30 exposure with that observation's
+ID. A graded result has a ceiling of 689 when this exposure is confirmed.
 The [TLS grade bands](../quscore.md#3-score-range-and-qurating) include B+.
 An unresolved leaf leaves `rating` null with a numeric transport subtotal
 and `status: provisional`. A cap that reduces a graded score sets
@@ -537,9 +546,11 @@ and scope `offered` describe the algorithms advertised by one server.
 Use each factor’s `source`, when present, to find its `evidence[].id`.
 A hybrid offer can earn points while readiness stays `unknown`.
 
-IKE and wallet reports omit `quscore`. Their `quscore_reason` explains
-the limits of the observations. A missing assessment differs from an
-assessment with a null score, such as an incomplete DNS policy.
+Confirmed IKEv1 support uses method `ike-exposure-v1` and scope `ikev1`.
+The single protocol factor cites an observed `ike.mode.responded` record
+and adds zero points to the base of 300 (F). Only `ike.v1.present` carries
+the grade in finding exports. Other IKE reports and wallet reports omit
+`quscore`. Their `quscore_reason` explains the limits of the observations.
 
 For DNS, `summary.quscore` has method `dns-policy-v1` and scope `dns`.
 Each factor's `source` matches an `evidence[].id`. Its `points` count toward
@@ -685,6 +696,13 @@ need stable filtering should continue to use the enum fields above.
 | `display.evaluation.hardening` | Present-day hardening conclusion |
 | `display.evaluation.recommended_action` | Evidence-backed next action |
 | `display.evaluation.observed_facts` | Flat list of algorithms and certificate facts observed by the adapter |
+
+For TLS, `recommended_action` and `display.evaluation.recommended_action` carry
+the same decision. A hybrid or pure post-quantum handshake alone leaves
+`axes.downgrade_resistance` unknown. A rejected classical control covers only
+the tested group. An accepted classical group or a confirmed legacy cipher
+takes precedence over that rejection. A classical signature can require a
+signing upgrade independently of `axes.protocol_hygiene`.
 
 ## 11. Enumerated values
 

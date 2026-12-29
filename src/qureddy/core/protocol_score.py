@@ -1,0 +1,77 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Score protocol exposure without asserting an authenticated session."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Literal
+
+from pydantic import BaseModel, computed_field
+
+from .quscore import (
+    QuRating,
+    ScoreCategory,
+    ScoreFactor,
+    bounded_score,
+    factor_total,
+    rating_from_score,
+)
+from .vocabulary import IkeExchangeMode, IkeProbeState, ObservationType
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from .models import Evidence
+
+
+class ProtocolScore(BaseModel):
+    """Bind a protocol observation to its own method and evidence."""
+
+    model_config = {"frozen": True}
+    method: Literal["ssh-offers-v1", "ike-exposure-v1"]
+    scope: Literal["offered", "ikev1"]
+    factors: list[ScoreFactor]
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def raw_score(self) -> int:
+        """Add each factor once to the shared base."""
+        return factor_total(self.factors)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def score(self) -> int:
+        """Stay within the QuScore range."""
+        return bounded_score(self.raw_score)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def rating(self) -> QuRating:
+        """Use the shared letter bands."""
+        return rating_from_score(self.score)
+
+
+def score_ike_exposure(evidence: Sequence[Evidence]) -> tuple[ProtocolScore | None, str]:
+    """RFC 9395 §3 deprecates IKEv1. A confirmed response earns no credit above the base."""
+    for row in evidence:
+        if (
+            row.protocol == "ike"
+            and row.evidence_type == "ike.mode.responded"
+            and row.observation_type is ObservationType.OBSERVED
+            and row.failure_category is None
+            and row.protocol_version == "IKEv1"
+            and row.ike_exchange_mode
+            in (IkeExchangeMode.IKEV1_MAIN, IkeExchangeMode.IKEV1_AGGRESSIVE)
+            and row.probe_state in (IkeProbeState.NEGOTIATED, IkeProbeState.OFFERED)
+        ):
+            factor = ScoreFactor(
+                category=ScoreCategory.PROTOCOL,
+                factor="Protocol · IKEv1 deprecated (RFC 9395 §3)",
+                points=0,
+                source=row.id,
+            )
+            return (
+                ProtocolScore(method="ike-exposure-v1", scope="ikev1", factors=[factor]),
+                "IKEv1 support sets the score to the minimum. Tunnel authentication was not assessed.",
+            )
+    return None, "IKE observations do not establish an authenticated tunnel grade."

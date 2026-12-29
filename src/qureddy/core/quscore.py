@@ -9,9 +9,18 @@ from typing import TYPE_CHECKING, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, computed_field
 
-from qureddy.core._quscore_evidence import endpoint_leaf, issuer_points, selected_path
+from qureddy.core._quscore_evidence import attributable as _attributable
+from qureddy.core._quscore_evidence import (
+    classical_tls13,
+    endpoint_leaf,
+    fallback_factor,
+    issuer_points,
+    selected_path,
+)
+from qureddy.core._quscore_evidence import path_protection as path_protection  # noqa: PLC0414
 from qureddy.core._quscore_tables import (
     PROTOCOL_POINTS,
+    TLS13_SUITES,
     TLS_DEPRECATED_PENALTY,
     TLS_KEX_PENALTY,
     TLS_WEAK_PENALTY,
@@ -26,13 +35,13 @@ from qureddy.core.quscore_factors import ScoreFactor as ScoreFactor  # noqa: PLC
 from qureddy.core.quscore_factors import group_name
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
 from qureddy.core.tls_kex_policy import tls12_key_exchange_policy
-from qureddy.core.vocabulary import ObservationType, ProbeRole, StartTLSMode
+from qureddy.core.vocabulary import AxisStatus, ObservationType, ProbeRole, StartTLSMode
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from qureddy.core.certificate import CertificateDetails
-    from qureddy.core.models import Evidence, ScanResult
+    from qureddy.core.models import Evidence, Finding
 
 QUSCORE_MIN: Final[int] = 300
 QUSCORE_MAX: Final[int] = 850
@@ -193,15 +202,6 @@ def _confirmed_rejections(checks: Sequence[Evidence]) -> bool:
     ) == len(observations)
 
 
-def _attributable(row: Evidence) -> bool:
-    """Exclude untraceable observations and failures at either probe layer."""
-    return (
-        bool(row.id.strip())
-        and row.failure_category is None
-        and (row.probe_result is None or row.probe_result.failure_category is None)
-    )
-
-
 def _legacy_accepted(row: Evidence) -> bool:
     """One positive observation outweighs contradictory rejection records."""
     return row.protocol_version not in (None, "TLSv1.3") and row.observation_type in {
@@ -211,39 +211,42 @@ def _legacy_accepted(row: Evidence) -> bool:
     }
 
 
-def path_protection(row: Evidence) -> str | None:
-    """Classify only a measured group. An offer cannot establish a negotiation."""
-    if row.observation_type is not ObservationType.NEGOTIATED or not row.negotiated_group:
-        return None
-    profile = classify_key_exchange(row.negotiated_group)
-    if profile is None:
-        return None
-    if profile.is_hybrid:
-        return "Hybrid"
-    if profile.primitive == "kem":
-        return "Post-quantum"
-    return "Classical" if profile.nist_quantum_security_level == 0 else None
+def tls_fallback(
+    evidence: Sequence[Evidence], findings: Sequence[Finding]
+) -> tuple[AxisStatus, str | None, str | None]:
+    """TLS evidence → downgrade axis, group or protocol, and its source ID.
 
-
-def fallback_exposure(result: ScanResult) -> str | None:
-    """Prefer confirmed acceptance. A rejected control covers its own group only."""
+    Acceptance on any measured path outranks rejection of a single control.
+    A timeout or a session without a control leaves fallback unknown.
+    """
+    if witness := classical_tls13(evidence):
+        return AxisStatus.ACTION_NEEDED, group_name(witness.negotiated_group), witness.id
     control = None
-    for row in result.evidence:
+    legacy = None
+    for row in evidence:
         if row.protocol != "tls" or row.email is not None or not _attributable(row):
             continue
-        if path_protection(row) == "Classical":
-            return "Classical accepted"
+        if (
+            _legacy_accepted(row)
+            and row.protocol_version in PROTOCOL_POINTS
+            and path_protection(row) == "Classical"
+        ):
+            return AxisStatus.ACTION_NEEDED, row.negotiated_group, row.id
         if row.evidence_type == "tls.legacy.cipher" and row.cipher_suite and _legacy_accepted(row):
-            return "Classical accepted"
+            legacy = legacy or row
         if (
             row.probe_role is ProbeRole.CLASSICAL_CONTROL
             and row.observation_type is ObservationType.NOT_OFFERED
             and (group := tls_group_name(row.expected_group or ""))
         ):
-            control = f"{group_name(group)} rejected"
-    if any(f.finding_type == "tls.kex.classical_control_rejected" for f in result.findings):
-        return "Control rejected"
-    return control
+            control = (group_name(group), row.id)
+    if legacy:
+        return AxisStatus.ACTION_NEEDED, legacy.protocol_version, legacy.id
+    if control:
+        return AxisStatus.ACCEPTABLE, *control
+    if any(f.finding_type == "tls.kex.classical_control_rejected" for f in findings):
+        return AxisStatus.ACCEPTABLE, None, None
+    return AxisStatus.UNKNOWN, None, None
 
 
 def legacy_versions_rejected(session: Evidence, rows: Sequence[Evidence]) -> bool:
@@ -273,8 +276,7 @@ def _qualified_exchange(row: Evidence) -> bool:
     group = classify_key_exchange(row.negotiated_group or "")
     return (
         row.protocol_version == "TLSv1.3"
-        and row.cipher_suite
-        in {"TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"}
+        and row.cipher_suite in TLS13_SUITES
         and group is not None
         and group.nist_quantum_security_level in (3, 5)
         and row.nist_quantum_security_level == group.nist_quantum_security_level
@@ -314,23 +316,34 @@ def _eligibility(
     return QUSCORE_MAX, "TLS 1.3 with ML-KEM and ML-DSA-87."
 
 
+def negotiated_pq_groups(rows: Sequence[Evidence]) -> dict[str, Evidence]:
+    """Keep the first successful observation per PQ group for inventory and provenance."""
+    groups: dict[str, Evidence] = {}
+    for row in rows:
+        if (
+            row.protocol == "tls"
+            and row.email is None
+            and _attributable(row)
+            and row.observation_type is ObservationType.NEGOTIATED
+            and row.negotiated_group
+            and is_pq_kem(row.negotiated_group)
+        ):
+            groups.setdefault(group_name(row.negotiated_group), row)
+    return groups
+
+
 def _inventory(
     rows: Sequence[Evidence],
 ) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
     """Retain all measured paths, including those without an endpoint penalty."""
-    groups, protocols, weak = set(), set(), set()
+    groups = negotiated_pq_groups(rows)
+    protocols, weak = set(), set()
     for row in rows:
         if row.failure_category or row.observation_type not in {
             ObservationType.NEGOTIATED,
             ObservationType.OFFERED,
         }:
             continue
-        if (
-            row.observation_type is ObservationType.NEGOTIATED
-            and row.negotiated_group
-            and is_pq_kem(row.negotiated_group)
-        ):
-            groups.add(group_name(row.negotiated_group))
         if row.protocol_version:
             protocols.add(row.protocol_version)
         if row.cipher_suite and (family := weak_cipher_family(row.cipher_suite)):
@@ -413,7 +426,14 @@ def calculate_quscore(evidence: Sequence[Evidence]) -> QuScoreResult | None:
             ),
         )
     factors = apply_tls_exposure(factors, rows)
-    ceiling, description = _eligibility(row, cert, rows, factor_total(factors))
+    fallback = fallback_factor(row, rows)
+    if fallback:
+        factors += (fallback,)
+    if cert and fallback:
+        ceiling = TLS_B_PLUS_MIN - 1
+        description = "Confirmed classical fallback limits the TLS grade to B."
+    else:
+        ceiling, description = _eligibility(row, cert, rows, factor_total(factors))
     groups, protocols, weak = _inventory(rows)
     return QuScoreResult(
         method="quscore-tls-v2",

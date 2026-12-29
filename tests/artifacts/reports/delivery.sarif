@@ -6,8 +6,8 @@
       "tool": {
         "driver": {
           "name": "QuReddy",
-          "version": "0.15.11",
-          "semanticVersion": "0.15.11",
+          "version": "0.15.12",
+          "semanticVersion": "0.15.12",
           "informationUri": "https://breachsafe.io/qureddy",
           "rules": [
             {
@@ -61,8 +61,8 @@
         }
       ],
       "automationDetails": {
-        "id": "qr-scan-email-qureddy-test-20261228T194945Z-f224eb339e60c6e2b8a2",
-        "guid": "360dc875-656f-5ed5-8e82-4f9c19c519e0"
+        "id": "qr-scan-email-qureddy-test-20261229T222344Z-dcd53be60ffc2ef3e71a",
+        "guid": "a3227ec3-5c81-518b-8692-8f3f1060bf79"
       },
       "results": [
         {
@@ -119,7 +119,7 @@
             "classical_security_level": 112,
             "classification_status": "classified",
             "finding_id": "qr-finding-3c221e0fc8f3124f12a0-email-email-dkim-signature-rsa-sha256-544e2350eb94d12c5e22",
-            "scan_id": "qr-scan-email-qureddy-test-20261228T194945Z-f224eb339e60c6e2b8a2",
+            "scan_id": "qr-scan-email-qureddy-test-20261229T222344Z-dcd53be60ffc2ef3e71a",
             "quscore_reason": "Saved evidence. No domain grade.",
             "quscore_status": "limited",
             "quscore_rating": "B",
@@ -210,7 +210,7 @@
               }
             ],
             "finding_id": "qr-finding-3c221e0fc8f3124f12a0-tls-email-smtp-session-x25519mlkem768-8aad6910dee1046a2abb",
-            "scan_id": "qr-scan-email-qureddy-test-20261228T194945Z-f224eb339e60c6e2b8a2",
+            "scan_id": "qr-scan-email-qureddy-test-20261229T222344Z-dcd53be60ffc2ef3e71a",
             "quscore_reason": "Saved evidence. No domain grade.",
             "quscore_status": "limited",
             "quscore_rating": "B",

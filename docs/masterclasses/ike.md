@@ -127,5 +127,8 @@ exchange. A signing certificate alone cannot describe the traffic keys.
 
 This capture therefore has `summary.readiness = unknown` and no
 `summary.quscore`. The [scoring contract](../../src/qureddy/core/score_policy.py)
-leaves IKE discovery ungraded. Its explanation in the saved report is
+requires confirmed IKEv1 support for a score of 300 (F). The saved
+rejections leave that question open. The report explains why in
+`summary.quscore_reason`.
+
 “IKE observations do not establish an authenticated tunnel grade.”

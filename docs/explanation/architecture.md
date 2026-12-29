@@ -182,7 +182,7 @@ For the human-readable reports, check the input to each writer.
 | --- | --- |
 | [Rich4](posture-status-model.md#7-rich4-translation-guide) | Sections depend on evidence and verbosity. The bundle saves full detail in `scan.rich.txt`. |
 | [Markdown](markdown-output-architecture.md) | `scan.md` follows native field paths. `cbom.md` presents the inventory. For DNS policy findings, check annotations on `endpoint`. |
-| [HTML and PDF](../../src/qureddy/output/document.py) | The converter reads the exact bytes of `scan.cdx.json` to produce `report.html` and `report.pdf` in a bundle. |
+| [HTML and PDF](../../src/qureddy/output/document.py) | The converter reads the exact bytes of `scan.cdx.json`. Both executive formats share an HTML template and omit raw certificate text. Endpoint filenames include the host, port and UTC completion time. |
 
 ### Trace a missing field
 

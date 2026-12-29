@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pydantic import BaseModel, ConfigDict
 
 from qureddy.core.models import (
+    AxisStatus,
     Evidence,
     Finding,
     HndlExposure,
@@ -20,6 +21,7 @@ from qureddy.core.models import (
     Readiness,
 )
 from qureddy.core.policy import is_tls13_negotiation
+from qureddy.core.quscore import tls_fallback
 from qureddy.core.signals import SemanticSignal
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 
@@ -38,7 +40,10 @@ class PostureFacts(BaseModel):
     support: PqcSupport
     hndl_exposure: HndlExposure
     hygiene_status: HygieneStatus
+    protocol_hygiene: AxisStatus | None = None
+    fallback_status: AxisStatus | None = None
     negotiated_algorithm: str | None = None
+    tls13_negotiated: bool = False
     classical_alternative: str | None = None
     certificate_chain_signature: str | None = None
     weak_algorithms: tuple[str, ...] = ()
@@ -67,22 +72,34 @@ class PostureSignals:
     #: is the case: its owner and upgrade keys sit elsewhere (#991).
     account_without_key: bool
     semantic: frozenset[SemanticSignal]
+    fallback_status: AxisStatus | None = None
+    classical_alternative: str | None = None
 
 
-def derive_signals(findings: list[Finding], evidence: list[Evidence]) -> PostureSignals:
+def derive_signals(
+    findings: list[Finding], evidence: list[Evidence], *, protocol: str = ""
+) -> PostureSignals:
     """Translate protocol finding IDs into stable evaluator signals."""
     types = {finding.finding_type for finding in findings}
     rules = {finding.rule_id for finding in findings}
     evidence_types = {item.evidence_type for item in evidence}
     semantic = _semantic_signals(findings, types, rules, evidence_types)
     hybrid = SemanticSignal.HYBRID_PQC in semantic
+    pure_pq = SemanticSignal.PURE_PQC in semantic
+    fallback = alternative = None
+    if protocol == "tls" and (hybrid or pure_pq):
+        fallback, detail, _ = tls_fallback(evidence, findings)
+        if fallback is AxisStatus.ACTION_NEEDED:
+            alternative = detail
     classical_kex = SemanticSignal.CLASSICAL_KEX in semantic
     hybrid_failed = SemanticSignal.HYBRID_PROBE_FAILED in semantic
     legacy_protocol = SemanticSignal.LEGACY_PROTOCOL in semantic
     weak_algorithm = SemanticSignal.WEAK_ALGORITHM in semantic
     return PostureSignals(
         hybrid=hybrid,
-        pure_pq=SemanticSignal.PURE_PQC in semantic,
+        pure_pq=pure_pq,
+        fallback_status=fallback,
+        classical_alternative=alternative,
         classical_kex=classical_kex,
         hybrid_failed=hybrid_failed,
         downgrade_action_needed=SemanticSignal.DOWNGRADE_ACTION_NEEDED in semantic,
@@ -131,9 +148,7 @@ def _semantic_signals(
         if predicate(findings, types, rules, evidence_types)
     }
     if SemanticSignal.WEAK_ALGORITHM in signals:
-        signals.update({SemanticSignal.WEAK_ALGORITHM, SemanticSignal.DOWNGRADE_ACTION_NEEDED})
-    if SemanticSignal.WEAK_ALGORITHM in signals:
-        signals.add(SemanticSignal.HYGIENE_WEAK)
+        signals.update({SemanticSignal.DOWNGRADE_ACTION_NEEDED, SemanticSignal.HYGIENE_WEAK})
     return signals
 
 
@@ -277,25 +292,25 @@ def normalize_facts(
     support: PqcSupport,
     hndl_exposure: HndlExposure,
     hygiene_status: HygieneStatus,
+    signals: PostureSignals | None = None,
+    protocol_hygiene: AxisStatus | None = None,
 ) -> PostureFacts:
     """Normalize adapter observations before handing them to the evaluator."""
+    signals = signals or derive_signals(findings, evidence, protocol=protocol)
     return PostureFacts(
         protocol=protocol,
         support=support,
         hndl_exposure=hndl_exposure,
         hygiene_status=hygiene_status,
         negotiated_algorithm=negotiated_group(evidence),
-        classical_alternative=_classical_alternative(findings, evidence),
+        tls13_negotiated=protocol == "tls" and any(is_tls13_negotiation(e) for e in evidence),
+        classical_alternative=signals.classical_alternative,
+        fallback_status=signals.fallback_status,
+        protocol_hygiene=protocol_hygiene,
         certificate_chain_signature=_certificate_signature(findings),
         weak_algorithms=_weak_algorithms(findings, evidence),
-        account_without_key=_account_without_key(
-            findings, {item.evidence_type for item in evidence}
-        ),
+        account_without_key=signals.account_without_key,
     )
-
-
-def _first(values: tuple[str | None, ...]) -> str | None:
-    return next((value for value in values if value), None)
 
 
 def negotiated_group(evidence: list[Evidence]) -> str | None:
@@ -309,34 +324,6 @@ def negotiated_group(evidence: list[Evidence]) -> str | None:
             and record.negotiated_group
         ),
         None,
-    )
-
-
-def _classical_alternative(findings: list[Finding], evidence: list[Evidence]) -> str | None:
-    return _first(
-        (
-            *(
-                ev.negotiated_group
-                for ev in evidence
-                if ev.probe_role is ProbeRole.CLASSICAL_CONTROL
-            ),
-            *(
-                finding.negotiated_group
-                for finding in findings
-                if (
-                    "classical.negotiated" in finding.rule_id
-                    or _has_suffix({finding.rule_id}, "kex.classical_alternative")
-                )
-            ),
-            *(
-                finding.algorithm
-                for finding in findings
-                if (
-                    "classical.negotiated" in finding.rule_id
-                    or _has_suffix({finding.rule_id}, "kex.classical_alternative")
-                )
-            ),
-        )
     )
 
 

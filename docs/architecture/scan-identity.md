@@ -111,7 +111,8 @@ findings have different hash inputs.
 
 - `evidence[].identity_hash` describes a fact in context. Inputs include
   the asset ID, collector source, runtime, protocol, probe role, observation
-  type, failure category and applicable DNS or email data.
+  type, failure category and applicable DNS or email data. Checked TLS leaf
+  observations include the reference name, SAN match and OpenSSL chain result.
 - `findings[].finding_hash` identifies the conclusion. Inputs include the
   asset ID, rule, finding type, algorithm, severity, readiness, confidence,
   CWE IDs and applicable protocol details. Supporting evidence IDs are

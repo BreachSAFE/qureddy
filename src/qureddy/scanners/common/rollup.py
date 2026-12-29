@@ -28,8 +28,9 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.core.nist_levels import KEX_EVIDENCE_TYPES
+from qureddy.core.protocol_score import ProtocolScore, score_ike_exposure
 from qureddy.core.quscore import QuScoreResult, calculate_quscore
-from qureddy.core.ssh_score import SSHScore, score_ssh_offers
+from qureddy.core.ssh_score import score_ssh_offers
 from qureddy.core.vocabulary import SIGNATURE_ONLY_PROTOCOLS, WALLET_SIGNATURE_EVIDENCE
 
 SEVERITY_ORDER: dict[Severity, int] = {
@@ -95,7 +96,7 @@ def scan_quscore(
 
 def _endpoint_grade(
     protocol: str, evidence: list[Evidence], findings: list[Finding]
-) -> tuple[SSHScore | QuScoreResult | None, str | None]:
+) -> tuple[ProtocolScore | QuScoreResult | None, str | None]:
     """Keep offered algorithms separate from negotiated sessions."""
     if protocol == "ssh":
         score = score_ssh_offers(evidence, findings)
@@ -105,7 +106,7 @@ def _endpoint_grade(
         tls = calculate_quscore(evidence)
         return tls, tls.limitation if tls else "No eligible TLS negotiation or accepted suite."
     if protocol == "ike":
-        return None, "IKE observations do not establish an authenticated tunnel grade."
+        return score_ike_exposure(evidence)
     if protocol in SIGNATURE_ONLY_PROTOCOLS:
         return None, "Wallet inventory cannot establish a grade for key custody or signing."
     return None, None
