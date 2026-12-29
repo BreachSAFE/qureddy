@@ -15,6 +15,7 @@ import (
 // TemplateData wraps ReportData with computed fields for the template
 type TemplateData struct {
 	*ReportData
+	Theme     string
 	CWECounts map[string]int
 }
 
@@ -59,14 +60,15 @@ func NewTemplateData(rd *ReportData) *TemplateData {
 }
 
 // RenderHTML renders the report to HTML
-func RenderHTML(rd *ReportData, tmplContent string, w io.Writer) error {
+func RenderHTML(rd *ReportData, tmplContent, theme string, w io.Writer) error {
 	funcMap := template.FuncMap{
-		"lower":     strings.ToLower,
-		"upper":     strings.ToUpper,
-		"title":     strings.Title,
-		"shortName": shortName,
-		"split":     strings.Split,
-		"endpoint":  func(locator string) string { return strings.TrimPrefix(locator, "tls://") },
+		"lower":       strings.ToLower,
+		"upper":       strings.ToUpper,
+		"title":       strings.Title,
+		"shortName":   shortName,
+		"split":       strings.Split,
+		"actionLines": func(action string) []string { return strings.SplitAfterN(action, ". ", 2) },
+		"endpoint":    func(locator string) string { return strings.TrimPrefix(locator, "tls://") },
 		"sub": func(a, b int) int {
 			return a - b
 		},
@@ -87,5 +89,6 @@ func RenderHTML(rd *ReportData, tmplContent string, w io.Writer) error {
 	}
 
 	td := NewTemplateData(rd)
+	td.Theme = theme
 	return tmpl.Execute(w, td)
 }

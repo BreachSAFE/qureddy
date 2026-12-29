@@ -7,6 +7,7 @@ package main
 import (
 	"bytes"
 	_ "embed"
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -27,8 +28,18 @@ func main() {
 // Parse the operation before opening output. "-" means PDF on stdout, while
 // "-html" requests HTML on stdout and must never be treated as a filename.
 func run(args []string, stdin io.Reader, stdout io.Writer) error {
+	flags := flag.NewFlagSet("breachsafe-pdf", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	theme := flags.String("theme", "white", "report palette (white or black)")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if *theme != "white" && *theme != "black" {
+		return fmt.Errorf("--theme must be white or black")
+	}
+	args = flags.Args()
 	if len(args) < 1 || len(args) > 2 {
-		return fmt.Errorf("usage: breachsafe-pdf <cbom.json|-> [output.html|output.pdf|-|-html]")
+		return fmt.Errorf("usage: breachsafe-pdf [--theme white|black] <cbom.json|-> [output.html|output.pdf|-|-html]")
 	}
 	destination := ""
 	if len(args) == 2 {
@@ -39,7 +50,7 @@ func run(args []string, stdin io.Reader, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
-	output, err := convert(data, pdf)
+	output, err := convert(data, pdf, *theme)
 	if err != nil {
 		return err
 	}
@@ -76,13 +87,13 @@ func readBounded(source io.Reader, kind string) ([]byte, error) {
 	return data, nil
 }
 
-func convert(data []byte, pdf bool) ([]byte, error) {
+func convert(data []byte, pdf bool, theme string) ([]byte, error) {
 	rd, err := ParseCBOM(data)
 	if err != nil {
 		return nil, err
 	}
 	var html bytes.Buffer
-	if err := RenderHTML(rd, templateHTML, &html); err != nil {
+	if err := RenderHTML(rd, templateHTML, theme, &html); err != nil {
 		return nil, fmt.Errorf("render HTML: %w", err)
 	}
 	if pdf {

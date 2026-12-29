@@ -15,7 +15,7 @@ import tempfile
 from collections.abc import Iterator
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from pathlib import Path
-from typing import IO
+from typing import IO, TYPE_CHECKING
 
 from qureddy.cli._bundle import REPORT_NAMES, managed_names, publish_bundle, report_name
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_LOCAL_DEPENDENCY, EXIT_USAGE, _fail
@@ -32,6 +32,9 @@ from qureddy.output.nuclei_jsonl import render_nuclei_jsonl
 from qureddy.output.ocsf import render_ocsf
 from qureddy.output.rich4 import render_rich4
 from qureddy.output.sarif import render_sarif
+
+if TYPE_CHECKING:
+    from qureddy.output.document import DocumentTheme
 
 
 class _ReportBuffer(io.StringIO):
@@ -184,6 +187,7 @@ def _render_bundle(
     reproducible: bool,
     compact: bool,
     output_format: FormatSelection = OutputFormat.RICH4,
+    theme: DocumentTheme = "white",
     protected_inputs: tuple[os.stat_result, ...] = (),
     verbose: int = 0,
     min_severity: Severity | None = None,
@@ -215,7 +219,9 @@ def _render_bundle(
         if name in files:
             continue
         with _ReportBuffer(directory / name) as stream:
-            _render_one(result, fmt, stream, verbose, min_severity, reproducible, compact, cbom)
+            _render_one(
+                result, fmt, stream, verbose, min_severity, reproducible, compact, cbom, theme=theme
+            )
             files[name] = stream.content()
     publish_bundle(directory, files, manifest=output_dir is not None, names=names)
     if output_dir is None:
@@ -284,6 +290,7 @@ def _render(
     *,
     reproducible: bool = False,
     compact: bool = False,
+    theme: DocumentTheme = "white",
     min_severity: Severity | None = None,
     stream: IO[str] | None = None,
     output_dir: Path | None = None,
@@ -304,12 +311,15 @@ def _render(
             reproducible=reproducible,
             compact=compact,
             output_format=output_format,
+            theme=theme,
             protected_inputs=protected_inputs,
             verbose=verbose,
             min_severity=min_severity,
         )
         return
-    _render_one(result, output_format, stream, verbose, min_severity, reproducible, compact)
+    _render_one(
+        result, output_format, stream, verbose, min_severity, reproducible, compact, theme=theme
+    )
 
 
 def _render_one(
@@ -321,10 +331,12 @@ def _render_one(
     reproducible: bool,
     compact: bool,
     cbom: bytes | None = None,
+    *,
+    theme: DocumentTheme = "white",
 ) -> None:
     """Use identical serializers for named files, selected sets and stdout."""
     if output_format in DOCUMENT_FORMATS:
-        _render_document(result, output_format, stream, cbom=cbom)
+        _render_document(result, output_format, stream, cbom=cbom, theme=theme)
         return
     if output_format in (OutputFormat.RICH, OutputFormat.RICH4):
         if output_format is OutputFormat.RICH:
@@ -364,7 +376,12 @@ def _render_data(
 
 
 def _render_document(
-    result: ScanResult, fmt: OutputFormat, stream: IO[str] | None, *, cbom: bytes | None = None
+    result: ScanResult,
+    fmt: OutputFormat,
+    stream: IO[str] | None,
+    *,
+    cbom: bytes | None,
+    theme: DocumentTheme,
 ) -> None:
     """Render into the buffer owned by the selected destination."""
     from qureddy.output.html import render_html  # noqa: PLC0415
@@ -374,9 +391,9 @@ def _render_document(
         _fail("breachsafe-pdf is required for PDF and HTML output", EXIT_LOCAL_DEPENDENCY)
     try:
         if fmt is OutputFormat.PDF:
-            render_pdf(result, stream, cbom=cbom)
+            render_pdf(result, stream, cbom=cbom, theme=theme)
         else:
-            render_html(result, stream, cbom=cbom)
+            render_html(result, stream, cbom=cbom, theme=theme)
     except RuntimeError, OSError, UnicodeError:
         # Converter stderr may contain private receipt details.
         _fail(f"could not render {fmt.value} with breachsafe-pdf", EXIT_INTERNAL_ERROR)

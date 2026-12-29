@@ -753,6 +753,15 @@ on stderr, including when `rich` is the command default. Use `--format rich4`
 to skip the warning. Selecting both in file mode produces one `scan.rich.txt`.
 HTML and PDF requested together use the same CBOM.
 
+HTML and PDF use a white page by default (`--theme white`). Choose
+`--theme black` with `--format html`, `--format pdf`, or both for a dark
+page. In a mixed bundle, the theme applies only to those two documents.
+Rich output, the CBOM, evidence IDs and QuScore stay the same.
+
+```sh
+qureddy scan tls localhost:8443 --format html --format pdf --theme black
+```
+
 Endpoint documents use the scan's UTC completion time. For example,
 `qureddy-breachsafe.io-443-2026-12-29T171717Z.pdf` identifies the HTTPS
 endpoint and the scan completed on December 29 at 17:17:17 UTC.
@@ -765,8 +774,8 @@ session, alternate probe or offer alongside the score breakdown. Highest
 severity covers all findings. A hybrid session can coexist with an accepted
 classical fallback. A provisional assessment shows a subtotal without a
 letter grade. Add `-v` to Rich output to see each factor’s evidence ID.
-In HTML and PDF, the score and signature tables use the numeric part of
-each CBOM evidence ID. Look up `0016` as `evidence/0016` in `scan.cdx.json`.
+In HTML and PDF, the score and signature tables show the CBOM evidence
+IDs. Look up the same ID, such as `evidence/0016`, in `scan.cdx.json`.
 A count such as `+4` means four additional handshakes used the same
 signature algorithm. The executive reports omit the PEM text. The bundle
 retains the public certificates in `certificate.pem` and `scan.cdx.json`.
