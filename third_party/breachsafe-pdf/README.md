@@ -24,7 +24,7 @@ CBOM -> shared ReportData model    -> embedded HTML template
 The print backend uses WeasyPrint so the default container user can print
 without launching a browser. The Go build uses only the standard library.
 
-All scanners use the Quantum Threat Readiness Report. The converter reads
+All scanners use the Quantum Threat Exposure Report. The converter reads
 the assessment from the CBOM once. The same template places the target,
 decision, score, recommendation and coverage in the HTML and PDF. A missing
 grade leaves the recommendation and observed findings visible. After a
