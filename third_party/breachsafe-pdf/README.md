@@ -36,8 +36,9 @@ The converter verifies the SHA-256 fingerprint against the supplied DER.
 Matching handshakes share the first evidence ID for that signing method.
 The converter checks citations against CBOM occurrences before rendering.
 QuReddy supplies the recommended action, the fallback observation and the
-factor highlights. The trust panel stays unassessed when the scan contains
-no chain and hostname verification result.
+factor highlights. The trust panel links the recorded OpenSSL chain result
+and DNS or IP match to the same leaf occurrence and endpoint. Each missing
+check stays unverified. The converter never reconnects to the server.
 
 Both executive formats omit the PEM appendix. The full public certificates
 and evidence IDs remain in the CBOM. In a bundle, `certificate.pem` also

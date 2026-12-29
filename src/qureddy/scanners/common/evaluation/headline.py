@@ -17,9 +17,22 @@ if TYPE_CHECKING:
 
 
 def tls_priority(
-    signals: PostureSignals, evidence: list[Evidence], findings: list[Finding]
+    signals: PostureSignals,
+    evidence: list[Evidence],
+    findings: list[Finding],
+    codes: tuple[str, ...],
 ) -> tuple[str, str | None] | None:
-    """Require evidence for both the proposed minimum and the accepted alternative."""
+    """Resolve failed identity checks before recommending transport or signing upgrades."""
+    if "tls_name_mismatch" in codes:
+        return (
+            "Certificate identity mismatch",
+            "Serve a certificate whose subject alternative name matches the requested host.",
+        )
+    if "tls_chain_verification_failed" in codes:
+        return (
+            "Certificate chain verification failed",
+            "Check the presented chain and verify it against the intended trust store.",
+        )
     if signals.weak_algorithm:
         if any(
             item.rule_id == "tls.transport.weak"
@@ -28,6 +41,13 @@ def tls_priority(
         ):
             return "3DES accepted", "Disable 3DES and require TLS 1.3 with hybrid key exchange."
         return None
+    return _hybrid_priority(signals, evidence)
+
+
+def _hybrid_priority(
+    signals: PostureSignals, evidence: list[Evidence]
+) -> tuple[str, str | None] | None:
+    """Require evidence for both the proposed minimum and the accepted alternative."""
     if (
         signals.fallback_status is AxisStatus.ACCEPTABLE
         and signals.classical_certificate

@@ -263,6 +263,9 @@ It is not a favorable or unfavorable result.
 | `public_key`, `public_key_format` | strings or null | Observed public key in hexadecimal and its encoding |
 | `server_software`, `server_version` | strings or null | Product and version from an SSH server banner |
 | `certificate` | object or absent | Parsed certificate facts for observed `tls.cert.signature` evidence |
+| `tls_reference_name` | string or absent | SNI override or target host checked against the presented leaf certificate |
+| `tls_name_matches` | boolean or absent | DNS or IP subject alternative name matched (`true`), mismatched (`false`), or undetermined (absent). Common names are ignored. |
+| `tls_chain_error` | integer or absent | OpenSSL server certificate verification with the scanner's trust store. Zero means verified, a positive number identifies a verification failure, and absence means undetermined. |
 | `probe_role` | string or null | `hybrid_readiness`, `classical_control`, `hybrid_coverage`, `pure_pq_coverage` or `ciphersuite_coverage` for TLS probes |
 | `expected_group` | string or null | Group requested by a TLS probe |
 | `ike_exchange_mode` | enum or absent | `ikev1_main`, `ikev1_aggressive`, or `ikev2` |
@@ -339,7 +342,10 @@ travel with the observations. Replay checks their identity without opening
 the source or reading a sidecar. Private keys, extra blocks and conflicting
 identity fields are rejected. JSONL, SARIF, OCSF and Nuclei associate public
 certificates with finding evidence IDs via `certificate_pem_by_evidence`.
-JSONL escapes the line breaks. Rich, Markdown, HTML and PDF preserve them.
+JSONL escapes the line breaks. Rich and Markdown preserve them. The executive
+HTML and its PDF show certificate details and evidence IDs without the PEM body.
+Replay checks the recorded name against the leaf SAN and retains the original
+chain result. It does not consult the reader's trust store.
 
 ## 8. Probe result
 

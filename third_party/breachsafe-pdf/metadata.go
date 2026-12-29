@@ -79,11 +79,12 @@ func duplicateDetail(p Property, prev string) bool {
 }
 
 func singleton(name string) bool {
-	if strings.HasPrefix(name, "qureddy:scan.quscore_") {
+	if strings.HasPrefix(name, "qureddy:scan.quscore_") || strings.HasPrefix(name, "qureddy:scan.tls_") {
 		return true
 	}
 	switch name {
-	case "qureddy:target.locator", "qureddy:target.subject", "qureddy:target.scheme",
+	case "qureddy:target.host", "qureddy:target.sni", "qureddy:target.port",
+		"qureddy:target.locator", "qureddy:target.subject", "qureddy:target.scheme",
 		"qureddy:scan.readiness", "qureddy:scan.quscore",
 		"qureddy:scan.scanner_name", "qureddy:scan.nist.negotiated",
 		"qureddy:email.smtp.negotiated_group", "qureddy:email.smtp.issuer_algorithm",

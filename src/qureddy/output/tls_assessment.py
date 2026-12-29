@@ -57,6 +57,20 @@ def _highlights(result: ScanResult, score: QuScoreResult, path: Evidence) -> str
     return ",".join(categories)
 
 
+def tls_trust(result: ScanResult) -> dict[str, str]:
+    """Project the recorded certificate check independently of the scored handshake."""
+    checks = [row for row in result.evidence if row.tls_reference_name]
+    if len(checks) != 1:
+        return {}
+    leaf = checks[0]
+    fields = {"source": leaf.id, "reference": str(leaf.tls_reference_name)}
+    if leaf.tls_chain_error is not None:
+        fields["chain_error"] = str(leaf.tls_chain_error)
+    if leaf.tls_name_matches is not None:
+        fields["name"] = "match" if leaf.tls_name_matches else "mismatch"
+    return fields
+
+
 def tls_details(result: ScanResult, score: QuScoreResult) -> dict[str, str]:
     """Resolve the scored evidence ID even when the primary negotiation failed."""
     source = score.path_source

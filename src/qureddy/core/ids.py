@@ -135,6 +135,12 @@ def evidence_identity_hash(evidence: Evidence) -> str:
         "public_key_format": evidence.public_key_format,
         "notes": evidence.notes,
     }
+    if evidence.tls_reference_name is not None:
+        payload.update(
+            tls_reference_name=evidence.tls_reference_name,
+            tls_name_matches=evidence.tls_name_matches,
+            tls_chain_error=evidence.tls_chain_error,
+        )
     if evidence.dns is not None:
         payload["dns"] = evidence.dns.model_dump(mode="json")
     if evidence.email is not None:

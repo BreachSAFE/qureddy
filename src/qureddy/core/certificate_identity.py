@@ -7,6 +7,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import re
+from ipaddress import ip_address
 
 from cryptography import x509
 from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
@@ -16,6 +17,7 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 from qureddy.core.crypto_oids import certificate_algorithm_matches
 from qureddy.core.signatures import classify_pqc_signature
+from qureddy.core.target_models import is_ip_literal
 
 # RFC 7468 §5. The evidence field holds exactly one certificate, never a PEM bundle.
 _CERTIFICATE = re.compile(
@@ -36,6 +38,32 @@ def parse_public_certificate(pem: str) -> x509.Certificate:
         return x509.load_der_x509_certificate(der)
     except ValueError, OverflowError, x509.InvalidVersion:
         raise ValueError("invalid public certificate") from None
+
+
+def matches_san(pem: str, reference: str) -> bool | None:
+    """RFC 9525 sections 6.3 and 6.4. Targets use validated ASCII DNS labels or an IP."""
+    try:
+        names = (
+            parse_public_certificate(pem)
+            .extensions.get_extension_for_class(x509.SubjectAlternativeName)
+            .value
+        )
+        if is_ip_literal(reference):
+            return ip_address(reference) in names.get_values_for_type(x509.IPAddress)
+        host = reference.lower()
+        dns = {name.lower() for name in names.get_values_for_type(x509.DNSName) if name.isascii()}
+        _, dot, suffix = host.partition(".")
+        return host in dns or bool(dot and f"*.{suffix}" in dns)
+    except x509.ExtensionNotFound:
+        return False
+    except (
+        ValueError,
+        OverflowError,
+        UnsupportedAlgorithm,
+        x509.DuplicateExtension,
+        x509.UnsupportedGeneralNameType,
+    ):
+        return None
 
 
 def _extension[T: x509.ExtensionType](

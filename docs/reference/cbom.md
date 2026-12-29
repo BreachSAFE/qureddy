@@ -110,6 +110,15 @@ classical alternative. A rejected control covers only the group tested.
 control rejection and an inconclusive check. When available,
 `qureddy:scan.quscore_fallback_source` identifies the observation.
 
+For a checked TLS leaf, `qureddy:scan.tls_trust_source` points to its
+certificate occurrence. `qureddy:scan.tls_trust_reference` gives the DNS
+name or IP address. `qureddy:scan.tls_trust_name` records `match` or
+`mismatch` against the subject alternative names.
+`qureddy:scan.tls_trust_chain_error` records OpenSSL's result for server
+authentication against the scanner's trust store. Zero means success.
+An absent result leaves that check undetermined. These checks are separate
+from QuScore and do not establish revocation status.
+
 `qureddy:scan.tls_groups` lists each negotiated post-quantum or hybrid
 group once with its first successful `evidence_id`, `protection`, recognized
 `kem` and `nist_level`. For example, the category 3 rating of

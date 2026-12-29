@@ -312,7 +312,9 @@ def _axis_display(
     """Resolve priority advice before building either view of the interpretation."""
     exposure, hygiene = statuses
     positive = _has_positive_evidence(evidence, failure)
-    tls = tls_priority(signals, evidence, findings) if protocol == "tls" and positive else None
+    tls = (
+        tls_priority(signals, evidence, findings, codes) if protocol == "tls" and positive else None
+    )
     headline, priority = tls or _ciso_text(
         axes, codes, positive, protocol, signals.account_without_key
     )

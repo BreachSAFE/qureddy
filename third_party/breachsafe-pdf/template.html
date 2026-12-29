@@ -159,6 +159,7 @@
     .tls-path a { color: inherit; text-underline-offset: 2px; }
     .tls-path code { display: block; margin-top: 3px; font-size: 11px; }
     .tls-path .caution { background: #fff6e7; color: #864203; }
+    .tls-path .failed { background: #fff1ec; color: #a3251f; }
     .tls-groups { display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 10px; border: 1px solid #c4d9e3;
       border-top: 0; font-size: 11px; color: #065e34; break-before: avoid; break-inside: avoid; }
     .tls-groups code { color: #35536a; font-size: 10px; }
@@ -255,10 +256,12 @@
         <strong>{{.TLS.Fallback}}</strong>
         {{with .TLS.FallbackSource}}<code>{{.}}</code>{{end}}
       </div>
-      <div>
-        <span class="tls-label">Trust check</span>
-        <strong>Not recorded</strong>
-        Chain and hostname
+      <div{{if or (eq .TLS.NameMatch "mismatch") (and .TLS.ChainError (ne .TLS.ChainError "0"))}} class="failed"{{else if and (eq .TLS.ChainError "0") (eq .TLS.NameMatch "match")}} class="positive"{{end}}>
+        <span class="tls-label">Trust check · OpenSSL{{if and .TLS.ChainError (ne .TLS.ChainError "0")}} {{.TLS.ChainError}}{{end}}</span>
+        <strong>{{.TLS.ChainLabel}}</strong>
+        {{.TLS.IdentityLabel}} {{if eq .TLS.NameMatch "match"}}matched{{else if eq .TLS.NameMatch "mismatch"}}mismatch{{else}}unverified{{end}}
+        {{if and .TLS.Reference (ne .TLS.Reference .Target.Host)}} · {{.TLS.Reference}}{{end}}
+        {{with .TLS.TrustSource}}<code>{{.}}</code>{{end}}
       </div>
     </section>
     {{if gt (len .TLS.Groups) 1}}

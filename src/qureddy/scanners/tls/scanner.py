@@ -42,6 +42,7 @@ from qureddy.scanners.tls._collection import (
 )
 from qureddy.scanners.tls._evidence import build_asset
 from qureddy.scanners.tls._optional_axes import collect_optional_axes
+from qureddy.scanners.tls._peer_check import checked_leaf
 from qureddy.scanners.tls._presented_chain import parse_presented_certificates, presented_chain
 from qureddy.scanners.tls._scan_failures import (
     build_capability_failure_result,
@@ -308,6 +309,7 @@ class TLSScanner(Scanner[ScanTarget]):
             pem = ""
         records = parse_presented_certificates(openssl_path, pem, timeout_seconds)
         evidence, findings = presented_chain(asset, records, runtime=runtime, now=now)
+        evidence[0] = checked_leaf(evidence, target, openssl_path, timeout_seconds, now)
         duration_ms = int((time.monotonic() - started) * 1000)
         # One fetch can produce a chain or a single unavailable observation.
         # Attach its cost once, on the first record in wire order.

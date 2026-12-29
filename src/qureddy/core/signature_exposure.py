@@ -249,7 +249,9 @@ def _advice(
     if tls:
         axes = interpretation.axes
         if (
-            axes.downgrade_resistance is not AxisStatus.ACCEPTABLE
+            "tls_name_mismatch" in interpretation.reason_codes
+            or "tls_chain_verification_failed" in interpretation.reason_codes
+            or axes.downgrade_resistance is not AxisStatus.ACCEPTABLE
             or axes.protocol_hygiene is not AxisStatus.ACCEPTABLE
         ):
             return action

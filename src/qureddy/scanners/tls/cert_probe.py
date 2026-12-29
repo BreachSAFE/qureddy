@@ -17,12 +17,8 @@ Still respects coding-rules.md §7: list-form args, shell=False, timeout on
 every call, both streams captured, check=False with manual returncode
 inspection.
 
-ANTIPATTERN ACCEPTED: cert-verification-skip, because this is a read-only
-analysis tool that must be able to observe and report on expired,
-self-signed, and otherwise untrusted certificate chains (that's the whole
-point — a scanner that refuses to look at a broken cert can't tell the
-user it's broken). No trust decision is ever made on this data; nothing
-downstream treats an unverified cert as verified.
+Capture retains expired and untrusted chains. The TLS collector runs the
+independent chain and identity checks in _peer_check on the captured leaf.
 """
 
 from __future__ import annotations
@@ -113,9 +109,7 @@ def fetch_certificate_pem(
     """Fetch the peer-presented certificate chain as PEM text.
 
     The blocks retain OpenSSL's wire order: leaf first, followed by any
-    intermediates and an optional root. Analysis mode leaves verification
-    disabled so expired, self-signed, and otherwise untrusted chains remain
-    observable.
+    intermediates and an optional root. Trust failures do not interrupt capture.
 
     Issue #1473: TLS 1.2-only endpoints may reject a default ClientHello that
     advertises TLS 1.3. When the initial fetch returns no certificates, retry
