@@ -5,7 +5,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  {{- $title := "Quantum Threat Readiness Report"}}
+  {{- $title := "Quantum Cryptographic Threat Readiness Report"}}
   <title>{{if and .Target.Locator (not .IsWallet)}}{{.Target.Locator | endpoint}} · {{end}}QuReddy · {{$title}}</title>
   <style>
     /* Keep the print page, browser canvas and evidence colors in the same theme. */
@@ -197,7 +197,7 @@
       .footer-inner { padding-top: 4px; }
       {{end}}
     }
-    @media screen and (max-width: 600px) {
+    @media screen and (max-width: 700px) {
       header { display: grid; grid-template-columns: auto 1fr auto; column-gap: 0; }
       .wordmark { display: contents; }
       .report-title { grid-row: 2; grid-column: 1 / -1; margin: 0; padding: 0; border: 0; }
