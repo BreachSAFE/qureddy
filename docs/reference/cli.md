@@ -765,9 +765,11 @@ session, alternate probe or offer alongside the score breakdown. Highest
 severity covers all findings. A hybrid session can coexist with an accepted
 classical fallback. A provisional assessment shows a subtotal without a
 letter grade. Add `-v` to Rich output to see each factor’s evidence ID.
-In HTML and PDF, the signature table links each certificate's evidence ID
-to its appendix entry. A count such as `+4` means four additional handshakes
-used the same signature algorithm. The CBOM keeps each observation.
+In HTML and PDF, the score and signature tables use the numeric part of
+each CBOM evidence ID. Look up `0016` as `evidence/0016` in `scan.cdx.json`.
+A count such as `+4` means four additional handshakes used the same
+signature algorithm. The executive reports omit the PEM text. The bundle
+retains the public certificates in `certificate.pem` and `scan.cdx.json`.
 
 | Destination | What QuReddy writes |
 | --- | --- |

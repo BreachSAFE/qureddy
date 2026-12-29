@@ -72,11 +72,11 @@ func certificateEnvelope(der []byte) bool {
 // Match the DER against this component's native fingerprint, never the
 // subject key digest or a certificate that shares the same name.
 func (c *Component) matchesFingerprint(der []byte) bool {
-	var properties map[string]json.RawMessage
-	var fingerprint map[string]string
-	return json.Unmarshal(c.CryptoProperties["certificateProperties"], &properties) == nil &&
-		json.Unmarshal(properties["fingerprint"], &fingerprint) == nil &&
-		fingerprint["alg"] == "SHA-256" && fingerprint["content"] == fmt.Sprintf("%x", sha256.Sum256(der))
+	if err := json.Unmarshal(c.CryptoProperties["certificateProperties"], &c.Certificate); err != nil {
+		return false
+	}
+	fp := c.Certificate.Fingerprint
+	return fp.Alg == "SHA-256" && fp.Content == fmt.Sprintf("%x", sha256.Sum256(der))
 }
 
 // Index the original components by occurrence. Fingerprints and names can
@@ -217,17 +217,17 @@ type signatureRow struct {
 	Extra       int    `json:"-"`
 }
 
-// ShortName shortens simple certificate subjects for the assessment table.
+// shortName shortens simple certificate subjects and issuers for the assessment.
 // Keep complex or escaped names intact. The evidence ID identifies the certificate.
-func (c *Component) ShortName() string {
-	if !strings.ContainsAny(c.Name, "\\+\"") {
-		for field := range strings.SplitSeq(c.Name, ", ") {
+func shortName(name string) string {
+	if !strings.ContainsAny(name, "\\+\"") {
+		for field := range strings.SplitSeq(name, ", ") {
 			if cn, ok := strings.CutPrefix(field, "CN="); ok && cn != "" {
 				return cn
 			}
 		}
 	}
-	return c.Name
+	return name
 }
 
 // Keep each certificate occurrence. Repeated handshakes share the first

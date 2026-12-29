@@ -38,6 +38,12 @@ type Component struct {
 	Evidence         Evidence                   `json:"evidence"`
 	Properties       []Property                 `json:"properties"`
 	CryptoProperties map[string]json.RawMessage `json:"cryptoProperties"`
+	// Populated only by validatePEM from the native CycloneDX properties.
+	Certificate struct {
+		IssuerName    string
+		NotValidAfter string
+		Fingerprint   struct{ Alg, Content string }
+	} `json:"-"`
 }
 
 type Evidence struct {

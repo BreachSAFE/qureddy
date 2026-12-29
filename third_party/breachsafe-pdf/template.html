@@ -7,7 +7,7 @@
   {{- if .TLS}}
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {{- end}}
-  <title>BreachSAFE Executive Readiness</title>
+  <title>{{if .TLS}}{{.Target.Locator | endpoint}} · {{end}}BreachSAFE Executive Readiness</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Inter', system-ui, sans-serif; background: #f8f9fa; color: #1a1a1a; }
@@ -73,12 +73,6 @@
     .info-card { padding: 1rem 1.25rem; background: #f8f9fa; border-radius: 10px; border: 1px solid #e5e7eb; }
 
     .findings-section { margin: 1.5rem 2rem; }
-    @page certificate { size: A4; margin: 16mm; }
-    .certificate { page: certificate; break-before: page; background: white; }
-    .certificate h2, .certificate p { break-after: avoid; overflow-wrap: anywhere; }
-    .certificate pre { white-space: pre; font-size: 0.84rem; line-height: 1.25; font-variant-ligatures: none; }
-    .certificate-link { color: #0f6465; }
-    @media screen { .certificate { max-width: 210mm; margin: 1rem auto; padding: 2rem; overflow-x: auto; } }
     .finding-card { padding: 1rem 1.25rem; background: white; border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 0.75rem; border-left: 4px solid; }
 
     .finding-critical { border-left-color: #dc2626; background: linear-gradient(90deg, #fef2f2 0%, white 30%); }
@@ -128,67 +122,182 @@
     .items-center { align-items: center; }
     .justify-between { justify-content: space-between; }
     {{- if .TLS}}
-    .tls-panel { margin: 1.25rem 2rem; padding: 1rem 1.25rem; border: 1px solid #cad8de; border-radius: 12px; color: #17344a; break-inside: avoid; }
-    .tls-heading { display: flex; justify-content: space-between; align-items: baseline; }
-    .tls-heading h2 { font-size: 1rem; }
-    .tls-heading p { max-width: 67%; overflow-wrap: anywhere; }
-    /* WeasyPrint can paint a flex item's table wrapper over the meter. */
-    .tls-summary { display: table; table-layout: fixed; width: 100%; margin-top: .8rem; }
-    .tls-grade, .tls-facts { display: table-cell; vertical-align: middle; }
-    .tls-grade { width: 29%; padding: 0 1.2rem 0 .3rem; }
-    .tls-grade strong { font-size: 2rem; line-height: 1.2; }
-    .tls-grade-a { color: #076149; }
-    .tls-grade-b { color: #086b72; }
-    .tls-grade-c { color: #915600; }
-    .tls-grade-d, .tls-grade-f { color: #a83127; }
-    .tls-track { height: .5rem; margin: .4rem 0 .15rem; border-radius: 1rem; background: #dbe5e9; }
-    .tls-track div { height: .5rem; border-radius: 1rem; background: currentColor; }
-    .tls-facts table { width: 100%; table-layout: fixed; border-spacing: 0; background: #f1f6f8; border-radius: .5rem; }
-    .tls-facts td { padding: .6rem .65rem; overflow-wrap: anywhere; font-weight: 600; }
-    .tls-facts span { display: block; font-size: .75rem; font-weight: normal; color: #486272; margin-bottom: .15rem; }
-    .tls-table { width: 100%; margin-top: .8rem; text-align: left; border-collapse: collapse; table-layout: fixed; }
-    .tls-table td, .tls-table th { padding: .28rem .35rem; border-bottom: 1px solid #dfe7eb; overflow-wrap: anywhere; }
-    .tls-table th { color: #486272; }
-    .tls-table th:first-child { width: 21%; }
-    .tls-table th:nth-child(2) { width: 40%; }
-    .tls-table th:last-child { width: 16%; }
-    .tls-table tr > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
-    .tls-factors tr:last-child td { background: #e6f5f3; color: #0f6465; font-weight: bold; border: none; }
-    .tls-signatures tbody tr:last-child td { border-bottom: none; }
-    .tls-signatures a { color: inherit; text-decoration: none; }
-    .tls-signatures .classical { color: #92400e; }
-    .tls-signatures .pq { color: #076149; }
-    .status-card { margin: 1.25rem 2rem; padding: 1rem 1.25rem; }
+    @page { margin: 7mm 10mm; }
+    .page { width: 100%; max-width: 210mm; min-height: 0; padding: 24px 36px; color: #112f43;
+      font: 14px/1.4 Arial, sans-serif; overflow-wrap: anywhere; }
+    .tls-line { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; }
+    .tls-line > * { min-width: 0; }
+    .tls-brand { padding-bottom: 12px; border-bottom: 1px solid #b8cbd4; }
+    .tls-brand strong { font-size: 16px; letter-spacing: 1.7px; }
+    .tls-brand b { margin-left: 12px; padding-left: 12px; border-left: 1px solid #adc4cd; color: #006c61; font-size: 17px; }
+    .page h1 { font-size: 27px; letter-spacing: -.7px; }
+    .page h2 { font-size: 18px; letter-spacing: -.3px; break-after: avoid; }
+    .page section, .tls-title { margin-top: 14px; }
+    .page small, .tls-muted { color: #436076; font-size: 12px; }
+    .tls-label { font: bold 11px/1.4 monospace; letter-spacing: 1px; text-transform: uppercase; }
+    /* Table cells keep the score and its scale together in WeasyPrint. */
+    .tls-band { display: table; table-layout: fixed; width: 100%; break-inside: avoid; }
+    .tls-band > div { display: table-cell; vertical-align: middle; }
+    .tls-hero { background: #102c40; color: white; border-radius: 9px; padding: 17px 20px; }
+    .tls-hero > div:first-child { padding-right: 20px; }
+    .tls-hero h2 { font-size: 22px; line-height: 1.16; margin: 5px 0 7px; }
+    .tls-hero p { color: #deecf4; }
+    .tls-hero .tls-label, .tls-hero b { color: #8ee2d2; }
+    .tls-grade { width: 27%; padding-left: 18px; border-left: 1px solid #466077; font-size: 11px; }
+    .tls-grade strong { font-size: 40px; letter-spacing: -1px; }
+    .tls-grade b { font-size: 25px; margin-left: 6px; }
+    .tls-track { height: 5px; background: #486578; border-radius: 3px; margin-bottom: 3px; }
+    .tls-track div { height: 100%; background: #83dfca; border-radius: inherit; }
+    .tls-path > div { border-top: 3px solid #007a69; padding: 10px 13px; background: #ecf8f5; vertical-align: top; }
+    .tls-path > div + div { border-top-color: #54748e; background: #eef3f8; border-left: 8px solid white; }
+    .tls-path strong { display: block; margin-top: 2px; font-size: 16px; }
+    .tls-identity { margin-top: 9px; font-size: 13px; break-inside: avoid; }
+    .tls-identity code { display: block; color: #476580; font-size: 11px; }
+    .tls-action { background: #ebf2f6; padding: 10px 13px; border-radius: 6px; break-inside: avoid; }
+    .tls-action strong { margin-right: 6px; }
+    .tls-table { border-collapse: collapse; table-layout: fixed; width: 100%; margin-top: 5px; font-size: 13px; }
+    .tls-table tr, .tls-finding { break-inside: avoid; }
+    .tls-table th, .tls-table td { padding: 4px 8px; text-align: left; border-bottom: 1px solid #d4e2e8; }
+    .tls-table th { font-size: 12px; color: #35536a; background: #f1f5f7; }
+    .tls-table th:nth-child(2) { width: 36%; }
+    .tls-table th:last-child { width: 18%; }
+    .tls-factors th:last-child, .tls-factors td:last-child { width: 13%; text-align: right; font-weight: bold; }
+    .tls-factors tr:last-child { background: #e7f6f2; color: #055f56; font-weight: bold; }
+    .tls-table .classical { color: #895005; }
+    .tls-table .pq { color: #056451; }
+    .tls-factors .deduction { color: #ae2821; }
+    .tls-finding { font-size: 13px; padding-top: 3px; }
+    .tls-finding strong { display: inline-block; min-width: 62px; }
+    .tls-id { margin-top: 14px; padding-top: 8px; border-top: 1px solid #b8cbd4; font: 10px/1.4 monospace; color: #466079; break-after: avoid; }
+    footer { position: static; background: white; border: 0; }
+    .footer-inner { padding: 8px 0 0; flex-wrap: wrap; }
+    .footer-links { flex-wrap: wrap; white-space: normal; }
+    .footer-strip { display: none; }
     @media print {
-      header { padding: 1rem 2rem; }
-      .tls-panel, .status-card, .findings-section { margin: 1rem 2rem; }
-      .info-card { padding: .75rem 1.25rem; }
-      .finding-card { padding: .65rem 1.25rem; margin-bottom: .5rem; }
+      .page { padding: 0; }
+      .page section, .tls-title, .tls-id { margin-top: 11px; }
+      .tls-table th, .tls-table td { padding: 3px 8px; }
     }
-    @media screen and (max-width: 800px) {
-      .page { width: 100%; min-height: 0; padding-bottom: 0; overflow-wrap: anywhere; }
-      header, .tls-panel, .status-card, .finding-card { padding: 1rem; }
-      header, .tls-heading, .footer-inner { flex-wrap: wrap; gap: .5rem; }
-      .tls-heading p, header > div { max-width: 100%; }
-      .tls-panel, .info-grid, .status-card, .findings-section { margin: 1rem; }
-      footer { position: static; }
-      .footer-links { white-space: normal; }
-    }
-    @media screen and (max-width: 620px) {
-      .tls-summary, .tls-grade, .tls-facts, .tls-facts table { display: block; width: 100%; }
-      .tls-grade { padding: 0 0 .75rem; }
-      .tls-facts tbody { display: grid; grid-template-columns: 1fr 1fr; }
-      .tls-facts tr { display: contents; }
-      .tls-table { font-size: .75rem; }
-      .tls-table th:nth-child(2) { width: 34%; }
-      .tls-table th:last-child { width: 19%; }
-      .info-grid { grid-template-columns: 1fr; }
+    @media screen and (max-width: 650px) {
+      .page { padding: 16px; }
+      .tls-band, .tls-band > div { display: block; width: 100%; }
+      .tls-grade { margin-top: 12px; padding: 10px 0 0; border-left: 0; border-top: 1px solid #466077; }
+      .tls-path > div + div { border-left: 0; margin-top: 6px; }
+      .tls-table th, .tls-table td { font-size: 12px; padding: 5px 3px; }
+      .tls-table th:last-child { width: 21%; }
+      .tls-factors th:last-child { width: 16%; }
     }
     {{- end}}
   </style>
 </head>
 <body>
   <div class="page">
+    {{if .TLS}}
+    <div class="tls-line tls-brand">
+      <div><strong>BREACHSAFE</strong><b>QuReddy</b></div>
+      <span class="tls-label">TLS assessment &nbsp; / &nbsp; Executive report</span>
+    </div>
+    <div class="tls-line tls-title">
+      <h1>{{or (.Target.Locator | endpoint) "Unavailable"}}</h1>
+      <span class="tls-muted">{{.Scan.CompletedAt | formatTimestamp}}</span>
+    </div>
+    <section class="tls-band tls-hero">
+      <div>
+        <span class="tls-label">Post-quantum readiness</span>
+        <h2>{{or .Scan.DisplayEvaluationProtection .Scan.Headline .TLS.Protection}}</h2>
+        {{with .Scan.DisplayEvaluationObservedFacts}}
+          {{range split . " | "}}<p>{{.}}</p>{{end}}
+        {{else}}<p>{{.Scan.DisplayEvaluation}}</p>{{end}}
+      </div>
+      <div class="tls-grade">
+        <span class="tls-label">{{template "tlsScope" .Scan.QuScoreScope}} QuScore</span>
+        <div><strong>{{.TLS.Total}}</strong> <b>{{.Scan.QuScoreRating}}</b></div>
+        <div class="tls-track" role="meter" aria-label="QuScore" aria-valuemin="{{.TLS.Minimum}}" aria-valuemax="{{.TLS.Maximum}}" aria-valuenow="{{.TLS.Total}}">
+          <div style="width: {{printf "%.2f" .TLS.Percent}}%;"></div>
+        </div>
+        <div class="tls-line"><span>{{.TLS.Minimum}}</span><span>{{.TLS.Maximum}}</span></div>
+      </div>
+    </section>
+    {{with .Scan.QuScoreReason}}<p class="detail-line">{{.}}</p>{{end}}
+    {{template "legacyCoverage" .Coverage}}
+    <section class="tls-band tls-path">
+      <div>
+        <span class="tls-label">Scored path · {{.Scan.QuScoreStatus}}</span>
+        <strong>{{.TLS.Protocol}} · {{.TLS.Protection}}</strong>
+      </div>
+      <div>
+        <span class="tls-label">Endpoint fallback</span>
+        <strong>{{.TLS.Fallback}}</strong>
+      </div>
+    </section>
+    {{range .TLS.Factors}}{{if eq .Category "certificate"}}
+      {{with index $.CertificateByEvidence .Source}}
+      <div class="tls-identity">
+        <strong>Server identity</strong> &nbsp; {{shortName .Name}}
+        {{with .Certificate.IssuerName}} · Issued by {{shortName .}}{{end}}
+        {{with .Certificate.NotValidAfter}} · Expires {{. | formatTimestamp}}{{end}}
+        <code>Leaf SHA-256 &nbsp; {{.Certificate.Fingerprint.Content}}</code>
+      </div>
+      {{end}}
+    {{end}}{{end}}
+    {{with or .Scan.DisplayEvaluationRecommendedAction .Scan.RecommendedAction}}
+    <section class="tls-action"><strong>Recommended action</strong> {{.}}</section>
+    {{end}}
+    <section>
+      <div class="tls-line"><h2>QuScore breakdown</h2><small>QuScore TLS v2</small></div>
+      <table class="tls-table tls-factors">
+        <thead><tr><th>Factor</th><th>Scored observation</th><th>CBOM evidence ID</th><th>Points</th></tr></thead>
+        <tbody>
+          <tr><td>Base</td><td>Starting score</td><td>–</td><td>{{.TLS.Minimum}}</td></tr>
+          {{range .TLS.Factors}}
+          <tr{{if .Deduction}} class="deduction"{{end}}>
+            <td>{{if eq .Category "pq_kex"}}Key exchange{{else if eq .Category "certificate"}}Leaf issuer{{else}}{{.Category | title}}{{end}}</td>
+            <td>{{if eq .Category "certificate"}}{{$.TLS.Issuer}}{{else if eq .Category "protocol"}}{{$.TLS.Protocol}}{{else}}{{.Label}}{{end}}</td>
+            <td class="font-mono">{{evidenceID .Source}}</td><td>{{.SignedPoints}}</td>
+          </tr>
+          {{end}}
+          {{if ne .TLS.Raw .TLS.Total}}
+          <tr><td colspan="3">Raw score</td><td>{{.TLS.Raw}}</td></tr>
+          <tr><td colspan="3">{{if gt .TLS.Raw .TLS.Total}}Ceiling{{else}}Floor{{end}}</td><td>{{.TLS.Total}}</td></tr>
+          {{end}}
+          <tr><td colspan="3">{{template "tlsScope" .Scan.QuScoreScope}} {{if .Scan.QuScoreRating}}total{{else}}subtotal{{end}}</td><td>{{.TLS.Total}}</td></tr>
+        </tbody>
+      </table>
+    </section>
+    {{with .Signatures}}
+    <section>
+      <h2>Signatures</h2>
+      <table class="tls-table">
+        <thead><tr><th>Signed item</th><th>Signature algorithm</th><th>CBOM evidence ID</th><th>Class</th></tr></thead>
+        <tbody>
+          {{range .}}
+          {{$cert := index $.CertificateByEvidence .EvidenceID}}
+          <tr title="{{.Description}}">
+            <td>{{if eq .Role "tls_handshake"}}TLS handshake{{else if $cert}}{{shortName $cert.Name}}{{else}}Certificate issuer{{end}}</td>
+            <td>{{.Algorithm}}{{if ne .Basis "observed"}} ({{.Basis}}){{end}}</td>
+            <td class="font-mono">{{evidenceID .EvidenceID}}{{if .Extra}} <small>+{{.Extra}}</small>{{end}}</td>
+            <td>{{if eq .Status "classical"}}<span class="classical">Classical</span>{{else if eq .Status "post_quantum"}}<span class="pq">Post-quantum</span>{{else}}Unknown{{end}}</td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </section>
+    {{end}}
+    <section>
+      <div class="tls-line">
+        <h2>{{if gt (len .Findings) 3}}Top 3 of {{.Scan.FindingCount}} findings{{else}}Findings · {{.Scan.FindingCount}}{{end}}</h2>
+        <small>{{with .Scan.HighestSeverity}}Highest severity · {{. | title}}{{end}}</small>
+      </div>
+      {{range .TopFindings 3}}
+      <p class="tls-finding"><strong>{{.Severity | title}}</strong> {{.Title}}{{with .CWE}} · {{.}}{{end}}</p>
+      {{end}}
+      <div class="tls-line tls-muted mt-2">
+        <span>NIST inventory · {{or .InventoryLevels "Unreported"}}</span>
+        <span>{{range $cwe, $count := .CWECounts}}{{$cwe}} ×{{$count}} &nbsp;{{end}}</span>
+      </div>
+    </section>
+    <div class="tls-id">QuReddy {{.ScannerVersion}} &nbsp; · &nbsp; {{.Scan.ID}}</div>
+    {{else}}
     <div class="header-strip"></div>
 
     <!-- Header: scan.completed_at, scan.id -->
@@ -207,81 +316,6 @@
     {{- $grade := .Scan.QuScoreRating -}}
     {{- $tone := lower $grade -}}
     {{- if eq $grade "A+" }}{{ $tone = "a" }}{{ else if eq $grade "B+" }}{{ $tone = "b" }}{{ end -}}
-    {{- if .TLS}}
-    <section class="tls-panel">
-      <div class="tls-heading">
-        <h2>TLS assessment</h2>
-        <p class="font-mono text-sm"><span class="label">Target</span> {{or .Target.Locator "Unavailable"}}</p>
-      </div>
-      <div class="tls-summary">
-        <div class="tls-grade tls-grade-{{$tone}}">
-          <p class="label font-mono">QuScore™</p>
-          <strong>{{.Scan.QuScore}}{{with .Scan.QuScoreRating}} {{.}}{{end}}</strong>
-          <p class="text-sm">{{template "tlsScope" .Scan.QuScoreScope}}</p>
-          <div class="tls-track" role="meter" aria-label="QuScore" aria-valuemin="{{.TLS.Minimum}}" aria-valuemax="{{.TLS.Maximum}}" aria-valuenow="{{.TLS.Total}}">
-            <div style="width: {{printf "%.2f" .TLS.Percent}}%;"></div>
-          </div>
-          <div class="flex justify-between font-mono text-xs"><span>{{.TLS.Minimum}}</span><span>{{.TLS.Maximum}}</span></div>
-        </div>
-        <div class="tls-facts">
-          <table class="text-sm">
-            <tr>
-              <td><span>Protocol</span>{{.TLS.Protocol}}</td>
-              <td><span>Highest severity</span>{{with .Scan.HighestSeverity}}{{. | title}}{{else}}No findings{{end}}</td>
-              <td><span>Protection</span>{{.TLS.Protection}}</td>
-            </tr>
-            <tr>
-              <td><span>Fallback</span>{{.TLS.Fallback}}</td>
-              <td><span>Leaf issuer</span>{{.TLS.Issuer}}</td>
-              <td><span>Evidence status</span>{{.Scan.QuScoreStatus | title}}</td>
-            </tr>
-          </table>
-        </div>
-      </div>
-      {{with .Scan.QuScoreReason}}<p class="detail-line text-sm">{{.}}</p>{{end}}
-      {{template "legacyCoverage" .Coverage}}
-      <table class="tls-table tls-factors text-sm">
-        <thead><tr><th>Factor</th><th>Observation</th><th>Evidence</th><th>Points</th></tr></thead>
-        <tbody>
-          <tr><td colspan="3">Base</td><td>{{.TLS.Minimum}}</td></tr>
-          {{range .TLS.Factors}}
-          <tr>
-            <td>{{if eq .Category "pq_kex"}}Key exchange{{else}}{{.Category | title}}{{end}}</td>
-            <td>{{.Label}}</td><td class="font-mono text-xs">{{.Source}}</td><td>{{.SignedPoints}}</td>
-          </tr>
-          {{end}}
-          {{if ne .TLS.Raw .TLS.Total}}
-          <tr><td colspan="3">Raw score</td><td>{{.TLS.Raw}}</td></tr>
-          <tr><td colspan="3">{{if gt .TLS.Raw .TLS.Total}}Ceiling{{else}}Floor{{end}}</td><td>{{.TLS.Total}}</td></tr>
-          {{end}}
-          <tr><td colspan="3">{{if .Scan.QuScoreRating}}Total{{else}}Subtotal{{end}}</td><td>{{.TLS.Total}}</td></tr>
-        </tbody>
-      </table>
-      {{with .Signatures}}
-      <table class="tls-table tls-signatures text-sm" aria-label="Signature observations">
-        <thead><tr><th>Signed item</th><th>Signature algorithm</th><th>Evidence</th><th>Class</th></tr></thead>
-        <tbody>
-          {{range .}}
-          {{$cert := index $.CertificateByEvidence .EvidenceID}}
-          <tr title="{{.Description}}">
-            <td>{{if eq .Role "tls_handshake"}}TLS handshake{{else if $cert}}{{$cert.ShortName}}{{else}}Certificate issuer{{end}}</td>
-            <td class="font-mono text-xs">{{.Algorithm}}{{if ne .Basis "observed"}} ({{.Basis}}){{end}}</td>
-            <td class="font-mono text-xs">
-              {{if $cert}}<a href="#certificate-{{.EvidenceID}}">{{.EvidenceID}}</a>{{else}}{{.EvidenceID}}{{end}}
-              {{if .Extra}}<span class="text-muted">+{{.Extra}}</span>{{end}}
-            </td>
-            <td class="text-xs">
-              {{if eq .Status "classical"}}<span class="classical">Classical</span>
-              {{else if eq .Status "post_quantum"}}<span class="pq">Post-quantum</span>
-              {{else}}Unknown{{end}}
-            </td>
-          </tr>
-          {{end}}
-        </tbody>
-      </table>
-      {{end}}
-    </section>
-    {{else -}}
     <div class="quscore-card quscore-card-{{$tone}}{{if .DNSPolicy}} dns-card{{end}}">
       <div>
         {{if .IsWallet}}
@@ -347,7 +381,6 @@
       </div>
       {{end}}
     </div>
-    {{- end}}
 
     {{if and .Scan.DisplayEvaluationRecommendedAction (or .Scan.QuScoreRating (eq .Scan.ScannerName "tls"))}}
     {{/* TLS grades describe one path. An endpoint action reflects hygiene across paths. */}}
@@ -384,17 +417,12 @@
         </div>
       </div>
       <div class="info-card">
-        {{- if .TLS}}
-        <p class="label font-mono">Readiness · NIST inventory</p>
-        <p class="mt-2 text-sm">{{or .Scan.Readiness "unknown"}} · {{or .InventoryLevels "Unreported"}}</p>
-        {{else}}
         <p class="label font-mono">HIGHEST SEVERITY</p>
         <p class="mt-2" style="font-size: 0.875rem; font-weight: 500; color: {{if eq .Scan.HighestSeverity "critical"}}#dc2626{{else if eq .Scan.HighestSeverity "high"}}#ea580c{{else if eq .Scan.HighestSeverity "medium"}}#b45309{{else}}#16a34a{{end}};">{{with .Scan.HighestSeverity}}{{. | title}}{{else}}No findings{{end}}</p>
-        {{- end}}
       </div>
     </div>
 
-    {{if and .Signatures (not .TLS)}}
+    {{if .Signatures}}
     <section class="findings-section">
       <h2 class="label font-mono mb-2">Signature observations</h2>
       {{range .Signatures}}<p class="detail-line text-sm">{{.Description}}</p>{{end}}
@@ -460,7 +488,7 @@
         </div>
         <p class="text-muted text-sm mt-2">{{$f.Title}}</p>
         {{range $f.CertificateRefs}}
-        <p class="text-xs mt-1"><a class="certificate-link" href="#certificate-{{.}}">Public certificate · {{.}}</a></p>
+        <p class="text-xs mt-1">Certificate · {{.}}</p>
         {{end}}
       </div>
       {{end}}
@@ -472,6 +500,7 @@
 
     {{end}}
 
+    {{end}}
     <!-- Footer -->
     <footer>
       <div class="footer-inner">
@@ -498,16 +527,6 @@
       <div class="footer-strip"></div>
     </footer>
   </div>
-  {{range $ref, $component := .CertificateByEvidence}}
-  <section class="certificate" id="certificate-{{$ref}}">
-    <h2 class="text-teal text-sm font-mono">Public certificate · {{$ref}}</h2>
-    <p class="detail-line text-sm">{{$component.Name}}</p>
-    <p class="detail-line text-muted text-xs font-mono">{{$component.BOMRef}}</p>
-    {{range $component.Properties}}{{if eq .Name "qureddy:certificate.pem"}}
-    <pre class="font-mono mt-2">{{.Value}}</pre>
-    {{end}}{{end}}
-  </section>
-  {{end}}
 </body>
 </html>
 {{- define "tlsScope" -}}

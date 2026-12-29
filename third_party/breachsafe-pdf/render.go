@@ -7,9 +7,9 @@ package main
 import (
 	"html/template"
 	"io"
-	"regexp"
 	"sort"
 	"strings"
+	"time"
 )
 
 // TemplateData wraps ReportData with computed fields for the template
@@ -61,9 +61,13 @@ func NewTemplateData(rd *ReportData) *TemplateData {
 // RenderHTML renders the report to HTML
 func RenderHTML(rd *ReportData, tmplContent string, w io.Writer) error {
 	funcMap := template.FuncMap{
-		"lower": strings.ToLower,
-		"upper": strings.ToUpper,
-		"title": strings.Title,
+		"lower":      strings.ToLower,
+		"upper":      strings.ToUpper,
+		"title":      strings.Title,
+		"shortName":  shortName,
+		"split":      strings.Split,
+		"endpoint":   func(locator string) string { return strings.TrimPrefix(locator, "tls://") },
+		"evidenceID": func(ref string) string { return strings.TrimPrefix(ref, "evidence/") },
 		"sub": func(a, b int) int {
 			return a - b
 		},
@@ -71,11 +75,8 @@ func RenderHTML(rd *ReportData, tmplContent string, w io.Writer) error {
 			return a >= b
 		},
 		"formatTimestamp": func(ts string) string {
-			// "2026-12-24T15:08:03.136420+00:00" -> "2026-12-24 15:08 UTC"
-			re := regexp.MustCompile(`(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})`)
-			matches := re.FindStringSubmatch(ts)
-			if len(matches) >= 3 {
-				return matches[1] + " " + matches[2] + " UTC"
+			if t, err := time.Parse(time.RFC3339, ts); err == nil {
+				return t.UTC().Format("2006-01-02 15:04 MST")
 			}
 			return ts
 		},
