@@ -28,3 +28,26 @@ docker run --rm --pull=never --network none --user 0:0 --entrypoint /bin/sh "$im
         test "$(cat "report.$fmt")" = previous
     done
 '
+
+# A verified refusal of the standalone exchange is positive even if the lab
+# certificate is self-signed. Keep trust and fallback as independent results.
+docker run --rm --pull=never --network none --tmpfs /tmp:mode=1777 \
+    --entrypoint /bin/sh -i "$image" -eu <<'LAB'
+umask 077
+cd /tmp
+openssl req -x509 -newkey ML-DSA-87 -noenc -days 1 -subj /CN=localhost \
+    -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" \
+    -addext "basicConstraints=critical,CA:FALSE" -addext "keyUsage=critical,digitalSignature" \
+    -addext "extendedKeyUsage=serverAuth" -keyout key.pem -out cert.pem </dev/null
+openssl s_server -accept 127.0.0.1:54443 -cert cert.pem -key key.pem -tls1_3 \
+    -groups MLKEM1024 -www -ign_eof </dev/null >server.log 2>&1 &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || true' EXIT
+timeout 5 sh -c 'until grep -q "^ACCEPT" server.log; do sleep 0.1; done'
+qureddy scan tls 127.0.0.1:54443 --sni localhost --format html --format pdf -o /tmp/tls
+cd tls
+pdftotext -layout ./*.pdf text.txt
+grep -F 'X25519 alone rejected' text.txt
+grep -B1 'Classical fallback</span>' ./*.html | grep -F '<div class="positive">'
+grep -B1 'Trust check · OpenSSL' ./*.html | grep -F '<div class="failed">'
+LAB

@@ -13,6 +13,7 @@ from rich.table import Table
 from rich.text import Text
 
 from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN
+from qureddy.core.vocabulary import AxisStatus
 from qureddy.output.rich4.styles import outcome_style, styled
 from qureddy.output.tls_assessment import breakdown, score_bar, tls_details, tls_trust
 
@@ -63,7 +64,7 @@ def tls_panel(result: ScanResult, score: QuScoreResult, grade: Text) -> Panel:
         (
             fields["fallback"],
             "Fallback exposure",
-            "yellow" if fields["fallback_status"] == "action_needed" else "dim",
+            outcome_style(AxisStatus(fields["fallback_status"])),
         ),
         (fields["issuer"], "Leaf issuer", "cyan"),
         (
