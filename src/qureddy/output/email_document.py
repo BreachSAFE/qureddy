@@ -149,12 +149,12 @@ def validate_report_header(result: ScanResult, text: str, *, reproducible: bool 
     header = report_header(text)
     inventory = ", ".join(map(str, sorted(result.summary.nist_quantum_security_levels or ())))
     stamp = (
-        "" if reproducible else f" · {result.scan.completed_at.astimezone(UTC):%Y-%m-%d %H:%M} UTC"
+        "" if reproducible else f"{result.scan.completed_at.astimezone(UTC):%Y-%m-%d %H:%M} UTC · "
     )
     fields = (
-        "BREACHSAFE QuReddy QUANTUM THREAT READINESS REPORT",
-        result.target.locator,
-        f"EMAIL{stamp} · QuReddy v{result.scan.scanner_version}",
+        "BREACHSAFE QUANTUM THREAT READINESS REPORT QuReddy",
+        f"EMAIL {result.target.locator}",
+        f"{stamp}QuReddy v{result.scan.scanner_version}",
         *_assessment_fields(result),
         "READINESS unknown",
         f"NIST INVENTORY {inventory or 'Unreported'}",

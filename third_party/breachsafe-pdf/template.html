@@ -42,11 +42,11 @@
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
     .wordmark strong { font-size: 16px; letter-spacing: 1.7px; }
-    .wordmark b { margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--line); color: var(--accent); font-size: 17px; }
+    .product { color: var(--accent); font-size: 17px; }
     .report-title, .report-label { font: bold 11px/1.4 'JetBrains Mono', monospace; letter-spacing: 1px; text-transform: uppercase; }
 
     .detail-line { margin-top: 6px; font-size: 12px; color: var(--secondary); break-inside: avoid; }
-    .report-title { color: var(--secondary); }
+    .report-title { display: inline-block; margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--line); color: var(--secondary); }
     footer { break-inside: avoid; }
     .footer-inner { display: flex; justify-content: space-between; align-items: center; padding-top: 8px; flex-wrap: wrap; }
     .footer-link { display: inline-block; margin-right: 1rem; color: var(--muted); text-decoration: none; font-size: 0.7rem; }
@@ -56,8 +56,12 @@
     .report-line { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; }
     .report-line > * { min-width: 0; }
     section .report-line h2 { white-space: nowrap; flex: none; }
+    .target-row { align-items: center; }
+    .protocol { display: inline-block; vertical-align: .3em; margin-right: 4px; padding: 4px 8px; border-radius: 4px;
+      background: var(--accent); color: var(--paper); font: bold 14px/1 'JetBrains Mono', monospace; letter-spacing: .7px; }
     .page .target-row h2 { flex: 1 1 auto; font-size: 27px; letter-spacing: -.7px; }
-    .page .target-row.account h2 { width: 100%; font: bold 16px/1.4 monospace; letter-spacing: 0; }
+    .page .target-row.long-target h2 { width: 100%; font: bold 16px/1.4 monospace; letter-spacing: 0; }
+    .long-target .protocol { vertical-align: middle; }
     .page h2 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 18px; letter-spacing: -.3px; break-after: avoid; }
     .page section, .target-row { margin-top: 14px; }
     .page small, .report-muted { color: var(--muted); font-size: 12px; }
@@ -162,13 +166,13 @@
       .page { padding: 0; }
       /* Keep the brand and title on one line across print engines. */
       header { display: table; width: 100%; }
-      .wordmark, .report-title { display: table-cell; vertical-align: middle; white-space: nowrap; }
+      .wordmark, .product { display: table-cell; vertical-align: middle; white-space: nowrap; }
       .wordmark img { vertical-align: middle; }
-      .report-title { text-align: right; }
+      .product { text-align: right; }
       .page .target-row { display: table; width: 100%; }
       .page .target-row h2 { display: table-cell; line-height: 1.18; }
       .page .target-row .report-muted { display: table-cell; text-align: right; white-space: nowrap; vertical-align: middle; }
-      .page .target-row.account, .page .target-row.account h2, .page .target-row.account .report-muted { display: block; text-align: left; }
+      .page .target-row.long-target, .page .target-row.long-target h2, .page .target-row.long-target .report-muted { display: block; text-align: left; }
       .finding-list { break-inside: avoid; }
       .report-table.findings { font-size: 12px; }
       footer { position: fixed; left: 0; right: 0; bottom: -16mm; }
@@ -184,6 +188,12 @@
       .footer-inner { padding-top: 4px; }
       {{end}}
     }
+    @media screen and (max-width: 600px) {
+      header { display: grid; grid-template-columns: auto 1fr auto; column-gap: 0; }
+      .wordmark { display: contents; }
+      .report-title { grid-row: 2; grid-column: 1 / -1; margin: 0; padding: 0; border: 0; }
+      .product { grid-row: 1; grid-column: 3; }
+    }
     @media screen and (max-width: 650px) {
       .page { padding: 16px; }
       .report-band, .report-band > div { display: block; width: 100%; }
@@ -198,20 +208,19 @@
   </style>
 </head>
 <body>
-  {{- define "scanStamp"}}{{upper .Scan.ScannerName}}{{with .Scan.CompletedAt}} &nbsp; · &nbsp; {{. | formatTimestamp}}{{end}}{{end}}
   <div class="page">
     <header>
-      <div class="wordmark"><img alt="" src="data:image/png;base64,{{.HelmetPNG}}"><strong>BREACHSAFE</strong><b>QuReddy</b></div>
-      <h1 class="report-title">{{upper $title}}</h1>
+      <div class="wordmark"><img alt="" src="data:image/png;base64,{{.HelmetPNG}}"><strong>BREACHSAFE</strong><h1 class="report-title">{{upper $title}}</h1></div>
+      <b class="product">QuReddy</b>
     </header>
 
     {{$mail := eq .Scan.ScannerName "email"}}
     {{$message := eq .Scan.QuScoreScope "message"}}
     {{$action := or .Scan.RecommendedAction .Scan.DisplayEvaluationRecommendedAction}}
     {{if or $mail .Scan.FailureCategory}}{{$action = or .Scan.DisplayEvaluationRecommendedAction $action}}{{end}}
-    <div class="report-line target-row{{if .IsWallet}} account{{end}}">
-      <h2>{{if .IsWallet}}{{or .Target.Subject "Account unavailable"}}{{else}}{{or (.Target.Locator | endpoint) "Unavailable"}}{{end}}</h2>
-      <span class="report-muted">{{template "scanStamp" .}}{{if $mail}} · QuReddy v{{.ScannerVersion}}{{end}}</span>
+    <div class="report-line target-row{{if or .IsWallet (eq .Scan.ScannerName "cert")}} long-target{{end}}">
+      <h2><span class="protocol">{{upper .Scan.ScannerName}}</span> {{if .IsWallet}}{{or .Target.Subject "Account unavailable"}}{{else}}{{or (.Target.Locator | endpoint) "Unavailable"}}{{end}}</h2>
+      <span class="report-muted">{{with .Scan.CompletedAt}}{{. | formatTimestamp}}{{if $mail}} · {{end}}{{end}}{{if $mail}}QuReddy v{{.ScannerVersion}}{{end}}</span>
     </div>
     {{if .IsWallet}}<p class="detail-line">Provider · {{or .Target.Locator "Unavailable"}}</p>{{end}}
     <section class="report-band report-hero">
