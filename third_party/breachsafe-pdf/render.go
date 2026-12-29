@@ -5,6 +5,8 @@
 package main
 
 import (
+	_ "embed"
+	"encoding/base64"
 	"html/template"
 	"io"
 	"sort"
@@ -12,11 +14,26 @@ import (
 	"time"
 )
 
+//go:embed helmet-light.png
+var lightHelmet []byte
+
+//go:embed helmet-dark.png
+var darkHelmet []byte
+
 // TemplateData wraps ReportData with computed fields for the template
 type TemplateData struct {
 	*ReportData
 	Theme     string
 	CWECounts map[string]int
+}
+
+// HelmetPNG keeps the selected mark inside the standalone report.
+func (td *TemplateData) HelmetPNG() string {
+	mark := lightHelmet
+	if td.Theme == "black" {
+		mark = darkHelmet
+	}
+	return base64.StdEncoding.EncodeToString(mark)
 }
 
 // TopFindings returns top N findings sorted by severity

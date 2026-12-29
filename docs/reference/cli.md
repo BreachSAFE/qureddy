@@ -753,7 +753,7 @@ on stderr, including when `rich` is the command default. Use `--format rich4`
 to skip the warning. Selecting both in file mode produces one `scan.rich.txt`.
 HTML and PDF requested together use the same CBOM.
 
-HTML and PDF use a white page by default (`--theme white`). Choose
+HTML and PDF use warm white by default (`--theme white`). Choose
 `--theme black` with `--format html`, `--format pdf`, or both for a dark
 page. In a mixed bundle, the theme applies only to those two documents.
 Rich output, the CBOM, evidence IDs and QuScore stay the same.

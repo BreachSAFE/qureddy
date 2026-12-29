@@ -678,7 +678,7 @@ docker run --rm --pull=always \
   --output-dir /reports/badssl
 ```
 
-HTML and PDF use a white page by default. Add `--theme black` to generate
+HTML and PDF use warm white by default. Add `--theme black` to generate
 both reports with a dark background. The theme leaves the scan data and
 terminal output unchanged.
 
