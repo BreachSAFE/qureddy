@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 
-# How hybrid key exchange protects TLS traffic
+# The quantum threat to recorded TLS traffic
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
@@ -14,16 +14,22 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Concepts](README.md)
 
-**Two TLS 1.3 connections used the same certificate and AES-256-GCM.
-Only one negotiated post-quantum protection.** Two bytes in the server’s
-reply identify the selected group. In the
-[capture](../samples/tls/tls-policy.pcap), frame 7 selected
-`X25519MLKEM768`. Frame 31 selected `X25519` alone.
+**A server can authenticate with a post-quantum signature and still accept
+a connection vulnerable to harvest now, decrypt later.** In two lab
+connections, the same server presented the same certificate, signed with
+ML-DSA-87 and negotiated TLS 1.3 with AES-256-GCM. Only one connection
+used hybrid key exchange.
 
-For data that must remain confidential for years, the decision is
-whether to accept the second connection. An upgrade protects future
-sessions. An adversary can retain earlier recordings for as long as the
-data has value. [NIST calls this risk *harvest now, decrypt later*](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography).
+The difference appears in two bytes of the [packet capture](../samples/tls/tls-policy.pcap).
+Frame 7 selected `X25519MLKEM768`. Frame 31 selected `X25519` alone.
+If a future quantum computer defeats X25519, a complete recording of
+the second session could expose its contents even if AES-256 remains secure.
+
+**The decision for a service owner is whether to accept the second
+connection today.** A later upgrade leaves existing recordings in an
+adversary’s hands. For financial records, health information and other
+long-lived secrets, the [harvest now, decrypt later risk](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
+lasts as long as the information remains sensitive.
 
 [Open the packet analysis](#3-if-a-quantum-adversary-can-defeat-rsa-and-x25519) ·
 [Hybrid required · 765 A (PDF)](../samples/tls/hybrid-required.pdf) ·
@@ -31,12 +37,15 @@ data has value. [NIST calls this risk *harvest now, decrypt later*](https://www.
 
 ## Contents
 
-1. [Why combine two mechanisms](#1-why-combine-two-mechanisms)
-   - [Where AES fits](#where-aes-fits)
+1. [Understanding the threat to recorded TLS traffic](#1-understanding-the-threat-to-recorded-tls-traffic)
+   - [A. How hybrid TLS protects a recording](#a-how-hybrid-tls-protects-a-recording)
+   - [B. When the server accepts X25519 alone](#b-when-the-server-accepts-x25519-alone)
+   - [What forward secrecy covers](#what-forward-secrecy-covers)
 2. [Where confidentiality fails](#2-where-confidentiality-fails)
 3. [If a quantum adversary can defeat RSA and X25519](#3-if-a-quantum-adversary-can-defeat-rsa-and-x25519)
    - [Read the ServerHello bytes](#read-the-serverhello-bytes)
    - [Where the visible handshake ends](#where-the-visible-handshake-ends)
+   - [Which sessions remain confidential](#which-sessions-remain-confidential)
 4. [How to establish the scope of exposure](#4-how-to-establish-the-scope-of-exposure)
 5. [Measuring hybrid enforcement with QuReddy](#5-measuring-hybrid-enforcement-with-qureddy)
    - [Reading the X25519MLKEM768 report](#reading-the-x25519mlkem768-report)
@@ -44,64 +53,101 @@ data has value. [NIST calls this risk *harvest now, decrypt later*](https://www.
 7. [Migration and acceptance criteria](#7-migration-and-acceptance-criteria)
 8. [Continuous verification](#8-continuous-verification)
 
-## 1. Why combine two mechanisms
+## 1. Understanding the threat to recorded TLS traffic
 
-**A. Hybrid handshake.** The client offers X25519MLKEM768 and the
-server selects it. Follow the solid arrows between the peers. In
-`ServerHello`, the group is `0x11EC` and the cipher suite is `0x1302`.
+A passive observer can copy encrypted traffic while both endpoints
+report success. Which records would remain confidential if the classical
+exchange failed? The lab compared two full handshakes on the same
+listener, each without a pre-shared key.
+The packet capture records negotiation. The diagrams also illustrate
+how each connection would protect application traffic.
 
-[![Full TLS 1.3 handshake. ClientHello offers groups and shares. ServerHello selects a group and cipher. Handshake encryption protects the certificate, signature and Finished messages. Each direction uses its own application traffic keys.](../diagrams/masterclasses/tls-handshake.svg)](../diagrams/masterclasses/tls-handshake.svg)
+### A. How hybrid TLS protects a recording
 
-**B. Restricted client under surveillance.** Assume an adversary
-controls the client’s TLS policy and independently has access to a
-copy of the network traffic. The client offers only X25519. The
-server’s compatibility policy accepts it. Follow the dashed red
-arrows to see what the observer retains.
+In frame 7, the server selects one group that combines two mechanisms.
+[ML-KEM-768](https://csrc.nist.gov/pubs/fips/203/final) supplies the
+post-quantum contribution. X25519 supplies the classical contribution.
 
-[![Threat model. A restricted client offers X25519 alone. The server accepts. A separate passive fiber tap copies the hellos and encrypted records to an adversary’s archive. Both endpoints verify the original handshake.](../diagrams/masterclasses/tls-handshake-exposure.svg)](../diagrams/masterclasses/tls-handshake-exposure.svg)
+[![Hybrid handshake on port 4443. Frames 5 and 7 carry public shares. Each peer combines two 32-byte secrets locally, authenticates the handshake and derives separate traffic keys for each direction.](../diagrams/masterclasses/tls-handshake.svg)](../diagrams/masterclasses/tls-handshake.svg)
 
-**Why verification still succeeds.** The restriction was in effect
-before the client sent its first message. Both peers authenticate the
-same transcript. Here **fallback** means the server permits a classical
-alternative. It selects `0x001D` (X25519) on the first attempt, with
-the same TLS version and AES suite as in A. A passive observer can
-record either session. Only A has the independent ML-KEM contribution
-protecting the recording.
+1. **Negotiate.** The client lists the hybrid group in `supported_groups`
+   and supplies its public material in `key_share`. Frame 7 selects
+   group `0x11EC` and cipher suite `0x1302` in separate fields.
+2. **Establish the shared secret.** The server uses the client’s ML-KEM
+   public key to generate a secret and a ciphertext. The client uses its
+   private key to obtain the same secret from that ciphertext. Each peer
+   also combines its own ephemeral X25519 private key with the other
+   peer’s public share. Both assemble the same 64 bytes locally, with
+   the 32-byte ML-KEM secret first and the 32-byte X25519 secret second.
+   [RFC 10024 §4](https://www.rfc-editor.org/rfc/rfc10024.html#section-4)
+   defines this order for X25519MLKEM768.
+3. **Authenticate.** The [TLS key schedule](https://www.rfc-editor.org/rfc/rfc9846.html#section-7.1)
+   uses the shared secret and the handshake transcript to derive handshake
+   keys. Under that protection, the client checks the certificate chain,
+   service name and server signature. Each peer verifies the other’s
+   `Finished` message.
+4. **Protect records.** TLS derives separate application traffic secrets
+   for each direction. A sender’s AES-256-GCM write key protects
+   its records until the next key update or the end of the connection.
+5. **Assess a recording.** If X25519 fails, ML-KEM still protects this
+   exchange, assuming secure implementations, symmetric cryptography
+   and ML-KEM. [RFC 9958 §13.1](https://www.rfc-editor.org/rfc/rfc9958.html#section-13.1)
+   describes the hybrid confidentiality property.
 
-**What the lab reproduced.** [Frames 29 and 31](#read-the-serverhello-bytes)
-show the classical offer and acceptance. [Frame 79](#5-measuring-hybrid-enforcement-with-qureddy)
-shows the hybrid-only listener rejecting the equivalent offer.
-The diagrams model client compromise, passive collection and
-application traffic. The capture establishes the negotiation outcomes.
+### B. When the server accepts X25519 alone
 
-**Key establishment.** The client lists groups in `supported_groups`
-and sends public contributions in `key_share`. The final `ServerHello`
-identifies the selected group. In the hybrid group `X25519MLKEM768`,
-X25519 and [ML-KEM-768](https://csrc.nist.gov/pubs/fips/203/final)
-contribute to a single exchange. The design preserves confidentiality
-if either contribution remains secure, assuming a correct implementation.
-[RFC 10024 §4](https://www.rfc-editor.org/rfc/rfc10024.html#section-4)
-specifies the group. [RFC 9958 §13.1](https://www.rfc-editor.org/rfc/rfc9958.html#section-13.1)
-explains its security objective.
+**An adversary can benefit from a compatibility policy even when every
+TLS check passes.** Assume the adversary can restrict the client’s
+effective TLS policy before it connects and independently obtain a
+copy of traffic on the network. The client still reaches the real
+server. The observer has no access to application memory or private keys.
 
-**Authentication.** The client checks the certificate chain and service
-name. `CertificateVerify` proves possession of the signing key over the
-handshake transcript. Each peer verifies the other’s `Finished`.
-A [failed verification terminates the handshake](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.5.3).
+[![A restricted client offers X25519 in frame 29. The server accepts in frame 31. Each endpoint has one 32-byte exchange secret. In the threat model a passive tap copies public messages and ciphertext while both peers verify the handshake.](../diagrams/masterclasses/tls-handshake-exposure.svg)](../diagrams/masterclasses/tls-handshake-exposure.svg)
 
-### Where AES fits
+1. **Negotiate.** Frame 29 offers only X25519. Frame 31 selects
+   `0x001D` on the first attempt. The server permits this alternative
+   for compatibility. The version remains TLS 1.3 and the cipher suite
+   remains `0x1302`.
+2. **Establish the shared secret.** Each endpoint uses its ephemeral
+   private key and the peer’s 32-byte public share to compute the same
+   X25519 secret. That 32-byte secret is the sole key exchange input.
+   The public shares travel on the wire. The secret stays at the endpoints.
+3. **Authenticate.** The original offer already reflected the restricted
+   policy. Both peers verify the same transcript. A successful
+   [`Finished` check](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.5.3)
+   can coexist with an unauthorized client configuration.
+4. **Protect records.** The observer can retain the handshake and
+   encrypted records without changing a byte. AES-256-GCM protects
+   the traffic with keys derived from this connection’s secrets.
+5. **Assess a recording.** A future quantum computer capable of defeating
+   X25519 would put the recorded TLS payload at risk. The adversary could
+   read those records even while AES-256-GCM continues to work as designed.
 
-**Record protection.** `TLS_AES_256_GCM_SHA384` identifies the authenticated
-cipher and the hash used by the TLS key schedule. The group is a separate
-selection. The two sessions below both use AES-256-GCM.
+**The server can stop this connection.** Compare frames 29 and 31 with
+[frames 77 and 79](#5-measuring-hybrid-enforcement-with-qureddy). The
+second listener rejects the same X25519-only offer before application
+data can flow. The lab restricted the client deliberately. The capture
+establishes acceptance and rejection. Client compromise and surveillance
+are assumptions in B.
 
-[![In full certificate-authenticated TLS 1.3 handshakes without a pre-shared key, X25519 alone provides one key establishment contribution. The hybrid exchange retains ML-KEM protection if X25519 fails.](../diagrams/explanation/tls-record-protection.svg)](../diagrams/explanation/tls-record-protection.svg)
+### What forward secrecy covers
 
-The public share, shared secret and AES traffic key are three different
-values. Each endpoint uses the [TLS key schedule](https://www.rfc-editor.org/rfc/rfc9846.html#section-7.1) to produce separate
-handshake and application secrets bound to the transcript. A traffic key
-protects records for one direction and one key generation. The capture
-contains the public shares. The endpoints keep the secrets locally.
+**Forward secrecy limits the damage from later theft of a long-term
+authentication key.** Once both peers erase their ephemeral secrets,
+stealing the server’s signing key alone leaves earlier sessions protected
+in both A and B. [RFC 9846 Appendix F.1](https://www.rfc-editor.org/rfc/rfc9846.html#appendix-F.1)
+defines that guarantee.
+
+**A dashboard can give false assurance.** Both sessions can show
+`TLS 1.3`, `AES-256-GCM`, a verified certificate and forward secrecy.
+Which exchange protected the data?
+
+[![Both connections use AES-256-GCM. If X25519 fails, ML-KEM still protects the hybrid connection under the stated assumptions.](../diagrams/explanation/tls-record-protection.svg)](../diagrams/explanation/tls-record-protection.svg)
+
+Record the selected group for each connection. Test the listener with
+a classical-only client as well. The first measurement tells you which
+sessions used ML-KEM. The second tells you whether the next client
+can omit it.
 
 ## 2. Where confidentiality fails
 
@@ -114,7 +160,7 @@ paths with the restricted client in the last row.
 
 | Boundary | What changes | Evidence to examine |
 | --- | --- | --- |
-| Direct TLS | One handshake connects the client and service. | Match the selected group and verified peer identity at the two endpoints. |
+| Direct TLS | One handshake connects the client and service. | Compare group selection at both ends and check which server identity the client verified. |
 | Passive fiber tap | An observer gets a copy. The bytes delivered to the peers can remain identical. | A valid handshake cannot rule out collection. Use independent carrier or incident evidence. |
 | TLS interception | The client authenticates the intermediary. A new handshake reaches the origin. | Compare the client’s verified chain and peer with the expected deployment. Correlate both connections at the terminating proxy. |
 | Restricted client | The original `ClientHello` offers a smaller set of groups. | Compare the captured offer with the approved client build, effective policy and change history. An X25519 selection alone cannot establish coercion. |
@@ -140,10 +186,10 @@ triggered interception. [Figure 3](https://censoredplanet.org/assets/Kazakhstan.
 shows a four-day pause. An external probe or a measurement during the
 pause could have missed an affected path.
 
-**What did each endpoint observe?** The [researchers documented
-certificate substitution and the intermediary’s TLS fingerprint](https://censoredplanet.org/assets/Kazakhstan.pdf#page=5)
-in §§4.2.3–4.2.4. This reconstruction compares their observations with
-a direct session.
+**The intermediary established two TLS sessions.** The client saw a
+substituted certificate. The research server received a different
+`ClientHello` from the intermediary. [The measurements in §§4.2.3–4.2.4](https://censoredplanet.org/assets/Kazakhstan.pdf#page=5)
+support the reconstruction below.
 
 [![Two TLS sessions at the interceptor. The client receives a certificate with the original names and a different public key. The service observes a different ClientHello.](../diagrams/explanation/tls-interception-peers.svg)](../diagrams/explanation/tls-interception-peers.svg)
 
@@ -224,7 +270,10 @@ The inner type distinguishes handshake messages, alerts and application
 data. An analyst counting HTTP requests from this label would count
 requests in a trace that carried **zero**.
 
-**Separate historical confidentiality from future impersonation.**
+### Which sessions remain confidential
+
+The TLS 1.2 rows describe protocol behavior. The TLS 1.3 rows identify
+the captured exchanges and a separate local assessment.
 
 | Exchange | Exposure under the stated assumption |
 | --- | --- |
@@ -242,14 +291,16 @@ under the [hybrid security assumptions](https://www.rfc-editor.org/rfc/rfc9958.h
 
 ## 4. How to establish the scope of exposure
 
-**What does the archive actually contain?** The [US National Archives](https://www.archives.gov/files/iwg/declassified-records/rg-263-cia-records/)
-holds annotated translations of intercepted Soviet diplomatic telegrams.
-The [NSA’s VENONA archive](https://www.nsa.gov/Helpful-Links/NSA-FOIA/Declassification-Transparency-Initiatives/Historical-Releases/Venona/)
-dates the program’s start to February 1943. Analysts spent nearly two
-years before they could read some of the intercepted messages. The
-first public release came in 1995. Six releases eventually made about
-3,000 translations public. For an exposure review, compare the useful
-life of the information with the interval between collection and access.
+**Start with what the adversary could retain.** An endpoint log can
+identify a connection that used X25519 alone. A packet archive may also
+contain the encrypted records. Determine how long those records must
+remain confidential and which network paths carried them.
+
+The [US National Archives](https://www.archives.gov/files/iwg/declassified-records/rg-263-cia-records/)
+holds translations of intercepted Soviet diplomatic telegrams. The
+[NSA’s VENONA history](https://www.nsa.gov/Helpful-Links/NSA-FOIA/Declassification-Transparency-Initiatives/Historical-Releases/Venona/)
+records nearly two years of analysis before the first successes. It
+illustrates why delayed access can still have intelligence value.
 
 **A TLS metadata archive answers a narrower question.** In the
 [NDSS interception study](https://www.icir.org/vern/papers/tls-interception-ndss17.pdf#page=4),
@@ -260,8 +311,8 @@ those expected from the Firefox versions using the service.
 [![Historical interception estimates from three independent samples. Firefox updates 4.0 percent, e-commerce 6.2 percent and US Cloudflare sessions 10.9 percent.](../diagrams/explanation/tls-interception-cohorts.svg)](../diagrams/explanation/tls-interception-cohorts.svg)
 
 The [published estimates](https://www.icir.org/vern/papers/tls-interception-ndss17.pdf#page=6)
-include security products that terminate TLS. A mismatch can identify
-an intermediary. Attributing it to a particular actor requires
+include security products that terminate TLS. A mismatch can flag
+possible interception. Attributing it to a particular actor requires
 independent evidence. Each percentage belongs to its own population.
 
 | Evidence retained | Defensible conclusion | Missing evidence |
@@ -288,8 +339,12 @@ X25519. Port 4444 required X25519MLKEM768. Each client offered one group.
 
 [![Frames 5 and 7 show hybrid success on port 4443. Frames 29 and 31 show X25519 accepted. Frames 53 and 55 show hybrid success on port 4444. Frame 79 rejects the offer in frame 77.](../diagrams/explanation/tls-policy-frames.svg)](../diagrams/explanation/tls-policy-frames.svg)
 
-**The decisive pair is frames 55 and 79.** The endpoint log confirms
-the hybrid client completed its handshake. Frame 79 carries
+**Hold the client offer constant.** Frames 29 and 77 offer X25519 alone.
+Port 4443 accepts it in frame 31. Port 4444 rejects it in frame 79.
+Frames 53 and 55 show that the second listener accepts the hybrid
+group. This control distinguishes a working listener from an outage.
+
+**Read the alert in context.** Frame 79 carries
 `15 03 03 00 02 02 28`. The final two bytes are fatal severity
 (`02`) and `handshake_failure` (`28`, decimal 40). The alert alone
 does not identify the cause. The known listener policy, single-group
@@ -336,9 +391,7 @@ The [TLS probe plan](../../src/qureddy/scanners/tls/_collection.py)
 also tests other hybrid groups and pure ML-KEM groups. Its standalone
 X25519 control covers one classical alternative. A policy banning all
 classical groups needs evidence for the remaining groups and protocol
-versions too. [SSH](../scans/ssh.md#4-read-the-verdict) has a different
-evidence boundary. The scanner records the server’s `KEXINIT` offers
-before a client selects an algorithm.
+versions too. Record each untested alternative as a gap in coverage.
 
 ## 6. TLS termination and the origin connection
 
@@ -375,7 +428,7 @@ used ML-KEM-1024 and the signature used ML-DSA-87 under local trust.
 
 | Decision | Evidence required before approval |
 | --- | --- |
-| Require hybrid exchange | A supported client completes an approved full handshake on each listener. Classical-only controls fail consistently for each disallowed group. |
+| Require hybrid exchange | A supported client completes an approved full handshake on each listener. Confirm explicit rejection for each disallowed classical group and protocol version. |
 | Verify the service identity | Check the hostname, validated chain, trust anchor and live handshake signature. Record the issuer signature separately. |
 | Cover every termination point | Match ingress and origin observations for each supported route, including alternate regions and disaster recovery. |
 | Handle resumed sessions | Record resumption and [early data](https://www.rfc-editor.org/rfc/rfc9846.html#section-2.2) separately. Early data can precede the new key share. |
@@ -388,10 +441,10 @@ specific group.
 
 ## 8. Continuous verification
 
-**What proportion of production connections actually negotiated hybrid
-exchange?** A configured preference and a handshake retry rate answer
-different questions. [Cloudflare’s origin rollout](https://blog.cloudflare.com/automatic-key-exchange-for-origins/)
-reported both across its initial deployment.
+**Measure how often the service actually selects a hybrid group.**
+[Cloudflare’s origin rollout](https://blog.cloudflare.com/automatic-key-exchange-for-origins/)
+shows how easily two deployment figures can be mistaken for the
+share of connections using hybrid key exchange.
 
 [![Cloudflare initially preferred X25519 for about 64 percent of domains, X25519MLKEM768 for 33 percent and other classical curves for 3 percent. Among post-quantum TLS 1.3 origin connections, 99.2 percent completed without a retry.](../diagrams/explanation/tls-origin-rollout.svg)](../diagrams/explanation/tls-origin-rollout.svg)
 
@@ -405,12 +458,15 @@ reporting interval and count completed handshakes by selected group.
 | Hybrid use | Full handshakes selecting an approved hybrid group | All completed full handshakes on the same leg |
 | Exposure to classical exchange | Distinct requests with a confirmed classical-only leg | All in-scope requests |
 | Missing evidence | Distinct requests lacking a required connection record | All in-scope requests |
-| Policy regression | Previously enforcing listeners now accepting a prohibited control | Previously enforcing listeners retested successfully |
+| Policy regression | Previously enforcing listeners now accepting a prohibited control | Previously enforcing listeners with conclusive retests |
+| Retest coverage | Previously enforcing listeners with conclusive retests | All previously enforcing listeners scheduled for retest |
+
+**Treat a newly accepted prohibited group as a regression even if the
+primary handshake still selects X25519MLKEM768.** Repeat both controls
+after client, certificate, proxy or routing changes. A timeout reduces
+coverage and leaves that listener’s status unresolved.
 
 Track pure post-quantum groups separately from hybrid groups. A request
 with one known classical leg and another unknown leg belongs in both
-relevant counts. Keep failed controls visible alongside the regression
-rate. Repeat the comparison after client, certificate, proxy or routing
-changes. If a listener that previously rejected the classical control starts
-accepting it, investigate the policy change even when the primary
-handshake still selects X25519MLKEM768.
+relevant counts. Report their overlap so a single request never inflates
+the total number of affected transactions.

@@ -2,9 +2,9 @@
 SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1300" viewBox="0 0 1200 1300" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
-<title id="title">TLS 1.3 key establishment and authentication</title>
-<desc id="desc">Illustrative TLS 1.3 handshake. The server selects X25519MLKEM768 in its key share. After ServerHello, handshake keys protect certificate authentication and Finished messages. Application traffic uses separate keys. A second session with X25519 alone can select the same AES cipher.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="2028" viewBox="0 0 1200 2028" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">A. The server selects X25519MLKEM768</title>
+<desc id="desc">In frames 5 and 7 the client and server exchange public material. Each endpoint establishes an ML-KEM secret and an X25519 secret. Together these feed the TLS key schedule. The client verifies the server signature. Application traffic is illustrative.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -45,7 +45,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <stop offset="1" stop-color="#fff" stop-opacity="0"/>
 </radialGradient>
 <mask id="gridMask">
-<rect width="1200" height="1300" fill="url(#fade)"/>
+<rect width="1200" height="2028" fill="url(#fade)"/>
 </mask>
 <g id="client">
 <ellipse cx="0" cy="10" rx="197.12" ry="104.72" fill="url(#shade)" stroke="none" stroke-width="1"/>
@@ -277,79 +277,114 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <marker id="arrow" markerWidth="11" markerHeight="11" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
   <path d="M1 1 8 5 1 9" stroke="#78dacc" fill="none" stroke-width="2.5"/>
 </marker>
+<g id="local-key" fill="none" stroke="currentColor" stroke-width="3.5">
+  <circle r="10"/><path d="M10 0H35V7M25 0V6"/>
+</g>
 </defs>
 <style>
-  text {font: 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill:#e5eef5}
-  .title {font-weight:700;font-size:39px}
-  .section,.label,.wire {font-family:Menlo,Consolas,monospace; font-weight:700}
-  .section,.label {font-size:20px;letter-spacing:1px;fill:#78dacc}
-  .wire {font-size:23px;text-anchor:middle}
-  .note {fill:#c7d6e1;font-size:23px}
-  .line {fill:none;stroke:#78dacc;stroke-width:2.5;marker-end:url(#arrow)}
+  text {font:24px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#e5eef5}
+  .title {font-size:40px;font-weight:700}
+  .label,.wire {font-family:Menlo,Consolas,monospace;font-weight:700}
+  .label {font-size:21px;letter-spacing:.6px;fill:#7ae0ce}
+  .wire {font-size:24px}
+  .note {fill:#c8d7e4;font-size:23px}
+  .line {fill:none;stroke:#78dacc;stroke-width:2.8;marker-end:url(#arrow)}
   .rail {fill:none;stroke:#607388;stroke-width:1.8;stroke-dasharray:6 9}
-  .section {fill:#a1cefd}
+  .blue {fill:#a1cefd}
+  .green {fill:#7ae0ce}
   .gold {fill:#ffc069}
-  .detail {text-anchor:middle;font-size:22px;fill:#c7d6e1}
+  .red {fill:#ff998c}
+  .bold {font-size:27px;font-weight:700}
 </style>
-<rect width="1200" height="1300" rx="20" fill="#0b1016"/>
-<ellipse cx="600" cy="585" rx="830" ry="845" fill="url(#vign)"/>
-<rect width="1200" height="1300" fill="url(#grid)" mask="url(#gridMask)"/>
-<text x="38" y="46" class="label">BREACHSAFE / QUREDDY</text>
-<text x="1162" y="46" class="section" text-anchor="end">TLS 1.3  /  FULL HANDSHAKE</text>
-<text x="36" y="103" class="title">TLS 1.3 key establishment and authentication</text>
+<rect width="1200" height="2028" rx="20" fill="#0b1016"/>
+<ellipse cx="600" cy="954" rx="930" ry="1260" fill="url(#vign)"/>
+<rect width="1200" height="2028" fill="url(#grid)" mask="url(#gridMask)"/>
+<text x="38" y="47" class="label">BREACHSAFE / QUREDDY</text>
+<text x="1162" y="47" class="label blue" text-anchor="end">TLS 1.3  /  HYBRID EXCHANGE</text>
+<text x="36" y="104" class="title">A. The server selects X25519MLKEM768</text>
 <path d="M38 128H1162" stroke="#394857" stroke-width="2"/>
 <use href="#client" transform="translate(147 255) scale(.59)"/>
 <use href="#server" transform="translate(716 259) scale(.535)"/>
-<text x="147" y="333" class="wire">Client</text>
-<text x="716" y="333" class="wire">TLS server</text>
-<text x="430" y="211" class="section" text-anchor="middle">ONE CONNECTION</text>
-<text x="430" y="250" class="detail">Server authentication</text>
-<text x="430" y="282" class="detail">No resumption or early data</text>
-<path d="M831 161V329" stroke="#526982" stroke-width="2"/>
-<text x="863" y="193" class="label">READ THE SERVER HELLO</text>
-<text x="863" y="237" class="note">The selected group and</text>
-<text x="863" y="269" class="note">cipher occupy separate</text>
-<text x="863" y="301" class="note">fields on the wire.</text>
-<path class="rail" d="M147 344V1133 M716 344V1133"/>
-<rect x="32" y="366" width="1136" height="52" rx="6" fill="#182734"/>
-<text x="51" y="400" class="section">01 / NEGOTIATE</text>
-<text x="1142" y="400" class="note" text-anchor="end">Hello messages</text>
-<text x="431" y="460" class="wire">ClientHello</text>
-<text x="431" y="493" class="detail">Groups, key shares and cipher suites</text>
+<text x="147" y="333" class="wire" text-anchor="middle">Client</text>
+<text x="716" y="333" class="wire" text-anchor="middle">TLS server</text>
+<path d="M831 153V326" stroke="#526982" stroke-width="2"/>
+<text x="858" y="184" class="label blue">LAB CONNECTION</text>
+<text x="858" y="230" class="wire">localhost:4443</text>
+<text x="858" y="273" class="note">Full handshake</text>
+<text x="858" y="307" class="note">No pre-shared key</text>
+<text x="431" y="180" class="label" text-anchor="middle">DIRECT CONNECTION</text>
+<path d="M268 222H594" stroke="#385464" stroke-width="17"/>
+<path d="M268 222H594" stroke="#0b1016" stroke-width="12"/>
+<path d="M268 222H594" stroke="#78dacc" stroke-width="3"/>
+<text x="431" y="291" class="note" text-anchor="middle">One session</text>
+<path class="rail" d="M147 346V682M716 346V682M147 1285V1731M716 1285V1731"/>
+<rect x="32" y="358" width="1136" height="56" rx="7" fill="#153335"/>
+<text x="53" y="394" class="label">01 / NEGOTIATE</text>
+<text x="1146" y="394" class="note" text-anchor="end">Client offers the hybrid group</text>
+<text x="431" y="456" class="wire" text-anchor="middle">Frame 5  /  ClientHello</text>
+<text x="431" y="492" class="green" text-anchor="middle">1,184 B ML-KEM public key + 32 B X25519</text>
 <path class="line" d="M150 512H712"/>
-<text x="431" y="558" class="wire">ServerHello</text>
-<text x="431" y="591" class="detail">X25519MLKEM768  ·  AES-256-GCM</text>
-<path class="line" d="M713 610H151"/>
-<rect x="831" y="438" width="337" height="187" rx="10" fill="#12232b"/>
-<text x="853" y="475" class="label">KEY SHARE</text>
-<text x="853" y="508">0x11EC · Hybrid</text>
-<text x="853" y="558" class="label">CIPHER SUITE</text>
-<text x="853" y="591">0x1302 · AES-GCM</text>
-<rect x="32" y="652" width="1136" height="52" rx="6" fill="#153235"/>
-<text x="51" y="686" class="label">02 / AUTHENTICATE</text>
-<text x="1142" y="686" class="note" text-anchor="end">Encrypted with handshake keys</text>
-<text x="431" y="754" class="wire">EncryptedExtensions</text>
-<text x="431" y="797" class="wire">Certificate</text>
-<text x="431" y="840" class="wire">CertificateVerify</text>
-<text x="431" y="883" class="wire">Finished</text>
-<path class="line" d="M713 902H151"/>
-<text x="431" y="949" class="wire">Finished</text>
-<path class="line" d="M150 966H712"/>
-<rect x="831" y="725" width="337" height="246" rx="10" fill="#12232b"/>
-<text x="853" y="762" class="label">CLIENT CHECKS</text>
-<text x="853" y="806" class="note">1. Trust chain and name</text>
-<text x="853" y="851" class="note">2. Signature over the</text>
-<text x="881" y="882" class="note">handshake transcript</text>
-<text x="853" y="927" class="note">3. Finished verification</text>
-<rect x="32" y="999" width="1136" height="52" rx="6" fill="#153235"/>
-<text x="51" y="1033" class="label">03 / SEND DATA</text>
-<text x="1142" y="1033" class="note" text-anchor="end">Application traffic keys</text>
-<text x="431" y="1098" class="wire">Encrypted records</text>
-<path class="line" d="M150 1119H712"/>
-<path class="line" d="M713 1140H151"/>
-<text x="848" y="1096" class="note">Each direction uses</text>
-<text x="848" y="1129" class="note">its own traffic key.</text>
-<rect x="32" y="1182" width="1136" height="89" rx="9" fill="#29231d"/>
-<text x="56" y="1217" class="label gold">CLASSICAL ALTERNATIVE  /  SAME CIPHER</text>
-<text x="56" y="1251">A server can also select X25519 alone (0x001D) and still use AES-256-GCM.</text>
+<text x="431" y="586" class="wire" text-anchor="middle">Frame 7  /  ServerHello</text>
+<text x="431" y="622" class="green" text-anchor="middle">1,088 B ML-KEM ciphertext + 32 B X25519</text>
+<path class="line" d="M713 642H151"/>
+<rect x="821" y="435" width="347" height="230" rx="9" fill="#12232b"/>
+<text x="844" y="475" class="label">GROUP  /  0x11EC</text>
+<text x="844" y="514" class="wire">X25519MLKEM768</text>
+<text x="844" y="579" class="label">CIPHER  /  0x1302</text>
+<text x="844" y="620" class="wire">AES-256-GCM</text>
+<rect x="32" y="700" width="1136" height="56" rx="7" fill="#1b2938"/>
+<text x="53" y="736" class="label blue">02 / ESTABLISH THE SHARED SECRET</text>
+<text x="1146" y="736" class="note" text-anchor="end">Calculated at each endpoint</text>
+<rect x="32" y="776" width="558" height="163" rx="9" fill="#16212d"/>
+<text x="54" y="813" class="label blue">CLIENT  /  LOCAL OPERATIONS</text>
+<text x="54" y="852" class="note">Client uses its X25519 private key</text>
+<text x="54" y="886" class="note">and server share to derive 32 bytes.</text>
+<text x="54" y="921" class="green">ML-KEM decapsulation yields 32 bytes.</text>
+<rect x="610" y="776" width="558" height="163" rx="9" fill="#16212d"/>
+<text x="632" y="813" class="label blue">SERVER  /  LOCAL OPERATIONS</text>
+<text x="632" y="852" class="note">Server uses its X25519 private key</text>
+<text x="632" y="886" class="note">and client share to derive 32 bytes.</text>
+<text x="632" y="921" class="green">ML-KEM encapsulation yields 32 bytes.</text>
+<path d="M307 940v12q0 9 10 9h566q10 0 10-9v-12" stroke="#96b2c9" stroke-width="2.2" fill="none"/>
+<path d="M600 961v17m-6-6 6 6 6-6" stroke="#96b2c9" stroke-width="2.7" fill="none"/>
+<rect x="98" y="982" width="502" height="61" rx="6" fill="#153335"/>
+<rect x="603" y="982" width="499" height="61" rx="6" fill="#1a2c41"/>
+<text x="348" y="1021" class="wire green" text-anchor="middle">ML-KEM secret  ·  32 B</text>
+<text x="849" y="1021" class="wire blue" text-anchor="middle">X25519 secret  ·  32 B</text>
+<text x="600" y="1085" class="wire green" text-anchor="middle">0x11EC  /  One 64-byte input at each peer</text>
+<path d="M600 1098v17m-6-6 6 6 6-6" stroke="#96b2c9" stroke-width="2.7" fill="none"/>
+<rect x="98" y="1119" width="1004" height="80" rx="9" fill="#1c2a38"/>
+<text x="600" y="1152" class="wire" text-anchor="middle">TLS 1.3 key schedule  ·  HKDF-SHA384</text>
+<text x="600" y="1184" class="note" text-anchor="middle">Both peers derive handshake keys using the secret and the transcript hash.</text>
+<rect x="32" y="1224" width="1136" height="56" rx="7" fill="#1b2938"/>
+<text x="53" y="1260" class="label blue">03 / AUTHENTICATE</text>
+<text x="1146" y="1260" class="note" text-anchor="end">Handshake keys protect these messages</text>
+<text x="431" y="1328" class="wire" text-anchor="middle">EncryptedExtensions · Certificate</text>
+<text x="431" y="1364" class="wire" text-anchor="middle">CertificateVerify · Finished</text>
+<path class="line" d="M713 1384H151"/>
+<text x="431" y="1458" class="wire" text-anchor="middle">Client Finished</text>
+<path class="line" d="M150 1476H712"/>
+<rect x="821" y="1300" width="347" height="207" rx="9" fill="#12232b"/>
+<text x="842" y="1337" class="label">CLIENT VERIFIES</text>
+<text x="842" y="1380" class="note">Chain and hostname</text>
+<text x="842" y="1423" class="note">ML-DSA-87 signature</text>
+<text x="842" y="1466" class="note">Server Finished</text>
+<rect x="32" y="1528" width="1136" height="56" rx="7" fill="#1b2938"/>
+<text x="53" y="1564" class="label blue">04 / PROTECT RECORDS</text>
+<text x="1146" y="1564" class="note" text-anchor="end">Illustrative traffic  ·  One write key per direction</text>
+<text x="431" y="1625" class="wire" text-anchor="middle">Client to server  ·  AES-256-GCM</text>
+<path class="line" d="M150 1641H712"/>
+<text x="431" y="1714" class="wire" text-anchor="middle">Server to client  ·  AES-256-GCM</text>
+<path class="line" d="M713 1731H151"/>
+<rect x="821" y="1604" width="347" height="154" rx="9" fill="#12232b"/>
+<text x="842" y="1645" class="label">APPLICATION KEYS</text>
+<use href="#local-key" x="856" y="1687" color="#7ae0ce"/>
+<text x="910" y="1695" class="note">Client write key</text>
+<use href="#local-key" x="856" y="1729" color="#7ae0ce"/>
+<text x="910" y="1737" class="note">Server write key</text>
+<rect x="32" y="1796" width="1136" height="204" rx="9" fill="#122d2e"/>
+<text x="55" y="1835" class="label">05 / IF A FUTURE ADVERSARY DEFEATS X25519</text>
+<text x="55" y="1880" class="bold">ML-KEM still protects the recorded session.</text>
+<text x="55" y="1920" class="note">This assumes ML-KEM, the TLS key schedule and the endpoints remain secure.</text>
+<text x="55" y="1967" class="label">VERIFY  /  Test whether the listener also accepts X25519 alone.</text>
 </svg>

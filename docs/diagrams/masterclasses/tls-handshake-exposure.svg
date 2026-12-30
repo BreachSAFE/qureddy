@@ -2,9 +2,9 @@
 SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1450" viewBox="0 0 1200 1450" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
-<title id="title">TLS 1.3 with a restricted client and a passive observer</title>
-<desc id="desc">Threat model. An unauthorized client policy limits the original offer to X25519 and the service permits it. A separate passive fiber tap gives an adversary a copy of the hellos and encrypted records. Both peers still authenticate the handshake. The lab verified selection and rejection on different listeners. The observer and application data are modeled.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="2028" viewBox="0 0 1200 2028" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">B. The server accepts X25519 alone</title>
+<desc id="desc">A client policy permits only X25519. The server accepts it in frame 31. Both peers compute one secret and verify the handshake. A passive tap and application traffic illustrate the threat. The observer sees public shares and ciphertext. A future failure of X25519 threatens the recorded session.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -45,7 +45,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <stop offset="1" stop-color="#fff" stop-opacity="0"/>
 </radialGradient>
 <mask id="gridMask">
-<rect width="1200" height="1450" fill="url(#fade)"/>
+<rect width="1200" height="2028" fill="url(#fade)"/>
 </mask>
 <g id="client">
 <ellipse cx="0" cy="10" rx="197.12" ry="104.72" fill="url(#shade)" stroke="none" stroke-width="1"/>
@@ -311,81 +311,103 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 </defs>
 <style>
   text {font:24px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#e5eef5}
-  .title {font-weight:700;font-size:39px}
+  .title {font-size:40px;font-weight:700}
   .label,.wire {font-family:Menlo,Consolas,monospace;font-weight:700}
-  .label {font-size:20px;letter-spacing:1px;fill:#78dacc}
-  .wire {font-size:23px;text-anchor:middle}
-  .note {fill:#c7d6e1;font-size:23px}
-  .detail {text-anchor:middle;font-size:22px;fill:#c7d6e1}
-  .line {fill:none;stroke:#78dacc;stroke-width:2.5;marker-end:url(#arrow)}
+  .label {font-size:21px;letter-spacing:.6px;fill:#7ae0ce}
+  .wire {font-size:24px}
+  .note {fill:#c8d7e4;font-size:23px}
+  .line {fill:none;stroke:#78dacc;stroke-width:2.8;marker-end:url(#arrow)}
   .rail {fill:none;stroke:#607388;stroke-width:1.8;stroke-dasharray:6 9}
-  .gold {fill:#ffc069}
   .blue {fill:#a1cefd}
+  .green {fill:#7ae0ce}
+  .gold {fill:#ffc069}
   .red {fill:#ff998c}
+  .bold {font-size:27px;font-weight:700}
 </style>
-<rect width="1200" height="1450" rx="20" fill="#0b1016"/>
-<ellipse cx="600" cy="647" rx="830" ry="935" fill="url(#vign)"/>
-<rect width="1200" height="1450" fill="url(#grid)" mask="url(#gridMask)"/>
-<text x="38" y="46" class="label">BREACHSAFE / QUREDDY</text>
-<text x="1162" y="46" class="label red" text-anchor="end">TLS 1.3  /  THREAT MODEL</text>
-<text x="36" y="103" class="title">X25519 fallback under passive surveillance</text>
+<rect width="1200" height="2028" rx="20" fill="#0b1016"/>
+<ellipse cx="600" cy="954" rx="930" ry="1260" fill="url(#vign)"/>
+<rect width="1200" height="2028" fill="url(#grid)" mask="url(#gridMask)"/>
+<text x="38" y="47" class="label">BREACHSAFE / QUREDDY</text>
+<text x="1162" y="47" class="label red" text-anchor="end">TLS 1.3  /  THREAT MODEL</text>
+<text x="36" y="104" class="title">B. The server accepts X25519 alone</text>
 <path d="M38 128H1162" stroke="#394857" stroke-width="2"/>
 <use href="#client" transform="translate(147 255) scale(.59)"/>
 <use href="#server" transform="translate(716 259) scale(.535)"/>
+<text x="147" y="333" class="wire gold" text-anchor="middle">Restricted client</text>
+<text x="716" y="333" class="wire" text-anchor="middle">TLS server</text>
 <use href="#retained" transform="translate(1005 236) scale(.8)"/>
-<text x="147" y="333" class="wire gold">Restricted client</text>
-<text x="716" y="333" class="wire">TLS server</text>
-<text x="1005" y="333" class="wire red">Adversary’s archive</text>
-<g text-anchor="middle">
-  <text x="431" y="178" class="label red">PASSIVE FIBER TAP</text>
-  <path d="M268 222H594" stroke="#385464" stroke-width="17"/>
-  <path d="M268 222H594" stroke="#0b1016" stroke-width="12"/>
-  <path d="M268 222H594" stroke="#78dacc" stroke-width="3"/>
-  <path d="M431 222V250H562" fill="none" stroke="#ff9184" stroke-width="3" stroke-dasharray="7 7" marker-end="url(#copy-arrow)"/>
-  <circle cx="431" cy="222" r="11" fill="#342229" stroke="#ff9184" stroke-width="3"/>
-  <circle cx="431" cy="222" r="4" fill="#ff9184"/>
-  <text x="431" y="294" class="detail">One session, one copy</text>
-</g>
-<path class="rail" d="M147 344V1234M716 344V1234"/>
-<path d="M1005 345V1235" stroke="#a95050" stroke-width="2" stroke-dasharray="5 9"/>
-<rect x="32" y="366" width="1136" height="52" rx="6" fill="#31271e"/>
-<text x="51" y="400" class="label gold">01 / NEGOTIATE</text>
-<text x="1142" y="400" class="note" text-anchor="end">Compromised client policy excludes hybrid groups</text>
-<text x="431" y="460" class="wire">ClientHello</text>
-<text x="431" y="493" class="detail gold">supported_groups = X25519 only</text>
+<text x="1005" y="333" class="wire red" text-anchor="middle">Adversary’s archive</text>
+<text x="431" y="180" class="label red" text-anchor="middle">PASSIVE FIBER TAP</text>
+<path d="M268 222H594" stroke="#385464" stroke-width="17"/>
+<path d="M268 222H594" stroke="#0b1016" stroke-width="12"/>
+<path d="M268 222H594" stroke="#78dacc" stroke-width="3"/>
+<path d="M431 222V250H562" fill="none" stroke="#ff9184" stroke-width="3" stroke-dasharray="7 7" marker-end="url(#copy-arrow)"/>
+<circle cx="431" cy="222" r="11" fill="#342229" stroke="#ff9184" stroke-width="3"/>
+<circle cx="431" cy="222" r="4" fill="#ff9184"/>
+<text x="431" y="291" class="note" text-anchor="middle">One session, one copy</text>
+<path class="rail" d="M147 346V682M716 346V682M147 1285V1731M716 1285V1731"/>
+<path d="M1005 346V683M1005 1285V1763" stroke="#a95050" stroke-width="2" stroke-dasharray="5 9"/>
+<rect x="32" y="358" width="1136" height="56" rx="7" fill="#342127"/>
+<text x="53" y="394" class="label red">01 / NEGOTIATE</text>
+<text x="1146" y="394" class="note" text-anchor="end">Client policy excludes hybrid groups</text>
+<text x="431" y="456" class="wire" text-anchor="middle">Frame 29  /  ClientHello</text>
+<text x="431" y="492" class="gold" text-anchor="middle">32 B X25519 public share</text>
 <path class="line" d="M150 512H712"/>
 <use href="#copy" y="512"/>
-<text x="857" y="498" class="label red" text-anchor="middle">OFFER</text>
-<text x="431" y="592" class="wire">ServerHello</text>
-<text x="431" y="625" class="detail gold">0x001D · X25519   /   0x1302 · AES-256-GCM</text>
-<path class="line" d="M713 644H151"/>
-<use href="#copy" y="644"/>
-<text x="857" y="630" class="label red" text-anchor="middle">SELECTION</text>
-<rect x="32" y="709" width="1136" height="52" rx="6" fill="#153235"/>
-<text x="51" y="743" class="label">02 / AUTHENTICATE</text>
-<text x="1142" y="743" class="note" text-anchor="end">Both peers verify the original transcript</text>
-<text x="431" y="807" class="wire">EncryptedExtensions · Certificate</text>
-<text x="431" y="843" class="wire">CertificateVerify · Finished</text>
-<path class="line" d="M713 865H151"/>
-<use href="#copy" y="865"/>
-<text x="431" y="948" class="wire">Finished</text>
-<path class="line" d="M150 970H712"/>
-<use href="#copy" y="970"/>
-<text x="857" y="853" class="label red" text-anchor="middle">CIPHERTEXT</text>
-<text x="857" y="958" class="label red" text-anchor="middle">CIPHERTEXT</text>
-<rect x="32" y="1030" width="1136" height="52" rx="6" fill="#153235"/>
-<text x="51" y="1064" class="label">03 / SEND DATA</text>
-<text x="1142" y="1064" class="note" text-anchor="end">Full handshake without a pre-shared key</text>
-<text x="431" y="1119" class="wire">AES-256-GCM records</text>
-<path class="line" d="M150 1135H712"/>
-<use href="#copy" y="1135"/>
-<path class="line" d="M713 1190H151"/>
-<use href="#copy" y="1190"/>
-<text x="857" y="1136" class="label red" text-anchor="middle">CIPHERTEXT</text>
-<text x="857" y="1196" class="label red" text-anchor="middle">CIPHERTEXT</text>
-<rect x="32" y="1240" width="1136" height="180" rx="9" fill="#291d23"/>
-<text x="56" y="1281" class="label red">HARVEST NOW, DECRYPT LATER</text>
-<text x="56" y="1322">The observer retains both hellos and the encrypted records. The session lacks ML-KEM.</text>
-<text x="56" y="1359">If a future adversary defeats X25519, the recorded TLS payload loses confidentiality.</text>
-<text x="56" y="1399" class="label">HYBRID REQUIRED  /  THE SAME CLIENT OFFER FAILS BEFORE APPLICATION DATA</text>
+<text x="858" y="527" class="label red" text-anchor="middle">OFFER</text>
+<text x="431" y="586" class="wire" text-anchor="middle">Frame 31  /  ServerHello  ·  0x1302</text>
+<text x="431" y="622" class="gold" text-anchor="middle">32 B X25519 public share</text>
+<path class="line" d="M713 642H151"/>
+<use href="#copy" y="642"/>
+<text x="858" y="657" class="label red" text-anchor="middle">SELECTION</text>
+<rect x="32" y="700" width="1136" height="56" rx="7" fill="#1b2938"/>
+<text x="53" y="736" class="label blue">02 / ESTABLISH THE SHARED SECRET</text>
+<text x="1146" y="736" class="note" text-anchor="end">Calculated at each endpoint</text>
+<rect x="32" y="776" width="558" height="163" rx="9" fill="#16212d"/>
+<text x="54" y="813" class="label blue">CLIENT  /  LOCAL OPERATIONS</text>
+<text x="54" y="852" class="note">Client uses its X25519 private key</text>
+<text x="54" y="886" class="note">and server share to derive 32 bytes.</text>
+<text x="54" y="921" class="gold">The offer omits the ML-KEM public key.</text>
+<rect x="610" y="776" width="558" height="163" rx="9" fill="#16212d"/>
+<text x="632" y="813" class="label blue">SERVER  /  LOCAL OPERATIONS</text>
+<text x="632" y="852" class="note">Server uses its X25519 private key</text>
+<text x="632" y="886" class="note">and client share to derive 32 bytes.</text>
+<text x="632" y="921" class="gold">The reply contains no ML-KEM ciphertext.</text>
+<path d="M307 940v12q0 9 10 9h566q10 0 10-9v-12" stroke="#96b2c9" stroke-width="2.2" fill="none"/>
+<path d="M600 961v17m-6-6 6 6 6-6" stroke="#96b2c9" stroke-width="2.7" fill="none"/>
+<rect x="98" y="982" width="1004" height="61" rx="6" fill="#34281e"/>
+<text x="600" y="1021" class="wire gold" text-anchor="middle">X25519 secret  ·  32 B</text>
+<text x="600" y="1085" class="wire gold" text-anchor="middle">0x001D  /  One 32-byte input at each peer</text>
+<path d="M600 1098v17m-6-6 6 6 6-6" stroke="#96b2c9" stroke-width="2.7" fill="none"/>
+<rect x="98" y="1119" width="1004" height="80" rx="9" fill="#1c2a38"/>
+<text x="600" y="1152" class="wire" text-anchor="middle">TLS 1.3 key schedule  ·  HKDF-SHA384</text>
+<text x="600" y="1184" class="note" text-anchor="middle">Both peers derive handshake keys using the secret and the transcript hash.</text>
+<rect x="32" y="1224" width="1136" height="56" rx="7" fill="#1b2938"/>
+<text x="53" y="1260" class="label blue">03 / AUTHENTICATE</text>
+<text x="1146" y="1260" class="note" text-anchor="end">Client verifies the ML-DSA-87 signature</text>
+<text x="431" y="1328" class="wire" text-anchor="middle">EncryptedExtensions · Certificate</text>
+<text x="431" y="1364" class="wire" text-anchor="middle">CertificateVerify · Finished</text>
+<path class="line" d="M713 1384H151"/>
+<use href="#copy" y="1384"/>
+<text x="858" y="1399" class="label red" text-anchor="middle">CIPHERTEXT</text>
+<text x="431" y="1458" class="wire" text-anchor="middle">Client Finished</text>
+<path class="line" d="M150 1476H712"/>
+<use href="#copy" y="1476"/>
+<text x="858" y="1491" class="label red" text-anchor="middle">CIPHERTEXT</text>
+<rect x="32" y="1528" width="1136" height="56" rx="7" fill="#1b2938"/>
+<text x="53" y="1564" class="label blue">04 / PROTECT RECORDS</text>
+<text x="1146" y="1564" class="note" text-anchor="end">Illustrative traffic  ·  One write key per direction</text>
+<text x="431" y="1625" class="wire" text-anchor="middle">Client to server  ·  AES-256-GCM</text>
+<path class="line" d="M150 1641H712"/>
+<use href="#copy" y="1641"/>
+<text x="858" y="1656" class="label red" text-anchor="middle">CIPHERTEXT</text>
+<text x="431" y="1714" class="wire" text-anchor="middle">Server to client  ·  AES-256-GCM</text>
+<path class="line" d="M713 1731H151"/>
+<use href="#copy" y="1731"/>
+<text x="858" y="1746" class="label red" text-anchor="middle">CIPHERTEXT</text>
+<rect x="32" y="1796" width="1136" height="204" rx="9" fill="#2b1d22"/>
+<text x="55" y="1835" class="label red">05 / IF A FUTURE ADVERSARY DEFEATS X25519</text>
+<text x="55" y="1880" class="bold">The recorded session loses confidentiality.</text>
+<text x="55" y="1920" class="note">Forward secrecy covers later theft of the signing key. X25519 itself is at risk here.</text>
+<text x="55" y="1967" class="label">DEFENSE  /  Port 4444 refuses X25519 alone (frames 77 and 79).</text>
 </svg>
