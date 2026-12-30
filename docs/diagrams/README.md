@@ -38,7 +38,7 @@ Open a report, then [check the arithmetic](../quscore.md#4-what-do-the-reports-s
 | IKEv1 exposure | [strongSwan · 300 (F)](../samples/ike/strongswan-confirmed.pdf) | [Compare the rejected proposals](../samples/ike/strongswan-rejected.pdf) |
 | Archived PostgreSQL comparison | [710 (B) to 795 (A)](architecture/postgres-quscore.svg) | [The 85-point change and the 850 (A+) control](../reference/starttls-profiles.md#32-postgresql-comparison) |
 | SSH offers | [Five factors before login](architecture/ssh-rich.svg) | [How the exchange floor affects the score](../quscore-methods.md#3-ssh-offers) |
-| DNS | [804 (A+) or ungraded](architecture/dns-score.svg) | [Measured zero versus an unresolved CAA check](../explanation/dns-score.md#standalone-dns-scoring-budget) |
+| DNS | [804 (A+) or 804 provisional](architecture/dns-score.svg) | [Measured zero versus an unresolved CAA check](../explanation/dns-score.md#standalone-dns-scoring-budget) |
 | Email message | [606 (C) with a verified signature](../images/dkim-pass.png) | [Signed message and public key](../../tests/artifacts/README.md#1-try-the-built-image) |
 | Email delivery | [725 (B) for one recorded hop](explanation/delivery-risks.svg) | [SMTP and DKIM factors](../../tests/artifacts/reports/delivery.json) |
 | Certificate | [Two public certificates, each 850 (A+)](../images/pqc-certificate.png) | [Subject key, issuer, usage and validity](../quscore-methods.md#5-offline-certificates) |
@@ -52,6 +52,9 @@ earned 750 (A).
 
 - [Scanner and service map](architecture/scanner-service-map.svg)
 - [PostgreSQL QuScore before and after hybrid key exchange](architecture/postgres-quscore.svg)
+- [How a resolver finds the authoritative MX answer](masterclasses/dns-lookup.svg)
+- [DNSSEC wire exchange, signing keys, SMTP and report diagrams](guides.md#masterclasses)
+- [DNSSEC trust from root key to signed mail routes](architecture/dnssec-chain.svg)
 - [DNS control weights and eligibility for QuScore](architecture/dns-score.svg)
 - [SSH from the command handler to Rich](architecture/ssh-rich.svg)
 - [Model relationships](architecture/model-relationships.svg)

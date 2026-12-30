@@ -100,7 +100,8 @@ func (s ScanProperties) checkGrade() error {
 	if s.ScannerName == "dns" {
 		graded := s.QuScoreStatus == "assessed" && s.QuScore != "" && s.QuScoreRating != ""
 		ungraded := s.QuScoreStatus == "insufficient" && s.QuScore == "" && s.QuScoreRating == ""
-		if s.QuScoreScope != "dns" || s.QuScoreReason == "" || (!graded && !ungraded) {
+		provisional := s.QuScoreStatus == "provisional" && s.QuScore != "" && s.QuScoreRating == ""
+		if s.QuScoreScope != "dns" || s.QuScoreReason == "" || (!graded && !ungraded && !provisional) {
 			return fmt.Errorf("inconsistent DNS policy assessment")
 		}
 		return nil

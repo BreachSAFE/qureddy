@@ -27,7 +27,9 @@ from typing import IO, TYPE_CHECKING, Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from qureddy.core.dns_score import DNS_POLICY, DNSScore
 from qureddy.core.finding_identity import email_outcome_hash
+from qureddy.core.rules import rule_text
 from qureddy.output._finding_common import event_index, finding_meta
 from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
 from qureddy.output.index import build_index
@@ -114,7 +116,16 @@ def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
     )
     classification_data = classification.model_dump(by_alias=True, exclude_none=True)
     desc = finding.description
-    if result.target.scheme == "email" and finding.evidence_ids:
+    # DefectDojo retains info.description but drops custom event metadata.
+    if isinstance(score := result.summary.quscore, DNSScore) and score.rating is not None:
+        desc += " " + rule_text(
+            DNS_POLICY, "grade", score=str(score.score), rating=score.rating.value
+        )
+    elif isinstance(score, DNSScore) and score.status == "provisional":
+        desc += " " + rule_text(
+            DNS_POLICY, "partial_grade", score=str(score.score), coverage=score.coverage
+        )
+    if result.target.scheme in {"dns", "email"} and finding.evidence_ids:
         desc += " Evidence: " + ", ".join(finding.evidence_ids)
     return NucleiInfo(
         name=finding.title,

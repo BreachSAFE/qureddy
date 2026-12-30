@@ -18,12 +18,9 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from cyclonedx.model import Property
 from cyclonedx.model.bom_ref import BomRef
-from cyclonedx.model.component import Component, ComponentType
 from cyclonedx.model.crypto import (
     AlgorithmProperties,
-    CryptoAssetType,
     CryptoPrimitive,
-    CryptoProperties,
     RelatedCryptoMaterialProperties,
     RelatedCryptoMaterialState,
     RelatedCryptoMaterialType,
@@ -32,7 +29,8 @@ from cyclonedx.model.crypto import (
 from qureddy.core.asset_verdicts import public_key_verdict
 from qureddy.core.crypto_strength import classical_security_level_for_family
 from qureddy.core.signatures import classify_pqc_signature
-from qureddy.output.cbom_assets import add_algorithm_component, add_provides_edge, algorithm_ref
+from qureddy.output.cbom_assets import add_algorithm_component, algorithm_ref
+from qureddy.output.cbom_material import add_material
 
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
@@ -143,25 +141,20 @@ def add_public_key_material(
     """
     if any(component.bom_ref.value == ref for component in bom.components):
         return
-    bom.components.add(
-        Component(
-            name=name,
-            type=ComponentType.CRYPTOGRAPHIC_ASSET,
-            bom_ref=ref,
-            crypto_properties=CryptoProperties(
-                asset_type=CryptoAssetType.RELATED_CRYPTO_MATERIAL,
-                related_crypto_material_properties=RelatedCryptoMaterialProperties(
-                    type=RelatedCryptoMaterialType.PUBLIC_KEY,
-                    state=state,
-                    algorithm_ref=BomRef(value=algorithm_ref),
-                    size=size,
-                    value=value,
-                    format=key_format,
-                ),
-            ),
-        )
+    add_material(
+        bom,
+        name=name,
+        ref=ref,
+        material=RelatedCryptoMaterialProperties(
+            type=RelatedCryptoMaterialType.PUBLIC_KEY,
+            state=state,
+            algorithm_ref=BomRef(value=algorithm_ref),
+            size=size,
+            value=value,
+            format=key_format,
+        ),
+        provides_edges=provides_edges,
     )
-    add_provides_edge(provides_edges, ref)
 
 
 def add_public_key_component(

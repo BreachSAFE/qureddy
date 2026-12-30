@@ -90,9 +90,10 @@ COPY --from=theia-build /out/cbomkit-theia /usr/local/bin/cbomkit-theia
 # WeasyPrint typesets static HTML without running a browser or needing extra
 # Docker capabilities. Email PDF validation uses Poppler's pdftotext.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ike-scan ca-certificates \
+    && apt-get install -y --no-install-recommends ike-scan ca-certificates unbound \
         "weasyprint=${WEASYPRINT_VERSION}-*" "poppler-utils=${POPPLER_VERSION}-*" \
         fonts-dejavu-core fonts-liberation \
+    && test -r /usr/share/doc/unbound/copyright \
     && test -r /usr/share/doc/weasyprint/copyright \
     && test -r /usr/share/doc/poppler-utils/copyright \
     && installed_ike_scan="$(dpkg-query -W -f='${Version}' ike-scan)" \
@@ -105,10 +106,13 @@ RUN apt-get update \
 
 # Python loads the bundled OpenSSL, whose compiled CA path is under /opt.
 # Use Debian's managed bundle by default. A runtime override can supply a private CA.
+# A container DNS proxy may omit the signatures required for validation.
+# Use QUREDDY_DNS_MODE=forward for split DNS or an internal network.
 ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
     QUREDDY_OPENSSL=/opt/openssl/bin/openssl \
     QUREDDY_LEGACY_OPENSSL=/opt/openssl-legacy/bin/openssl \
     QUREDDY_THEIA_VERSION=${THEIA_VERSION} \
+    QUREDDY_DNS_MODE=recursive \
     QUREDDY_DISTRIBUTION=container \
     QUREDDY_SOURCE_REVISION=${QUREDDY_SOURCE_REVISION} \
     QUREDDY_SOURCE_DIRTY=false \

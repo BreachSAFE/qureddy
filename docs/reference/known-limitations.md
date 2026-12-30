@@ -68,7 +68,7 @@ flowchart TD
 | What you see | What to check next |
 | --- | --- |
 | SPF or DMARC missing | Check the DNS question and response in `evidence[].dns`. A confirmed absence can earn zero. A lookup error leaves a gap. |
-| DNSSEC `indeterminate` | The default resolver path supplies no trusted verdict. [Configure a trusted validator](email-profiles.md#use-a-trusted-dns-validator) before concluding that a zone is unsigned. |
+| DNSSEC `indeterminate` | The response lacked a trusted verdict. Check the [resolver mode](email-profiles.md#use-a-trusted-dns-validator) and validation receipts before concluding that a zone is unsigned. |
 | TLSA records with no DANE credit | Check [MX selection and TLSA trust](../explanation/smtp-dane.md#reading-smtp-dane-coverage) for each selected route. Publication alone cannot prove that a server presented a matching certificate. |
 | Units earned without a grade | Read `summary.quscore.gaps`. The [DNS method](../explanation/dns-score.md#standalone-dns-scoring-budget) requires all seven controls. Saved snapshots cover at most five. DNSSEC and DANE require live checks. |
 | A domain grade with no SMTP session | Domain scans leave the server connection untested. [Give a server and port](cli/smtp.md#smtp-server-targets) to check one connection. |

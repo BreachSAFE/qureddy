@@ -42,6 +42,11 @@ The image builds CBOMkit Theia from the upstream v1.1.2 archive.
 See LICENSES/Apache-2.0.txt for the Apache License, Version 2.0.
 https://github.com/cbomkit/cbomkit-theia/tree/v1.1.2
 
+Unbound (Debian trixie)
+The image installs NLnet Labs Unbound for DNSSEC validation. Its BSD
+license and Debian package notices are in /usr/share/doc/unbound/copyright.
+https://nlnetlabs.nl/projects/unbound/
+
 ike-scan (Debian trixie)
 The image installs the Debian package built from source version 1.9.5-2.
 The program uses GPL version 3 or later. The Debian packaging uses GPL

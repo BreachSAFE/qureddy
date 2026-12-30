@@ -6,6 +6,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {{- $title := "Quantum Threat Exposure Report"}}
+  {{- if .DNSPolicy}}{{$title = "DNS Security Assessment"}}{{end}}
   <title>{{$title}}</title>
   <style>
     /* Keep the print page, browser canvas and evidence colors in the same theme. */
@@ -164,7 +165,12 @@
     .report-table.policy th:last-child { width: 10%; }
     .report-table.policy th:first-child { width: 41%; }
     .report-table.policy code { overflow-wrap: anywhere; font-size: 10px; }
-    .report-table.dns th:nth-child(2) { width: 15%; }
+    .report-table .caution { color: var(--caution); background: var(--caution-bg); font-weight: bold; }
+    .report-table.policy .caution td:first-child { border-left: 3px solid var(--gold); }
+    .report-table.policy code { font-weight: normal; }
+    .report-table.dns th:nth-child(3) { width: 15%; }
+    .report-table.dns th:nth-child(2) { width: 13%; }
+    .report-table.dns td:first-child { font: 11px/1.3 monospace; }
     .report-table.dns th:last-child { width: 23%; }
     .report-hero .scope { display: block; font-size: 12px; margin: 0 0 6px; }
     .report-hero .grade-note { margin-top: 5px; font-size: 12px; }
@@ -182,6 +188,7 @@
       .page .target-row .report-muted { display: table-cell; text-align: right; white-space: nowrap; vertical-align: middle; }
       .page .target-row.long-target, .page .target-row.long-target h2, .page .target-row.long-target .report-muted { display: block; text-align: left; }
       .finding-list { break-inside: avoid; }
+      .dns-observations { break-inside: avoid; break-after: avoid; }
       .report-table.findings { font-size: 12px; }
       footer { position: fixed; left: 0; right: 0; bottom: -16mm; }
       .page section, .target-row, .report-id { margin-top: 11px; }
@@ -227,7 +234,7 @@
     {{$action := or .Scan.RecommendedAction .Scan.DisplayEvaluationRecommendedAction}}
     {{if or $mail .Scan.FailureCategory}}{{$action = or .Scan.DisplayEvaluationRecommendedAction $action}}{{end}}
     <div class="report-line target-row{{if or .IsWallet (eq .Scan.ScannerName "cert")}} long-target{{end}}">
-      <h2><span class="protocol">{{upper .Scan.ScannerName}}</span> {{if .IsWallet}}{{or .Target.Subject "Account unavailable"}}{{else}}{{or (.Target.Locator | endpoint) "Unavailable"}}{{end}}</h2>
+      <h2><span class="protocol">{{upper .Scan.ScannerName}}</span> {{if .IsWallet}}{{or .Target.Subject "Account unavailable"}}{{else if and .DNSPolicy .Target.Host}}{{.Target.Host}}{{else}}{{or (.Target.Locator | endpoint) "Unavailable"}}{{end}}</h2>
       <span class="report-muted">{{with .Scan.CompletedAt}}{{. | formatTimestamp}}{{if $mail}} · {{end}}{{end}}{{if $mail}}QuReddy v{{.ScannerVersion}}{{end}}</span>
     </div>
     {{if .IsWallet}}<p class="detail-line">Provider · {{or .Target.Locator "Unavailable"}}</p>{{end}}
@@ -254,14 +261,13 @@
           {{else if eq .Scan.HNDLExposure "at_risk"}}{{.Scan.DisplayEvaluationHNDLRisk}}
           {{else}}{{.Scan.DisplayEvaluationHardening}}{{if $exposed}} {{.Scan.DisplayEvaluationHNDLRisk}}{{end}}{{end}}</p>
 
+        {{else if .DNSPolicy}}
+        <span class="report-label">DNS policy</span>
+        <h2>{{or .Scan.Headline .DNSPolicy.Coverage}}</h2>
+        <p>{{.Scan.QuScoreReason}}</p>
         {{else}}
-        <span class="report-label">{{if $mail}}EMAIL SECURITY{{else if .DNSPolicy}}DNS policy{{else}}{{upper .Scan.ScannerName}} assessment{{end}}</span>
-        {{if and .DNSPolicy (not .Scan.Headline) .DNSPolicy.Coverage}}
-        <h2>{{.DNSPolicy.Coverage}}</h2>
-        {{with .Scan.QuScoreReason}}<p>{{.}}</p>{{end}}
-        {{else}}
+        <span class="report-label">{{if $mail}}EMAIL SECURITY{{else}}{{upper .Scan.ScannerName}} assessment{{end}}</span>
         <h2>{{or .Scan.Headline .Scan.DisplayEvaluationProtection .Scan.QuScoreReason "Assessment unavailable"}}</h2>
-        {{end}}
         {{if and .Scan.Headline (not $mail)}}{{with .EvaluationDetail}}<p>{{.}}</p>{{end}}{{end}}
         {{if and .Scan.Headline .Scan.QuScoreReason (not (contains $action .Scan.QuScoreReason))}}<p class="grade-note">{{.Scan.QuScoreReason}}</p>{{end}}
         {{end}}
@@ -270,7 +276,7 @@
         <span class="report-label">{{if .TLS}}{{template "tlsScope" .Scan.QuScoreScope}} QuScore{{else}}QUSCORE™{{end}}</span>
         {{if .Scan.QuScore}}<div><strong>{{.Total}}</strong> {{with .Scan.QuScoreRating}}<b>{{.}}</b>{{end}}</div>
         {{else}}<h2>Ungraded</h2>{{end}}
-        {{if not .TLS}}<span class="scope">{{.ScoreContext}}</span>{{end}}
+        {{if and .DNSPolicy (ne .Scan.QuScoreStatus "provisional")}}<span class="scope">DNS policy</span>{{else if not .TLS}}<span class="scope">{{.ScoreContext}}</span>{{end}}
         {{if .Scan.QuScore}}
         <div class="report-track" role="meter" aria-label="QuScore" aria-valuemin="{{.Minimum}}" aria-valuemax="{{.Maximum}}" aria-valuenow="{{.Total}}">
           <div style="width: {{printf "%.2f" .Percent}}%;"></div>
@@ -325,11 +331,15 @@
     {{end}}
 
     {{else if .DNSPolicy}}
-    {{if .DNSPolicy.Publication}}
+    {{if and .DNSPolicy.Publication .DNSPolicy.DNSSECLabel .DNSPolicy.DANELabel}}
     <section class="report-band report-path">
-      <div><span class="report-label">DIRECT PUBLICATION</span><strong>{{.DNSPolicy.Publication}}</strong></div>
-      <div><span class="report-label">COVERAGE</span><strong>{{.DNSPolicy.Coverage}}</strong></div>
-      <div><span class="report-label">QUANTUM READINESS</span><strong>{{.DNSPolicy.Readiness}}</strong></div>
+      {{$dnssec := .DNSPolicy.Control "dnssec"}}
+      {{$dane := .DNSPolicy.Control "dane"}}
+      <div class="{{$dnssec}}"><span class="report-label">DNSSEC</span>
+        <strong>{{.DNSPolicy.DNSSECLabel}}</strong></div>
+      <div class="{{$dane}}"><span class="report-label">SMTP DANE</span>
+        <strong>{{.DNSPolicy.DANELabel}}</strong></div>
+      <div><span class="report-label">Coverage</span><strong>{{.DNSPolicy.Coverage}}</strong></div>
       {{with .InventoryLevels}}<div><span class="report-label">NIST inventory</span><strong>{{.}}</strong></div>{{end}}
     </section>
     {{end}}
@@ -427,7 +437,7 @@
           <tr title="{{.Description}}">
             <td>{{if eq .Role "tls_handshake"}}TLS handshake{{else if $cert}}{{$cert.SignedItem}}{{else}}{{.SourceLabel}}{{end}}</td>
             <td title="{{.Algorithm}}">{{.Method}}{{if ne .Basis "observed"}} ({{.Basis}}){{end}}</td>
-            <td><code>{{.EvidenceID}}</code></td>
+            <td><code>{{.EvidenceID}}</code>{{if and (eq .Role "dnssec_rrsig") .Extra}} + {{.Extra}} more{{end}}</td>
             <td class="signature-status" data-status="{{.Status}}">
               {{if eq .Status "classical"}}Classical{{else if eq .Status "post_quantum"}}Post-quantum{{else}}Unknown{{end}}
             </td>
@@ -458,7 +468,7 @@
         <thead><tr><th>DNS control</th><th>Source ID</th><th>Units</th></tr></thead>
         <tbody>
         {{range .}}
-          <tr><td>{{.Label}}</td><td><code>{{.Source}}</code></td><td class="font-mono">{{.Points}}</td></tr>
+          <tr{{if eq .Category "dnssec" "dane"}} class="{{$.DNSPolicy.Control .Category}}"{{end}}><td>{{.Label}}</td><td><code>{{.Source}}</code></td><td class="font-mono">{{.Points}}</td></tr>
         {{end}}
         </tbody>
       </table>
@@ -468,13 +478,15 @@
     {{end}}
 
     {{with .DNSObservations}}
-    <section>
+    <section class="dns-observations">
       <h2>DNS observations</h2>
       <table class="report-table dns">
         <thead><tr><th>Owner</th><th>Type</th><th>Response</th><th>Reported DNSSEC</th></tr></thead>
         <tbody>
+          {{$live := $.LiveDNS}}
           {{range .}}
-          <tr><td class="font-mono">{{.Name}}</td><td>{{.RRType}}</td><td>{{.Status}}</td><td>{{.DNSSEC}}</td></tr>
+          <tr><td class="font-mono">{{.Name}}</td><td>{{.RRType}}</td><td>{{.Status}}</td>
+            <td{{if and $live (ne .Status "error")}}{{if eq .DNSSEC "secure"}} class="positive"{{else if eq .DNSSEC "insecure"}} class="caution"{{else if eq .DNSSEC "bogus"}} class="high"{{end}}{{end}}>{{.DNSSEC}}</td></tr>
           {{end}}
         </tbody>
       </table>
@@ -483,6 +495,8 @@
 
 
     {{$gaps := .CoverageGaps}}
+    {{/* A single policy finding already has its title and action in the DNS summary. */}}
+    {{$inline := and .DNSPolicy (eq (len .Findings) 1) (eq (index .Findings 0).RuleID "dns.policy")}}
     <section class="report-coverage">
       <div class="report-line">
         {{if or $gaps .Scan.FailureCategory}}
@@ -490,15 +504,17 @@
         {{else if and .TLS .TLS.Rejected}}
         <strong class="report-label positive">Server rejected {{.TLS.RejectedVersions}}</strong>
         {{else}}
-        <strong class="report-label">{{if .Coverage}}Scan coverage{{else if .TLS}}Coverage not recorded{{else}}Scan {{.Scan.Status}}{{end}}</strong>
+        <strong class="report-label">{{if .DNSPolicy}}SPF · DMARC · MTA-STS · TLS-RPT · CAA{{else if .Coverage}}Scan coverage{{else if .TLS}}Coverage not recorded{{else}}Scan {{.Scan.Status}}{{end}}</strong>
         {{end}}
-        <small>{{.Scan.FindingCount}} finding{{if ne .Scan.FindingCount "1"}}s{{end}}{{with .Scan.HighestSeverity}} · Highest severity {{.}}{{end}}</small>
+        {{if or (not .DNSPolicy) .Findings}}
+        <small>{{.Scan.FindingCount}} finding{{if ne .Scan.FindingCount "1"}}s{{end}}{{with .Scan.HighestSeverity}} · Highest severity {{.}}{{end}}{{if $inline}} · {{(index .Findings 0).EvidenceLabel}}{{end}}</small>
+        {{end}}
       </div>
       {{with .Scan.FailureCategory}}<p>Scan status · {{$.Scan.Status}}{{if ne . $.Scan.Status}} &nbsp; / &nbsp; {{.}}{{end}}</p>{{end}}
       {{range $gaps}}<p>{{.}}</p>{{end}}
-      {{if .DNSPolicy}}{{range .Coverage}}{{if and (eq .State "complete") .Reason}}<p>{{.Collector}} · {{.Reason}}</p>{{end}}{{end}}{{end}}
+      {{if .DNSPolicy}}{{with .DNSPolicy.Publication}}<div>{{.}}</div>{{end}}{{end}}
     </section>
-    {{if .Findings}}
+    {{if and .Findings (not $inline)}}
     <section class="finding-list">
       <h2>Findings</h2>
       <table class="report-table findings">

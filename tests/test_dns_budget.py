@@ -26,11 +26,13 @@ def test_each_component_changes_both_ends_of_the_scale(control: str) -> None:
         assert dns_policy_score(dict(reversed(profile.items()))) == score
 
 
-def test_no_grade_for_an_incomplete_or_inapplicable_control() -> None:
+def test_partial_coverage_uses_the_full_budget() -> None:
     partial = dict(MAX_POINTS)
     partial.pop("dane")
-    assert dns_policy_score(partial) is None
-    assert dns_policy_score({**partial, "dane": None}) is None
+    assert dns_policy_score(partial) == 735
+    assert dns_policy_score({**partial, "dane": None}) == 735
+    assert dns_policy_score({"spf": None}) is None
+    assert dns_policy_score({"spf": 0}) == 300
     assert dns_policy_score({}) is None
 
 

@@ -137,8 +137,9 @@ S/MIME    Identify signed or encrypted MIME declarations and legacy digests.
 OpenPGP   Identify signed or encrypted MIME declarations and legacy digests.
 SMTP      Verify one live connection or review saved transport evidence.
 DANE      Read MX and SMTP TLSA records for up to eight live delivery routes.
-DNSSEC    System DNS leaves trust indeterminate. Check coverage for the
-          validating resolver and local chain checks separately.
+DNSSEC    Docker includes Unbound for public recursion. Set QUREDDY_DNS_MODE=forward
+          for internal DNS. Native installs use Unbound with system DNS servers
+          when installed. Check Validating resolver in coverage.
 Providers Import saved Google Postmaster v2 and Exchange observations.
 
 For ordinary domains, dns-validator.json selects a trusted DNS-over-TLS

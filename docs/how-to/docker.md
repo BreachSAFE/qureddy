@@ -34,6 +34,11 @@ the unprivileged `qureddy` user on Linux AMD64 and ARM64.
 
 ## 1. Pull the release image
 
+**DNS and email scans** use the included Unbound resolver for public
+recursion. For private domains, add `-e QUREDDY_DNS_MODE=forward` to
+`docker run` or [configure a validator](../reference/email-profiles.md#use-a-trusted-dns-validator).
+Use `--tmpfs /tmp` with `--read-only` for live validation.
+
 Pull the [Docker Hub image](https://hub.docker.com/r/breachsafe/qureddy)
 and check which version Docker downloaded. With `--pull=always`, Docker
 checks the registry for updates before starting the container. The host

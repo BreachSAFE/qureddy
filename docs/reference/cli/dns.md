@@ -36,14 +36,16 @@ Use the domain after `@`. A resolver IP is invalid as the subject.
 The requested domain remains the subject when another provider handles mail.
 
 ```sh
-qureddy scan dns example.org -vvv
+qureddy scan dns example.org --format rich -vvv
 qureddy scan dns https://example.org/ --format json
 ```
 
 QuReddy queries direct TXT records for SPF, DMARC, MTA-STS and TLS-RPT,
 plus CAA and MX. It then queries SMTP TLSA for up to eight eligible routes,
 including third-party hosts. The [DNS guide](../../explanation/smtp-dane.md#reading-smtp-dane-coverage)
-explains which routes count toward DANE.
+explains which routes count toward DANE. With a validating resolver for an
+ordinary domain, `scan dns` also collects DNSKEY, DS, CDS and CDNSKEY for
+the [DNSSEC key inventory](../../explanation/dnssec.md#how-dnssec-authenticates-mail-routes).
 
 ## Domain or file
 
@@ -59,10 +61,11 @@ Omit credentials, ports, other paths, query strings and fragments.
 
 ## Resolver configuration
 
-Ordinary domains use system DNS by default. A result of `indeterminate`
-describes the available trust evidence. For delegated DNSSEC validation,
-[configure the trusted loopback resolver](../email-profiles.md#use-a-trusted-dns-validator)
-in `dns-validator.json`. Look for `loopback-validating-resolver` in
+Docker uses Unbound for public DNS. For private zones, set
+`QUREDDY_DNS_MODE=forward` when starting the container. Native scans
+use Unbound with the network's DNS servers when installed. An explicit
+`dns-validator.json` overrides the [resolver mode](../email-profiles.md#use-a-trusted-dns-validator)
+for ordinary domains. Look for `loopback-validating-resolver` in
 `evidence[].dns.source` and `Validating resolver` in `coverage[]`.
 Failures stay with that resolver.
 

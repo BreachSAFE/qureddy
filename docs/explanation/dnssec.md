@@ -26,15 +26,22 @@ Start with the resolver that supplied the response. A successful lookup can leav
 6. [Exact unsigned delegation](#exact-unsigned-delegation)
 7. [NSEC3 Opt-Out](#nsec3-opt-out)
 8. [Extended DNS Errors](#extended-dns-errors)
+9. [How DNSSEC authenticates mail routes](#how-dnssec-authenticates-mail-routes)
 
 ## Resolver selection
 
 | Mode | How to select it | Trust boundary |
 | --- | --- | --- |
-| System DNS | Ordinary domain with default settings | Responses remain `indeterminate`. |
+| Scan-local Unbound | Docker uses public recursion. Native `auto` uses Unbound when installed. | The resolver validates the chain from the root. QuReddy pins its temporary TLS certificate. |
+| System DNS | `QUREDDY_DNS_MODE=system` or native `auto` without Unbound | Responses remain `indeterminate`. |
 | [Trusted validator](../reference/email-profiles.md#use-a-trusted-dns-validator) | `dns-validator.json` for ordinary names | QuReddy verifies the loopback resolver's TLS identity. The resolver validates the chain. |
 | [Lab zone](../reference/email-profiles.md#configure-a-loopback-mail-zone) | `test-dns.json` for a configured `.test` zone | Loopback only. Select plain DNS, a pinned `dnskey` or a trusted `validator_name`. |
 | Snapshot | File input | The importer performs zero resolver requests. |
+
+QuReddy reads `test-dns.json` for lab zones and gives `dns-validator.json`
+priority for ordinary names. Otherwise the [resolver mode](../reference/email-profiles.md#use-a-trusted-dns-validator)
+selects the network path. The [Unbound adapter](../../src/qureddy/scanners/common/dns_unbound.py)
+starts a scan-local validator with the [IANA root trust anchor](https://www.iana.org/dnssec/files).
 
 A failed request to the configured validator never falls back to system DNS. If every verdict
 is `indeterminate`, check `source` and the validation receipts before changing
@@ -111,5 +118,41 @@ for an explicit bogus verdict or a failed lookup with
 The report retains up to 32 numeric codes and omits resolver text.
 The finding carries zero email score weight. See
 [RFC 8914 §6](https://www.rfc-editor.org/rfc/rfc8914.html#section-6).
+
+## How DNSSEC authenticates mail routes
+
+When a sender looks up a domain's mail servers, the MX records give the
+destinations. DNSSEC lets the sender's resolver verify who published them.
+
+[![The resolver follows the root key to a parent DS, verifies the domain's DNSKEY set, then checks the signature on the MX records.](../diagrams/architecture/dnssec-chain.svg)](../diagrams/architecture/dnssec-chain.svg)
+
+The **parent** publishes a Delegation Signer (DS) record. The **child**
+publishes its public keys (DNSKEY) and signatures (RRSIG). A matching
+key tag narrows the search. The resolver checks the digest and signatures
+to authenticate the answer. See [RFC 4035 §5](https://www.rfc-editor.org/rfc/rfc4035.html#section-5).
+
+In a live domain scan, QuReddy asks the validating resolver for DNSKEY,
+DS, CDS and CDNSKEY after collecting the mail policy. CDS and CDNSKEY
+signal which keys the child wants the parent to publish. The [comparison](../../src/qureddy/core/dns_assets.py)
+checks these signals against the child's DNSKEY set and the parent's DS
+records. Read `summary.quscore.delegation` alongside the MX trust decision.
+
+| Result | What the resolver returned | Next step |
+| --- | --- | --- |
+| `matched` | Parent and child digest sets agree. | Check the MX verdict and each route's TLSA evidence. |
+| `parent_missing` | The child advertises a key and the parent returned no DS. | Confirm the current digest with the DNS provider before asking the registrar to publish it. |
+| `overlap` | Some digests match. A valid chain can still authenticate MX. | Check whether a key rollover is underway. |
+| `different` | The two sets have no digest in common. | Compare the authoritative responses and the registrar's published DS set. |
+
+The comparison requires consistent child signals and SHA-256 delegation
+digests. QuReddy omits the field when it cannot compare them. A registrar
+needs consistent evidence across authoritative servers before changing
+the delegation. See [RFC 9975](https://www.rfc-editor.org/rfc/rfc9975.html).
+
+**Why a score can be provisional.** A domain can publish a DMARC reject policy
+and earn 150 publication units while DNSSEC trust for its TXT answer remains
+unresolved. A failed TLSA lookup can also leave DANE unresolved. With five
+of seven controls measured, QuReddy shows a provisional score and the
+remaining controls. A proven unsigned delegation earns a measured zero.
 
 [DNS evidence](dns-evidence.md) · [Validation receipts](../reference/dns-observations.md#validation-receipts) · [Lab checks](../engineering/dns-verification.md#live-mail-dns-trust)

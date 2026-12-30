@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from qureddy.core.email import EmailReceipt
 from qureddy.core.errors import TargetParseError
-from qureddy.scanners.common.dns_resolver import mail_resolver
+from qureddy.scanners.common.dns_unbound import live_resolver
 from qureddy.scanners.email.eml import message_author_domain, parse_message
 from qureddy.scanners.email.message_format import MAX_MESSAGE_BYTES
 from qureddy.scanners.email.publisher import policy_records, policy_target
@@ -43,10 +43,10 @@ def read_inbox(
     raw = _collect(endpoint, target.host, user, password)
     if not raw or len(raw) > MAX_MESSAGE_BYTES or message_author_domain(raw) != target.host:
         raise OSError("inbox returned no matching original")
-    resolver = mail_resolver(target.host)
-    keys = SigningDNS(resolver)
-    receipt = parse_message(raw, profile=keys, recovery="report")
-    if not receipt.local or receipt.local.author_domain != target.host:
-        raise TargetParseError("inconsistent message author")
-    dns = policy_records(target.host, resolver) + keys.records
+    with live_resolver(target.host) as resolver:
+        keys = SigningDNS(resolver)
+        receipt = parse_message(raw, profile=keys, recovery="report")
+        if not receipt.local or receipt.local.author_domain != target.host:
+            raise TargetParseError("inconsistent message author")
+        dns = policy_records(target.host, resolver) + keys.records
     return target, EmailReceipt(domain=target.host, local=receipt.local, dns=dns)

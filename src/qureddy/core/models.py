@@ -270,11 +270,12 @@ class Finding(BaseModel):
     def _derive_cwe_and_cvss(cls, values: dict[str, object]) -> dict[str, object]:
         """Derive CWE IDs and CVSS from the canonical rule ID."""
         normalized = values.copy()
-        cwe_ids = cwe_ids_for_rule(str(normalized.get("rule_id", "")))
+        rule_id = str(normalized.get("rule_id", ""))
+        cwe_ids = cwe_ids_for_rule(rule_id)
         normalized["cwe_ids"] = cwe_ids
         # Hydrate CVSS from the first CWE if not already set
         if normalized.get("cvss_score") is None and cwe_ids:
-            cvss = cvss_for_cwe(cwe_ids[0])
+            cvss = cvss_for_cwe(cwe_ids[0], rule_id=rule_id)
             if cvss is not None:
                 normalized["cvss_score"] = cvss[0]
                 normalized["cvss_metrics"] = cvss[1]

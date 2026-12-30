@@ -22,7 +22,7 @@
 | --- | --- |
 | Explain a successful scan with a missing grade | [Read a DNS report](read-dns-report.md) |
 | Match a finding across exports | [Trace a finding from JSON to a downstream tool](trace-a-finding.md) |
-| Audit a mail domain | [Check DNS policy](../reference/cli/dns.md#mail-domain-dns), [configure DNSSEC validation](../reference/email-profiles.md#use-a-trusted-dns-validator) and [interpret TLSA](../explanation/smtp-dane.md#reading-smtp-dane-coverage) |
+| Audit a mail domain | [DNS security masterclass](scan/masterclass/dns-security.md) · [Check DNS policy](../reference/cli/dns.md#mail-domain-dns), [configure DNSSEC validation](../reference/email-profiles.md#use-a-trusted-dns-validator) and [interpret TLSA](../explanation/smtp-dane.md#reading-smtp-dane-coverage) |
 | Investigate a delivery | [Read the original message](scan/masterclass/email-security.md#2-verify-a-message-and-change-one-line), [collect mail from an inbox](scan/masterclass/email-security.md#5-collect-an-original-from-an-inbox) or [check one SMTP connection](scan/masterclass/email-security.md#check-a-live-smtp-connection) |
 | Examine a service | [TLS and STARTTLS](scan-tls.md), [IP with a custom SNI](scan-ip-with-sni.md), [SSH and SFTP](scan-ssh.md) or [IKE](scan-ike.md) |
 | Inventory files | [Certificate examples](sample-output.md#5-compare-certificate-and-tls-results), [directories](../reference/cli/artifacts.md#directory-input) and [container images](../reference/cli/artifacts.md#image-reference-and-access) |

@@ -31,9 +31,9 @@ class CWEInfo:
     impact: str | None = None
 
 
-def cvss_for_cwe(cwe_id: str) -> tuple[float, str] | None:
+def cvss_for_cwe(cwe_id: str, *, rule_id: str | None = None) -> tuple[float, str] | None:
     """Return (cvss_score, cvss_metrics) tuple for a CWE, or None if unmapped."""
-    return _rules.cvss_for_cwe(cwe_id)
+    return _rules.cvss_for_cwe(cwe_id, rule_id=rule_id)
 
 
 def cwe_ids_for_rule(rule_id: str) -> tuple[str, ...]:

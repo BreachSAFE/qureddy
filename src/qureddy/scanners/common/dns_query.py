@@ -15,8 +15,16 @@ import dns.rdatatype
 import dns.resolver
 from dns.rdtypes.ANY.TXT import TXT
 
-from qureddy.core.dns import MAX_EDE_CODES, PINNED_SOURCE, VALIDATOR_SOURCE, DNSRecord
+from qureddy.core.dns import (
+    MAX_EDE_CODES,
+    PINNED_SOURCE,
+    VALIDATOR_SOURCE,
+    DNSRecord,
+    ValidatorRecord,
+)
+from qureddy.core.dns_inventory import INVENTORY_QUESTIONS, InventoryQuestion
 from qureddy.scanners.common.dns_delegation import delegation_proof
+from qureddy.scanners.common.dns_inventory import answer_inventory
 from qureddy.scanners.common.dns_validator import validator_answer, validator_reply
 
 if TYPE_CHECKING:
@@ -25,7 +33,7 @@ if TYPE_CHECKING:
 
     from qureddy.scanners.common.dns_resolver import LoopbackResolver
 
-type Question = Literal["TXT", "MX", "TLSA", "CAA"]
+type Question = Literal["TXT", "MX", "TLSA", "CAA"] | InventoryQuestion
 
 
 def _values(rrset: RRset, kind: Question) -> tuple[str, ...]:
@@ -70,8 +78,10 @@ def _positive(
     )
 
 
-def _source(name: str, local: LoopbackResolver | None) -> str:
+def _source(name: str, kind: Question, local: LoopbackResolver | None) -> str:
     """Select provenance at the same boundary that enforces the resolver scope."""
+    if kind in INVENTORY_QUESTIONS and (local is None or not local.allows_inventory(name)):
+        raise ValueError("question outside the DNSSEC inventory scope")
     if local is None:
         return "system-resolver"
     if not local.contains(name):
@@ -87,6 +97,29 @@ def _diagnostics(response: QueryMessage) -> tuple[int, ...]:
         return ()
     codes = {int(error.code) for error in response.extended_errors()}
     return tuple(sorted(codes))[:MAX_EDE_CODES]
+
+
+def _empty_record(
+    name: str,
+    kind: Question,
+    source: str,
+    observed: datetime,
+    *,
+    status: Literal["nxdomain", "nodata", "error"] = "error",
+    alias_target_missing: bool = False,
+    ede_codes: tuple[int, ...] = (),
+) -> DNSRecord:
+    """Retain the question and diagnostic context even if no RRset was returned."""
+    record_type = ValidatorRecord if kind in INVENTORY_QUESTIONS else DNSRecord
+    return record_type(
+        name=name,
+        rrtype=kind,
+        source=source,
+        observed_at=observed,
+        status=status,
+        alias_target_missing=alias_target_missing,
+        ede_codes=ede_codes,
+    )
 
 
 def _answer_status(
@@ -113,25 +146,27 @@ def _trust(
 
 def _validator_record(name: str, kind: Question, local: LoopbackResolver) -> DNSRecord:
     """Use the validator's AD decision only on a complete authenticated response."""
-    response = validator_reply(name, kind, local)
+    collect = local.inventory_owner is not None
+    record_type = ValidatorRecord if collect else DNSRecord
+    response = validator_reply(name, kind, local, signatures=collect)
     observed = datetime.now(UTC)
     chain = validator_answer(response, local)
     if chain is None:
-        return DNSRecord(
-            name=name,
-            rrtype=kind,
-            source=VALIDATOR_SOURCE,
-            observed_at=observed,
-            status="error",
-            ede_codes=_diagnostics(response),
+        return _empty_record(
+            name, kind, VALIDATOR_SOURCE, observed, ede_codes=_diagnostics(response)
         )
     rows = chain.answer
+    inventory = (
+        answer_inventory(response, rows, observed).model_dump()
+        if rows is not None and collect
+        else {}
+    )
     values = _values(rows, kind) if rows else ()
     previous = len(local.delegation_expiry)
     prior_keys = len(local.dnskey_queries)
     verdict, delegation, span = _trust(response, local)
     status = _answer_status(response, rows)
-    return DNSRecord(
+    return record_type(
         name=name,
         rrtype=kind,
         source=VALIDATOR_SOURCE,
@@ -145,12 +180,19 @@ def _validator_record(name: str, kind: Question, local: LoopbackResolver) -> DNS
         ttl=chain.minimum_ttl if rows else None,
         values=values,
         ds_queries=tuple(local.delegation_expiry)[previous:],
+        **inventory,
     )
 
 
+def _missing_alias(name: str, failure: dns.resolver.NXDOMAIN) -> bool:
+    """A single absolute question can end at another name after alias expansion."""
+    owner = dns.name.from_text(name)
+    return owner in failure.kwargs.get("responses", {}) and failure.canonical_name != owner
+
+
 def resolve_record(name: str, kind: Question, local: LoopbackResolver | None) -> DNSRecord:
-    """Keep the resolver and provenance consistent across all mail record types."""
-    source = _source(name, local)
+    """Keep inventory at the requested owner and on the same authenticated transport."""
+    source = _source(name, kind, local)
     status: Literal["nxdomain", "nodata", "error"]
     alias_target_missing = False
     try:
@@ -161,20 +203,17 @@ def resolve_record(name: str, kind: Question, local: LoopbackResolver | None) ->
         return _positive(name, kind, result, local, source)
     except dns.resolver.NXDOMAIN as exc:
         status = "nxdomain"
-        # A single absolute query can end at another name after alias expansion.
-        owner = dns.name.from_text(name)
-        if owner in exc.kwargs.get("responses", {}):
-            alias_target_missing = exc.canonical_name != owner
+        alias_target_missing = _missing_alias(name, exc)
     except dns.resolver.NoAnswer:
         status = "nodata"
     except dns.exception.DNSException, EOFError, OSError, ValueError:
         # dnspython raises EOFError if the stream ends within a DNS frame.
         status = "error"
-    return DNSRecord(
-        name=name,
-        rrtype=kind,
-        source=source,
-        observed_at=datetime.now(UTC),
+    return _empty_record(
+        name,
+        kind,
+        source,
+        datetime.now(UTC),
         status=status,
         alias_target_missing=alias_target_missing,
     )

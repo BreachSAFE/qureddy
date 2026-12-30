@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Literal
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from qureddy.core.algorithm_profile import classify_signature_algorithm
+from qureddy.core.dns_assets import signing_method
 from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature
 from qureddy.core.email_scope import observed_arc, scoped_observations
 from qureddy.core.quscore import QuScoreResult
@@ -155,7 +156,10 @@ def _observed(row: Evidence, *, indexer: bool) -> Iterator[SignatureExposure]:
     elif row.dns:
         for sig in row.dns.details:
             status = _DNS_METHODS.get(sig.algorithm, "unknown")
-            yield _method(row, "dnssec_rrsig", sig.algorithm_name, "declared", status=status)
+            # The resolver authenticates an RRset, not every signature in a rollover.
+            basis: _Basis = "observed" if sig.fingerprint_sha256 else "declared"
+            name = signing_method(sig.algorithm) if sig.fingerprint_sha256 else sig.algorithm_name
+            yield _method(row, "dnssec_rrsig", name, basis, status=status)
 
 
 def _signatures(row: Evidence, *, indexer: bool) -> Iterator[SignatureExposure]:

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Fixed publication weights shared with email and the standalone DNS budget (#1724).
 
-The DNS inventory importer has no authenticated policy decisions. Only a complete
-set of independently assessed controls can qualify for this standalone calculation.
+Normalize earned units against the full budget, even when a check is open.
+DNSScore owns coverage and reserves letter grades for complete assessments.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-DNS_METHOD: Final = "dns-policy-v1"
+DNS_METHOD: Final = "dns-policy-v2"
 MAX_POINTS = MappingProxyType(
     {
         "spf": 100,
@@ -44,13 +44,11 @@ def _measured_units(points: Mapping[str, int | None]) -> int | None:
         if type(value) is not int or not 0 <= value <= MAX_POINTS[control]:
             raise ValueError("invalid DNS policy contribution")
         total += value
-    if points.keys() != MAX_POINTS.keys() or None in points.values():
-        return None
-    return total
+    return total if any(value is not None for value in points.values()) else None
 
 
 def dns_policy_score(points: Mapping[str, int | None]) -> int | None:
-    """Normalize once. Omission, non-applicability and uncertainty cannot create a grade."""
+    """Score observed controls without giving absent controls credit or shrinking the budget."""
     total = _measured_units(points)
     if total is None:
         return None

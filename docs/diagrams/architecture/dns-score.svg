@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="893" viewBox="0 0 1280 893" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
 <title id="t">How seven DNS controls determine QuScore</title>
-<desc id="d">Five publication checks contribute 375 units. DANE contributes 125 and DNSSEC 100. A complete assessment with 550 units earns 804 (A+). An unresolved control leaves the domain ungraded, even with 550 units already measured.</desc>
+<desc id="d">Five publication checks contribute 375 units. DANE contributes 125 and DNSSEC 100. A complete assessment with 550 units earns 804 (A+). With CAA unresolved the same 550 units earn 804 provisional.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -277,12 +277,12 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 </g>
 <text class="copy" x="931" y="565" font-size="30" text-anchor="start" font-weight="680" fill="#eef6ff">CAA unresolved</text>
 <text x="931" y="621" font-size="30" text-anchor="start" letter-spacing="0" fill="#f0ba69" >550 earned</text>
-<text class="copy" x="931" y="677" font-size="24" text-anchor="start" font-weight="400" fill="#c4d1dd">One decision is missing.</text>
-<text class="copy" x="931" y="709" font-size="24" text-anchor="start" font-weight="400" fill="#c4d1dd">No grade is issued.</text>
+<text class="copy" x="931" y="677" font-size="24" text-anchor="start" font-weight="400" fill="#c4d1dd">804 provisional</text>
+<text class="copy" x="931" y="709" font-size="24" text-anchor="start" font-weight="400" fill="#c4d1dd">6 of 7 controls assessed</text>
 </g>
 <path d="M40,802L1240,802" fill="none" stroke="#344655" stroke-width="1.6"/>
 <rect x="37" y="831" width="14" height="36" rx="6" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.1"/>
 <rect x="39.4" y="833.3" width="9.2" height="31.4" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
 <rect x="41" y="835" width="6" height="28" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
-<text class="copy" x="68" y="857" font-size="25" text-anchor="start" font-weight="550" fill="#eef6ff">All seven controls count. For 550 units, QuScore = 300 + round(550 × 550 / 600) = 804 (A+).</text>
+<text class="copy" x="68" y="857" font-size="25" text-anchor="start" font-weight="550" fill="#eef6ff">550 units earn 804. A letter grade requires all seven controls.</text>
 </svg>

@@ -34,7 +34,10 @@ direct policy TXT records, CAA, MX and up to eight SMTP TLSA questions.
 [`dns_evidence`](../../src/qureddy/scanners/common/dns_evidence.py) retains
 the question, response state and derived facts while excluding raw TXT values.
 
-- The system resolver leaves trust indeterminate. A configured test zone
+- The [Unbound adapter](../../src/qureddy/scanners/common/dns_unbound.py)
+  forwards queries through network DNS servers on native installs and uses
+  public recursion in Docker. Direct system DNS leaves trust indeterminate.
+  A configured test zone
   can [verify a direct positive answer](../../src/qureddy/scanners/common/dns_verify.py)
   against a pinned DNSKEY.
 - A [configured validator](../../src/qureddy/scanners/common/dns_validator.py)
@@ -43,10 +46,19 @@ the question, response state and derived facts while excluding raw TXT values.
   requires proof of unsigned delegation or NSEC3 Opt-Out. Local chain
   validation remains `not_run`.
 
+Standalone DNS inventory follows the mail policy questions. The
+[collector](../../src/qureddy/scanners/common/dns_inventory.py) extracts
+key and signature fingerprints into [typed observations](../../src/qureddy/core/dns_inventory.py).
+The [asset model](../../src/qureddy/core/dns_assets.py) compares parent and
+child digests and identifies cryptographic material. DNS and email share
+[finding grouping](../../src/qureddy/scanners/common/dns_crypto_findings.py)
+and [CBOM projection](../../src/qureddy/output/cbom_dns.py).
+
 ## DNS score eligibility
 
 [`assess_dns`](../../src/qureddy/core/dns_score.py) requires measurable SPF,
-DMARC, MTA-STS indicator, TLS-RPT, CAA, DNSSEC and DANE controls for a grade.
+DMARC, MTA-STS indicator, TLS-RPT, CAA, DNSSEC and DANE controls for a letter grade.
+Partial results retain their earned score against the full 600-unit budget.
 Full DANE credit requires secure MX selection and usable authenticated TLSA
 records at `_25._tcp.<mx>` for every selected route. Missing routes leave a
 gap. Null MX makes SMTP DANE inapplicable. Publication alone cannot establish

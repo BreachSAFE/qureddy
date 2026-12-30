@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Saved record set → normalized, timestamped answers → privacy-safe observation.
+"""Saved or live record set → normalized, timestamped answers → privacy-safe observation.
 
 The producer reports DNSSEC status. Importing a record never validates a chain.
 Only approved metadata and a record set digest leave the import boundary.
@@ -18,9 +18,10 @@ from typing import TYPE_CHECKING, Annotated, Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from qureddy.core.dns_caa import CAAProjection, caa_metadata
+from qureddy.core.dns_inventory import INVENTORY_QUESTIONS, DNSInventory, InventoryQuestion
 from qureddy.core.dns_publication import DNSPublication  # noqa: TC001 -- Pydantic field
 from qureddy.core.dns_tlsa import TLSAAssociation, tlsa_metadata
-from qureddy.core.dnssec import RRSIGDetail, dnssec_metadata
+from qureddy.core.dnssec import dnssec_metadata
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -44,7 +45,7 @@ class DNSResponse(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
 
     name: str
-    rrtype: Literal["TXT", "MX", "TLSA", "RRSIG", "CAA"]
+    rrtype: Literal["TXT", "MX", "TLSA", "RRSIG", "CAA"] | InventoryQuestion
     status: Literal["answer", "nodata", "nxdomain", "error"] = "answer"
     dnssec: Literal["secure", "insecure", "bogus", "indeterminate"] = "indeterminate"
     # RFC 8020 §2 denies the terminal name, never the alias at the original owner.
@@ -74,6 +75,10 @@ class DNSResponse(BaseModel):
     @model_validator(mode="after")
     def _consistent_verdict(self) -> DNSResponse:
         """A resolver can report validation failure without returning an answer."""
+        if self.rrtype in INVENTORY_QUESTIONS and (
+            not isinstance(self, DNSInventory) or self.source != VALIDATOR_SOURCE
+        ):
+            raise ValueError("DNSSEC inventory requires a live validating resolver")
         if self.alias_target_missing and self.status != "nxdomain":
             raise ValueError("a missing alias target requires NXDOMAIN")
         self._check_denial()
@@ -163,7 +168,7 @@ def response_for[Row: DNSResponse](records: Iterable[Row], owner: str, rrtype: s
     return next((row for row in records if (row.name, row.rrtype) == question), None)
 
 
-class DNSObservation(DNSResponse):
+class DNSObservation(DNSResponse, DNSInventory):
     """Keep record values out of public evidence. Bind RRSIG times to their capture."""
 
     rrset_sha256: str | None = Field(
@@ -173,14 +178,6 @@ class DNSObservation(DNSResponse):
     caa: CAAProjection | None = Field(default=None, exclude_if=operator.is_none)
     tlsa: tuple[TLSAAssociation, ...] = Field(default=(), max_length=256, exclude_if=operator.not_)
     tlsa_malformed: bool = Field(default=False, strict=True, exclude_if=operator.not_)
-    details: tuple[RRSIGDetail, ...] = Field(default=(), max_length=256, exclude_if=operator.not_)
-
-    @property
-    def tlsa_algorithms(self) -> tuple[str, ...]:
-        """Inventory explicit TLSA methods only. The RRset fingerprint is collector metadata."""
-        if not self.usable_response:
-            return ()
-        return tuple(dict.fromkeys(item.hash_algorithm for item in self.tlsa))
 
     @model_validator(mode="after")
     def _matching_details(self) -> DNSObservation:
@@ -200,9 +197,10 @@ class DNSObservation(DNSResponse):
             raise ValueError("expected CAA publication details only for CAA answers")
         if (self.tlsa or self.tlsa_malformed) and answer_type != "TLSA":
             raise ValueError("expected association digests only for TLSA answers")
-        if bool(self.details) != (answer_type == "RRSIG"):
-            raise ValueError("expected signature details only for RRSIG answers")
+        self.check_inventory(answer_type)
         for detail in self.details:
+            if detail.signer is not None and self.source != VALIDATOR_SOURCE:
+                raise ValueError("attached signatures require a live validating resolver")
             detail.check_capture(self.observed_at)
 
 
@@ -233,14 +231,22 @@ class DNSRecord(DNSResponse):
     def observation(self, *, publication: DNSPublication | None = None) -> DNSObservation:
         """Discard addresses, URI paths, key bytes and unrelated TXT before export."""
         digests, malformed = tlsa_metadata(self.values) if self.rrtype == "TLSA" else ((), False)
+        fields = self.model_dump(exclude={"values"})
+        if self.rrtype == "RRSIG":
+            fields["details"] = dnssec_metadata(self)
         return DNSObservation.model_validate(
-            self.model_dump(exclude={"values"})
+            fields
             | {
                 "rrset_sha256": self.digest,
                 "publication": publication,
-                "details": dnssec_metadata(self),
                 "caa": caa_metadata(self.values) if self.rrtype == "CAA" and self.values else None,
                 "tlsa": digests,
                 "tlsa_malformed": malformed,
             }
         )
+
+
+class ValidatorRecord(DNSRecord, DNSInventory):
+    """Keep live projections out of snapshot input and raw values out of serialization."""
+
+    values: tuple[_RecordValue, ...] = Field(default=(), max_length=256, repr=False, exclude=True)

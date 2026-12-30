@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Operator-selected DNS transport for policy, mail routes and signing keys.
+"""Operator configuration → scoped DNS transport for policy, mail routes and signing keys.
 
 A zone-specific lab route and a general validating resolver have distinct
 trust scopes. Once selected, neither can retry through the system resolver.
@@ -9,6 +9,7 @@ trust scopes. Once selected, neither can retry through the system resolver.
 from __future__ import annotations
 
 import os
+import ssl
 from pathlib import Path
 from typing import Literal
 
@@ -80,10 +81,13 @@ class LoopbackResolver(dns.resolver.Resolver):
         ):
             raise ValueError("a general resolver requires a port and validator identity")
         self.zone = zone
+        # Only the standalone DNS transaction can opt in to attached signature collection.
+        self.inventory_owner: str | None = None
         # Per transaction only. Each candidate gets one attempt, even if the proof fails.
         self.delegation_expiry: dict[str, tuple[float, DenialKind | None]] = {}
         self.dnskey_queries: list[str] = []
         self.validator_name: str | None = None
+        self.validator_context: ssl.SSLContext | None = None
         self.dnskey: str | None = None
         self.sts_port: int | None = None
         if isinstance(config, dict):
@@ -109,6 +113,12 @@ class LoopbackResolver(dns.resolver.Resolver):
     def allows_routes(self, host: str) -> bool:
         """The lab requires an exact apex. Hosted MX records can cross ordinary zones."""
         return self.zone is None or self.zone == host
+
+    def allows_inventory(self, name: str) -> bool:
+        """Keys and delegation signals belong only to the requested ordinary domain."""
+        return (
+            self.zone is None and self.validator_name is not None and name == self.inventory_owner
+        )
 
 
 def ordinary_name(name: str) -> bool:

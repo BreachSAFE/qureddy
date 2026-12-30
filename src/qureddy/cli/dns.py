@@ -56,7 +56,14 @@ does not visit the URL. Use a domain without a port, path, query or credentials.
 
 QuReddy requests TXT, CAA and MX records, then SMTP TLSA records for up to
 eight mail routes, including third-party hosts. It opens no SMTP connection.
-The default system resolver leaves DNSSEC trust indeterminate.
+Docker includes Unbound and queries public DNS authorities directly.
+For private DNS, set QUREDDY_DNS_MODE=forward to use your network's DNS
+servers. Native installs use Unbound when available and forward by default.
+Without Unbound, system DNS provides publication evidence only.
+
+QUREDDY_DNS_MODE=recursive selects direct public recursion, forward requires
+Unbound with your network's DNS servers and system skips validation.
+A configured validator takes precedence. Offline files never start a resolver.
 
 To delegate validation, run a trusted recursive DNS-over-TLS resolver on
 127.0.0.1. Put its port and trusted certificate name in

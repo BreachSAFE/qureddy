@@ -43,7 +43,7 @@ inside an image. [QuScore](quscore.md) explains which results earn a grade.
 | [TLS and STARTTLS](how-to/scan-tls.md) | [`scan tls`](reference/cli/tls.md) | Negotiated group, accepted cipher suites, certificate chain and [server name](how-to/scan-ip-with-sni.md) |
 | [SSH and SFTP](how-to/scan-ssh.md) | [`scan ssh`](reference/cli/ssh.md) | Key exchange, host keys, ciphers and MACs offered before login |
 | [IKE gateway](how-to/scan-ike.md) | [`scan ike`](reference/cli/ike.md) | [Confirmed IKEv1 exposure](quscore-methods.md#7-ikev1-exposure), replies and rejected proposals |
-| Mail domain | [`scan dns`](reference/cli/dns.md) | [Published controls](explanation/dns-evidence.md), [DNSSEC](explanation/dnssec.md) and [SMTP DANE](explanation/smtp-dane.md) |
+| [Mail domain](how-to/scan/masterclass/dns-security.md) | [`scan dns`](reference/cli/dns.md) | [Published controls](explanation/dns-evidence.md), [DNSSEC](explanation/dnssec.md) and [SMTP DANE](explanation/smtp-dane.md) |
 | [Email](how-to/scan/masterclass/email-security.md) | [`scan email`](reference/cli/email.md) | [Domain policy](explanation/email-policy.md), [SMTP transport](reference/cli/smtp.md), signatures or [saved receipts](reference/cli/saved-email.md) |
 | [X.509 certificates](how-to/sample-output.md#5-compare-certificate-and-tls-results) | [`scan cert`](reference/cli/cert.md) | Public keys, signatures, validity and permitted use |
 | Public wallet | [`scan wallet`](reference/cli/wallet.md) | Address type, public account details and [provider evidence](explanation/wallet-evidence.md) |

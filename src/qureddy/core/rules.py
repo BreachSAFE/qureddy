@@ -42,8 +42,10 @@ def cwe_ids_for_rule(rule_id: str) -> tuple[str, ...]:
     return (cwe,) if cwe else ()
 
 
-def cvss_for_cwe(cwe_id: str) -> tuple[float, str] | None:
+def cvss_for_cwe(cwe_id: str, *, rule_id: str | None = None) -> tuple[float, str] | None:
     """Return (cvss_score, cvss_metrics) for a CWE, or None if unmapped."""
+    if rule_id and _entry("rules", rule_id).get("inherit_cwe_cvss") is False:
+        return None
     cwe = _entry("cwe", cwe_id)
     if cwe.get("cvss_score") is not None:
         return (cwe["cvss_score"], cwe.get("cvss_metrics", ""))

@@ -13,6 +13,7 @@ from rich.table import Table
 from rich.text import Text
 
 from qureddy.output.index import in_wire_order
+from qureddy.output.rich4.domain import dns_findings
 from qureddy.output.rich4.email_domain import email_findings
 from qureddy.output.rich4.index import semantic_ref, short_identifier
 from qureddy.output.rich4.styles import (
@@ -269,6 +270,8 @@ def finding_table(
     )
     if index.result.target.scheme == "email":
         return email_findings(index, ordered, detail=detail)
+    if index.result.target.scheme == "dns" and not detail:
+        return dns_findings(ordered)
     fields = ("Severity", "Protocol", "Runtime", "NIST", "CWE", "Rule", "Crypto")
     table = _record_table("Findings", (*fields, "Evidence", "Finding ID", "Title"))
     for item in ordered:

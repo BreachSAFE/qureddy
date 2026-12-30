@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from qureddy.core.coverage import CoverageReceipt, CoverageState
 from qureddy.core.dns import PINNED_SOURCE, VALIDATOR_SOURCE
+from qureddy.core.dns_inventory import INVENTORY_QUESTIONS
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import Evidence, ObservationType
 from qureddy.scanners.common.dns_publication import publication
@@ -143,7 +144,10 @@ def _proof_queries(records: Sequence[DNSResponse]) -> str:
     """Count shared proof queries once, even if later answers reused the result."""
     ds = sum(len(row.ds_queries) for row in records)
     keys = sum(len(row.dnskey_queries) for row in records)
-    return f"DS lookups: {ds}. DNSKEY lookups: {keys}."
+    counts = f"DS lookups: {ds}. DNSKEY lookups: {keys}."
+    if any(row.rrtype in INVENTORY_QUESTIONS for row in records):
+        return f"Additional delegation proof queries only. {counts}"
+    return counts
 
 
 def _validator_coverage(records: Sequence[DNSResponse]) -> CoverageReceipt:
@@ -202,7 +206,7 @@ def dns_collection_coverage(
         delegated = [record for record in records if record.source == VALIDATOR_SOURCE]
         if delegated:
             yield _validator_coverage(delegated)
-            reason = "Validation delegated to the configured resolver. No local chain check."
+            reason = "The validating resolver checks the DNSSEC chain on behalf of QuReddy."
     reason += _denial_limit(records)
     yield CoverageReceipt(
         collector="DNSSEC", scope=_LOCAL_CHAIN, state=CoverageState.NOT_RUN, reason=reason

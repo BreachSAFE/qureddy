@@ -15,6 +15,7 @@ from qureddy.output.cbom_assets import (
     algorithm_ref,
 )
 from qureddy.output.cbom_findings import finding_annotations
+from qureddy.output.cbom_material import patch_material_fields
 from qureddy.output.cbom_metadata import evidence_occurrences
 
 if TYPE_CHECKING:
@@ -260,6 +261,8 @@ def patch_native_crypto_fields(payload: dict[str, Any]) -> None:
         crypto = component.get("cryptoProperties", {})
         algorithm = crypto.get("algorithmProperties", {})
         _patch_algorithm_properties(component, algorithm)
+        if material := crypto.get("relatedCryptoMaterialProperties"):
+            patch_material_fields(material)
         certificate = crypto.get("certificateProperties")
         if isinstance(certificate, dict):
             _patch_certificate_relations(certificate)

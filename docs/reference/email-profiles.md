@@ -50,8 +50,7 @@ supply a receipt can assert a delivery outcome.
 
 ## Live domain checks
 
-With no configured resolver, QuReddy uses the system resolver for ordinary
-domains. It checks
+For a live domain, QuReddy checks
 [SPF](https://www.rfc-editor.org/rfc/rfc7208.html#section-3.3),
 [DMARC](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.10),
 [MTA-STS](https://www.rfc-editor.org/rfc/rfc8461.html#section-3.1),
@@ -100,6 +99,33 @@ RSA below 1024 bits from a 1024–2047-bit key below the
 [RFC 8301 recommendation](https://www.rfc-editor.org/rfc/rfc8301.html#section-3.2).
 
 ## Use a trusted DNS validator
+
+For live DNS and email policy checks, QuReddy starts one local Unbound
+process per scan. It authenticates the loopback connection with a
+temporary certificate and stops the process after collecting the records.
+No system DNS settings change.
+
+| `QUREDDY_DNS_MODE` | How QuReddy resolves names |
+| --- | --- |
+| `auto` (native default) | Use Unbound with the system's DNS servers when installed. Without Unbound, collect publication evidence through system DNS. |
+| `recursive` (Docker default) | Unbound contacts public DNS authorities directly. Allow outbound UDP and TCP on port 53. |
+| `forward` | Require Unbound and forward queries to the configured network DNS servers. The servers must pass DNSSEC signatures. |
+| `system` | Use the system resolver directly. DNSSEC and DANE remain ungraded. |
+
+**Private domains** require a resolver that can see your private zone.
+Choose `forward` before starting Docker or configure a trusted validator.
+Public recursion can disclose queried names outside your network.
+
+```bash
+docker run --rm docker.io/breachsafe/qureddy:latest scan dns cloudflare.com --format rich
+docker run --rm -e QUREDDY_DNS_MODE=forward docker.io/breachsafe/qureddy:latest scan dns cloudflare.com --format rich
+```
+
+If your network strips signatures, use a validating resolver that has access
+to the required records. QuReddy reports a provisional DNS score for partial coverage and keeps
+the selected resolver after a failure. Saved inputs stay offline.
+
+**Use an existing validator** to override the mode for ordinary domains.
 
 If you run a trusted recursive resolver that validates DNSSEC and serves
 DNS over TLS on `127.0.0.1`, create `~/.config/qureddy/dns-validator.json`.

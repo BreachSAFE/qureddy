@@ -445,7 +445,14 @@ registry. One rule can describe several outcomes. For example,
 a failed STARTTLS upgrade, unavailable STARTTLS and an unknown outcome.
 A saved finding with a `finding_hash` keeps its original wording on reload.
 
-**Read the mapping.** The registry maps 23 rules to nine distinct CWEs.
+DNSSEC findings use [IANA's signing rules](https://www.iana.org/assignments/dns-sec-alg-numbers/)
+and [delegation digest registry](https://www.iana.org/assignments/ds-rr-types/).
+An obsolete signature method maps to CWE-327. Weak RSA signature hashes
+and SHA-1 delegation digests map to CWE-328. These rules set
+`inherit_cwe_cvss` to `false` to leave the vulnerability score unset.
+A resolver's validation failure alone identifies no weakness class.
+
+**Read the mapping.** The registry maps 25 rules to eight distinct CWEs.
 Each row lists one example and the number of rules that map to that
 weakness. A single scan can match a rule many times.
 
@@ -454,10 +461,9 @@ weakness. A single scan can match a rule many times.
 | [CWE-200 · Sensitive information exposure](https://cwe.mitre.org/data/definitions/200.html) | `ike.v1.aggressive.identity_exposed` | 1 |
 | [CWE-298 · Certificate expiration validation](https://cwe.mitre.org/data/definitions/298.html) | `tls.cert.not_yet_valid` | 1 |
 | [CWE-326 · Inadequate encryption strength](https://cwe.mitre.org/data/definitions/326.html) | `tls.cert.weak_key` | 2 |
-| [CWE-327 · Broken or risky cryptographic algorithm](https://cwe.mitre.org/data/definitions/327.html) | `tls.transport.weak` | 8 |
-| [CWE-328 · Weak hash](https://cwe.mitre.org/data/definitions/328.html) | `tls.cert.weak_signature_algorithm` | 1 |
+| [CWE-327 · Broken or risky cryptographic algorithm](https://cwe.mitre.org/data/definitions/327.html) | `dns.dnssec.obsolete_signature` | 9 |
+| [CWE-328 · Weak hash](https://cwe.mitre.org/data/definitions/328.html) | `dns.dnssec.weak_signature_hash` | 3 |
 | [CWE-330 · Insufficient randomness](https://cwe.mitre.org/data/definitions/330.html) | `wallet.nonce.reuse` | 2 |
-| [CWE-345 · Data authenticity verification](https://cwe.mitre.org/data/definitions/345.html) | `dns.dnssec.bogus` | 1 |
 | [CWE-757 · Less secure algorithm selected during negotiation](https://cwe.mitre.org/data/definitions/757.html) | `tls.legacy.protocol_offered` | 4 |
 | [CWE-1240 · Risky implementation of a cryptographic primitive](https://cwe.mitre.org/data/definitions/1240.html) | `wallet.key.published` | 3 |
 
@@ -551,11 +557,44 @@ and adds zero points to the base of 300 (F). Only `ike.v1.present` carries
 the grade in finding exports. Other IKE reports and wallet reports omit
 `quscore`. Their `quscore_reason` explains the limits of the observations.
 
-For DNS, `summary.quscore` has method `dns-policy-v1` and scope `dns`.
+For DNS, `summary.quscore` has method `dns-policy-v2` and scope `dns`.
+The `outcome` selects a [registry message](../../src/qureddy/data/registry.json).
+The `headline` summarizes routing, sender policy or a coverage gap. The
+`reason` combines the observation, provisional score context and any remediation.
+
+When DNSSEC and DANE earn full credit and coverage is complete, the
+following outcomes apply in order.
+
+| `summary.quscore.outcome` | Evidence |
+| --- | --- |
+| `spf_broad_pass` | The domain TXT observation has `dns.publication.state` equal to `broad_pass`. |
+| `dmarc_missing` | The direct DMARC owner has no policy. An ancestor policy may apply. |
+| `dane_complete` | Each selected route has a usable authenticated TLSA association. A live certificate match requires separate SMTP evidence. |
+
+The Medium finding `dns.spf.broad_pass` cites the domain TXT evidence ID.
+It also appears when another outcome takes priority, including in a
+[saved snapshot](../how-to/read-dns-report.md#reproduce-a-catch-all-spf-finding).
+
+| JSON field | CycloneDX metadata property | Nuclei event metadata |
+| --- | --- | --- |
+| `outcome` | `qureddy:scan.dns_outcome` | `qureddy:dns_outcome` |
+| `headline` | `qureddy:scan.headline` | `qureddy:headline` |
+| `reason` | `qureddy:scan.quscore_reason` | `qureddy:quscore_reason` |
+
+An insecure MX yields one **Low** finding, `dns.policy.insecure_mx`, with the MX
+evidence ID. DNSSEC and DANE can both lose points for that same delegation.
+A DNSSEC gap elsewhere yields **Low**, and incomplete DANE publication on
+authenticated routes yields **Info**. QuReddy reports the primary policy gap
+once and retains every control in the score breakdown. Nuclei emits one event
+per finding. A scan with no findings produces an empty JSONL file.
+
 Each factor's `source` matches an `evidence[].id`. Its `points` count toward
 `units` out of a `budget` of 600. When `gaps` is empty, `status` is `assessed`.
-Otherwise `status` is `insufficient`, and `score`, `raw_score` and `rating` are
-null. See [standalone DNS scoring](../quscore-methods.md#6-standalone-dns) for
+With at least one measured control and one gap, `status` is `provisional`,
+`score` and `raw_score` contain the earned score, and `rating` is null.
+When applicable, `completion_max` shows the result if all open controls earn
+full credit. CycloneDX carries it in `qureddy:scan.quscore_completion_max`.
+With zero measured controls, `status` is `insufficient` and the score is null. See [standalone DNS scoring](../quscore-methods.md#6-standalone-dns) for
 the effect of live and imported evidence on the grade.
 
 For [offline certificates](../quscore-methods.md#5-offline-certificates),

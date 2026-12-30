@@ -14,9 +14,10 @@ type Control = Literal["spf", "dmarc", "mta_sts", "tls_rpt", "mx"]
 type _Digest = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
 
 SMTP_PREFIX = "_25._tcp."
+SPF_CATCH_ALL_RULE = "dns.spf.broad_pass"
 
 _STATES = {
-    "spf": {"observed", "review", "invalid", "missing", "delegated"},
+    "spf": {"observed", "review", "broad_pass", "invalid", "missing", "delegated"},
     "dmarc": {"reject", "quarantine", "none", "invalid", "missing"},
     "mta_sts": {"indicator", "invalid", "missing"},
     "tls_rpt": {"observed", "invalid", "missing"},

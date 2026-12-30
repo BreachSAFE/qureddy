@@ -27,6 +27,7 @@ from qureddy.output.cbom_assets import (
     ssh_compression_ref,
 )
 from qureddy.output.cbom_components import certificate_component_ref, certificate_signature_ref
+from qureddy.output.cbom_dns import dns_refs
 from qureddy.output.cbom_findings import _stable_evidence_keys, emitted_subject_ref
 from qureddy.output.cbom_ike_metadata import add_ike_probe_properties
 from qureddy.output.cbom_interpretation import add_interpretation_properties
@@ -350,8 +351,7 @@ def _occurrence_subject_ref(evidence: Evidence, name: str) -> str:
 def _occurrence_refs(evidence: Evidence, default_ref: str) -> tuple[str, ...]:
     """Return each emitted asset ref described by one evidence record (#796)."""
     if evidence.dns:
-        # Retain the original domain observation and link each distinct matching method.
-        return (default_ref, *(algorithm_ref(name) for name in evidence.dns.tlsa_algorithms))
+        return tuple(dict.fromkeys((default_ref, *dns_refs(evidence.dns))))
     certificate = evidence.certificate
     if certificate is None:
         return (default_ref,)

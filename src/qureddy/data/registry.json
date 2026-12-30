@@ -281,8 +281,124 @@
         "https://breachsafe.io/crypto101"
       ]
     },
+    "dns.policy": {
+      "title": "DNS policy",
+      "assessment": "DNS security assessment",
+      "grade": "DNS policy QuScore {score} ({rating}).",
+      "provisional": "Provisional QuScore {score}. Full credit on the open controls would raise it to {maximum}.",
+      "progress_label": "Score potential",
+      "partial_grade": "Provisional DNS policy QuScore {score}. {coverage}.",
+      "description": "DNS policy measures the controls a domain publishes for mail routing, sender authentication and certificate issuance.",
+      "remediation": "Review the affected DNS records and verify the updated responses with a validating resolver.",
+      "delegation_label": "Delegation",
+      "delegation_matched": "Parent DS matches the child’s published key signals.",
+      "delegation_overlap": "Some parent and child DS digests match. Check rollover timing.",
+      "delegation_different": "No parent DS digest matches the advertised set. Verify the rollover with the registrar.",
+      "delegation_parent_missing": "Child key signals agree. The parent returned no DS.",
+      "dnssec_verified": "Authenticated",
+      "dnssec_gap": "Incomplete chain",
+      "dane_verified": "TLSA authenticated",
+      "dane_gap": "Incomplete",
+      "unverified": "Unverified",
+      "outcomes": {
+        "saved": {
+          "headline": "Saved DNS records",
+          "detail": "Run a live DNS check to verify the signatures and mail routes."
+        },
+        "lookup_failed": {
+          "headline": "DNS lookups failed",
+          "detail": "The resolver returned no usable answers."
+        },
+        "null_mx": {
+          "headline": "Null MX record published",
+          "detail": "The domain signals that it accepts no inbound mail."
+        },
+        "incomplete": {
+          "headline": "DNS controls awaiting verification",
+          "detail": "Verification pending for {gaps}.",
+          "tlsa_lookup": "Ask the mail provider to resolve the failed TLSA lookup for {owner}.",
+          "tlsa_absent": "Ask the mail provider about DANE support for {owner}.",
+          "trust_lookup": "Verify DNSSEC for {owner} and any alias destination.",
+          "resolver_action": "Use Unbound or configure a trusted DNS validator."
+        },
+        "insecure_mx": {
+          "headline": "Mail routing lacks DNSSEC protection",
+          "detail": "Senders cannot verify the MX records through DNSSEC.",
+          "parent_detail": "The parent returned no DS for the advertised signing key. Senders cannot authenticate the mail routes.",
+          "parent_action": "Verify the DS for {zone} with your DNS provider and ask the registrar to publish it.",
+          "remediation": "Check zone signing and the parent DS record for {zone} with your DNS provider and registrar."
+        },
+        "dnssec_gap": {
+          "headline": "DNSSEC coverage is incomplete",
+          "detail": "A DNS policy record lacks an authenticated chain of trust.",
+          "remediation": "Check the delegation for each policy record marked insecure."
+        },
+        "dane_gap": {
+          "headline": "DANE coverage is incomplete",
+          "detail": "At least one mail route lacks a usable, authenticated TLSA record.",
+          "remediation": "Check DNSSEC and the TLSA records for each mail server on port 25."
+        },
+        "dmarc_missing": {
+          "headline": "No direct DMARC policy found",
+          "detail": "The domain has no DMARC policy at its own DNS name. A parent policy may apply.",
+          "remediation": "Check the effective DMARC policy with the email scan before changing DNS."
+        },
+        "dane_complete": {
+          "headline": "Signed TLSA records on all {count} mail routes",
+          "single": "Signed TLSA records on the mail route",
+          "detail": "DNSSEC authenticates the MX and TLSA records. Verify each gateway’s live certificate against its TLSA records before relying on DANE."
+        }
+      },
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7672.html#section-2.2.1",
+        "https://www.rfc-editor.org/rfc/rfc5155.html#section-12.2"
+      ]
+    },
+    "dns.spf.broad_pass": {
+      "title": "SPF permits a catch-all pass",
+      "description": "Any sender that reaches this +all or /0 rule for its address family passes SPF.",
+      "remediation": "Limit SPF to authorized senders. Check legitimate senders before removing the catch-all pass.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7208.html#section-4.6",
+        "https://www.rfc-editor.org/rfc/rfc7208.html#section-5.6"
+      ]
+    },
+    "dns.dnssec.weak_signature_hash": {
+      "cwe": "CWE-328",
+      "inherit_cwe_cvss": false,
+      "title": "Weak hash in DNSSEC signature",
+      "description": "The RRSIG for {owner} lists {method} over {covered}.",
+      "remediation": "Roll over the signing key to a supported DNSSEC algorithm and verify the new signatures before retiring the old key.",
+      "references": [
+        "https://www.iana.org/assignments/dns-sec-alg-numbers/",
+        "https://www.rfc-editor.org/rfc/rfc9905.html",
+        "https://cwe.mitre.org/data/definitions/328.html"
+      ]
+    },
+    "dns.dnssec.obsolete_signature": {
+      "cwe": "CWE-327",
+      "inherit_cwe_cvss": false,
+      "title": "Obsolete DNSSEC signing algorithm",
+      "description": "The RRSIG for {owner} lists {method} over {covered}.",
+      "remediation": "Coordinate a DNSSEC algorithm rollover with the DNS provider and registrar. Verify the replacement trust chain before retiring the old key.",
+      "references": [
+        "https://www.iana.org/assignments/dns-sec-alg-numbers/",
+        "https://cwe.mitre.org/data/definitions/327.html"
+      ]
+    },
+    "dns.dnssec.weak_ds_digest": {
+      "cwe": "CWE-328",
+      "inherit_cwe_cvss": false,
+      "title": "SHA-1 in DNSSEC delegation",
+      "description": "The {covered} record for {owner} publishes a {method} digest of a DNSKEY.",
+      "remediation": "Coordinate a SHA-256 delegation digest with the DNS provider and registrar. Verify the new DS before retiring SHA-1.",
+      "references": [
+        "https://www.iana.org/assignments/ds-rr-types/",
+        "https://www.rfc-editor.org/rfc/rfc9905.html",
+        "https://cwe.mitre.org/data/definitions/328.html"
+      ]
+    },
     "dns.dnssec.bogus": {
-      "cwe": "CWE-345",
       "description": "A DNSSEC validation failure can interrupt service discovery and prevent clients from authenticating DNS data. A resolver's diagnostic describes its own result. Where local validation remains indeterminate, the diagnostic alone cannot establish a broken delegation or an attack. NIST SP 800-81 Rev. 3 §§4.2.5–4.2.6 covers resolver validation and trust-anchor maintenance.",
       "remediation": "Check the affected name and record type, the parent DS record, DNSKEY records, signature validity and resolver trust anchors. Verify the corrected response through the intended validating resolver. Monitor key rollovers and signature expiration.",
       "references": [
@@ -1165,15 +1281,6 @@
         "T1588.004"
       ],
       "description": "A weak hash function can undermine integrity and signature assurance when its security properties no longer meet the requirements of the operation. The impact depends on how the application uses the digest."
-    },
-    "CWE-345": {
-      "name": "Insufficient Verification of Data Authenticity",
-      "cvss_score": 5.9,
-      "cvss_metrics": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N",
-      "mitre_attack": [
-        "T1584.002"
-      ],
-      "description": "When an application cannot verify the origin or integrity of data, a trust decision may rely on unauthenticated information. Distinguish failed validation from a failure to enforce validation."
     },
     "CWE-757": {
       "name": "Selection of Less-Secure Algorithm During Negotiation",

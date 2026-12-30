@@ -48,6 +48,8 @@ def assess_domain(
     author = tuple(row for row in records if row.name == name)
     questions, dmarc, request = assess_dmarc(name, txt, author)
     status, detail = assess_spf(txt.get(name))
+    if status == "broad_pass":
+        status = "review"
     checks = [(f"email.spf.{status}", "SPF sender policy", detail), *dmarc]
     status, detail = assess_mta_sts(txt.get(f"_mta-sts.{name}"), sts_policy, mx)
     checks.append((f"email.mta_sts.{status}", "MTA-STS transport policy", detail))

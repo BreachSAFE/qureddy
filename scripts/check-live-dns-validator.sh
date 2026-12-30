@@ -117,7 +117,7 @@ check_grade() {
     jq -er '
         [.evidence[].id] as $ids |
         .summary.quscore as $score |
-        if $score.method=="dns-policy-v1" and $score.scope=="dns" and
+        if $score.method=="dns-policy-v2" and $score.scope=="dns" and
            $score.units==525 and $score.budget==600 and $score.score==781 and
            $score.gaps==[] and $score.status=="assessed" and
            all($score.factors[]; .source as $id | $ids | index($id)!=null) and
