@@ -386,7 +386,7 @@ tshark -n -r docs/samples/tls/tls-policy.pcap \
 
 QuReddy reproduced **689 B** and **765 A** in separate scans of the
 two listeners. The linked PDFs and CBOMs come from the [earlier
-single-listener experiment](../masterclasses/tls-security.md#6-enforcing-hybrid-key-exchange)
+single-listener experiment](../masterclasses/tls-security.md#6-from-post-quantum-support-to-enforcement)
 with the same policies. Evidence IDs belong to each report. Frame
 numbers belong to the PCAP.
 
