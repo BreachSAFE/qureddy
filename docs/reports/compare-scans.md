@@ -10,15 +10,15 @@
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Reports](README.md)
 
 A PostgreSQL server gained **85 points** after the administrator enabled
-hybrid key exchange. A separate client still connected with `X25519` alone.
-[Compare the three saved reports](#3-compare-two-scans) to see which
+hybrid key exchange. A separate probe still negotiated `X25519` alone.
+[Compare the three saved reports](#3-compare-three-postgresql-configurations) to see which
 configuration required every client to use ML-KEM.
 
 ## Contents
 
 1. [Match the inputs](#1-match-the-inputs)
 2. [Check the evidence](#2-check-the-evidence)
-3. [Compare two scans](#3-compare-two-scans)
+3. [Compare three PostgreSQL configurations](#3-compare-three-postgresql-configurations)
 
 ## 1. Match the inputs
 
@@ -39,11 +39,11 @@ and record its [exit code](../reference/cli/diagnostics.md#process-status).
 | Compare in `scan.json` | What to check |
 | --- | --- |
 | [Asset and run IDs](../architecture/scan-identity.md) | Match the asset across runs. Use `scan.scan_id` to keep each run’s exports together. |
-| `coverage[]` | Confirm that both runs completed the probes relevant to the change. A timed-out cipher sweep leaves support unresolved. |
+| `coverage[]` | Compare each runtime’s coverage. A timeout can leave a [partial sweep](../concepts/legacy-openssl.md#coverage-and-limits) with valid observations for suites the server already accepted. |
 | [Findings and observations](trace-a-finding.md) | Follow `findings[].evidence_ids` within each run. Compare the observed group, protocol or certificate. |
 | `summary.quscore` | Compare scores under the same scope and method. Check which factors changed and whether any deductions still apply. |
 
-## 3. Compare two scans
+## 3. Compare three PostgreSQL configurations
 
 The three [archived assessments](quscore-methods.md#8-archived-scoring)
 used the same listener, `--starttls postgres` and ML-DSA-87 certificate.

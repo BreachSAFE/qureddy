@@ -134,7 +134,7 @@ Check the client’s session log to learn which exchange protected a
 specific transfer. If the control timed out, repeat it before concluding
 that the server requires hybrid exchange.
 
-For STARTTLS, [compare the same PostgreSQL listener before and after a change](../reports/compare-scans.md#3-compare-two-scans).
+For STARTTLS, [compare three configurations of the same PostgreSQL listener](../reports/compare-scans.md#3-compare-three-postgresql-configurations).
 
 ## 6. Troubleshoot
 

@@ -29,7 +29,7 @@ check that client’s connection record.
 | Why can a DNS policy be ungraded? | [DNS evidence](dns-evidence.md) and [zero points versus a gap](dns-score.md#a-zero-and-a-gap) |
 | How does resolver trust affect a delivery route? | [DNSSEC](dnssec.md) and [SMTP DANE](smtp-dane.md) |
 | Which policy applies to a message? | [Inherited policy and signatures](email-policy.md) |
-| What changed between two TLS runs? | [TLS and STARTTLS comparisons](../reports/compare-scans.md#3-compare-two-scans) |
+| How did a configuration change affect TLS? | [TLS and STARTTLS comparisons](../reports/compare-scans.md#3-compare-three-postgresql-configurations) |
 | What changes when a signed message is available? | [Mail policy, signatures and transport](../masterclasses/email-security.md#1-choose-the-evidence) |
 | How do fallback paths affect a TLS result? | [Harvest now, decrypt later](hndl.md) and [hybrid key exchange](why-hybrid-pq.md) |
 | How does evidence become an assessment? | [Posture and status](posture-status-model.md) and [scoring methods](../reports/quscore-methods.md) |

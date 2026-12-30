@@ -298,7 +298,7 @@ alone on each server. [See how fallback affects current scores](quscore.md#3-wha
 
 ### PostgreSQL over STARTTLS
 
-The [three PostgreSQL assessments](compare-scans.md#3-compare-two-scans)
+The [three PostgreSQL assessments](compare-scans.md#3-compare-three-postgresql-configurations)
 show what changed when the listener moved from classical key exchange
 to hybrid support and then to ML-KEM-1024 alone. The final report below
 uses the archived scoring method.

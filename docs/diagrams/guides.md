@@ -39,7 +39,7 @@ examples and the detailed flow.
 | [Verify the wheel before installation](guides/verify-wheel.svg) | [Install and troubleshoot QuReddy](../getting-started/install.md#verify-a-signed-source-archive) |
 | [A certificate policy for CI](guides/certificate-ci-policy.svg) | [Capture machine-readable output for CI](../reports/ci.md#3-branch-on-the-exit-code) |
 | [Match a finding across exports](guides/finding-identifiers.svg) | [Read QuReddy sample output](../reports/sample-output.md#trace-a-finding-across-formats) |
-| [Did the TLS change take effect?](guides/compare-tls.svg) | [Compare scans after a configuration change](../reports/compare-scans.md#3-compare-two-scans) |
+| [Did the TLS change take effect?](guides/compare-tls.svg) | [Compare scans after a configuration change](../reports/compare-scans.md#3-compare-three-postgresql-configurations) |
 
 ## Scoring and reporting
 

@@ -146,7 +146,7 @@ TLS versions from the [protocol components](cbom.md#protocols).
 ### 3.2 PostgreSQL comparison
 
 PostgreSQL first accepts an `SSLRequest`, then negotiates a TLS group.
-The [lab comparison](../reports/compare-scans.md#3-compare-two-scans)
+The [lab comparison](../reports/compare-scans.md#3-compare-three-postgresql-configurations)
 shows how three [`ssl_groups` settings](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-SSL-GROUPS)
 affected the selected group and the alternatives that clients could use.
 

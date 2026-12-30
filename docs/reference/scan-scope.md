@@ -46,7 +46,7 @@ accepts legacy TLS versions.
 Seven native scanners return a `ScanResult`. Directory and container image
 scans return a CycloneDX cryptography bill of materials (CBOM) directly.
 The gauges show three [recorded TLS assessments](../../README.md#11-compare-cryptographic-exposure)
-on the 300 to 820 TLS scale. The [archived PostgreSQL comparison](../reports/compare-scans.md#3-compare-two-scans)
+on the 300 to 820 TLS scale. The [archived PostgreSQL comparison](../reports/compare-scans.md#3-compare-three-postgresql-configurations)
 shows the effect of enabling hybrid key exchange in a local source build.
 
 [![BadSSL scored 398 (F), Cloudflare’s PQ test endpoint 600 (C) and the PQC lab 820 (A+). Confirmed IKEv1 support scored 300 (F). Seven native commands produce a ScanResult. Theia returns a CycloneDX CBOM for directories and images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
@@ -73,15 +73,21 @@ may never appear in a handshake.
 
 ## Coverage limits
 
-For **TLS**, check `dependencies[]` and `coverage[]` before concluding that
-a service rejected a cipher. The [legacy OpenSSL helper](../concepts/legacy-openssl.md#coverage-and-limits)
-supports fewer STARTTLS modes than the primary runtime. A skipped sweep
-leaves the affected suites untested.
+**TLS.** A skipped sweep leaves a gap for that runtime. The primary and
+[legacy OpenSSL runtimes](../concepts/legacy-openssl.md#coverage-and-limits)
+can test the same suite. Check `coverage[]` and `evidence[]` for the same
+protocol and suite across both runtimes. In the [saved TLS report](../samples/tls/pq.cloudflareresearch.com.json),
+both recorded `AES128-GCM-SHA256` on TLS 1.2.
 
-For **SSH**, the server advertises its algorithms before the client chooses
+**SSH.** The server advertises its algorithms before the client chooses
 one. The [offer grade](../scans/ssh.md#4-read-the-verdict) can appear while
-readiness remains `unknown`. For **IKE**, a [rejected proposal](../scans/ike.md#5-interpret-the-result)
-confirms a response and leaves the gateway ungraded.
+readiness remains `unknown`.
+
+**IKE.** A rejection applies to one proposal. The [first strongSwan scan](../samples/ike/strongswan-rejected.pdf)
+recorded only rejections and remained ungraded. In the [second scan](../samples/ike/strongswan-confirmed.pdf),
+the gateway rejected two proposals and accepted an IKEv1 Main Mode proposal.
+That acceptance confirmed [IKEv1 support](../scans/ike.md#5-interpret-the-result)
+and set QuScore to **300 (F)**.
 
 ### DNS and mail
 

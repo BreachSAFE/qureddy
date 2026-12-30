@@ -401,5 +401,5 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <rect x="37" y="822" width="14" height="36" rx="6" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.1"/>
 <rect x="39.4" y="824.3" width="9.2" height="31.4" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
 <rect x="41" y="826" width="6" height="28" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
-<text class="copy" x="68" y="848" font-size="25" text-anchor="start" font-weight="550" fill="#eef6ff">When a probe is missing, acceptance of that cipher remains unknown.</text>
+<text class="copy" x="68" y="848" font-size="25" text-anchor="start" font-weight="550" fill="#eef6ff">If a sweep was skipped, check whether another runtime tested the suite.</text>
 </svg>

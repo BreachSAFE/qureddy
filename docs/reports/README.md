@@ -24,7 +24,7 @@ A score tells you where to look. Open the [BadSSL PDF](../samples/tls/badssl.com
 | What did the grade cover? | [QuScore and its assessment scopes](quscore.md) |
 | Why did a hybrid session score 600 (C)? | [Recalculate the score from JSON](quscore-usage.md) |
 | Which factors or limits apply? | [Scoring rules by assessment](quscore-methods.md) |
-| Did a configuration change help? | [Compare two PostgreSQL results](compare-scans.md#3-compare-two-scans) |
+| Did a configuration change help? | [Compare three PostgreSQL configurations](compare-scans.md#3-compare-three-postgresql-configurations) |
 | Why is a DNS score provisional? | [Inspect outstanding DNS controls](../scans/dns.md) |
 
 ## Choose a format
