@@ -1,6 +1,6 @@
 # QuScore™ — Quantum Threat Exposure Score
 
-[QuReddy](../README.md) › [Documentation](README.md) › [Example reports](how-to/sample-output.md)
+[QuReddy](../README.md) › [Documentation](README.md) › [PDF reports](#7-example-scores)
 
 **How prepared is your system for quantum threats?** BreachSAFE’s QuScore
 helps you identify which connections could expose recorded traffic to
@@ -48,7 +48,7 @@ shows how three additional deductions brought the result to **600 C**.
 4. [TLS scoring pillars](#4-scoring-pillars)
 5. [Negotiated paths, offers and deductions](#5-negotiated-vs-offered)
 6. [TLS point tables](#6-point-tables)
-7. [Example scores](#7-example-scores)
+7. [Example scores and PDF reports](#7-example-scores)
 8. [CLI usage](#8-cli-usage)
 9. [Rich output](#9-rich-output)
 10. [Integration](#10-integration)
@@ -95,20 +95,17 @@ A **measured zero** and a **missing observation** have different meanings.
 Confirmed IKEv1 support earns the minimum grade, **300 F**. A silent
 gateway leaves support unknown.
 
-[![Negotiated, offered, rejected, observed, inferred, untestable and unanswered checks carry different evidence. Silence cannot establish rejection.](diagrams/reporting/evidence-states.svg)](diagrams/reporting/evidence-states.svg)
-
 ## 2. NIST categories and QuScore
 
 [NIST’s post-quantum transition guidance](https://csrc.nist.gov/pubs/ir/8547/final)
 covers both key establishment and digital signatures. QuReddy reports
-these roles separately. A category 5 signature can appear on a connection
-that used classical key exchange.
+[each algorithm’s role](diagrams/reference/algorithm-roles.svg) separately.
+A category 5 signature can appear on a connection that used classical
+key exchange.
 
 **BreachSAFE defines the QuScore weights, deductions and grade limits.**
 NIST security categories describe individual algorithm parameter sets.
 A QuScore does not establish FIPS validation or regulatory compliance.
-
-[![The negotiated group identifies key establishment. The issuer signature identifies how the certificate was signed. The subject key has its own algorithm and permitted uses.](diagrams/reference/algorithm-roles.svg)](diagrams/reference/algorithm-roles.svg)
 
 | Standard | Parameter sets | Categories in the same order |
 | --- | --- | --- |
@@ -349,25 +346,37 @@ use a separate rubric.
 
 ## 7. Example scores
 
-These three recorded assessments illustrate different TLS scopes. Open
-the PDF to read the result and the CycloneDX cryptography bill of
-materials (CBOM) to trace each contribution.
+Each preview shows the first page of a Quantum Threat Exposure Report.
+Select a page to open the full PDF with its findings. The CycloneDX
+cryptography bill of materials (CBOM) links each factor to its evidence.
 
-| Report | Calculation | Evidence |
+| Jump to the report | Calculation | Evidence |
 | --- | --- | --- |
-| [BadSSL · 398 F](samples/tls/badssl.com.pdf) | 300 + 70 + 88 + 20 − 20 − 35 − 25 | [TLS offer](samples/tls/badssl.com.cdx.json) |
-| [Cloudflare PQ test · 600 C](samples/tls/pq.cloudflareresearch.com.pdf) | 300 + 125 + 140 + 110 + 35 − 30 − 20 − 35 − 25 | [TLS session](samples/tls/pq.cloudflareresearch.com.cdx.json) |
-| [PQC lab · 820 A+](samples/tls/pqc-lab.pdf) | 300 + 180 + 140 + 110 + 90 | [Alternate TLS probe](samples/tls/pqc-lab.cdx.json) |
+| [BadSSL · 398 F](#badssl-398-f) | 300 + 70 + 88 + 20 − 20 − 35 − 25 | [TLS offer](samples/tls/badssl.com.cdx.json) |
+| [Cloudflare PQ test · 600 C](#cloudflare-pq-test-600-c) | 300 + 125 + 140 + 110 + 35 − 30 − 20 − 35 − 25 | [TLS session](samples/tls/pq.cloudflareresearch.com.cdx.json) |
+| [PQC lab · 820 A+](#pqc-lab-820-a) | 300 + 180 + 140 + 110 + 90 | [Alternate TLS probe](samples/tls/pqc-lab.cdx.json) |
 
-**BadSSL** earned 88 cipher points because the offer established
-80% of the 110-point AES-256-GCM weight. Three deductions covered
-deprecated TLS, 3DES and static RSA. Repeated 3DES findings cost 35
-points in total.
+### BadSSL (398 F)
 
-**[Cloudflare’s PQ test endpoint](https://developers.cloudflare.com/ssl/post-quantum-cryptography/pqc-and-zero-trust/)**
-negotiated X25519MLKEM768 over TLS 1.3. The [HTML report](samples/tls/pq.cloudflareresearch.com.html)
-records one assessment of `pq.cloudflareresearch.com:443` with QuReddy
-0.15.13 on 30 December 2026 UTC. The grade applies to that observation.
+**Why did 22 findings produce only three deductions?** QuReddy deducts
+points once per category. All the 3DES findings on page two cost 35
+points together. The TLS offer earned 88 cipher points, 80% of the
+110 points available for AES-256-GCM in a negotiated session.
+
+[![BadSSL PDF, page one. The TLS offer scored 398 F after deductions for deprecated TLS, 3DES and static RSA.](images/badssl-pdf.png)](samples/tls/badssl.com.pdf)
+
+### Cloudflare PQ test (600 C)
+
+**Why did a hybrid session earn a C?** On
+[Cloudflare’s test endpoint](https://developers.cloudflare.com/ssl/post-quantum-cryptography/pqc-and-zero-trust/),
+`evidence/0000` shows X25519MLKEM768. A separate connection used X25519
+alone (`evidence/0006`). That cost 30 points. Deprecated TLS, 3DES and
+static RSA cost another 80, bringing **710 down to 600**.
+
+[![Cloudflare PQ test PDF, page one. The TLS 1.3 session scored 600 C. The breakdown separates the X25519 fallback from three legacy exposures.](images/cloudflare-pq-pdf.png)](samples/tls/pq.cloudflareresearch.com.pdf)
+
+<details>
+<summary>Trace the Cloudflare score by evidence ID</summary>
 
 | What the report shows | Points | Evidence ID |
 | --- | ---: | --- |
@@ -378,9 +387,20 @@ records one assessment of `pq.cloudflareresearch.com:443` with QuReddy
 | TLS 1.2 static RSA accepted | −25 | `evidence/0059` |
 | **Published TLS session score (710 − 30 − 80)** | **600 C** | — |
 
-**The PQC lab** negotiated ML-KEM-1024 and AES-256-GCM. ML-DSA-87 covered
-all three signature and key requirements. The lab explicitly rejected
-X25519 and TLS 1.0, 1.1 and 1.2.
+</details>
+
+[View the same report in HTML](samples/tls/pq.cloudflareresearch.com.html) · [Check the four deductions in JSON](#8-cli-usage)
+
+### PQC lab (820 A+)
+
+**What earned the highest TLS grade?** The alternate probe negotiated
+ML-KEM-1024 and AES-256-GCM. The handshake signature, leaf key and issuer
+signature all used ML-DSA-87. The lab rejected X25519 alone and TLS 1.0,
+1.1 and 1.2. QuReddy trusted the lab certificate only for this run.
+
+[![Local PQC lab PDF, page one. The alternate TLS probe earned 820 A+ with ML-KEM-1024, ML-DSA-87 and explicit rejection of standalone X25519.](images/pqc-lab-pdf.png)](samples/tls/pqc-lab.pdf)
+
+[More sample reports](how-to/sample-output.md) · [Back to the comparison](#7-example-scores)
 
 ### Check a grade cap
 
@@ -395,8 +415,6 @@ and issuer signature.
 | ML-DSA-87 handshake, X25519 also accepted | 735 | **689 B** | Fallback deduction and ceiling |
 | Identifiable leaf, RSA issuer size unknown | 675 | **675 B** | Zero issuer points |
 | No identifiable leaf | 675 | **675 provisional** | Transport subtotal only |
-
-[![Repeat the same assessment and compare probe coverage before attributing a score change to the server.](diagrams/guides/compare-tls.svg)](diagrams/guides/compare-tls.svg)
 
 ## 8. CLI usage
 
@@ -455,8 +473,6 @@ Read `summary.quscore_reason` and `coverage` whenever a result is incomplete.
 | `raw_score`, `ceiling` | For TLS, compare the arithmetic with the highest eligible score. |
 | `score`, `rating` | A provisional result can have a number and a null letter. Keep missing values distinct from zero. |
 
-[![Match each finding to its observations by evidence ID. Resolve the affected and observed assets independently.](diagrams/reference/json-links.svg)](reference/json-schema.md)
-
 The [scope policy](../src/qureddy/core/score_policy.py) checks which methods
 each scanner can use. The [TLS scorer](../src/qureddy/core/quscore.py)
 grades a selected path. Only findings that cite that transport observation
@@ -469,11 +485,9 @@ independently. [Automate assessments with JSON and jq](how-to/json-output-for-ci
 
 ## 11. SSH offers
 
-**What can a client choose before login?** QuReddy reads the server’s
-algorithm lists and closes the connection before either side selects
-a session algorithm.
-
-[![QuReddy reads the SSH server’s identification and KEXINIT lists, then disconnects before login.](diagrams/scanners/ssh-before-login.svg)](how-to/scan-ssh.md)
+**What can a client choose before login?** QuReddy reads the
+[server’s algorithm lists](how-to/scan-ssh.md) and closes the
+connection before either side selects a session algorithm.
 
 The [SSH scorer](../src/qureddy/core/ssh_score.py) starts at 300.
 It needs a classifiable host key and at least one offered exchange with
@@ -501,9 +515,8 @@ Adding `curve25519-sha256` supplies level 0 and sets the floor. With
 
 **Which part of the delivery did you observe?** A domain lookup establishes
 published controls. A message can establish signature evidence. An SMTP
-connection measures one hop. Each has its own score.
-
-[![A domain, original message, SMTP server, saved receipt and provider report lead to five different email assessments.](diagrams/masterclasses/email-inputs.svg)](how-to/scan/masterclass/email-security.md)
+connection measures one hop. Each [type of email evidence](how-to/scan/masterclass/email-security.md#1-choose-the-evidence)
+has its own score.
 
 ### Domain policy
 
@@ -608,8 +621,6 @@ one PEM or DER certificate. A certificate grade cannot establish a
 trusted chain, revocation status, a hostname match or the key exchange
 a service negotiates.
 
-[![ISRG Root X1 links one certificate observation to the subject public key and the issuer signature algorithm.](diagrams/masterclasses/certificate-relationships.svg)](diagrams/masterclasses/certificate-relationships.svg)
-
 ### Where the points come from
 
 Start at 300. The [algorithm weights](../src/qureddy/core/certificate_strength.py)
@@ -703,8 +714,6 @@ before comparing results.
 supports IKEv2. [RFC 9395 §3](https://www.rfc-editor.org/rfc/rfc9395.html#section-3)
 deprecates IKEv1. BreachSAFE sets the grade for this exposure.
 
-[![A timeout leaves support unknown. A rejection applies to one proposal. A matching Main Mode response establishes a selection before authentication.](diagrams/masterclasses/ike-response-limits.svg)](how-to/scan-ike.md#5-interpret-the-result)
-
 | Gateway response | Result |
 | --- | --- |
 | [Matching IKEv1 proposal](samples/ike/strongswan-confirmed.pdf) | **300 F** · CWE-327 |
@@ -714,7 +723,8 @@ deprecates IKEv1. BreachSAFE sets the grade for this exposure.
 The [scorer](../src/qureddy/core/protocol_score.py) requires an observed
 IKEv1 Main or Aggressive Mode response with state `offered` or `negotiated`
 and no probe failure. The check stops before authentication and tunnel
-setup. [Compare both strongSwan runs](how-to/scan-ike.md#7-verify-against-a-local-responder).
+setup. [Interpret the gateway response](how-to/scan-ike.md#5-interpret-the-result)
+or [compare both strongSwan runs](how-to/scan-ike.md#7-verify-against-a-local-responder).
 
 ## 16. Archived scoring
 
