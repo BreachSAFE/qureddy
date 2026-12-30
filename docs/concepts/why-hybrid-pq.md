@@ -37,7 +37,7 @@ lab session carries one request for made-up data. One 32-byte private
 key turned the X25519-only session from ciphertext into a request with
 its bearer token. [Follow the six steps](#open-the-recorded-x25519-session).
 
-[![Two QuReddy App Wire Trace views of the same recorded frames. As recorded, frames 41, 43 and 45 read Application Data. With one X25519 private key added, frame 43 reads GET /statement.json and the dissection shows the Authorization bearer token.](../images/tls-fallback-before-after.png)](#open-the-recorded-x25519-session)
+[![The same frames of stream 1, before and after one private key. As recorded, frames 41, 43 and 45 read Application Data. With the client X25519 private key added, frame 43 reads GET /statement.json and the dissection shows the Authorization bearer token.](../images/tls-fallback-before-after.png)](#open-the-recorded-x25519-session)
 
 [**Open the recorded session**](#open-the-recorded-x25519-session) ·
 [Read the Wire Trace](#read-the-four-connections-in-qureddy-app) ·
