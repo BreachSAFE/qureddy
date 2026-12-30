@@ -368,7 +368,7 @@ adds a final summary. See the [CLI reference](../reference/cli/saved-email.md#sa
 for SARIF, OCSF and CSV.
 
 For HTML and PDF, the Docker image includes the report tools. A native
-installation needs [`breachsafe-pdf` for both formats](../reference/cli/documents.md#html-and-pdf-prerequisites).
+installation needs [`breachsafe-pdf` for both formats](../reports/html-and-pdf.md#2-generate-the-report-locally).
 Email PDF output also requires WeasyPrint to render the document and
 Poppler’s `pdftotext` to check the result.
 

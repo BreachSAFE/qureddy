@@ -54,7 +54,7 @@ the JSON if the shell merges streams with `2>&1`.
 | --- | --- | --- |
 | `0` | Command succeeded | Review coverage, findings and assessment scope. |
 | `2` | Target or collection failed | Read `summary.failure_category` and any partial report. For `scan dir` or `scan image`, check stderr for [Theia failures](artifacts.md#inventory-bytes-and-errors), including a missing executable. |
-| `3` | Required local tool unavailable or unusable | Check OpenSSL for TLS and certificate scans, `ike-scan` for IKE, or the matching [`breachsafe-pdf` converter](documents.md#html-and-pdf-prerequisites) for HTML and PDF output. |
+| `3` | Required local tool unavailable or unusable | Check OpenSSL for TLS and certificate scans, `ike-scan` for IKE, or the matching [`breachsafe-pdf` converter](../../reports/html-and-pdf.md#2-generate-the-report-locally) for HTML and PDF output. |
 | `4` | Usage, configuration or path error | Check arguments, permissions and output conflicts. |
 | `70` | Internal, rendering or publication failure | Preserve sanitized diagnostics and inspect the destination. |
 

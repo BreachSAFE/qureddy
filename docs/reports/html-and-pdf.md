@@ -53,7 +53,14 @@ The same directory contains the underlying `scan.json` and
 `scan.cdx.json`. Check [exit codes](../reference/cli/diagnostics.md#process-status) if
 generation fails. Use a fresh output path before retrying.
 
-For a native installation, see the [HTML converter requirements](../reference/cli/output.md).
+Add `--theme black` for dark reports. The default is `--theme white`.
+For a host and port, QuReddy names each document
+`qureddy-HOST-PORT-TIME` with the UTC completion time and an `.html`
+or `.pdf` extension.
+
+Docker includes the converter. For a native checkout, install Go and run
+`just report-tools` at the repository root to [build `breachsafe-pdf`](../../third_party/breachsafe-pdf/README.md#build-and-run).
+PDF output also requires WeasyPrint. Email PDF checks use `pdftotext`.
 For an application that launches scans, use the
 [host integration reference](../reference/host-integration.md).
 

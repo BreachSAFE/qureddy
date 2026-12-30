@@ -509,7 +509,7 @@ One has a measured zero. The other has an unresolved control.
 | DANE | 125 |
 | **Total** | **600** |
 
-[Saved snapshots](../reference/cli/dns-snapshots.md#saved-dns-snapshots) can establish
+[Saved snapshots](../reference/cli/dns.md#offline-input) can establish
 up to **375 publication units**. The remaining 225 require live evidence.
 A proven unsigned delegation can establish a zero. A missing authenticated
 data flag alone leaves trust unresolved.

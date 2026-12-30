@@ -537,7 +537,7 @@ They cannot establish whether a collector measured everything you expected.
 | Why is there no finding event? | `findings` and `evidence_ids` | [Nuclei](../../src/qureddy/output/nuclei_jsonl.py), SARIF or OCSF. A DNS answer can exist without generating a finding. |
 | Why is a spreadsheet row missing a certificate? | `scan.csv` is organized by finding | `evidence.csv` and `certificate.pem` preserve public certificate occurrences where available. |
 | Why does the terminal omit a field? | `scan.rich.txt` or `scan.md` | Inspect `scan.json` for the complete native record. Native `scan.jsonl` also has a final summary. |
-| Why does a PDF omit a component? | `scan.cdx.json` → `components` and `annotations` | Compare `cbom.md` with the [HTML or PDF from that run](../reference/cli/documents.md#document-filenames). The document converter consumes CBOM bytes. |
+| Why does a PDF omit a component? | `scan.cdx.json` → `components` and `annotations` | Compare `cbom.md` with the [HTML or PDF from that run](../reports/html-and-pdf.md#3-check-the-evidence). The document converter consumes CBOM bytes. |
 
 For another worked example, the [mail delivery artifacts](../../tests/artifacts/reports/)
 let you trace a message through existing files. Use the

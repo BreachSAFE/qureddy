@@ -1007,7 +1007,7 @@ when a partner disputes the destination in a delivery log.
 Use the shell from section 6 and a fresh folder for each domain. These
 commands save a terminal report, JSON evidence, a CycloneDX cryptography
 bill of materials (CBOM) and Nuclei findings. Use `jq` to inspect the JSON.
-For a printable copy, [install the PDF converter](../reference/cli/documents.md#html-and-pdf-prerequisites)
+For a printable copy, [install the PDF converter](../reports/html-and-pdf.md#2-generate-the-report-locally)
 and add `--format pdf` to the format list.
 
 ```sh

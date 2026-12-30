@@ -43,8 +43,8 @@ scans always emit Theia's CycloneDX inventory.
 | `nuclei` | `scan.nuclei.jsonl` | Finding events for DefectDojo |
 | `sarif` | `scan.sarif` | Rules, results and fingerprints for code review |
 | `ocsf` | `scan.ocsf.jsonl` | One OCSF event per finding |
-| `html` | `report.html` or [endpoint name](documents.md#document-filenames) | Standalone HTML report |
-| `pdf` | `report.pdf` or [endpoint name](documents.md#document-filenames) | Printable report |
+| `html` | `report.html` or [endpoint name](../../reports/html-and-pdf.md#2-generate-the-report-locally) | Standalone HTML report |
+| `pdf` | `report.pdf` or [endpoint name](../../reports/html-and-pdf.md#2-generate-the-report-locally) | Printable report |
 
 ## Choose a destination
 
@@ -131,4 +131,4 @@ the [CBOM](../cbom.md#13-reproducibility). The same result and formatting can
 yield identical CBOM bytes. Native JSON retains its scan ID and timestamps.
 Fresh measurements can change the digest.
 
-[HTML and PDF](documents.md#html-and-pdf-prerequisites) · [Finding exports](finding-exports.md#nuclei-and-email-exports) · [Streams and exit codes](diagnostics.md)
+[HTML and PDF](../../reports/html-and-pdf.md#2-generate-the-report-locally) · [Finding exports](../../reports/trace-a-finding.md#how-findings-appear-in-each-export) · [Streams and exit codes](diagnostics.md)

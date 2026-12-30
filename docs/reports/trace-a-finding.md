@@ -177,4 +177,4 @@ See the [format reference](../reference/cli/output.md) for bundle options and th
   [`scan.jsonl` stream](sample-output.md#2-compare-jsonl-formats)
   uses a different schema.
 
-[Finding export formats](../reference/cli/finding-exports.md) · [Scan and asset identity](../architecture/scan-identity.md)
+[Finding export formats](../reference/cli/output.md#format-names-and-files) · [Scan and asset identity](../architecture/scan-identity.md)

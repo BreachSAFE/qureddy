@@ -87,7 +87,12 @@ See the [signed lab checks](../../engineering/dns-verification.md#live-mail-dns-
 
 ## Offline input
 
-Use [a saved snapshot](dns-snapshots.md#saved-dns-snapshots) with `--offline` to assess recorded answers. A live domain requires network access.
+Run `qureddy scan dns FILE --offline` to [replay a snapshot](../../scans/dns.md#replay-a-snapshot).
+The [sample input](../../../tests/fixtures/dns/snapshot.json) contains a
+`domain` and a `dns` array. Each record identifies the question with
+`name` and `rrtype`, records the `source` and `observed_at` timestamp,
+and stores the response in `status` and `values`. Use one record per
+question. Owners must belong to the domain or one of its subdomains.
 
 ## DNS report and exits
 

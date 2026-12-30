@@ -82,7 +82,7 @@ their own options.
 | `--format FORMAT` | All native scans | Repeat for [multiple files](cli/output.md#choose-a-destination) from one scan |
 | `-o`, `--output PATH` | All native scans | Save the selected formats |
 | `--output-dir DIR` | All native scans | Write the [standard bundle](cli/output.md#standard-bundle), extras and manifest |
-| `--theme white` or `--theme black` | All native scans | Select the [HTML and PDF theme](cli/documents.md#document-theme). Default `white`. |
+| `--theme white` or `--theme black` | All native scans | Select the [HTML and PDF theme](../reports/html-and-pdf.md#2-generate-the-report-locally). Default `white`. |
 | `-v`, `-vv`, `-vvv` | All native scans | Increase [verbosity](cli/diagnostics.md#verbosity-and-diagnostics) |
 | `--compact` | Native except `wallet` | Minify JSON or CBOM |
 | `--deterministic` | Native except `wallet` | Omit per-run CBOM identity and timing |
@@ -103,8 +103,8 @@ query strings and fragments. A foreign scheme fails before collection.
 | Task | Reference |
 | --- | --- |
 | Select formats and verify a bundle | [Files and destinations](cli/output.md) |
-| Set a theme or install a converter | [HTML and PDF](cli/documents.md#html-and-pdf-prerequisites) |
-| Import findings or correlate events | [CSV, Nuclei, SARIF and OCSF](cli/finding-exports.md#nuclei-and-email-exports) |
+| Set a theme or install a converter | [HTML and PDF](../reports/html-and-pdf.md#2-generate-the-report-locally) |
+| Import findings or correlate events | [CSV, Nuclei, SARIF and OCSF](../reports/trace-a-finding.md#how-findings-appear-in-each-export) |
 | Separate reports from diagnostics | [Streams, logging and exit codes](cli/diagnostics.md) |
 | Set paths, providers or credentials | [Environment variables](cli/environment.md) |
 

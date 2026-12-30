@@ -71,7 +71,7 @@ represents a domain or unbound message. `ScanTarget` represents a connection.
 | Input | First step | Evidence owner |
 | --- | --- | --- |
 | Live domain | Resolve the policy owners and mail routes | The requested DNS or email domain |
-| [Snapshot](../reference/cli/dns-snapshots.md#saved-dns-snapshots) | Validate the envelope, domain and each question | The DNS domain in the file |
+| [Snapshot](../reference/cli/dns.md#offline-input) | Validate the envelope, domain and each question | The DNS domain in the file |
 | [Email receipt](../reference/email-profiles.md#interpret-combined-receipts) | Validate the receipt and read its supplied DNS records | The email asset |
 
 One hostname can identify two assets, `dns.domain` and `email.domain`.
@@ -98,4 +98,4 @@ cannot distinguish two captures. A snapshot rejects duplicate pairs and
 owners outside its domain. Keep different resolvers or capture times in
 separate snapshots. A live lookup can follow a hosted MX outside the domain.
 
-[DNS command](../reference/cli/dns.md) · [Email command](../reference/cli/email.md) · [Snapshot format](../reference/cli/dns-snapshots.md#saved-dns-snapshots)
+[DNS command](../reference/cli/dns.md) · [Email command](../reference/cli/email.md) · [Snapshot format](../reference/cli/dns.md#offline-input)

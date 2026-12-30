@@ -27,7 +27,7 @@ completed without a grade, start with [coverage and scope](#investigate-a-scan).
 | Which flags and inputs are supported? | [Commands](cli.md), [STARTTLS modes](starttls-profiles.md), [mail inputs](email-profiles.md) |
 | Which classes and enum values does the source define? | [Generated model catalog](model-catalog.md) |
 | What can a command grade? | [Scanner scope and dependencies](scan-scope.md) |
-| Which fields belong in a saved DNS capture? | [Snapshot input](cli/dns-snapshots.md) and [report observations](dns-observations.md) |
+| Which fields belong in a saved DNS capture? | [Snapshot input](cli/dns.md#offline-input) and [report observations](dns-observations.md) |
 | What did DNS establish? | [DNSSEC and route evidence](../concepts/smtp-dane.md#reading-smtp-dane-coverage), [trusted validators](email-profiles.md#use-a-trusted-dns-validator) |
 | Why is the result ungraded? | [QuScore eligibility](../reports/quscore-methods.md#when-a-grade-is-missing-or-limited), [NIST categories](../reports/quscore-methods.md#nist-categories-and-quscore), [coverage limits](scan-scope.md#coverage-limits) |
 | What produced a finding? | [Evidence](json-schema.md#7-evidence), [registry guidance](json-schema.md#finding-registry), [scanner contract](scan-contract.md) |

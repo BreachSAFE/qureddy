@@ -38,7 +38,7 @@ A score tells you where to look. Open the [BadSSL PDF](../samples/tls/badssl.com
 | Keep the source evidence | JSON | [Inspect a scan in CI](ci.md#4-read-fields-with-jq) |
 | Inventory algorithms and certificates | CycloneDX CBOM | [Generate and validate a CBOM](cbom.md) |
 | Import findings into DefectDojo | Nuclei JSONL | [Create import files](sample-output.md#3-create-files-for-import) |
-| Send events to another tool | JSONL, CSV, SARIF or OCSF | [Compare the export fields](../reference/cli/finding-exports.md) |
+| Send events to another tool | JSONL, CSV, SARIF or OCSF | [Compare the export fields](../concepts/architecture.md#which-fields-survive-each-export) |
 
 ## Verify a finding across reports
 
