@@ -1,0 +1,96 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1154" viewBox="0 0 1200 1154" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Verifying a TLS migration across every hop</title>
+<desc id="desc">Follow seven steps from inventory to continuous verification. Link each route to its data lifetime, observed groups, dependencies, changes, enforcement tests and production records. Repeat the inventory whenever a client, policy or route changes.</desc>
+<defs>
+  <linearGradient id="bg" x2=".9" y2="1"><stop stop-color="#162431"/><stop offset=".56" stop-color="#0d151e"/><stop offset="1" stop-color="#0a1016"/></linearGradient>
+  <pattern id="grid" width="104" height="60" patternUnits="userSpaceOnUse">
+    <path d="M0 0 104 60M0 60 104 0" stroke="#99bdd6" stroke-opacity=".055" stroke-width="1"/>
+    <circle cx="52" cy="30" r="1.5" fill="#82b1cf" fill-opacity=".19"/>
+  </pattern>
+</defs>
+<style>
+  text {font: 24px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#d2e2ec}
+  .tag,.year {font-family:Menlo,Consolas,monospace;font-weight:700;fill:currentColor}
+  .tag {font-size:20px;letter-spacing:.65px}
+  .year {font-size:30px}
+  .event,.title {font-size:32px;font-weight:700;fill:#f4f8fb}
+  .title {font-size:42px}
+  .mono {font:700 28px Menlo,Consolas,monospace;fill:#edf6ff}
+  .result {font-weight:650;font-size:27px;fill:currentColor}
+</style>
+<rect x="0" y="0" width="1200" height="1154" rx="20" fill="url(#bg)" opacity="1"/>
+<rect x="0" y="0" width="1200" height="1154" rx="20" fill="url(#grid)" opacity="1"/>
+<text x="40" y="52" text-anchor="start" class="tag" style="font-size:20px;fill:#7ae0ce">BREACHSAFE / QUREDDY</text>
+<text x="1160" y="52" text-anchor="end" class="tag" style="font-size:20px;fill:#a1cefd">TLS  /  MIGRATION REVIEW</text>
+<text x="40" y="119" text-anchor="start" class="title" style="font-size:42px;fill:#f4f8fb">Verifying a TLS migration across every hop</text>
+<text x="40" y="166" text-anchor="start" class="" style="font-size:24px;fill:#d6e6ee">Client  →  Edge  →  Inspection proxy  →  Origin     ·     Verify each independent TLS connection</text>
+<path d="M40 199H1160" fill="none" stroke="#405569" stroke-width="2" />
+<text x="40" y="246" text-anchor="start" class="tag" style="font-size:20px;fill:#a7bfd1">STEP</text>
+<text x="205" y="246" text-anchor="start" class="tag" style="font-size:20px;fill:#a7bfd1">DECISION</text>
+<text x="734" y="246" text-anchor="start" class="tag" style="font-size:20px;fill:#a7bfd1">EVIDENCE TO KEEP</text>
+<path d="M700 225V1022" fill="none" stroke="#37495a" stroke-width="1.8" />
+<path d="M129 310V975" fill="none" stroke="#516b80" stroke-width="3" />
+<path d="M1110 968H1122Q1154 968 1154 936V344Q1154 312 1122 312H1105" fill="none" stroke="#7ae0ce" stroke-width="2.6" stroke-dasharray="6 7"/>
+<path d="M1117 303L1105 312L1117 321" fill="none" stroke="#7ae0ce" stroke-width="3" />
+<text x="40" y="319" text-anchor="start" class="tag" style="font-size:23px;fill:#a1cefd">01</text>
+<g transform="translate(129 312)"><path d="M0-39 34-19V19L0 39-34 19V-19Z" fill="#152331" stroke="#a1cefd" stroke-width="2"/><path d="M-21-15h42v12h-42z M-21 4h42v12h-42z M-14-9h5M-14 10h5 M9-9h5M9 10h5" fill="none" stroke="#a1cefd" stroke-width="2.7" /></g>
+<text x="205" y="306" text-anchor="start" class="event" style="font-size:29px;fill:#f4f8fb">Discover</text>
+<text x="205" y="341" text-anchor="start" class="" style="font-size:24px;fill:#d6e6ee">Trace every TLS termination point.</text>
+<text x="734" y="306" text-anchor="start" class="event" style="font-size:25px;fill:#a1cefd">Route inventory</text>
+<text x="734" y="341" text-anchor="start" class="" style="font-size:23px;fill:#d6e6ee">Owner, listener, CBOM</text>
+<path d="M205 367H1096" fill="none" stroke="#2d3c49" stroke-width="1.6" />
+<path d="M122 362l7 8 7-8" fill="none" stroke="#a7bfd1" stroke-width="2.3" />
+<text x="40" y="428" text-anchor="start" class="tag" style="font-size:23px;fill:#a1cefd">02</text>
+<g transform="translate(129 421)"><path d="M0-39 34-19V19L0 39-34 19V-19Z" fill="#152331" stroke="#a1cefd" stroke-width="2"/><path d="M-15-20H7L17-10V20H-15Z M7-20V-9H17 M-8-3h15M-8 4h15M-8 11h9" fill="none" stroke="#a1cefd" stroke-width="2.7" /></g>
+<text x="205" y="415" text-anchor="start" class="event" style="font-size:29px;fill:#f4f8fb">Classify</text>
+<text x="205" y="450" text-anchor="start" class="" style="font-size:24px;fill:#d6e6ee">Identify data that must stay private.</text>
+<text x="734" y="415" text-anchor="start" class="event" style="font-size:25px;fill:#a1cefd">Confidentiality lifetime</text>
+<text x="734" y="450" text-anchor="start" class="" style="font-size:23px;fill:#d6e6ee">Data class and years</text>
+<path d="M205 476H1096" fill="none" stroke="#2d3c49" stroke-width="1.6" />
+<path d="M122 471l7 8 7-8" fill="none" stroke="#a7bfd1" stroke-width="2.3" />
+<text x="40" y="537" text-anchor="start" class="tag" style="font-size:23px;fill:#a1cefd">03</text>
+<g transform="translate(129 530)"><path d="M0-39 34-19V19L0 39-34 19V-19Z" fill="#152331" stroke="#a1cefd" stroke-width="2"/><path d="M-21 17H21 M-18 10V0H-10V10Z M-4 10V-9H4V10Z M10 10V-19H18V10Z" fill="none" stroke="#a1cefd" stroke-width="2.7" /></g>
+<text x="205" y="524" text-anchor="start" class="event" style="font-size:29px;fill:#f4f8fb">Measure</text>
+<text x="205" y="559" text-anchor="start" class="" style="font-size:24px;fill:#d6e6ee">Compare offers with actual sessions.</text>
+<text x="734" y="524" text-anchor="start" class="event" style="font-size:25px;fill:#a1cefd">Observed groups</text>
+<text x="734" y="559" text-anchor="start" class="" style="font-size:23px;fill:#d6e6ee">Probe results and logs</text>
+<path d="M205 585H1096" fill="none" stroke="#2d3c49" stroke-width="1.6" />
+<path d="M122 580l7 8 7-8" fill="none" stroke="#a7bfd1" stroke-width="2.3" />
+<text x="40" y="646" text-anchor="start" class="tag" style="font-size:23px;fill:#ffc268">04</text>
+<g transform="translate(129 639)"><path d="M0-39 34-19V19L0 39-34 19V-19Z" fill="#152331" stroke="#ffc268" stroke-width="2"/><path d="M-19 18v-36l32 10-32 11M-24 19h12 M3 10h18M12 1v18" fill="none" stroke="#ffc268" stroke-width="2.7" /></g>
+<text x="205" y="633" text-anchor="start" class="event" style="font-size:29px;fill:#f4f8fb">Prioritize</text>
+<text x="205" y="668" text-anchor="start" class="" style="font-size:24px;fill:#d6e6ee">Find sensitive traffic on classical routes.</text>
+<text x="734" y="633" text-anchor="start" class="event" style="font-size:25px;fill:#ffc268">Migration order</text>
+<text x="734" y="668" text-anchor="start" class="" style="font-size:23px;fill:#d6e6ee">Volume, lifetime, owner</text>
+<path d="M205 694H1096" fill="none" stroke="#2d3c49" stroke-width="1.6" />
+<path d="M122 689l7 8 7-8" fill="none" stroke="#a7bfd1" stroke-width="2.3" />
+<text x="40" y="755" text-anchor="start" class="tag" style="font-size:23px;fill:#ffc268">05</text>
+<g transform="translate(129 748)"><path d="M0-39 34-19V19L0 39-34 19V-19Z" fill="#152331" stroke="#ffc268" stroke-width="2"/><path d="M-18 12v8h36v-8 M0 12V-20M-13-7 0-20 13-7 M-17 3h-5M17 3h5" fill="none" stroke="#ffc268" stroke-width="2.7" /></g>
+<text x="205" y="742" text-anchor="start" class="event" style="font-size:29px;fill:#f4f8fb">Migrate</text>
+<text x="205" y="777" text-anchor="start" class="" style="font-size:24px;fill:#d6e6ee">Upgrade clients, gateways and origins.</text>
+<text x="734" y="742" text-anchor="start" class="event" style="font-size:25px;fill:#ffc268">Deployment record</text>
+<text x="734" y="777" text-anchor="start" class="" style="font-size:23px;fill:#d6e6ee">Client builds and policies</text>
+<path d="M205 803H1096" fill="none" stroke="#2d3c49" stroke-width="1.6" />
+<path d="M122 798l7 8 7-8" fill="none" stroke="#a7bfd1" stroke-width="2.3" />
+<text x="40" y="864" text-anchor="start" class="tag" style="font-size:23px;fill:#7ae0ce">06</text>
+<g transform="translate(129 857)"><path d="M0-39 34-19V19L0 39-34 19V-19Z" fill="#152331" stroke="#7ae0ce" stroke-width="2"/><path d="M0-22l19 7v13Q19 13 0 23Q-19 13-19-2v-13Z M-10-2l7 8L11-9" fill="none" stroke="#7ae0ce" stroke-width="2.7" /></g>
+<text x="205" y="851" text-anchor="start" class="event" style="font-size:29px;fill:#f4f8fb">Enforce</text>
+<text x="205" y="886" text-anchor="start" class="" style="font-size:24px;fill:#d6e6ee">Require approved groups on each leg.</text>
+<text x="734" y="851" text-anchor="start" class="event" style="font-size:25px;fill:#7ae0ce">Acceptance evidence</text>
+<text x="734" y="886" text-anchor="start" class="" style="font-size:23px;fill:#d6e6ee">Allowed and rejected offers</text>
+<path d="M205 912H1096" fill="none" stroke="#2d3c49" stroke-width="1.6" />
+<path d="M122 907l7 8 7-8" fill="none" stroke="#a7bfd1" stroke-width="2.3" />
+<text x="40" y="973" text-anchor="start" class="tag" style="font-size:23px;fill:#7ae0ce">07</text>
+<g transform="translate(129 966)"><path d="M0-39 34-19V19L0 39-34 19V-19Z" fill="#152331" stroke="#7ae0ce" stroke-width="2"/><path d="M-21 1h10l6-16 9 30 6-14h11 M-16-13A21 21 0 0 1 17-12 M16 13A21 21 0 0 1-17 12" fill="none" stroke="#7ae0ce" stroke-width="2.7" /></g>
+<text x="205" y="960" text-anchor="start" class="event" style="font-size:29px;fill:#f4f8fb">Verify continuously</text>
+<text x="205" y="995" text-anchor="start" class="" style="font-size:24px;fill:#d6e6ee">Reconcile requests with connection logs.</text>
+<text x="734" y="960" text-anchor="start" class="event" style="font-size:25px;fill:#7ae0ce">Coverage by route</text>
+<text x="734" y="995" text-anchor="start" class="" style="font-size:23px;fill:#d6e6ee">Verified, exposed, unresolved</text>
+<rect x="40" y="1041" width="1120" height="81" rx="10" fill="#143036" opacity="1"/>
+<path d="M87 1091a16 16 0 1 1 0-20l-1-10m1 10-11-1" fill="none" stroke="#7ae0ce" stroke-width="3" />
+<text x="122" y="1090" text-anchor="start" class="event" style="font-size:26px;fill:#cdfff1">Repeat the review when a client, routing rule or TLS policy changes.</text>
+</svg>
