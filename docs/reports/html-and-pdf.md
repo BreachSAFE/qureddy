@@ -50,7 +50,7 @@ docker run --rm --pull=always --network none \
 
 Open `report.html` or `report.pdf` in `reports/delivery/`.
 The same directory contains the underlying `scan.json` and
-`scan.cdx.json`. Check [exit codes](../reference/exit-codes.md) if
+`scan.cdx.json`. Check [exit codes](../reference/cli/diagnostics.md#process-status) if
 generation fails. Use a fresh output path before retrying.
 
 For a native installation, see the [HTML converter requirements](../reference/cli/output.md).

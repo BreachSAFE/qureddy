@@ -94,7 +94,7 @@ qureddy scan email smtp.example.org:587 --output-dir reports/smtp
 
 ## 4. Validate the final bytes
 
-Keep the [process exit code](../reference/exit-codes.md) with each file.
+Keep the [process exit code](../reference/cli/diagnostics.md#process-status) with each file.
 Without an output option, a single `--format cbom` writes the document
 to stdout. Keep stderr separate for diagnostics. A failed scan can still
 produce a report.

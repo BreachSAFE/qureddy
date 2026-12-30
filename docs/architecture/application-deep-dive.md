@@ -97,7 +97,7 @@ when tracing a missing report. Only a native result reaches the
 
 A handler can reject input before collection, receive a result containing
 partial evidence, or fail while publishing a completed result. The command’s
-[exit code](../reference/exit-codes.md) and the result’s
+[exit code](../reference/cli/diagnostics.md#process-status) and the result’s
 [coverage](assessment.md#coverage-and-failure-handling) describe different stages.
 For example, a failed optional measurement can leave other observations
 usable. A failed writer can leave the measurements complete and the bundle

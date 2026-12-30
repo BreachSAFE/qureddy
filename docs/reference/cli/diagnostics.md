@@ -53,17 +53,22 @@ the JSON if the shell merges streams with `2>&1`.
 | Exit | Meaning | Next check |
 | --- | --- | --- |
 | `0` | Command succeeded | Review coverage, findings and assessment scope. |
-| `2` | Target or collection failed | Read `summary.failure_category` and any partial report. |
-| `3` | Required local tool unavailable or unusable | Inspect tool paths and versions. [Theia failures](artifacts.md#inventory-bytes-and-errors) exit `2`. |
+| `2` | Target or collection failed | Read `summary.failure_category` and any partial report. For `scan dir` or `scan image`, check stderr for [Theia failures](artifacts.md#inventory-bytes-and-errors), including a missing executable. |
+| `3` | Required local tool unavailable or unusable | Check the selected OpenSSL executable for TLS and certificates or `ike-scan` for IKE. |
 | `4` | Usage, configuration or path error | Check arguments, permissions and output conflicts. |
 | `70` | Internal, rendering or publication failure | Preserve sanitized diagnostics and inspect the destination. |
+
+[![Keep the original process status while checking the report and diagnostics.](../../diagrams/reference/exit-codes.svg)](../../diagrams/reference/exit-codes.svg)
 
 ## Interpreting success
 
 A failed signature, a silent IKE gateway and an ungraded snapshot can all
 produce exit `0`. Severity thresholds belong in the consuming policy.
 A live mail policy check with only BIMI available exits `2`, as can an
-unavailable inbox or a failed SMTP connection. See the
-[exit code guide](../exit-codes.md#2-the-codes) for examples.
+unavailable inbox or a failed [SMTP connection](smtp.md#smtp-outcomes).
+
+A shell can create an empty output file before QuReddy checks the input.
+For example, a missing certificate path exits `4`. In CI, [capture the status](../../reports/ci.md#3-branch-on-the-exit-code) before parsing JSON
+so a later command cannot overwrite it.
 
 [Failure categories](../failure-categories.md) · [JSON for CI](../../reports/ci.md)

@@ -138,7 +138,7 @@ For STARTTLS, [compare the same PostgreSQL listener before and after a change](.
 
 ## 6. Troubleshoot
 
-For [exit 2](../reference/exit-codes.md#2-the-codes), check the host, port,
+For [exit 2](../reference/cli/diagnostics.md#process-status), check the host, port,
 connection mode and [failure category](../reference/failure-categories.md).
 For exit `3`, repeat the local capability check. For exit `4`, check the
 target syntax, options and output path. Use `-vv` for diagnostic logs on

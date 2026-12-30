@@ -99,7 +99,7 @@ calls `scan_quscore` for the applicable assessment. Read each field in context.
 
 | Signal | Question it answers |
 | --- | --- |
-| [Process status](../reference/exit-codes.md) | Did the command finish successfully? |
+| [Process status](../reference/cli/diagnostics.md#process-status) | Did the command finish successfully? |
 | `scan.status` and [`coverage[]`](../../src/qureddy/core/coverage.py) | Which checks completed? For partial, failed and skipped work, inspect the reason. |
 | `summary.quscore_reason` | What limits the assessment or prevents a grade? |
 

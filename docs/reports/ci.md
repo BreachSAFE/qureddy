@@ -65,7 +65,7 @@ if [ "$status" -ne 0 ]; then
 fi
 ```
 
-Use the [exit code table](../reference/exit-codes.md#2-the-codes) to
+Use the [exit code table](../reference/cli/diagnostics.md#process-status) to
 identify the next action. A report can exist after a failed scan.
 
 [![Preserve a failed command status. After a successful scan, require one complete report, an assessed certificate grade and only permitted finding severities.](../diagrams/guides/certificate-ci-policy.svg)](../diagrams/guides/certificate-ci-policy.svg)
@@ -204,6 +204,6 @@ See the [stability rules](../reference/json-schema.md#14-stability-rules).
 
 - [Sample output](sample-output.md)
 - [JSON output schema](../reference/json-schema.md)
-- [Exit codes](../reference/exit-codes.md)
+- [Exit codes](../reference/cli/diagnostics.md#process-status)
 - [Failure categories](../reference/failure-categories.md)
 - [Documentation index](../README.md)

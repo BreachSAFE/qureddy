@@ -49,9 +49,8 @@ commands. TLS, SSH, IKE, certificate, wallet, DNS and email scans produce
 a shared [scan result](../architecture/data-model.md). Directory and
 image scans return a CycloneDX inventory from Theia.
 
-For a reporting issue, identify the first missing observation, decision or
-output field. Use the [milestone guide](../reference/milestones.md)
-to find related work before filing a new issue.
+For a reporting issue, [trace the first difference](review-process.md#trace-a-reporting-regression)
+and check [open milestones](https://github.com/BreachSAFE/qureddy/milestones) for related work.
 
 ## 3. Set up a development environment
 

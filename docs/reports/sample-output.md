@@ -298,18 +298,10 @@ alone on each server. [See how fallback affects current scores](quscore.md#3-wha
 
 ### PostgreSQL over STARTTLS
 
-The [archived endpoint reports](quscore-methods.md#8-archived-scoring) compare three
-key exchange configurations on one PostgreSQL listener.
-Each run earned **670 points before key exchange**.
-The base contributed 300, TLS 1.3 added 140, AES-256-GCM added 110,
-the ML-DSA-87 certificate signature added 90 and the
-[clean legacy bonus](quscore-methods.md#clean-legacy-bonus-max-30) added 30.
-
-| Key exchange | Exchange points | Change from X25519 | QuScore |
-| --- | ---: | ---: | ---: |
-| [X25519](../samples/tls/postgres-before.cdx.json) | 40 | — | **710 (B)** |
-| [X25519MLKEM768](../samples/tls/postgres-after.cdx.json) | 125 | +85 | **795 (A)** |
-| [ML-KEM-1024 only](../samples/tls/postgres-pure.cdx.json) | 180 | +140 | **850 (A+)** |
+The [three PostgreSQL assessments](compare-scans.md#3-compare-two-scans)
+show what changed when the listener moved from classical key exchange
+to hybrid support and then to ML-KEM-1024 alone. The final report below
+uses the archived scoring method.
 
 ![PostgreSQL STARTTLS scored 850 (A+) with ML-KEM-1024 and an ML-DSA-87 leaf](../images/postgres-starttls.png)
 

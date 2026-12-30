@@ -10,7 +10,7 @@
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
 
 Use `summary.failure_category` and `scan.status` to interpret the
-[process exit code](exit-codes.md#2-the-codes). A probe can fail while the
+[process exit code](cli/diagnostics.md#process-status). A probe can fail while the
 scan completes. The table gives the exit code when a category is the reason
 the scan failed. Probe-only categories never decide the exit code on their own.
 
@@ -129,7 +129,7 @@ The failure property is absent when no top-level failure category exists.
 ## 6. Related documentation
 
 - [CLI options](cli.md)
-- [Exit codes](exit-codes.md)
+- [Exit codes](cli/diagnostics.md#process-status)
 - [JSON output](json-schema.md)
 - [CBOM output](cbom.md)
 - [Install and troubleshoot](../getting-started/install.md)

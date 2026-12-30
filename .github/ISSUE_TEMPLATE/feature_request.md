@@ -43,8 +43,8 @@ Which surface does the request affect?
 - [ ] P2 (enterprise tier)
 - [ ] Not sure
 
-See the [milestone reference](../../docs/reference/milestones.md) for the
-current shipped and proposed surface.
+Check [scanner coverage](../../docs/reference/scan-scope.md) and
+[open milestones](https://github.com/BreachSAFE/qureddy/milestones) for related work.
 
 ## Alternatives considered
 

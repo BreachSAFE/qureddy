@@ -54,7 +54,7 @@ Two software inventory commands return CycloneDX directly.
 [Open the full scanner map](../images/qureddy-architecture.svg) and start at
 **01 Input**. Follow `badssl.com:443` across the TLS row, then down to
 **08 Consumers**. The panel below the eight stages expands `scan tls`.
-Compare [PostgreSQL and SMTP](../concepts/tls-comparisons.md#postgresql-and-smtp-on-the-wire)
+Compare [PostgreSQL and SMTP](../reference/starttls-profiles.md#1-scope)
 to see how the same collector starts a connection on two different services.
 
 <details>

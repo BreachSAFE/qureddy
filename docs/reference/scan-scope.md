@@ -24,6 +24,8 @@ accepts legacy TLS versions.
 1. [Scan types and scoring scope](#scan-types-and-scoring-scope)
 2. [Scanner and service map](#scanner-and-service-map)
 3. [Runtime dependencies](#runtime-dependencies)
+4. [Coverage limits](#coverage-limits)
+   - [DNS and mail](#dns-and-mail)
 
 ## Scan types and scoring scope
 
@@ -44,7 +46,7 @@ accepts legacy TLS versions.
 Seven native scanners return a `ScanResult`. Directory and container image
 scans return a CycloneDX cryptography bill of materials (CBOM) directly.
 The gauges show three [recorded TLS assessments](../../README.md#11-compare-cryptographic-exposure)
-on the 300 to 820 TLS scale. The [archived PostgreSQL comparison](../concepts/tls-comparisons.md#postgresql-score-comparison)
+on the 300 to 820 TLS scale. The [archived PostgreSQL comparison](../reports/compare-scans.md#3-compare-two-scans)
 shows the effect of enabling hybrid key exchange in a local source build.
 
 [![BadSSL scored 398 (F), Cloudflare’s PQ test endpoint 600 (C) and the PQC lab 820 (A+). Confirmed IKEv1 support scored 300 (F). Seven native commands produce a ScanResult. Theia returns a CycloneDX CBOM for directories and images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
@@ -68,5 +70,35 @@ For a certificate file, [`scan cert`](../engineering/certificate-and-wallet-scan
 reads the certificate offline. For a live TLS service, the collector records
 the chain the peer presented. A certificate found in a container image
 may never appear in a handshake.
+
+## Coverage limits
+
+For **TLS**, check `dependencies[]` and `coverage[]` before concluding that
+a service rejected a cipher. The [legacy OpenSSL helper](../concepts/legacy-openssl.md#coverage-and-limits)
+supports fewer STARTTLS modes than the primary runtime. A skipped sweep
+leaves the affected suites untested.
+
+For **SSH**, the server advertises its algorithms before the client chooses
+one. The [offer grade](../scans/ssh.md#4-read-the-verdict) can appear while
+readiness remains `unknown`. For **IKE**, a [rejected proposal](../scans/ike.md#5-interpret-the-result)
+confirms a response and leaves the gateway ungraded.
+
+### DNS and mail
+
+[![Check the DNS response, resolver verdict and MX routes to identify the missing control.](../diagrams/reference/ungraded-dns.svg)](../diagrams/reference/ungraded-dns.svg)
+
+| Observation | How to interpret it |
+| --- | --- |
+| Provisional DNS score | Read `summary.quscore.gaps`. [Saved snapshots](cli/dns-snapshots.md#saved-dns-snapshots) cover up to five controls. DNSSEC and DANE require live checks. |
+| SPF or DMARC missing | Check `evidence[].dns`. Confirmed absence can earn zero. A failed lookup leaves a gap. |
+| DNSSEC `indeterminate` | Check the [resolver and validation receipts](email-profiles.md#use-a-trusted-dns-validator) before classifying the zone as unsigned. |
+| No DANE credit | A null MX declares that the domain accepts no mail. For a published route, verify [MX selection and TLSA trust](../concepts/smtp-dane.md#reading-smtp-dane-coverage), then compare the peer certificate. |
+| Domain policy score | Check [one SMTP connection](cli/smtp.md#smtp-server-targets) for transport evidence or verify an [original message](cli/saved-email.md#saved-email-evidence) for DKIM. |
+| SMTP exit `2` | Read the [SMTP outcome](cli/smtp.md#smtp-outcomes). An EHLO reply that omits required STARTTLS establishes an adverse result. A connection failure leaves transport unassessed. |
+
+To trace a TXT policy finding, follow `findings[].evidence_ids` to the DNS
+record in `scan.json`. Match its finding hash in the [CBOM annotations](cbom.md#findings-as-annotations).
+The subject can be the `endpoint` root. If the native report lacks the record,
+check `coverage[]` and the [failure category](failure-categories.md).
 
 [Command reference](cli.md) · [Command handlers](../architecture/application-deep-dive.md#command-handlers-and-packages) · [All inputs and outputs](../images/scan-routes.svg)

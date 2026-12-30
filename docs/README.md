@@ -78,7 +78,7 @@ Explore the [certificate and algorithm graph](images/badssl-kryptonite-graph.png
   and compare [a measured zero with a gap](concepts/dns-score.md#a-zero-and-a-gap).
 - **Trace a finding.** [Match a finding across reports](reports/trace-a-finding.md) or look up [registry guidance and CWE mappings](reference/json-schema.md#finding-registry)
   and follow the evidence IDs in [native JSON](reference/json-schema.md).
-- **Automate a decision.** Check the [exit code](reference/exit-codes.md),
+- **Automate a decision.** Check the [exit code](reference/cli/diagnostics.md#process-status),
   [failure category](reference/failure-categories.md) and [coverage in CI](reports/ci.md).
 - **Share a report.** Choose an [output format](reference/cli/output.md),
   [import findings into DefectDojo](reports/sample-output.md) or
