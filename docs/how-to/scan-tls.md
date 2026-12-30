@@ -41,7 +41,7 @@ qureddy capabilities
 
 Confirm that the selected OpenSSL supports `X25519MLKEM768`. Set
 `QUREDDY_OPENSSL` to the absolute executable path if the wrong build
-is selected. A [capability check](../reference/cli.md#qureddy-capabilities)
+is selected. A [capability check](../reference/cli/capabilities.md)
 only reports what the local installation can test.
 
 ## 2. Scan a direct TLS endpoint
@@ -103,7 +103,7 @@ To check one connection with peer verification, follow the
 
 ## 4. Machine output
 
-To compare reports from the same scan, write a [bundle](../reference/cli.md#10-output-formats)
+To compare reports from the same scan, write a [bundle](../reference/cli/output.md)
 to a fresh directory. Save the exit status before inspecting the files.
 
 ```sh
@@ -148,7 +148,7 @@ For [exit 2](../reference/exit-codes.md#2-the-codes), check the host, port,
 connection mode and [failure category](../reference/failure-categories.md).
 For exit `3`, repeat the local capability check. For exit `4`, check the
 target syntax, options and output path. Use `-vv` for diagnostic logs on
-stderr. The [timeout](../reference/cli.md#4-qureddy-scan-tls) applies to
+stderr. The [timeout](../reference/cli/tls.md) applies to
 each probe, so the entire scan can take longer.
 
 ## 7. Custom SNI
@@ -168,4 +168,4 @@ The command line alone cannot establish which virtual host replied.
 - [Compare evidence across scans](use-cases.md)
 - [Read JSON in CI](json-output-for-ci.md)
 - [Generate a CBOM](generate-a-cbom.md)
-- [CLI reference](../reference/cli.md#4-qureddy-scan-tls)
+- [CLI reference](../reference/cli/tls.md)

@@ -31,7 +31,7 @@ to evaluate coverage and findings.
 | --- | --- |
 | Certificate | A chain can contain high-severity findings and have an `insufficient` grade. Check `findings[]` and `summary.quscore_reason`. |
 | DNS | An incomplete DNS snapshot can leave the domain ungraded. Check `summary.quscore.gaps` for the missing controls. |
-| [Live SMTP](cli.md#smtp-server-targets) | A verified session can lack a certificate inventory. Check coverage for both the session and the certificate. |
+| [Live SMTP](cli/smtp.md#smtp-server-targets) | A verified session can lack a certificate inventory. Check coverage for both the session and the certificate. |
 | IKE | Silence or explicit rejection can leave `scan.status` at `no_response` or `rejected` with unknown readiness. |
 
 TLS and certificate scans can exit `3` for an unusable OpenSSL installation.

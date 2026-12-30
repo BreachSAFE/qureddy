@@ -64,7 +64,7 @@ which peer answers each probe.
 DNS response availability and DNSSEC trust are separate. A system resolver
 reply leaves DNSSEC indeterminate. QuReddy can use an authenticated DNS
 over TLS validator or check a direct positive answer against a configured
-test-zone DNSKEY. [DNS coverage](../architecture/dns-evidence.md) records
+test-zone DNSKEY. [DNS coverage](dns-evidence.md) records
 the source of trust. Local chain validation remains `not_run`.
 A saved DNSSEC label cannot establish a live validation result.
 

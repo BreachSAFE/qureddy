@@ -10,7 +10,7 @@
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Engineering](README.md)
 
 Use these rules for authorized changes to QuReddy. Start with the
-[contribution policy](../../CONTRIBUTING.md) and [architecture](../explanation/architecture.md).
+[contribution policy](../../CONTRIBUTING.md) and [architecture](../architecture/README.md).
 See the [code examples](examples.md) for short excerpts and the
 [review process](review-process.md) for the evidence to include with a change.
 

@@ -14,7 +14,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
 
-A [wallet scan](../reference/cli.md#6-qureddy-scan-wallet) has two identities.
+A [wallet scan](../reference/cli/wallet.md) has two identities.
 `target.subject` names the public account. `target.locator` names the
 configured primary provider. After a failed request, a different provider
 can supply the account data. Check the HTTP evidence to identify each one.
@@ -127,7 +127,7 @@ network packets.
 | Operator to CLI | Supply only a public address. Keep private keys and recovery phrases out of command arguments. |
 | Scanner to provider | Each attempted provider receives the address in a request path or JSON-RPC body. `QUREDDY_ESPLORA_URL` and `QUREDDY_ETH_RPC` each replace the corresponding default list, including fallback destinations. |
 | Scanner to OpenSSL | A separate subprocess requests the primary provider's certificates when a supported executable is available. |
-| Scanner to disk | [Saved reports](../reference/cli.md#10-output-formats) can include the address, URLs, request details, response excerpts and provider certificates. Review those fields before sharing. |
+| Scanner to disk | [Saved reports](../reference/cli/output.md) can include the address, URLs, request details, response excerpts and provider certificates. Review those fields before sharing. |
 
 See the [data model](../architecture/data-model.md) for the shared evidence and finding
 types and [scan identity](../architecture/scan-identity.md) for matching records across runs.

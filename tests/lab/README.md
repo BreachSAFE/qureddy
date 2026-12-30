@@ -12,7 +12,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../../docs/README.md) › [Architecture](../../docs/explanation/architecture.md)
+[QuReddy](../../README.md) › [Documentation](../../docs/README.md) › [Architecture](../../docs/architecture/README.md)
 
 ## Contents
 

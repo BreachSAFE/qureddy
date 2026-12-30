@@ -38,7 +38,7 @@ shared `ScanResult`. The [scanner contract](../reference/scan-contract.md)
 describes how the CLI calls each scanner.
 
 The [system architecture](../architecture/architecture.md) maps the components
-and the [service map](../architecture/README.md#scanner-and-service-map) shows all nine commands.
+and the [service map](../reference/scan-scope.md#scanner-and-service-map) shows all nine commands.
 The example below follows one directory through two different commands.
 
 [![The certificate scanner builds native evidence and a ScanResult. The directory scanner delegates to Theia, which produces a standalone CBOM.](../diagrams/explanation/directory-inventories.svg)](../diagrams/explanation/directory-inventories.svg)
@@ -86,7 +86,7 @@ between an offer and a negotiated choice matters when comparing servers.
 | `scan ike` | A [bounded adapter](../../src/qureddy/scanners/ike/adapter.py) runs `ike-scan` and parses replies to specific proposals. | Replies can identify modes, transforms or rejections. Discovery leaves peer identity and tunnel establishment unverified. |
 
 The TLS scanner checks its local OpenSSL capabilities before attempting a
-handshake. A missing [legacy OpenSSL helper](../architecture/legacy-openssl.md)
+handshake. A missing [legacy OpenSSL helper](legacy-openssl.md)
 can limit coverage of older ciphers. The versions in `dependencies` identify
 the local tools. Those versions cannot identify the server’s TLS library.
 
@@ -105,14 +105,14 @@ the same mail system.
 
 Neither domain check opens an SMTP connection. Publishing a TLSA record
 alone cannot prove that a server presents a matching certificate. Likewise,
-a successful SMTP check applies only to the [specified server and port](../reference/cli.md#smtp-server-targets).
+a successful SMTP check applies only to the [specified server and port](../reference/cli/smtp.md#smtp-server-targets).
 
 QuReddy records `indeterminate` for DNSSEC when using the system resolver. With a
 [trusted validating resolver](../reference/email-profiles.md#use-a-trusted-dns-validator),
 the resolver validates the chain. QuReddy records that source and leaves
 local chain validation marked `not_run`. If that resolver fails,
 QuReddy leaves a gap without retrying through system DNS. The
-[DNS evidence model](../architecture/dns-evidence.md) explains how these
+[DNS evidence model](dns-evidence.md) explains how these
 observations support separate DNS publication and email policy assessments.
 
 ## 4. How findings link to evidence
@@ -187,7 +187,7 @@ For the human-readable reports, check the input to each writer.
 ### Trace a missing field
 
 For example, when a certificate appears in Rich4 but seems absent in PDF,
-use the same [bundle](../reference/cli.md#10-output-formats) throughout.
+use the same [bundle](../reference/cli/output.md) throughout.
 
 1. **Confirm capture.** Check `evidence[].certificate` and the coverage
    receipt in `scan.json`. Compare the DER fingerprint and evidence ID.
@@ -208,6 +208,6 @@ status refers to file publication. Check scan coverage separately.
 Repeated `--format` options with `-o DIRECTORY` write just the selected
 reports without a manifest.
 
-Follow the [application deep dive](../architecture/application-deep-dive.md#9-output-projections)
+Follow the [publication guide](../architecture/report-publication.md#output-projections)
 for function names or the [data model](../architecture/data-model.md)
 to locate the source of a field.

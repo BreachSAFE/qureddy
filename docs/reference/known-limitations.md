@@ -35,7 +35,7 @@ executable. Keep `QUREDDY_OPENSSL` for the modern runtime.
 QUREDDY_LEGACY_OPENSSL=/opt/openssl-legacy/bin/openssl qureddy scan tls www.example.org:443 --format rich -vvv
 ```
 
-The [legacy helper](../architecture/legacy-openssl.md#coverage-and-limits)
+The [legacy helper](../explanation/legacy-openssl.md#coverage-and-limits)
 also supports fewer STARTTLS modes. A successful modern handshake cannot
 rule out every legacy option.
 
@@ -69,13 +69,13 @@ flowchart TD
 | --- | --- |
 | SPF or DMARC missing | Check the DNS question and response in `evidence[].dns`. A confirmed absence can earn zero. A lookup error leaves a gap. |
 | DNSSEC `indeterminate` | The default resolver path supplies no trusted verdict. [Configure a trusted validator](email-profiles.md#use-a-trusted-dns-validator) before concluding that a zone is unsigned. |
-| TLSA records with no DANE credit | Check [MX selection and TLSA trust](../architecture/dns-evidence.md#reading-smtp-dane-coverage) for each selected route. Publication alone cannot prove that a server presented a matching certificate. |
-| Units earned without a grade | Read `summary.quscore.gaps`. The [DNS method](../architecture/dns-evidence.md#standalone-dns-scoring-budget) requires all seven controls. Saved snapshots cover at most five. DNSSEC and DANE require live checks. |
-| A domain grade with no SMTP session | Domain scans leave the server connection untested. [Give a server and port](cli.md#smtp-server-targets) to check one connection. |
-| No DKIM verdict from a domain | A signature check needs the original signed bytes. Use [an inbox](email-profiles.md#collect-an-original-from-a-test-inbox) or [an original message](cli.md#saved-email-evidence). |
+| TLSA records with no DANE credit | Check [MX selection and TLSA trust](../explanation/smtp-dane.md#reading-smtp-dane-coverage) for each selected route. Publication alone cannot prove that a server presented a matching certificate. |
+| Units earned without a grade | Read `summary.quscore.gaps`. The [DNS method](../explanation/dns-score.md#standalone-dns-scoring-budget) requires all seven controls. Saved snapshots cover at most five. DNSSEC and DANE require live checks. |
+| A domain grade with no SMTP session | Domain scans leave the server connection untested. [Give a server and port](cli/smtp.md#smtp-server-targets) to check one connection. |
+| No DKIM verdict from a domain | A signature check needs the original signed bytes. Use [an inbox](email-profiles.md#collect-an-original-from-a-test-inbox) or [an original message](cli/saved-email.md#saved-email-evidence). |
 
 An SMTP server that omits required STARTTLS and one that never answers
-can both produce exit `2`. Inspect the [SMTP outcome](cli.md#smtp-server-targets).
+can both produce exit `2`. Inspect the [SMTP outcome](cli/smtp.md#smtp-server-targets).
 The former is direct adverse evidence. The latter leaves the connection unassessed.
 
 ## 3. What each scan can establish
@@ -86,8 +86,8 @@ The former is direct adverse evidence. The latter leaves the connection unassess
 | [SSH](../how-to/scan-ssh.md#4-read-the-verdict) | The offer grade covers advertised algorithms. Readiness can remain `unknown` because the client has yet to select an exchange. |
 | [IKE](../how-to/scan-ike.md#5-interpret-the-result) | Confirmed IKEv1 Main or Aggressive Mode support scores **300 (F)** for protocol exposure. A rejected proposal establishes that the gateway responded and leaves the assessment ungraded. |
 | [Certificate](../quscore-methods.md#5-offline-certificates) | A single certificate can earn a grade. Bundles and directories provide an inventory. Offline input cannot establish deployment. |
-| [Wallet](cli.md#6-qureddy-scan-wallet) | Public accounts have no custody or signing grade. Online queries disclose the address to the indexer. |
-| [Directory](cli.md#7-qureddy-scan-dir) and [image](cli.md#8-qureddy-scan-image) | Theia identifies cryptographic assets in files. A library or configuration file alone cannot establish a negotiated protocol. |
+| [Wallet](cli/wallet.md) | Public accounts have no custody or signing grade. Online queries disclose the address to the indexer. |
+| [Directory](cli/artifacts.md#directory-input) and [image](cli/artifacts.md#image-reference-and-access) | Theia identifies cryptographic assets in files. A library or configuration file alone cannot establish a negotiated protocol. |
 
 ## 4. Missing results in an export
 

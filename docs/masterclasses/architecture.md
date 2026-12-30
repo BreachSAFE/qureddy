@@ -54,7 +54,7 @@ Two software inventory commands return CycloneDX directly.
 [Open the full scanner map](../images/qureddy-architecture.svg) and start at
 **01 Input**. Follow `badssl.com:443` across the TLS row, then down to
 **08 Consumers**. The panel below the eight stages expands `scan tls`.
-Compare [PostgreSQL and SMTP](../architecture/architecture.md#postgresql-and-smtp-on-the-wire)
+Compare [PostgreSQL and SMTP](../explanation/tls-comparisons.md#postgresql-and-smtp-on-the-wire)
 to see how the same collector starts a connection on two different services.
 
 <details>
@@ -190,10 +190,10 @@ determine which claim the evidence supports.
 | [`ike`](ike.md) | Gateway and UDP port. Interpret each exchange and transport. | A rejection, a transform offer or a limited Phase 1 selection. Discovery leaves peer authentication open. |
 | [`cert`](../tutorials/your-first-scan.md) | Local PEM or DER file, or certificate directory. | Key, issuer signature, role and validity. A single eligible certificate can receive a grade for its key purpose. |
 | [`wallet`](../explanation/wallet-evidence.md) | Public address with optional `--type`. Query an indexer or RPC provider. | Check the account’s signing key in wallet evidence and the provider’s certificate in TLS evidence. |
-| [`dns`](../architecture/dns-evidence.md) | Domain or saved DNS observations. | Published controls and the source of DNSSEC assurance. TLSA publication alone leaves the SMTP peer match open. |
+| [`dns`](../explanation/dns-evidence.md) | Domain or saved DNS observations. | Published controls and the source of DNSSEC assurance. TLSA publication alone leaves the SMTP peer match open. |
 | [`email`](../how-to/scan/masterclass/email-security.md) | Domain, SMTP host and port, file, stdin, inbox or receipt. | Publisher policy, a session, message, delivery or provider assessment, depending on the evidence. |
-| [`dir`](../reference/cli.md#7-qureddy-scan-dir) | Local directory through Theia. | Cryptographic material found in files. |
-| [`image`](../reference/cli.md#8-qureddy-scan-image) | Container image reference through Theia. | Cryptographic material in that image. A deployed service may load a different key. |
+| [`dir`](../reference/cli/artifacts.md#directory-input) | Local directory through Theia. | Cryptographic material found in files. |
+| [`image`](../reference/cli/artifacts.md#image-reference-and-access) | Container image reference through Theia. | Cryptographic material in that image. A deployed service may load a different key. |
 
 ### SSH offers and IKE replies
 
@@ -251,7 +251,7 @@ queries `_25._tcp.<host>` for up to eight eligible hosts.
 [![DNS records carry separate response and DNSSEC states. The email command selects publisher policy, a verified SMTP connection, an original message, an inbox or imported checks according to the input.](../images/dns-email.svg)](../images/dns-email.svg)
 
 Read `evidence[].dns.status` with `dnssec`. A record can be present while
-its authenticity remains `indeterminate`. The [DANE assessment](../architecture/dns-evidence.md#reading-smtp-dane-coverage)
+its authenticity remains `indeterminate`. The [DANE assessment](../explanation/smtp-dane.md#reading-smtp-dane-coverage)
 checks publication on selected routes. A live certificate match needs
 separate peer evidence. `rrset_sha256` identifies a record set. It cannot
 tell you which algorithm signed it.
@@ -341,7 +341,7 @@ protocol version would be a different observation.
 
 [`collect_legacy_lane`](../../src/qureddy/scanners/tls/_collection.py)
 creates one record per protocol sweep and a separate record per
-accepted cipher. The [BadSSL sweep](../architecture/architecture.md#from-a-badssl-handshake-to-defectdojo)
+accepted cipher. The [BadSSL sweep](../how-to/trace-a-finding.md#from-a-badssl-handshake-to-defectdojo)
 records two 3DES suites for TLS 1.0. Each weak-cipher finding points back
 to the protocol record for its runtime.
 
@@ -597,7 +597,7 @@ They cannot establish whether a collector measured everything you expected.
 
 For another worked example, the [mail delivery artifacts](../../tests/artifacts/reports/)
 let you trace a message through existing files. Use the
-[report format table](../reference/cli.md#10-output-formats) to distinguish
+[report format table](../reference/cli/output.md) to distinguish
 requested exports from standard bundle contents.
 
 ## 8. Extend the product
@@ -621,6 +621,6 @@ observation and follow it to the consumers.
    of the same capture. Check the subject and links as well as the values.
    A matching component count can hide a key linked to the wrong certificate.
 
-Continue with the [application deep dive](../architecture/application-deep-dive.md)
+Continue with the [dispatch guide](../architecture/application-deep-dive.md)
 for function names and the [scanner contract](../reference/scan-contract.md)
 for collector interfaces.

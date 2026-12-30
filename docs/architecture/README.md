@@ -14,46 +14,47 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-Follow a scan from the first handshake to the final report. The
-[system architecture](architecture.md) shows where QuReddy collects
-evidence and calculates **QuScore**. The [application deep dive](application-deep-dive.md)
-traces the calls from the CLI to the report writers.
+Follow a request from the caller to the report. Start with the [system overview](architecture.md) for the component boundaries or pick the decision you need to trace.
 
 ## Contents
 
-1. [Scanner and service map](#scanner-and-service-map)
-2. [Architecture guides](#architecture-guides)
+1. [Design questions](#design-questions)
+2. [Two result paths](#two-result-paths)
+3. [Related documentation](#related-documentation)
 
-## Scanner and service map
+## Design questions
 
-Seven native scanners return a `ScanResult`. Directory and container image
-scans return a CycloneDX cryptography bill of materials (CBOM) directly.
-The gauges show three [recorded TLS assessments](../../README.md#11-compare-cryptographic-exposure)
-on the 300–820 TLS scale. The [archived PostgreSQL comparison](architecture.md#how-quscore-measures-the-change)
-shows the effect of enabling hybrid key exchange in a local source build.
-
-[![BadSSL scored 398 (F), Cloudflare’s PQ test endpoint 600 (C) and the PQC lab 820 (A+). Confirmed IKEv1 support scored 300 (F). Seven native commands produce a ScanResult. Theia returns a CycloneDX CBOM for directories and images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
-
-[Open the full-size map](../diagrams/architecture/scanner-service-map.svg) ·
-[Trace a BadSSL finding](../masterclasses/architecture.md#4-follow-a-badssl-finding) ·
-[Compare exported fields](../explanation/architecture.md#which-fields-survive-each-export)
-
-## Architecture guides
-
-| What do you want to trace? | Where to start |
+| Question | Read |
 | --- | --- |
-| Which scanner handles a target, and what can it score? | [Nine scan types](architecture.md#scan-types-and-scoring-scope) · [Runtime boundaries](architecture.md#runtime-boundaries) |
-| Which functions run after I enter a command? | [Application deep dive](application-deep-dive.md#3-runtime-call-graph) · [Command handlers](application-deep-dive.md#command-handlers-and-packages) |
-| Why did a PostgreSQL endpoint gain 85 points? | [QuScore before and after hybrid key exchange](architecture.md#how-quscore-measures-the-change) |
-| Which pre-login offers determine an SSH grade? | [SSH call trace](application-deep-dive.md#ssh) · [QuScore factors](../quscore-methods.md#3-ssh-offers) |
-| When does an IKE reply earn a grade? | [Two strongSwan reports](../how-to/scan-ike.md#7-verify-against-a-local-responder) · [IKEv1 exposure](../quscore-methods.md#7-ikev1-exposure) |
-| What evidence supports a verdict? | [The result tree](data-model.md#2-the-result-tree) · [Verdict calculation](data-model.md#3-how-a-verdict-is-built) |
-| How do I match the same finding in two reports? | [Scan and asset identity](scan-identity.md) · [Finding identifiers](architecture.md#match-a-finding-across-exports) |
-| Which TLS checks depend on the legacy helper? | [OpenSSL runtimes](legacy-openssl.md) · [Partial and skipped sweeps](legacy-openssl.md#coverage-and-limits) |
-| Why does a DNS report show earned units without a grade? | [Seven DNS controls](dns-evidence.md#standalone-dns-scoring-budget) |
-| What can DNS records tell me about a mail delivery? | [DNS and email evidence](dns-evidence.md) · [Email source selection](application-deep-dive.md#email-routing-and-score-scopes) |
-| Which wallet observations belong to the provider? | [Wallet accounts and provider evidence](../explanation/wallet-evidence.md) |
-| Which exports include the underlying evidence? | [Report formats](architecture.md#choose-a-report-format) · [Trace DKIM and SMTP findings across exports](data-model.md#31-how-findings-appear-in-each-export) |
+| What runs in QuReddy and what runs outside it? | [Components and runtime boundaries](architecture.md) |
+| Who chooses a collector and calls the scanner? | [Dispatch and collection](application-deep-dive.md) |
+| How do assets, observations and findings fit together? | [Result model](data-model.md#2-the-result-tree) |
+| What stays the same across executions? | [Scan and asset identity](scan-identity.md) |
+| Where does a measurement become a verdict? | [Assessment and validation](assessment.md) |
+| How do writers share results and publish files? | [Report publication](report-publication.md) |
 
-[Browse the diagram library](../diagrams/README.md) ·
-[Explore illustrated guides](../diagrams/guides.md)
+## Two result paths
+
+```mermaid
+flowchart TD
+    accTitle: QuReddy result paths
+    accDescr: A native scanner returns a ScanResult to the caller. The CLI can render it in several formats. The artifact adapter returns a CycloneDX inventory to the CLI.
+    CLI[CLI] -->|Native input| Native[Native scanner]
+    MCP[MCP tool] --> Native
+    Native --> Result[ScanResult]
+    Result -->|CLI| Writers[Report writers]
+    Result -->|MCP| Reply[Structured reply]
+    CLI -->|Artifact input| Adapter[Theia adapter]
+    Adapter --> Inventory[CycloneDX inventory]
+```
+
+A native scan supplies one result to all requested writers. The artifact
+path supplies a finished inventory. A CycloneDX file can come from either
+path, so the file extension alone cannot tell you which checks ran.
+
+## Related documentation
+
+- [Command reference](../reference/cli.md) lists inputs, flags and destinations.
+- [Scanner scopes](../reference/scan-scope.md) connect each command to the evidence it collects.
+- [Engineering guides](../engineering/README.md) trace the implementation of individual scanners.
+- [Report examples](../how-to/trace-a-finding.md) follow a finding across formats.

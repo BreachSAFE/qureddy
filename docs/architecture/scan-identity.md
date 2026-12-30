@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+
 # Scan and asset identity
 
 <a href="https://breachsafe.io/qureddy">
@@ -83,27 +88,10 @@ reports describe the same asset.
 
 ## Match findings to observations
 
-The [saved delivery](../../tests/artifacts/reports/delivery.json) contains
-two findings on the same `email.domain` asset. One cites a DKIM signature.
-The other cites the TLS negotiation for an SMTP session. Filtering by
-asset alone returns both observations.
-
-[![The DKIM finding links to email.dkim.signature. The SMTP session finding links to tls.negotiation. Both belong to the same email.domain asset. Hashes are abbreviated.](../diagrams/architecture/delivery-identity.svg)](../diagrams/architecture/delivery-identity.svg)
-
-Run this [jq](https://jqlang.org/) query from the repository root to
-follow each `evidence_ids` reference. It prints the rule, the observation
-type and the first ten characters of each hash shown above.
-
-```sh
-jq -r '
-  INDEX(.evidence[]; .id) as $observations |
-  .findings[] as $finding |
-  $finding.evidence_ids[] as $id |
-  $observations[$id] as $observation |
-  [$finding.rule_id, $observation.evidence_type,
-   $finding.finding_hash[:10], $observation.identity_hash[:10]] | @tsv
-' tests/artifacts/reports/delivery.json
-```
+Follow `findings[].evidence_ids` to each observation in the run. The
+finding and its sources can refer to different assets. Filtering by asset
+alone can also return unrelated observations. The [worked example](../how-to/trace-a-finding.md#resolve-a-delivery-observation)
+shows the join for two findings on the same asset.
 
 During [result assembly](data-model.md#2-the-result-tree), QuReddy replaces
 temporary evidence IDs and updates the references on findings. Evidence and
@@ -122,14 +110,6 @@ A certificate's DER fingerprint contributes to the observation and to a
 finding that uses it as primary evidence. Changing only the PEM line breaks
 preserves that fingerprint. Repeated copies can share a full hash while
 their visible IDs differ by suffixes such as `-dup-02`.
-
-For a [recorded SMTP session](../../tests/test_email_smtp_identity.py),
-`email.smtp.session` is the rule. The finding type distinguishes encryption,
-plaintext, unavailable STARTTLS, a failed upgrade and an unknown outcome.
-Peer verification also contributes to the hash. A delivery without a session
-keeps the `email.delivery` identity. For [Postmaster reports](../../tests/test_email_postmaster_exports.py),
-a changed compliance outcome or reason code changes the hash. Daily rate
-samples and measurement dates alone leave that conclusion unchanged.
 
 ## Compare two runs
 
@@ -162,3 +142,5 @@ hostnames or row positions.
 - [CycloneDX](../reference/cbom.md) normally includes `qureddy:scan.id`.
   A CBOM produced with `--deterministic` omits the run ID. Keep the JSON
   report alongside it when you need execution provenance.
+
+[Result model](data-model.md) · [Report publication](report-publication.md)

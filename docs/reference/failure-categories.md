@@ -55,7 +55,7 @@ the scan failed. Probe-only categories never decide the exit code on their own.
 | `parse_ambiguous` | `2` | no | Response contained conflicting group evidence or a malformed SSH KEXINIT |
 | `unexpected_group` | `2` | no | TLS selected a group other than the requested group |
 
-An [SMTP server check](cli.md#smtp-server-targets) makes one attempt. A
+An [SMTP server check](cli/smtp.md#smtp-server-targets) makes one attempt. A
 failed leaf inventory can appear in coverage after a successful connection
 without changing the scan's exit code.
 

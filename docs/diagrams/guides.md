@@ -75,7 +75,7 @@ examples and the detailed flow.
 | --- | --- |
 | [Two views of endpoint evidence](explanation/readiness-and-inventory.svg) | [Explanation](../explanation/README.md#from-observation-to-decision) |
 | [One delivery, two cryptographic risks](explanation/delivery-risks.svg) | [Harvest now, decrypt later](../explanation/hndl.md#2-read-a-real-delivery-report) |
-| [Two scans of the same directory](explanation/directory-inventories.svg) | [Architecture](../explanation/architecture.md#1-how-a-scan-reaches-a-report) |
+| [Two scans of the same directory](explanation/directory-inventories.svg) | [Directory inventories](../explanation/architecture.md#1-how-a-scan-reaches-a-report) |
 | [Where endpoint data enters the report](explanation/protocol-boundary.svg) | [Threat model and scope](../explanation/threat-model.md#4-target-assumptions) |
 | [Inside a hybrid TLS session](explanation/hybrid-session.svg) | [Why hybrid post-quantum key exchange](../explanation/why-hybrid-pq.md#1-why-combine-two-mechanisms) |
 
@@ -85,7 +85,7 @@ examples and the detailed flow.
 | --- | --- |
 | [Decode occurrence provenance](reference/occurrence-grammar.svg) | [CBOM occurrence provenance grammar](../reference/cbom-occurrence-provenance.md#1-grammar) |
 | [Find the observations behind an annotation](reference/cbom-finding-join.svg) | [CycloneDX 1.7 CBOM reference](../reference/cbom.md#7-findings-evidence-and-verdicts) |
-| [Where multiple formats are saved](reference/report-destinations.svg) | [CLI reference](../reference/cli.md#10-output-formats) |
+| [Where multiple formats are saved](reference/report-destinations.svg) | [CLI reference](../reference/cli/output.md) |
 | [A rule, a score factor and their sources](reference/registry-lookup.svg) | [Crypto registry reference](../reference/crypto-registry.md#1-trace-a-report-field) |
 | [What to check after a command exits](reference/exit-codes.svg) | [Reference: Exit codes](../reference/exit-codes.md#3-why-these-values) |
 | [When QuReddy retries a TLS probe](reference/tls-retries.svg) | [Failure category reference](../reference/failure-categories.md#4-retry-behavior) |

@@ -47,7 +47,7 @@ flowchart TD
 
 ## 2. Find the affected component
 
-Use reports from one [bundle](cli.md#10-output-formats) for comparison.
+Use reports from one [bundle](cli/output.md) for comparison.
 Include the command, scope, expected result and the first field that differs.
 Remove credentials and private message content. Follow the
 [security policy](../../SECURITY.md) for private disclosures.

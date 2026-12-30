@@ -2,10 +2,9 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Generate checked data-model reference sections from the QuReddy source AST.
 
-The generator owns two bounded sections in ``docs/architecture/data-model.md``:
+The generator owns two bounded sections in ``docs/reference/model-catalog.md``:
 the enum table and the annotated-field relationship graph. It declares every
-class discovered under ``src/qureddy`` and rejects duplicate class names rather
-than silently dropping one.
+class discovered under ``src/qureddy`` and rejects duplicate class names.
 """
 
 from __future__ import annotations
@@ -23,7 +22,7 @@ _ENUM_BASES = frozenset({"Enum", "IntEnum", "StrEnum"})
 _COLLECTION_TYPES = ("frozenset[", "list[", "Mapping[", "tuple[")
 _REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
 _SOURCE_ROOT = _REPOSITORY_ROOT / "src" / "qureddy"
-_DOCUMENT = _REPOSITORY_ROOT / "docs" / "architecture" / "data-model.md"
+_DOCUMENT = _REPOSITORY_ROOT / "docs" / "reference" / "model-catalog.md"
 _ENUM_START = "<!-- BEGIN GENERATED: enum-table -->"
 _ENUM_END = "<!-- END GENERATED: enum-table -->"
 _GRAPH_START = "<!-- BEGIN GENERATED: class-graph -->"
@@ -128,9 +127,9 @@ def _graph(classes: Sequence[ClassInfo]) -> str:
         for field_type in info.fields:
             tokens = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", field_type))
             for target in (tokens & names) - {info.name}:
-                many = any(container in field_type for container in _COLLECTION_TYPES)
+                is_collection = any(container in field_type for container in _COLLECTION_TYPES)
                 relation = "-->" if target in enums else "*--"
-                edges.add((info.name, relation, target, "*" if many else ""))
+                edges.add((info.name, relation, target, "*" if is_collection else ""))
 
     output = [
         "```mermaid",
@@ -206,7 +205,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         if rendered == _DOCUMENT.read_text(encoding="utf-8"):
             return 0
         print(
-            "docs/architecture/data-model.md is stale; "
+            "docs/reference/model-catalog.md is stale; "
             "run `uv run --locked python scripts/gen_data_model.py --write`",
             file=sys.stderr,
         )

@@ -38,7 +38,7 @@ receipt. A new connection to that server could yield different results.
 
 The [JSON report](../reference/json-schema.md) retains the complete scan
 records. The CBOM groups them by the cryptographic assets they describe.
-Directory and image scans return [Theia’s inventory](../reference/cli.md#7-qureddy-scan-dir)
+Directory and image scans return [Theia’s inventory](../reference/cli/artifacts.md#directory-input)
 directly. The QuReddy-specific links below apply to the CBOM built from
 a QuReddy scan result.
 

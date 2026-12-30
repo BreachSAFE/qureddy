@@ -579,7 +579,7 @@ flowchart TD
 - `scan dns DOMAIN` and `scan email DOMAIN` now share MX and SMTP TLSA
   lookups through the system resolver, including third-party mail hosts.
   Plain DNS leaves DNSSEC trust indeterminate. See
-  [mail domain DNS](docs/reference/cli.md#mail-domain-dns) and #1865.
+  [mail domain DNS](docs/reference/cli/dns.md#mail-domain-dns) and #1865.
 - For domains with an eligible mail route and a valid MTA-STS indicator,
   `scan email` retrieves the published policy over verified HTTPS. The
   report distinguishes retrieval from SMTP delivery. See #1675.
@@ -646,7 +646,7 @@ flowchart TD
 ### Added
 
 - Use `qureddy scan dns` to inspect saved DNS records or query a
-  [configured local mail zone](docs/reference/cli.md#local-mail-dns).
+  [configured local mail zone](docs/reference/cli/dns.md#local-mail-dns).
   Email policy and inbox reports now collect MX and applicable SMTP TLSA
   records from that same loopback service.
 - Verify direct positive DNS answers with a pinned zone key. The report

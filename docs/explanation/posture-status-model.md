@@ -130,7 +130,7 @@ Check the SMTP session for the key exchange that the server negotiated.
 ## 7. Rich4 translation guide
 
 Rich4 translates the [status families](#2-status-families) for terminal
-readers. The [CLI reference](../reference/cli.md#10-output-formats) explains
+readers. The [CLI reference](../reference/cli/output.md) explains
 how to save the terminal report alongside the underlying JSON.
 
 ### 7.1 The translation path
@@ -285,5 +285,5 @@ is `protected_defeasible` even with an A grade.
 | Canonical result | [`core/models.py`](../../src/qureddy/core/models.py) |
 | Posture evaluation | [`scanners/common/posture.py`](../../src/qureddy/scanners/common/posture.py) |
 | Assessment panel | [`output/rich4/assessment.py`](../../src/qureddy/output/rich4/assessment.py) |
-| Developer class graph | [Data model](../architecture/data-model.md) |
+| Developer class graph | [Generated model catalog](../reference/model-catalog.md#classes-and-annotated-fields) |
 | TLS scan guidance | [Scan a TLS endpoint](../how-to/scan-tls.md) |
