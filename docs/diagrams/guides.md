@@ -59,8 +59,8 @@ follows a connection from the carrier network to the origin.
 | --- | --- | --- |
 | Passive collection | [Harvest now, decrypt later](../images/harvest-now-decrypt-later.svg) | [Nation-state collection](../masterclasses/tls-security.md#1-nation-state-collection-and-the-exposure-window) |
 | TLS termination | [Client, gateway and origin](masterclasses/tls-trust-boundaries.svg) | [Interception and the software supply chain](../masterclasses/tls-security.md#2-interception-and-the-software-supply-chain) |
-| Key establishment | [A. Hybrid handshake](masterclasses/tls-handshake.svg) | [Handshake integrity](../masterclasses/tls-security.md#handshake-integrity) |
-| Threat model | [B. X25519 fallback under passive surveillance](masterclasses/tls-handshake-exposure.svg) | [Compare the two handshakes](../concepts/why-hybrid-pq.md#1-why-combine-two-mechanisms) |
+| Key establishment | [A. Hybrid handshake](masterclasses/tls-handshake.svg) | [How the two secrets protect a recording](../masterclasses/tls-security.md#a-hybrid-key-exchange-protects-the-recording) |
+| Threat model | [B. X25519 fallback under passive surveillance](masterclasses/tls-handshake-exposure.svg) | [When the server accepts X25519 alone](../concepts/why-hybrid-pq.md#b-when-the-server-accepts-x25519-alone) |
 | Classical fallback | [Hybrid and classical probes](reporting/tls-control-probes.svg) | [Cloudflare Research measurements](../masterclasses/tls-security.md#4-cloudflare-research-and-classical-fallback) |
 
 The [DNS security masterclass](../masterclasses/dns-security.md)
@@ -110,8 +110,8 @@ or open a specific piece of evidence.
 | [One delivery, two cryptographic risks](explanation/delivery-risks.svg) | [Harvest now, decrypt later](../concepts/hndl.md#2-read-a-real-delivery-report) |
 | [Two scans of the same directory](explanation/directory-inventories.svg) | [Directory inventories](../concepts/architecture.md#1-how-a-scan-reaches-a-report) |
 | [Where endpoint data enters the report](explanation/protocol-boundary.svg) | [Threat model and scope](../concepts/threat-model.md#4-target-assumptions) |
-| [Inside a hybrid TLS session](explanation/hybrid-session.svg) | [How hybrid key exchange protects TLS traffic](../concepts/why-hybrid-pq.md#7-migration-and-acceptance-criteria) |
-| [Same AES cipher, different quantum exposure](explanation/tls-record-protection.svg) | [How TLS keys protect recorded traffic](../masterclasses/tls-security.md#3-tls-key-establishment-and-forward-secrecy) |
+| [Inside a hybrid TLS session](explanation/hybrid-session.svg) | [Migration and acceptance criteria](../concepts/why-hybrid-pq.md#7-migration-and-acceptance-criteria) |
+| [Same AES cipher, different quantum exposure](explanation/tls-record-protection.svg) | [How TLS keys protect recorded traffic](../masterclasses/tls-security.md#3-how-tls-policy-changes-the-risk-to-recorded-traffic) |
 | [HTTPS interception in Kazakhstan](explanation/tls-interception-measurements.svg) | [What researchers measured from two locations](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails) |
 | [One service, four connection paths](explanation/tls-client-trust.svg) | [Direct TLS, fiber collection, interception and restricted clients](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails) |
 | [TLS interception at both endpoints](explanation/tls-interception-peers.svg) | [Certificate and ClientHello observations](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails) |
