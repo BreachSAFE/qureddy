@@ -135,27 +135,10 @@ how to save the terminal report alongside the underlying JSON.
 
 ### 7.1 The translation path
 
-[![Observations and findings determine the interpretation. Findings also determine the highest severity. The summary carries both to Rich4.](../diagrams/reporting/tls-assessment.svg)](../diagrams/reporting/tls-assessment.svg)
-
-<details>
-<summary>How evidence contributes to a TLS assessment</summary>
-
-```mermaid
-flowchart TD
-    accTitle: How evidence contributes to a TLS assessment
-    accDescr: Observations and findings determine the interpretation. Findings also determine the highest severity. The summary carries both to Rich4.
-    observations["Evidence"] --> findings["Findings"]
-    observations --> posture["Interpretation"]:::focus
-    findings --> posture
-    findings --> severity["Highest severity"]
-    posture --> report["Scan summary"]
-    severity --> report
-    report --> panel["Rich4 assessment"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
+QuReddy combines TLS observations and findings in `summary.interpretation`.
+The `summary.highest_severity` field records the highest severity across all
+findings. Rich4 can therefore show a hybrid exchange alongside a low-severity
+finding for a separate connection that used X25519 alone.
 
 ### 7.2 Canonical status families
 
@@ -274,33 +257,12 @@ when those hashes change.
 
 ### 7.9 Cross-format contract
 
-[![Rich4 serves terminal users, JSON and native JSONL serve machine consumers, Nuclei JSONL feeds DefectDojo and the visualizer reads the CycloneDX inventory.](../diagrams/reporting/report-consumers.svg)](../diagrams/reporting/report-consumers.svg)
+Keep the [native JSON](../reference/json-schema.md) to trace findings back
+to observations. Native JSONL includes the final summary. Nuclei JSONL
+exports individual findings for DefectDojo and omits the summary.
+HTML and PDF use the same CycloneDX inventory.
 
-<details>
-<summary>Who consumes each report format</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Who consumes each report format
-    accDescr: Rich4 serves terminal users, JSON and native JSONL serve machine consumers, Nuclei JSONL feeds DefectDojo and the visualizer reads the CycloneDX inventory.
-    Result["One immutable ScanResult"]:::focus --> Rich4["Rich4"]
-    Result --> JSON["JSON and JSONL"]
-    Result --> Nuclei["Nuclei JSONL"]
-    Result --> CBOM["CycloneDX CBOM"]
-    Rich4 --> Operator["Operator"]
-    JSON --> API["Machine consumer"]
-    Nuclei --> DefectDojo["DefectDojo"]
-    CBOM --> Viewer["BreachSAFE CBOM<br/>Visualizer"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
-Projections expose different subsets of the result. For example, native JSONL
-includes a final summary, while Nuclei JSONL emits findings only. Keep the
-[native JSON](../reference/json-schema.md) when you need the full set of
-evidence links.
+[Choose a report for your task](../how-to/README.md#choose-a-report).
 
 ### 7.10 Worked example
 

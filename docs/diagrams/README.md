@@ -14,7 +14,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-Browse the [54 illustrated guides](guides.md) for commands, scoring and examples.
+Browse the [illustrated guides](guides.md) for commands, scoring and examples.
 The maps below trace a scan through the application and into a report.
 
 ## Contents

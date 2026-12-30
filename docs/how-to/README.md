@@ -33,23 +33,14 @@ follows a signed message through verification, reporting and import.
 
 ## Choose a report
 
-[![A native scan can supply full JSON evidence for automation, a CycloneDX inventory for asset review and Nuclei events for a finding tracker.](../diagrams/guides/choose-a-report.svg)](../diagrams/guides/choose-a-report.svg)
+| Task | Format | Example |
+| --- | --- | --- |
+| Check a grade and its limits | Rich | [Read the terminal assessment](../quscore-usage.md#1-read-the-terminal-output) |
+| Share a report | PDF or HTML | [Compare three TLS reports](../quscore.md#4-what-do-the-reports-show) |
+| Trace a finding to its evidence | JSON | [Read fields with jq](json-output-for-ci.md#4-read-fields-with-jq) |
+| Import findings into DefectDojo | Nuclei JSONL | [Create import files](sample-output.md#3-create-files-for-import) |
+| Review cryptographic assets | CycloneDX CBOM | [Generate and validate a CBOM](generate-a-cbom.md) |
 
-<details>
-<summary>Choose a report for the next task</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Choose a report for the next task
-    accDescr: A native scan can supply full JSON evidence for automation, a CycloneDX inventory for asset review and Nuclei events for a finding tracker.
-    Scan["One native scan"]:::focus --> Review["Automate a check"]
-    Scan --> Assets["Inventory assets"]
-    Scan --> Track["Track findings"]
-    Review --> JSON["Native JSON"]:::result
-    Assets --> CBOM["CycloneDX CBOM"]:::result
-    Track --> Nuclei["Nuclei JSONL"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
+Request multiple formats in one scan to keep the results comparable.
+[See where each report gets its data](../images/report-outputs.svg)
+or [compare filenames and CLI options](../reference/cli.md#10-output-formats).

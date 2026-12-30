@@ -33,7 +33,7 @@ examples and the detailed flow.
 | --- | --- |
 | [Choose a scan by target](guides/choose-a-scan.svg) | [QuReddy Documentation](../README.md#1-choose-a-scan) |
 | [From a certificate to a live service](guides/first-live-scan.svg) | [Your first post-quantum readiness scan](../tutorials/your-first-scan.md#3-choose-a-live-check) |
-| [Choose a report by task](guides/choose-a-report.svg) | [How-to guides](../how-to/README.md#choose-a-report) |
+| [Where each report gets its data](../images/report-outputs.svg) | [How-to guides](../how-to/README.md#choose-a-report) |
 | [Run the bundled examples offline](guides/docker-offline.svg) | [Run QuReddy with Docker](../how-to/docker.md#1-pull-the-release-image) |
 | [Check a CBOM before using its findings](guides/review-cbom.svg) | [How to generate a CBOM](../how-to/generate-a-cbom.md#4-validate-the-final-bytes) |
 | [Verify the wheel before installation](guides/verify-wheel.svg) | [Install and troubleshoot QuReddy](../how-to/install.md#verify-a-signed-source-archive) |
@@ -49,9 +49,7 @@ examples and the detailed flow.
 | [Reading a QuScore](reporting/read-quscore.svg) | [QuScore™ for TLS, SSH, IKEv1, email, certificates and DNS](../quscore.md#1-what-does-quscore-measure) |
 | [What a CBOM finding refers to](reporting/cbom-subjects.svg) | [CBOM design and CycloneDX interoperability](../explanation/cbom-design.md#2-the-document-shape-native-cyclonedx-throughout) |
 | [Two Markdown views of a scan](reporting/markdown-reports.svg) | [Markdown output architecture](../explanation/markdown-output-architecture.md#1-output-map) |
-| [How TLS evidence reaches the summary](reporting/tls-assessment.svg) | [Posture status model](../explanation/posture-status-model.md#71-the-translation-path) |
 | [Two negotiations, two readiness results](reporting/tls-control-probes.svg) | [Posture status model](../explanation/posture-status-model.md#74-readiness-and-severity-are-different-dimensions) |
-| [Where to send a scan result](reporting/report-consumers.svg) | [Posture status model](../explanation/posture-status-model.md#79-cross-format-contract) |
 
 ## Masterclasses
 

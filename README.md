@@ -103,7 +103,7 @@ accepted X25519 alone on a separate connection (−30). Deprecated TLS,
 | [Cloudflare PQ test · **600 (C)**](docs/samples/tls/pq.cloudflareresearch.com.pdf) | **TLS session.** Negotiated X25519MLKEM768. Other connections confirmed X25519 fallback, deprecated TLS, 3DES and static RSA. | [CBOM](docs/samples/tls/pq.cloudflareresearch.com.cdx.json) |
 | [PQC lab · **820 (A+)**](docs/samples/tls/pqc-lab.pdf) | **Alternate TLS probe.** Negotiated ML-KEM-1024 with ML-DSA-87 authentication. The lab rejected X25519 and TLS 1.0–1.2. | [CBOM](docs/samples/tls/pqc-lab.cdx.json) |
 
-[Explore four archived reports in the BreachSAFE CBOM Visualizer](docs/how-to/sample-output.md#compare-saved-reports).
+[See how the three scores were calculated](docs/quscore.md#4-what-do-the-reports-show).
 
 ### 1.2 Measure a configuration change
 
