@@ -18,49 +18,35 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 >
 > — Adapted from [Jack Kornfield, *Buddha’s Little Instruction Book*](https://www.wildmind.org/blogs/on-practice/jack-kornfield-the-trouble-is-you-think-you-have-time)
 
-For decades, the security of the Internet has rested on assumptions
-about the computing resources an adversary would need to defeat the
-cryptography protecting our communications. Advances in quantum computing
-and AI-assisted research are forcing security teams to revisit those
-assumptions.
+**Both clients verified the same TLS server. Only one used post-quantum
+key exchange.** We held the certificate, protocol and cipher suite
+constant and changed the key exchange group each client offered.
 
-The consequences extend well beyond a browser session. Governments,
-healthcare providers, financial institutions and operators of critical
-infrastructure rely on cryptography to authenticate services, distribute
-software and protect sensitive information. **Much of that information
-must remain confidential for decades.**
+| Lab observation | First connection | Second connection |
+| --- | --- | --- |
+| TLS version | TLS 1.3 | TLS 1.3 |
+| Record cipher | AES-256-GCM | AES-256-GCM |
+| Handshake signature | ML-DSA-87 | ML-DSA-87 |
+| Certificate validation | Lab trust store · passed | Lab trust store · passed |
+| **Selected group** | **X25519MLKEM768** | **X25519** |
 
-The [US National Security Agency](https://www.nsa.gov/Press-Room/News-Highlights/Article/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
-reports that adversaries are already collecting encrypted information
-for future decryption. [Canada’s Cyber Centre](https://www.cyber.gc.ca/sites/default/files/national-cyber-threat-assessment-2027-2028.pdf#page=44)
+[Two bytes in each server reply](#wire-evidence) distinguish those
+connections. The first establishes **hybrid support**. The second
+shows that **the server permits classical key exchange**. The clients
+verified the server’s identity locally. The public handshake fields
+identify the group each connection used.
+
+The [US National Security Agency](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
+reports that adversaries already collect encrypted information for
+future decryption. [Canada’s Cyber Centre](https://www.cyber.gc.ca/sites/default/files/national-cyber-threat-assessment-2027-2028.pdf#page=44)
 identifies information with lasting intelligence value as a priority
-for state actors. [NIST is urging organizations to accelerate migration](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security),
+for state actors. [NIST urges faster migration](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security),
 starting with critical and high-risk systems.
 
-How much protection does an organization gain when it enables
-post-quantum cryptography on a service that still accepts classical
-connections?
-
-We tested two clients against a single TLS server. On the first
-connection, the client verified the server’s identity and negotiated
-a hybrid key exchange.
-
-| Security control | First connection |
-| --- | --- |
-| Protocol | **TLS 1.3** |
-| Record protection | **AES-256-GCM** |
-| Key exchange | **X25519MLKEM768** |
-| Handshake signature | **ML-DSA-87** |
-| Certificate validation | **Verified against the lab trust store** |
-
-The second client verified the same server identity and negotiated
-the same protocol and cipher. This time the server accepted **X25519
-alone**.
-
-[Two bytes in the server’s reply](#wire-evidence) identify the group
-that protected each session. **The first connection proved that the
-server supported hybrid key exchange. The second proved that clients
-were free to omit it.**
+For a service carrying sensitive records, start with the **least
+protected connection the service will accept**. Then measure how often
+requests use that connection and how long the information must stay
+confidential.
 
 [PQC lab PDF · 820 A+](../samples/tls/pqc-lab.pdf) ·
 [Cloudflare Research PDF · 600 C](../samples/tls/pq.cloudflareresearch.com.pdf) ·
@@ -107,6 +93,7 @@ were free to omit it.**
 - [Resumption and early data](#resumption-and-early-data)
 - [Cloudflare Research and classical fallback](#cloudflare-research-and-classical-fallback)
 - [How the server proved its identity](#how-the-server-proved-its-identity)
+- [Where the 3DES warning came from](#where-the-3des-warning-came-from)
 - [Why three reports show the same cipher](#why-three-reports-show-the-same-cipher)
 - [Reading the ML-KEM-1024 lab report](#reading-the-ml-kem-1024-lab-report)
 - [Where a TLS policy takes effect](#where-a-tls-policy-takes-effect)
@@ -798,7 +785,9 @@ separate acceptance criteria.
 ML-DSA for digital signatures. A signing migration also depends on
 support across the issuer, server, client and trust store.
 
-**The 3DES warning came from a third connection.** In the same report,
+### Where the 3DES warning came from
+
+**The legacy result came from a third connection.** In the same report,
 `evidence/0046` records `DES-CBC3-SHA` on TLS 1.0. The legacy probe
 established that the listener still accepted 3DES. The two TLS 1.3
 connections above used AES throughout.
@@ -811,10 +800,25 @@ negotiated a hybrid exchange and also accepted X25519 alone. BadSSL’s
 score rests on an accepted TLS 1.2 cipher offer. The cipher name alone
 cannot distinguish those three outcomes.
 
-| [PQC lab · 820 A+](../samples/tls/pqc-lab.pdf) | [Cloudflare Research · 600 C](../samples/tls/pq.cloudflareresearch.com.pdf) | [BadSSL · 398 F](../samples/tls/badssl.com.pdf) |
-| :---: | :---: | :---: |
-| [![Lab PDF showing ML-KEM-1024 key exchange, ML-DSA-87 signatures and rejection of standalone X25519.](../images/pqc-lab-pdf.png)](../samples/tls/pqc-lab.pdf) | [![Cloudflare report showing hybrid TLS 1.3, a separate classical control and three legacy deductions.](../images/cloudflare-pq-pdf.png)](../samples/tls/pq.cloudflareresearch.com.pdf) | [![BadSSL report showing an accepted TLS 1.2 offer, a verified certificate and three legacy deductions.](../images/badssl-pdf.png)](../samples/tls/badssl.com.pdf) |
-| [PQC lab CBOM](../samples/tls/pqc-lab.cdx.json) | [Cloudflare CBOM](../samples/tls/pq.cloudflareresearch.com.cdx.json) | [BadSSL CBOM](../samples/tls/badssl.com.cdx.json) |
+| Report and QuScore | What QuReddy scored | Saved inventory |
+| --- | --- | --- |
+| [PQC lab · **820 A+**](../samples/tls/pqc-lab.pdf) | An alternate probe completed a session (`tls_probe`). | [Lab CBOM](../samples/tls/pqc-lab.cdx.json) |
+| [Cloudflare Research · **600 C**](../samples/tls/pq.cloudflareresearch.com.pdf) | The primary session completed (`session`). Other connections confirmed additional exposures. | [Cloudflare CBOM](../samples/tls/pq.cloudflareresearch.com.cdx.json) |
+| [BadSSL · **398 F**](../samples/tls/badssl.com.pdf) | A TLS 1.2 cipher offer was accepted (`tls_offer`). The key exchange earned zero points. | [BadSSL CBOM](../samples/tls/badssl.com.cdx.json) |
+
+<details>
+<summary>Cloudflare Research · Read the session score and the separate deductions</summary>
+
+[![Cloudflare PDF showing the primary hybrid session and separate deductions for classical fallback and three legacy exposures.](../images/cloudflare-pq-pdf.png)](../samples/tls/pq.cloudflareresearch.com.pdf)
+
+</details>
+
+<details>
+<summary>BadSSL · Read the offer score and the verified certificate chain</summary>
+
+[![BadSSL PDF showing the scored TLS 1.2 offer, verified certificate and three legacy deductions.](../images/badssl-pdf.png)](../samples/tls/badssl.com.pdf)
+
+</details>
 
 The [full-page lab report](#reading-the-ml-kem-1024-lab-report)
 separates ML-KEM-1024 key establishment from ML-DSA-87 authentication.
@@ -866,7 +870,8 @@ exchange points because it lacked a qualifying exchange measurement.
 
 The Cloudflare JSON records seven completed coverage checks. This
 command prints the coverage counts and the factors that contributed to
-the session score.
+the session score. The saved file reports **7 complete** checks. Its final
+line reads `session  600  C`.
 
 ```sh
 jq -r '(.coverage | group_by(.state)[] | [.[0].state, length] | @tsv),
