@@ -182,7 +182,7 @@ default proposals. If the gateway rejects them, compare the proposed
 transforms with its configured policy before drawing conclusions about
 IKEv1 support.
 
-[Check the IKEv1 scoring rule](../quscore.md#15-ikev1-exposure) · [Trace the rejection](../masterclasses/ike.md#2-reconstruct-a-rejection)
+[Check the IKEv1 scoring rule](../quscore-methods.md#7-ikev1-exposure) · [Trace the rejection](../masterclasses/ike.md#2-reconstruct-a-rejection)
 
 ## 8. Related documentation
 

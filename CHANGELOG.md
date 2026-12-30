@@ -231,7 +231,7 @@ flowchart TD
   and certificate bundle retain the public certificates.
 - TLS QuScore deducts 20 points for deprecated protocols, 35 for weak
   ciphers and 25 for obsolete TLS 1.2 key exchange. Each category counts
-  once per endpoint. The [score breakdown](docs/quscore.md#5-negotiated-vs-offered)
+  once per endpoint. The [score breakdown](docs/quscore-methods.md#what-costs-points)
   links each deduction to evidence. Rescan endpoints whose saved scores
   used earlier weights before strict validation.
 - A separate TLS 1.3 handshake that confirms classical fallback alongside
@@ -705,7 +705,7 @@ flowchart TD
   collects one matching original from a dedicated inbox, retrieves DKIM
   and ARC keys through DNS and reports the message alongside the domain
   policy. [MailHog and IMAPS setup](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox).
-- [Email QuScore v2](docs/quscore.md#12-email) separates publisher controls,
+- [Email QuScore v2](docs/quscore-methods.md#4-email) separates publisher controls,
   message signing, transport and provider measurements. Confirmed zero points
   now produce a numeric result. Unverified declarations remain provisional.
 - Email policy and signature checks can use a loopback DNS server for
@@ -864,7 +864,7 @@ flowchart TD
 
 ### Added
 
-- The [NIST category reference](docs/quscore.md#2-nist-categories-and-quscore)
+- The [NIST category reference](docs/quscore-methods.md#nist-categories-and-quscore)
   shows how two different TLS configurations produce the same summary.
 - Run `just test-quscore` to replay the grade controls and write a JUnit report.
 

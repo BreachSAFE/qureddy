@@ -35,7 +35,7 @@ inside an image. [QuScore](quscore.md) explains which results earn a grade.
 | --- | --- | --- |
 | [TLS and STARTTLS](how-to/scan-tls.md) | `scan tls` | Negotiated group, accepted cipher suites, certificate chain and [server name](how-to/scan-ip-with-sni.md) |
 | [SSH and SFTP](how-to/scan-ssh.md) | `scan ssh` | Key exchange, host keys, ciphers and MACs offered before login |
-| [IKE gateway](how-to/scan-ike.md) | `scan ike` | [Confirmed IKEv1 exposure](quscore.md#15-ikev1-exposure), replies and rejected proposals |
+| [IKE gateway](how-to/scan-ike.md) | `scan ike` | [Confirmed IKEv1 exposure](quscore-methods.md#7-ikev1-exposure), replies and rejected proposals |
 | [Mail domain](reference/cli.md#mail-domain-dns) | `scan dns` | Published controls, DNSSEC and TLSA records |
 | [Email](how-to/scan/masterclass/email-security.md) | `scan email` | Domain policy, SMTP transport, message signatures or saved delivery evidence |
 | [X.509 certificates](how-to/sample-output.md#5-compare-certificate-and-tls-results) | `scan cert` | Public keys, signatures, validity and permitted use |
@@ -71,8 +71,9 @@ to distinguish a published TLSA record from an authenticated one.
 - **Assess future decryption risk.** [Harvest now, decrypt later](explanation/hndl.md)
   uses one delivery to explain how hybrid transport and an RSA signature can coexist.
 - **Interpret a grade.** [Compare the recorded scores](diagrams/README.md#quscore-examples)
-  and follow each diagram to its evidence. [QuScore](quscore.md) explains
-  the point budgets and [why a scan can be ungraded](reference/known-limitations.md).
+  and follow each diagram to its evidence. [QuScore](quscore.md) explains the
+  scale, grade limits and deductions. Check the [scoring rules](quscore-methods.md)
+  for your assessment or [verify a saved result](quscore-usage.md).
 - **Trace a finding.** Look up [registry guidance and CWE mappings](reference/json-schema.md#finding-registry),
   then follow the evidence IDs in [native JSON](reference/json-schema.md).
 - **Automate a decision.** Check the [exit code](reference/exit-codes.md),

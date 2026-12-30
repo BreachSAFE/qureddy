@@ -194,7 +194,7 @@ def test_hub_overview_uses_the_repository_readme() -> None:
         in hub
     )
     assert "https://github.com/BreachSAFE/qureddy/blob/main/LICENSE)" in hub
-    assert "https://github.com/BreachSAFE/qureddy/blob/main/docs/quscore.md#12-email" in hub
+    assert "https://github.com/BreachSAFE/qureddy/blob/main/docs/quscore-methods.md#4-email" in hub
     assert "https://github.com/BreachSAFE/qureddy/blob/main/README.md#2-quick-start" in hub
     assert "scan email /tests/artifacts/email/delivery.json" in hub
     assert 'src="docs/' not in hub

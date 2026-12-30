@@ -50,4 +50,7 @@ docs/samples/badssl/* linguist-generated=true
 docs/samples/badssl/scan.csv -text whitespace=cr-at-eol
 docs/samples/badssl/report.html -text whitespace=-blank-at-eol
 docs/samples/tls/*.cdx.json linguist-generated=true
+# Keep the Cloudflare capture byte-for-byte, including indented blank lines.
+docs/samples/tls/pq.cloudflareresearch.com.html -text whitespace=-blank-at-eol linguist-generated=true
+docs/samples/tls/pq.cloudflareresearch.com.json linguist-generated=true
 docs/samples/starttls/*.cdx.json linguist-generated=true

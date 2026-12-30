@@ -10,13 +10,13 @@
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
 The [current BadSSL PDF](../samples/tls/badssl.com.pdf) shows **398 (F)**
-and 22 findings. [Check the scoring calculation](../quscore.md#7-example-scores)
+and 22 findings. [Check the scoring calculation](../quscore.md#badssl-398-f)
 and [open the matching CBOM](../samples/tls/badssl.com.cdx.json).
 
 This guide traces an earlier **22-finding** BadSSL import from the
 [archived PDF](../samples/badssl/report.pdf) to DefectDojo and CycloneDX.
-Its TLS comparisons use the earlier endpoint method, which included a
-legacy coverage bonus. [Download the import files](../samples/badssl/) or
+That capture used the earlier endpoint method, which included a legacy
+coverage bonus. [Download the import files](../samples/badssl/) or
 [create your own with Docker](#3-create-files-for-import).
 
 ## Contents
@@ -49,7 +49,7 @@ jq -n --slurpfile imported docs/samples/badssl/scan.nuclei.jsonl \
    {findings: ($current | length), match: (($imported | hashes) == ($current | hashes))}'
 ```
 
-The [Rich terminal report](../images/badssl-rich.png) gives this TLS endpoint
+The [archived terminal report](../images/badssl-rich.png) gives this TLS endpoint
 a [QuScore](../quscore.md) of 453 (D). In `--format json`, the same values
 appear under `summary`.
 
@@ -201,9 +201,8 @@ when the command finishes.
 1. **Findings** — In DefectDojo, select **Import Scan** and **Nuclei Scan**.
    Choose the **Info** threshold and upload `reports/caddy/scan.nuclei.jsonl`.
 2. **Inventory** — Open `reports/caddy/scan.cdx.json` in a CycloneDX viewer
-   that supports cryptographic assets. The
-   [BreachSAFE CBOM Visualizer](#compare-saved-reports)
-   displays the key exchange, certificate and QuScore for a measured TLS endpoint.
+   that supports cryptographic assets. Inspect the key exchange and certificate,
+   then [compare the saved scores](#compare-saved-reports).
 
 For a [full evidence bundle](../../README.md#71-generate-a-complete-evidence-package), replace
 `--format cbom -o /reports/caddy` with `--output-dir /reports/bundle`.
@@ -251,7 +250,7 @@ the graph or send findings directly to DefectDojo.
 ## 5. Compare certificate and TLS results
 
 The BreachSAFE CBOM Visualizer compares the two public certificates in
-`/public` with the [BadSSL TLS assessment](../samples/badssl/scan.cdx.json).
+`/public` with the [archived BadSSL assessment](../samples/badssl/scan.cdx.json).
 The directory groups the certificates into one inventory. BadSSL earned
 **453 (D)** for the TLS service.
 
@@ -275,100 +274,55 @@ key from the issuer's signature. [Try the bundled ML-DSA-87 example](../../READM
 
 ### A measured TLS grade
 
-![Local TLS result of 850 A+ and the BadSSL result of 453 D](../images/tls-comparison.png)
+The [PQC lab PDF](../samples/tls/pqc-lab.pdf) shows **820 (A+)** for an
+alternate TLS probe. The [matching CBOM](../samples/tls/pqc-lab.cdx.json)
+records 300 base points, 180 for ML-KEM-1024, 140 for TLS 1.3, 110 for
+AES-256-GCM and 90 for the ML-DSA-87 issuer signature.
 
-The [direct TLS lab](../samples/tls/pqc.cdx.json) earned
-**850 (A+)** under the archived endpoint method.
-ML-KEM-1024 contributed 180 points, TLS 1.3 added 140, AES-256-GCM added
-110 and the ML-DSA-87 leaf signature added 90. The completed legacy checks
-earned 30, bringing the 300-point base to 850.
+Why does the [older lab report](../samples/tls/pqc.cdx.json) show **850**?
+It awarded 30 extra points for a clean legacy sweep. Under the
+[current TLS rules](../quscore-methods.md#2-tls-and-starttls), rejecting
+older protocols affects A+ eligibility and adds zero points.
 
-The dedicated ML-KEM-1024 probe negotiated a category 5 exchange.
-The server declined the primary hybrid probe, so **NIST negotiated** shows
-a dash. The highest observed category and the floor are both 5.
-
-![QuReddy loopback TLS assessment with QuScore 850 A+, NIST best offered 5 and floor 5](../images/quscore-850.png)
+[Compare the current BadSSL, Cloudflare and PQC lab reports](../quscore.md#4-what-do-the-reports-show).
 
 ### Compare saved reports
 
-These archived reports graded the endpoint as a whole and included a legacy
-coverage bonus. Compare their scores within this set.
+Check `qureddy:scan.quscore_method` in the CBOM before comparing grades.
+All four captures below use the [archived endpoint method](../quscore-methods.md#8-archived-scoring)
+(`quscore-v1`). Select a column heading to inspect the original CBOM.
 
-<table>
-  <tbody>
-    <tr>
-      <th width="50%" align="center">🟢 Local PQC lab · 850 (A+)</th>
-      <th width="50%" align="center">🟢 PostgreSQL STARTTLS · 795 (A)</th>
-    </tr>
-    <tr>
-      <td><a href="../images/lab-quscore.png"><img src="../images/lab-quscore.png" alt="Local lab, 850 A+, ML-KEM-1024 and ML-DSA-87"></a></td>
-      <td><a href="../images/postgres-quscore.png"><img src="../images/postgres-quscore.png" alt="PostgreSQL, 795 A, X25519MLKEM768 and ML-DSA-87"></a></td>
-    </tr>
-    <tr>
-      <th align="center">🟠 example.com · 685 (C)</th>
-      <th align="center">🔴 badssl.com · 453 (D)</th>
-    </tr>
-    <tr>
-      <td><a href="../images/example-quscore.png"><img src="../images/example-quscore.png" alt="example.com, 685 C, X25519MLKEM768 and ECDSA"></a></td>
-      <td><a href="../images/badssl-quscore.png"><img src="../images/badssl-quscore.png" alt="BadSSL, 453 D, RSA-2048 and 16 findings with CWE citations"></a></td>
-    </tr>
-  </tbody>
-</table>
+| Points | [BadSSL](../samples/badssl/scan.cdx.json) | [example.com](../samples/tls/example.com.cdx.json) | [PostgreSQL](../samples/tls/postgres-after.cdx.json) | [PQC lab](../samples/tls/pqc.cdx.json) |
+| --- | ---: | ---: | ---: | ---: |
+| Base | 300 | 300 | 300 | 300 |
+| Key exchange | 0 | +125 | +125 | +180 |
+| Protocol | +70 | +140 | +140 | +140 |
+| AES-256-GCM | +88 | +110 | +110 | +110 |
+| Leaf issuer signature | +20 | +35 | +90 | +90 |
+| Legacy protocol penalty | −25 | −25 | 0 | 0 |
+| 3DES penalty | −15 | −15 | 0 | 0 |
+| Legacy bonus | +15 | +15 | +30 | +30 |
+| **QuScore** | **453 (D)** | **685 (C)** | **795 (A)** | **850 (A+)** |
 
-*The proprietary BreachSAFE CBOM Visualizer maps each CycloneDX inventory
-to the endpoint, algorithms, certificates and findings.*
+**Why did the same cipher earn different points?** BadSSL offered AES-256-GCM.
+The other three connections negotiated it. See [negotiated and offered evidence](../quscore-methods.md#negotiated-paths-and-offers).
 
-Three differences explain PostgreSQL’s **110-point advantage** over example.com.
+**Why did PostgreSQL earn 110 more points than example.com?** Both negotiated
+`X25519MLKEM768`. PostgreSQL earned 55 more points for its ML-DSA-87 issuer
+signature, avoided 40 points in penalties and earned 15 more bonus points.
 
-- **55 points for the leaf signature.** ML-DSA-87 earned 90 points and ECDSA-256 earned 35.
-- **40 points in penalties.** The website accepted TLS 1.0, TLS 1.1 and 3DES.
-- **15 points in bonus credit.** PostgreSQL rejected older TLS versions and earned 30 points with no weak cipher families. The website earned 15 with one.
-
-Inspect the CycloneDX evidence for the [PQC lab](../samples/tls/pqc.cdx.json),
-[PostgreSQL](../samples/tls/postgres-after.cdx.json),
-[example.com](../samples/tls/example.com.cdx.json) and
-[BadSSL](../samples/badssl/scan.cdx.json).
-
-On example.com, the primary connection negotiated hybrid `X25519MLKEM768`. The same endpoint
-also accepted classical `X25519`. The saved report includes these
-[CycloneDX properties](../reference/cbom.md) for the [685 (C) assessment](../samples/tls/example.com.cdx.json).
-
-| Property | Value |
-| --- | --- |
-| `qureddy:scan.axis.key_exchange` | `hybrid` |
-| `qureddy:scan.axis.authentication` | `classical` |
-| `qureddy:scan.nist.negotiated` | `3` |
-| `qureddy:scan.nist.floor` | `0` |
-| `qureddy:scan.hndl_exposure` | `protected_defeasible` |
-| `qureddy:scan.hygiene_status` | `weak` |
-
-The saved example.com report earned **232 more points than BadSSL**.
-The two services incurred the same deductions for TLS 1.0, TLS 1.1 and
-3DES. The difference came from the four measurements below.
-
-| QuScore contribution | [BadSSL](../samples/badssl/scan.cdx.json) | [example.com](../samples/tls/example.com.cdx.json) |
-| --- | ---: | ---: |
-| Base | 300 | 300 |
-| Key exchange | 0 | +125 |
-| Protocol | +70 | +140 |
-| AES-256-GCM | +88 offered | +110 negotiated |
-| Leaf issuer signature | +20 RSA-2048 | +35 ECDSA-256 |
-| Legacy protocol penalty | −25 | −25 |
-| 3DES penalty | −15 | −15 |
-| Legacy bonus | +15 | +15 |
-| **QuScore** | **453 (D)** | **685 (C)** |
-
-[Compare negotiated and offered evidence](../quscore.md#5-negotiated-vs-offered)
-to see why the same cipher earned different points.
+Both CBOMs record `qureddy:scan.nist.negotiated` as `3` and
+`qureddy:scan.nist.floor` as `0`. A separate connection accepted X25519
+alone on each server. [See how fallback affects current scores](../quscore.md#3-what-changes-my-score).
 
 ### PostgreSQL over STARTTLS
 
-The [archived endpoint reports](../quscore.md#7-example-scores) compare three
+The [archived endpoint reports](../quscore-methods.md#8-archived-scoring) compare three
 key exchange configurations on one PostgreSQL listener.
 Each run earned **670 points before key exchange**.
 The base contributed 300, TLS 1.3 added 140, AES-256-GCM added 110,
 the ML-DSA-87 certificate signature added 90 and the
-[clean legacy bonus](../quscore.md#clean-legacy-bonus-max-30) added 30.
+[clean legacy bonus](../quscore-methods.md#clean-legacy-bonus-max-30) added 30.
 
 | Key exchange | Exchange points | Change from X25519 | QuScore |
 | --- | ---: | ---: | ---: |
@@ -382,7 +336,7 @@ the ML-DSA-87 certificate signature added 90 and the
 AES-256-GCM and an ML-DSA-87 signature. The certificate probe confirmed
 an ML-DSA-87 leaf key and issuer signature. The primary OpenSSL runtime
 confirmed that the listener rejected TLS 1.0, 1.1 and 1.2, satisfying the
-[final A+ requirement](../quscore.md#3-score-range-and-qurating).
+[final A+ requirement](../quscore-methods.md#what-qualifies-a-tls-path-for-a-higher-grade).
 
 [Review the PostgreSQL settings and CLI reports](../reference/starttls-profiles.md#32-postgresql-comparison)
 

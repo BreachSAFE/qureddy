@@ -57,7 +57,7 @@ flowchart TD
 
 The ML-KEM parameter sets 512, 768 and 1024 correspond to NIST security
 categories 1, 3 and 5 respectively. A category describes a cryptographic
-primitive. [QuScore](../quscore.md#2-nist-categories-and-quscore) describes
+primitive. [QuScore](../quscore-methods.md#nist-categories-and-quscore) describes
 a specific assessment. A category on one observation cannot determine
 the grade of an entire service.
 

@@ -386,7 +386,7 @@ before combining such snapshots. Never silently overwrite a response.
 The [DMARC selector](../../src/qureddy/core/email_dmarc.py) compares the author
 and policy domains case-insensitively, selects the applicable tag and applies
 test mode once. For example, a saved `p=reject; t=y` policy and a TXT record
-requesting quarantine each earn 100 points. See the [email score rules](../quscore.md#12-email).
+requesting quarantine each earn 100 points. See the [email score rules](../quscore-methods.md#4-email).
 
 The [policy scorer](../../src/qureddy/core/email_policy_score.py) and
 [`Finding.primary_evidence`](../../src/qureddy/core/models.py) use the same
@@ -466,7 +466,7 @@ Unqueried routes cannot earn DANE credit.
 
 DNS and email share publication weights. To verify that the SMTP
 certificate matched a published association, follow the [delivery
-evidence](../quscore.md#12-email). For local DNSSEC validation, check
+evidence](../quscore-methods.md#4-email). For local DNSSEC validation, check
 the validation receipt alongside the source label.
 
 ## 5. Check a result
@@ -485,7 +485,7 @@ If a TLSA answer is present but DANE remains unresolved, check the MX
 decision first. Then check each TLSA owner for a usable authenticated
 association. If the input came from a [saved snapshot](../reference/cli.md#saved-dns-snapshots),
 the imported trust labels alone cannot complete the assessment.
-[Compare a worked grade](../quscore.md#14-standalone-dns) with a case
+[Compare a worked grade](../quscore-methods.md#6-standalone-dns) with a case
 where a policy earns a measured zero.
 
 ### Live mail DNS trust

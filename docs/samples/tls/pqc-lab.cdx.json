@@ -32,15 +32,15 @@
         "certificateProperties": {
           "certificateFormat": "X.509",
           "issuerName": "CN=localhost",
-          "notValidAfter": "2026-12-30T23:32:46+00:00",
-          "notValidBefore": "2026-12-29T23:32:46+00:00",
+          "notValidAfter": "2026-12-31T00:39:46+00:00",
+          "notValidBefore": "2026-12-30T00:39:46+00:00",
           "signatureAlgorithmRef": "crypto/algorithm/ml-dsa-87",
           "subjectName": "CN=localhost",
           "subjectPublicKeyRef": "crypto/algorithm/ml-dsa-87",
-          "serialNumber": "4CA7244F77018C55683F2AECD79A4A3595D023FC",
+          "serialNumber": "36F479F1AC73A0B2E49495A34525C8AD565AE419",
           "fingerprint": {
             "alg": "SHA-256",
-            "content": "39f35b46f3794cbde29d88937db4a31d76b097e2348b87219182ee9d636dea0b"
+            "content": "830567f5b1e9125366e677028071ca4a332ad07c52d6b3f2ad8f97a53e3e3ca7"
           },
           "relatedCryptographicAssets": [
             {
@@ -62,7 +62,7 @@
         },
         {
           "name": "qureddy:certificate.pem",
-          "value": "-----BEGIN CERTIFICATE-----\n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\nAAYLEBUjKC83\n-----END CERTIFICATE-----"
+          "value": "-----BEGIN CERTIFICATE-----\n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\nAAkMEhYiJyov\n-----END CERTIFICATE-----"
         },
         {
           "name": "qureddy:certificate.role",
@@ -70,34 +70,34 @@
         },
         {
           "name": "qureddy:pubkey.sha256",
-          "value": "2a0169040ea69021a3488a8f88b85ce3f8c0847788a9c34159738d08712b715a"
+          "value": "cf323df656fa4f0193ac9aff2216e19688d025aa8b8967473b6e60a993ff3006"
         },
         {
-          "name": "qureddy:finding.aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f.readiness",
+          "name": "qureddy:finding.33194af2a283d0afe01c4ead003ef4fdf6ca5a4600ebefa51215614a7b1ca041.readiness",
           "value": "not_applicable"
         },
         {
-          "name": "qureddy:finding.aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f.severity",
+          "name": "qureddy:finding.33194af2a283d0afe01c4ead003ef4fdf6ca5a4600ebefa51215614a7b1ca041.severity",
           "value": "info"
         },
         {
-          "name": "qureddy:finding.aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f.rule_id",
+          "name": "qureddy:finding.33194af2a283d0afe01c4ead003ef4fdf6ca5a4600ebefa51215614a7b1ca041.rule_id",
           "value": "tls.cert.role.leaf"
         },
         {
-          "name": "qureddy:finding.aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f.finding_type",
+          "name": "qureddy:finding.33194af2a283d0afe01c4ead003ef4fdf6ca5a4600ebefa51215614a7b1ca041.finding_type",
           "value": "tls.cert.role"
         },
         {
-          "name": "qureddy:finding.aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f.confidence",
+          "name": "qureddy:finding.33194af2a283d0afe01c4ead003ef4fdf6ca5a4600ebefa51215614a7b1ca041.confidence",
           "value": "high"
         },
         {
-          "name": "qureddy:finding.aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f.runtime",
+          "name": "qureddy:finding.33194af2a283d0afe01c4ead003ef4fdf6ca5a4600ebefa51215614a7b1ca041.runtime",
           "value": "openssl/3.5.8"
         },
         {
-          "name": "qureddy:finding.aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f.evidence_id",
+          "name": "qureddy:finding.33194af2a283d0afe01c4ead003ef4fdf6ca5a4600ebefa51215614a7b1ca041.evidence_id",
           "value": "evidence/0013"
         }
       ],
@@ -150,31 +150,31 @@
           "value": "tls.handshake.certificate_verify"
         },
         {
-          "name": "qureddy:finding.58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226.readiness",
+          "name": "qureddy:finding.fbc9e64392772705e6b02d40a7e324f0212d9d5bced4db09ed525caf5367a6f5.readiness",
           "value": "not_applicable"
         },
         {
-          "name": "qureddy:finding.58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226.severity",
+          "name": "qureddy:finding.fbc9e64392772705e6b02d40a7e324f0212d9d5bced4db09ed525caf5367a6f5.severity",
           "value": "info"
         },
         {
-          "name": "qureddy:finding.58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226.rule_id",
+          "name": "qureddy:finding.fbc9e64392772705e6b02d40a7e324f0212d9d5bced4db09ed525caf5367a6f5.rule_id",
           "value": "tls.cert.signature_algorithm"
         },
         {
-          "name": "qureddy:finding.58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226.finding_type",
+          "name": "qureddy:finding.fbc9e64392772705e6b02d40a7e324f0212d9d5bced4db09ed525caf5367a6f5.finding_type",
           "value": "tls.cert.pq_signature"
         },
         {
-          "name": "qureddy:finding.58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226.confidence",
+          "name": "qureddy:finding.fbc9e64392772705e6b02d40a7e324f0212d9d5bced4db09ed525caf5367a6f5.confidence",
           "value": "high"
         },
         {
-          "name": "qureddy:finding.58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226.runtime",
+          "name": "qureddy:finding.fbc9e64392772705e6b02d40a7e324f0212d9d5bced4db09ed525caf5367a6f5.runtime",
           "value": "openssl/3.5.8"
         },
         {
-          "name": "qureddy:finding.58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226.evidence_id",
+          "name": "qureddy:finding.fbc9e64392772705e6b02d40a7e324f0212d9d5bced4db09ed525caf5367a6f5.evidence_id",
           "value": "evidence/0013"
         }
       ],
@@ -498,11 +498,11 @@
           },
           {
             "location": "tls://127.0.0.1:54443",
-            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0003; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=pure_pq_coverage; expected=MLKEM512; return_code=1; command_sha256=f7e41021f6d172997e4a79a7714898b574048260155f20124d8b54775fb1beae; duration_ms=1"
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0003; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=pure_pq_coverage; expected=MLKEM512; return_code=1; command_sha256=f7e41021f6d172997e4a79a7714898b574048260155f20124d8b54775fb1beae; duration_ms=2"
           },
           {
             "location": "tls://127.0.0.1:54443",
-            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0004; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=pure_pq_coverage; expected=MLKEM768; return_code=1; command_sha256=7ee95acba01f12e2359bc37dfdc085982bd4012c34b848d99799952408dbb4a8; duration_ms=1"
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0004; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=pure_pq_coverage; expected=MLKEM768; return_code=1; command_sha256=7ee95acba01f12e2359bc37dfdc085982bd4012c34b848d99799952408dbb4a8; duration_ms=2"
           },
           {
             "location": "tls://127.0.0.1:54443",
@@ -534,15 +534,15 @@
           },
           {
             "location": "tls://127.0.0.1:54443",
-            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0014; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=ciphersuite_coverage; probe_identity=tls13-ciphersuite; attempt_number=1; protocol_identifiers=iana:0x13,0x02|iana:TLS_AES_256_GCM_SHA384|iana:TLSv1.3; return_code=1; command_sha256=44681cd466014b77e4a4c92f2eacc84fbdd69f32a5249361b492b0344ab884f7; duration_ms=5"
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0014; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=ciphersuite_coverage; probe_identity=tls13-ciphersuite; attempt_number=1; protocol_identifiers=iana:0x13,0x02|iana:TLS_AES_256_GCM_SHA384|iana:TLSv1.3; return_code=1; command_sha256=44681cd466014b77e4a4c92f2eacc84fbdd69f32a5249361b492b0344ab884f7; duration_ms=2"
           },
           {
             "location": "tls://127.0.0.1:54443",
-            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0015; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=ciphersuite_coverage; probe_identity=tls13-ciphersuite; attempt_number=1; protocol_identifiers=iana:0x13,0x03|iana:TLS_CHACHA20_POLY1305_SHA256|iana:TLSv1.3; return_code=1; command_sha256=d49ba71f71646dd1cfa0d5a4b8d6a0d8d094702bf68ab0ce0d1cae949eafc30d; duration_ms=4"
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0015; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=ciphersuite_coverage; probe_identity=tls13-ciphersuite; attempt_number=1; protocol_identifiers=iana:0x13,0x03|iana:TLS_CHACHA20_POLY1305_SHA256|iana:TLSv1.3; return_code=1; command_sha256=d49ba71f71646dd1cfa0d5a4b8d6a0d8d094702bf68ab0ce0d1cae949eafc30d; duration_ms=2"
           },
           {
             "location": "tls://127.0.0.1:54443",
-            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0016; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=ciphersuite_coverage; probe_identity=tls13-ciphersuite; attempt_number=1; protocol_identifiers=iana:0x13,0x01|iana:TLS_AES_128_GCM_SHA256|iana:TLSv1.3; return_code=1; command_sha256=32f3c2e4e557df6c01966fa994c7dc7f623f4f7d1f36b897a6b2b6909fb5d296; duration_ms=2"
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0016; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=ciphersuite_coverage; probe_identity=tls13-ciphersuite; attempt_number=1; protocol_identifiers=iana:0x13,0x01|iana:TLS_AES_128_GCM_SHA256|iana:TLSv1.3; return_code=1; command_sha256=32f3c2e4e557df6c01966fa994c7dc7f623f4f7d1f36b897a6b2b6909fb5d296; duration_ms=3"
           }
         ]
       }
@@ -558,7 +558,7 @@
       },
       {
         "name": "qureddy:provenance.source_revision",
-        "value": "5aad272947ca4137ff96d147e150ea6fb2b532d7"
+        "value": "153ea8180c3d32fa01db36db9321851d6daa6dba"
       },
       {
         "name": "qureddy:scan.axis.authentication",
@@ -578,7 +578,7 @@
       },
       {
         "name": "qureddy:scan.completed_at",
-        "value": "2026-12-29T23:32:47.120933+00:00"
+        "value": "2026-12-30T00:39:47.077033+00:00"
       },
       {
         "name": "qureddy:scan.coverage",
@@ -590,11 +590,7 @@
       },
       {
         "name": "qureddy:scan.coverage",
-        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":3,\"reason\":null,\"runtime\":\"openssl/3.5.8\",\"scope\":\"TLSv1.1\",\"state\":\"complete\"}"
-      },
-      {
-        "name": "qureddy:scan.coverage",
-        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":4,\"reason\":null,\"runtime\":\"openssl/3.5.8\",\"scope\":\"TLSv1\",\"state\":\"complete\"}"
+        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":4,\"reason\":null,\"runtime\":\"openssl/3.5.8\",\"scope\":\"TLSv1.1\",\"state\":\"complete\"}"
       },
       {
         "name": "qureddy:scan.coverage",
@@ -602,7 +598,11 @@
       },
       {
         "name": "qureddy:scan.coverage",
-        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":5,\"reason\":null,\"runtime\":\"openssl-legacy/1.0.2u\",\"scope\":\"TLSv1\",\"state\":\"complete\"}"
+        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":7,\"reason\":null,\"runtime\":\"openssl/3.5.8\",\"scope\":\"TLSv1\",\"state\":\"complete\"}"
+      },
+      {
+        "name": "qureddy:scan.coverage",
+        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":8,\"reason\":null,\"runtime\":\"openssl-legacy/1.0.2u\",\"scope\":\"TLSv1\",\"state\":\"complete\"}"
       },
       {
         "name": "qureddy:scan.coverage",
@@ -650,7 +650,7 @@
       },
       {
         "name": "qureddy:scan.duration_ms",
-        "value": "49"
+        "value": "57"
       },
       {
         "name": "qureddy:scan.effective_readiness",
@@ -678,7 +678,7 @@
       },
       {
         "name": "qureddy:scan.id",
-        "value": "qr-scan-tls-127-0-0-1-54443-20261229T233247Z-68e4548314043be2d110"
+        "value": "qr-scan-tls-127-0-0-1-54443-20261230T003947Z-51e8054cc1ca0636470e"
       },
       {
         "name": "qureddy:scan.nist.best_offered",
@@ -802,7 +802,7 @@
       },
       {
         "name": "qureddy:scan.started_at",
-        "value": "2026-12-29T23:32:47.071329+00:00"
+        "value": "2026-12-30T00:39:47.019785+00:00"
       },
       {
         "name": "qureddy:scan.status",
@@ -857,7 +857,7 @@
         "value": "localhost"
       }
     ],
-    "timestamp": "2026-12-29T23:32:47.122650+00:00",
+    "timestamp": "2026-12-30T00:39:47.078959+00:00",
     "tools": {
       "components": [
         {
@@ -904,12 +904,12 @@
           "bom-ref": "tool/qureddy",
           "name": "qureddy",
           "type": "application",
-          "version": "0.15.12"
+          "version": "0.15.13"
         }
       ]
     }
   },
-  "serialNumber": "urn:uuid:06cfb8b5-b57e-4d16-9808-9620f2526bf8",
+  "serialNumber": "urn:uuid:78dfa1ea-58fe-4df2-a470-0cc8a95df724",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
@@ -926,7 +926,7 @@
           "type": "application"
         }
       },
-      "timestamp": "2026-12-29T23:32:47.120933+00:00",
+      "timestamp": "2026-12-30T00:39:47.077033+00:00",
       "text": "TLS 1.3 negotiated a pure post-quantum group\nServer selected a pure post-quantum group (a KEM with no classical half) for TLS 1.3 key exchange; this provides post-quantum confidentiality on its own. The session negotiated a post-quantum key exchange without a classical component. Its assurance depends on the selected algorithm, implementation and peer support. NIST IR 8547 \u00a73.2.1 discusses the trade-offs of hybrid key establishment during migration. Authentication signatures remain an independent dependency.\nFinding reference: 76168600c960650e1d12eda280b99855d08df49b071db9027cee07433ce9cdfe\nFinding hash: 76168600c960650e1d12eda280b99855d08df49b071db9027cee07433ce9cdfe\nRule ID: tls.pq.negotiated_pure\nFinding type: tls.kex.pure_pq\nReadiness: quantum_safe\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0005\nConfidence: high"
     },
     {
@@ -940,7 +940,7 @@
           "type": "application"
         }
       },
-      "timestamp": "2026-12-29T23:32:47.120933+00:00",
+      "timestamp": "2026-12-30T00:39:47.077033+00:00",
       "text": "TLSv1 not offered\nTLSv1 is deprecated per NIST SP 800-52 and was confirmed not offered by this endpoint. The assessed connection rejected a deprecated TLS version. RFC 8996 \u00a7\u00a74\u20135 prohibit negotiation of TLS 1.0 and TLS 1.1. This result covers the tested path and version. The remaining cipher suites, key exchanges and authentication signatures have their own migration requirements.\nFinding reference: 1c8b108580f0de9323f66903bbb3a283da49e7644d4a7c2b744d822b2378f746\nFinding hash: 1c8b108580f0de9323f66903bbb3a283da49e7644d4a7c2b744d822b2378f746\nRule ID: tls.legacy.protocol_not_offered\nFinding type: tls.legacy.protocol_not_offered\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0007\nConfidence: high"
     },
     {
@@ -954,7 +954,7 @@
           "type": "application"
         }
       },
-      "timestamp": "2026-12-29T23:32:47.120933+00:00",
+      "timestamp": "2026-12-30T00:39:47.077033+00:00",
       "text": "TLSv1.1 not offered\nTLSv1.1 is deprecated per NIST SP 800-52 and was confirmed not offered by this endpoint. The assessed connection rejected a deprecated TLS version. RFC 8996 \u00a7\u00a74\u20135 prohibit negotiation of TLS 1.0 and TLS 1.1. This result covers the tested path and version. The remaining cipher suites, key exchanges and authentication signatures have their own migration requirements.\nFinding reference: 8cb8be690a19383d47eda69e3fcf3077962ae2b59da7d522e516663b0dbf93ad\nFinding hash: 8cb8be690a19383d47eda69e3fcf3077962ae2b59da7d522e516663b0dbf93ad\nRule ID: tls.legacy.protocol_not_offered\nFinding type: tls.legacy.protocol_not_offered\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0008\nConfidence: high"
     },
     {
@@ -968,7 +968,7 @@
           "type": "application"
         }
       },
-      "timestamp": "2026-12-29T23:32:47.120933+00:00",
+      "timestamp": "2026-12-30T00:39:47.077033+00:00",
       "text": "TLSv1 not offered\nTLSv1 is deprecated per NIST SP 800-52 and was confirmed not offered by this endpoint. The assessed connection rejected a deprecated TLS version. RFC 8996 \u00a7\u00a74\u20135 prohibit negotiation of TLS 1.0 and TLS 1.1. This result covers the tested path and version. The remaining cipher suites, key exchanges and authentication signatures have their own migration requirements.\nFinding reference: 7fef82ee38a46163f2be00550345f3c97399ad98a4265f4436a4682356ad4a1e\nFinding hash: 7fef82ee38a46163f2be00550345f3c97399ad98a4265f4436a4682356ad4a1e\nRule ID: tls.legacy.protocol_not_offered\nFinding type: tls.legacy.protocol_not_offered\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl-legacy/1.0.2u\nEvidence IDs: evidence/0010\nConfidence: high"
     },
     {
@@ -982,11 +982,11 @@
           "type": "application"
         }
       },
-      "timestamp": "2026-12-29T23:32:47.120933+00:00",
+      "timestamp": "2026-12-30T00:39:47.077033+00:00",
       "text": "TLSv1.1 not offered\nTLSv1.1 is deprecated per NIST SP 800-52 and was confirmed not offered by this endpoint. The assessed connection rejected a deprecated TLS version. RFC 8996 \u00a7\u00a74\u20135 prohibit negotiation of TLS 1.0 and TLS 1.1. This result covers the tested path and version. The remaining cipher suites, key exchanges and authentication signatures have their own migration requirements.\nFinding reference: 72a3d45fc13e0605ca0d807f05479b30bb305ad73eac86fcc58e1a7ec1638aae\nFinding hash: 72a3d45fc13e0605ca0d807f05479b30bb305ad73eac86fcc58e1a7ec1638aae\nRule ID: tls.legacy.protocol_not_offered\nFinding type: tls.legacy.protocol_not_offered\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl-legacy/1.0.2u\nEvidence IDs: evidence/0011\nConfidence: high"
     },
     {
-      "bom-ref": "annotation/finding/58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226",
+      "bom-ref": "annotation/finding/fbc9e64392772705e6b02d40a7e324f0212d9d5bced4db09ed525caf5367a6f5",
       "subjects": [
         "crypto/algorithm/ml-dsa-87"
       ],
@@ -996,11 +996,11 @@
           "type": "application"
         }
       },
-      "timestamp": "2026-12-29T23:32:47.120933+00:00",
-      "text": "Certificate issuer signature: ML-DSA-87 (post-quantum)\nLeaf certificate subject='CN=localhost' was issued using ML-DSA-87 as the CA/issuer signature over the certificate. This is a NIST-standardized post-quantum signature algorithm (FIPS 204). This describes the certificate's chain-of-trust signature only \u2014 it is NOT the live TLS handshake's authentication signature (CertificateVerify), which uses the leaf's own key and can use a different algorithm (issue #226). Classical RSA and ECDSA certificate signatures face future quantum signature-forgery risk. A cryptographically relevant quantum computer could enable forged certificates and service impersonation while affected issuer keys remain trusted. Long-lived trust anchors, embedded devices and industrial controllers can extend migration timelines. NIST IR 8547 \u00a7\u00a72.2.4 and 3 describe the PKI changes and coordination required for digital signature migration.\nFinding reference: 58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226\nFinding hash: 58ed6b97b983b6043fa247b306a5311816d92ed3d445e870f60bb6eee76c1226\nRule ID: tls.cert.signature_algorithm\nFinding type: tls.cert.pq_signature\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0013\nConfidence: high"
+      "timestamp": "2026-12-30T00:39:47.077033+00:00",
+      "text": "Certificate issuer signature: ML-DSA-87 (post-quantum)\nLeaf certificate subject='CN=localhost' was issued using ML-DSA-87 as the CA/issuer signature over the certificate. This is a NIST-standardized post-quantum signature algorithm (FIPS 204). This describes the certificate's chain-of-trust signature only \u2014 it is NOT the live TLS handshake's authentication signature (CertificateVerify), which uses the leaf's own key and can use a different algorithm (issue #226). Classical RSA and ECDSA certificate signatures face future quantum signature-forgery risk. A cryptographically relevant quantum computer could enable forged certificates and service impersonation while affected issuer keys remain trusted. Long-lived trust anchors, embedded devices and industrial controllers can extend migration timelines. NIST IR 8547 \u00a7\u00a72.2.4 and 3 describe the PKI changes and coordination required for digital signature migration.\nFinding reference: fbc9e64392772705e6b02d40a7e324f0212d9d5bced4db09ed525caf5367a6f5\nFinding hash: fbc9e64392772705e6b02d40a7e324f0212d9d5bced4db09ed525caf5367a6f5\nRule ID: tls.cert.signature_algorithm\nFinding type: tls.cert.pq_signature\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0013\nConfidence: high"
     },
     {
-      "bom-ref": "annotation/finding/aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f",
+      "bom-ref": "annotation/finding/33194af2a283d0afe01c4ead003ef4fdf6ca5a4600ebefa51215614a7b1ca041",
       "subjects": [
         "crypto/certificate/leaf"
       ],
@@ -1010,8 +1010,8 @@
           "type": "application"
         }
       },
-      "timestamp": "2026-12-29T23:32:47.120933+00:00",
-      "text": "Certificate role: leaf\nCertificate subject='CN=localhost' classified as leaf. A leaf certificate binds a public key to an end entity. Its intended purpose, identity and issuer path determine where clients can use it. A post-quantum issuer signature can coexist with a classical leaf key, so the two algorithms require independent assessment. For services with long replacement cycles, plan for future impersonation risk while classical authentication keys remain trusted.\nFinding reference: aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f\nFinding hash: aba087ac9c04a5adf5bc52f99c9f293bb9f9bb84cde57a5d47958ac0c04ecf9f\nRule ID: tls.cert.role.leaf\nFinding type: tls.cert.role\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0013\nConfidence: high"
+      "timestamp": "2026-12-30T00:39:47.077033+00:00",
+      "text": "Certificate role: leaf\nCertificate subject='CN=localhost' classified as leaf. A leaf certificate binds a public key to an end entity. Its intended purpose, identity and issuer path determine where clients can use it. A post-quantum issuer signature can coexist with a classical leaf key, so the two algorithms require independent assessment. For services with long replacement cycles, plan for future impersonation risk while classical authentication keys remain trusted.\nFinding reference: 33194af2a283d0afe01c4ead003ef4fdf6ca5a4600ebefa51215614a7b1ca041\nFinding hash: 33194af2a283d0afe01c4ead003ef4fdf6ca5a4600ebefa51215614a7b1ca041\nRule ID: tls.cert.role.leaf\nFinding type: tls.cert.role\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0013\nConfidence: high"
     }
   ]
 }

@@ -515,7 +515,7 @@ fields, see [metadata](#3-metadata).
 | `qureddy:provenance.source_revision`, `qureddy:provenance.source_dirty` | when supplied | Source revision and whether the source had local changes |
 | `qureddy:provenance.container_digest` | when supplied | Recorded container digest |
 | `qureddy:scan.readiness` | always | run-level readiness verdict |
-| `qureddy:scan.nist_quantum_security_level` | one per category, when established | Distinct [levels](../quscore.md#2-nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `0` denotes known classical evidence |
+| `qureddy:scan.nist_quantum_security_level` | one per category, when established | Distinct [levels](../quscore-methods.md#nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `0` denotes known classical evidence |
 | `qureddy:scan.nist_quantum_security_level_max` | when established | Largest reported level across those algorithms. Omitted when none is known |
 | `qureddy:scan.effective_readiness` | when interpretation is present | Effective readiness from the interpretation |
 | `qureddy:scan.policy_id`, `qureddy:scan.policy_version` | when interpretation or a standalone DNS score is present | Assessment policy identity |

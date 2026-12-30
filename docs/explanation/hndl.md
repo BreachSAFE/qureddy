@@ -59,7 +59,7 @@ jq '{
 | HNDL exposure | `protected` | QuReddy observed protection on that hop. Other relays and mailbox storage remain outside the measurement. |
 | DKIM signing | `rsa-sha256`, 2048 bits | The saved verification passed. Future signature forgery remains a separate concern. |
 
-The [delivery score](../quscore.md#12-email) combines a base of 300,
+The [delivery score](../quscore-methods.md#4-email) combines a base of 300,
 375 points for the SMTP session and 50 for DKIM. A verified peer
 certificate check would add 30 points.
 
