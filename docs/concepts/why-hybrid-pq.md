@@ -22,11 +22,23 @@ X25519 later needs nothing else.
 
 **A post-quantum signature does not prevent this.** Our lab server
 presented one ML-DSA-87 certificate and negotiated TLS 1.3 with
-AES-256-GCM on every connection. Two bytes of the
-[packet capture](../samples/tls/fallback/tls-fallback.pcapng) separate
-the sessions: one agreed on `X25519MLKEM768`, the next agreed on
-`X25519` alone. Authentication and key exchange are decided separately,
-and only the second one protects a recording.
+AES-256-GCM on every connection. Authentication and key exchange are
+decided separately, and only the second one protects a recording.
+
+> [!IMPORTANT]
+> **TWO BYTES DECIDE IT.** 
+>
+> At offset **115** of the ServerHello, the server names the group it
+> agreed to. Everything else in these two
+> [recorded sessions](../samples/tls/fallback/tls-fallback.pcapng) matches.
+>
+> | Frame | Bytes | Group | A recording of it |
+> | ---: | --- | --- | --- |
+> | 7 | `11 ec` | X25519MLKEM768 | 🟢 Stays closed |
+> | 33 | `00 1d` | X25519 | 🔴 **Opens** |
+>
+> One checkbox on a listener decides which side of that line a service
+> sits on, and every recording it has already made.
 
 Recordings already taken keep the exchange they were made with, so
 upgrading later leaves them in an adversary’s hands. For financial
@@ -550,8 +562,9 @@ All four connections used the server name `localhost`. The
 [Wire Trace overview](#read-the-four-connections-in-qureddy-app) pairs
 each offer with its reply. The capture itself contains no key log.
 
-In Wireshark, decode TCP ports `4443` and `4444` as TLS if needed.
-Select the two replies with this display filter.
+**This is the fork in the road, byte for byte.** In Wireshark, decode
+TCP ports `4443` and `4444` as TLS if needed. Select the two replies
+with this display filter.
 
 ```text
 frame.number == 7 || frame.number == 33
@@ -817,7 +830,7 @@ used ML-KEM-1024 and the signature used ML-DSA-87 under local trust.
 
 | Decision | Evidence required before approval |
 | --- | --- |
-| Require hybrid exchange | A supported client completes an approved full handshake on each listener. Confirm explicit rejection for each disallowed classical group and protocol version. |
+| Require hybrid exchange | The two bytes at ServerHello offset 115 read `11 ec` on every listener. A supported client completes an approved full handshake on each one. Confirm explicit rejection for each disallowed classical group and protocol version. |
 | Verify the service identity | Check the hostname, validated chain, trust anchor and live handshake signature. Record the issuer signature separately. |
 | Cover every termination point | Match ingress and origin observations for each supported route, including alternate regions and disaster recovery. |
 | Handle resumed sessions | Record [resumption](https://www.rfc-editor.org/rfc/rfc9846.html#section-2.2) and [early data](https://www.rfc-editor.org/rfc/rfc9846.html#section-2.3) separately. The early keys depend on the pre-shared key. A subsequent hybrid selection cannot protect bytes already sent. |
