@@ -2,83 +2,305 @@
 SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif">
-  <title id="title">How DNSSEC authenticates a mail route</title>
-  <desc id="desc">A resolver starts with the DNS root key. The root authenticates the parent zone. A signed DS record at the parent binds the domain to a DNSKEY. This key verifies the signed set of zone keys. Those keys verify the signature on the MX records. A proven missing DS breaks this chain, even if the zone signs its records.</desc>
-  <defs>
-    <linearGradient id="ground" x2="1" y2="1"><stop stop-color="#172c40"/><stop offset="1" stop-color="#0e1e2e"/></linearGradient>
-    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#7bacbd" opacity=".21"/></pattern>
-    <g id="tile" stroke-linejoin="round" stroke-width="1.6" stroke="#4e8d98">
-      <path d="M-46 5 0-19 46 5 46 19 0 43-46 19Z" fill="#163649"/>
-      <path d="M0 29V43L46 19V5Z" fill="#102336"/>
-      <path d="M-46 5 0-19 46 5 0 29Z" fill="#265669"/>
-      <path d="M-26 23-12 30" stroke="#97efd9" stroke-linecap="round" stroke-width="3"/>
-    </g>
-    <g id="path" stroke="#84e1c9" stroke-width="3" fill="none"><path d="M0 0V33m-7-7 7 7 7-7"/></g>
-  </defs>
-  <rect width="1200" height="720" rx="22" fill="url(#ground)"/>
-  <rect width="1200" height="720" rx="22" fill="url(#dots)"/>
-  <g fill="#99ebd9" font-family="monospace" font-weight="bold" font-size="17" letter-spacing="2">
-    <text x="44" y="45">BREACHSAFE  /  QUREDDY</text><text x="1154" y="45" text-anchor="end">DNSSEC</text>
-  </g>
-  <text x="42" y="99" font-size="42" font-weight="bold" fill="#fff">How a resolver verifies mail routing</text>
-  <path d="M44 125H1156" stroke="#406174"/>
-  <g stroke-linecap="round" stroke-linejoin="round">
-    <g transform="translate(104 193)">
-      <use href="#tile"/>
-      <g stroke="#a2efde" stroke-width="3" fill="#173e50"><circle cy="-12" r="21"/><ellipse cy="-12" rx="10" ry="21"/><path d="M-20-12H20M-17-23H17M-17-1H17" fill="none"/></g>
-    </g>
-    <use href="#path" x="104" y="245"/>
-    <g transform="translate(104 324)">
-      <use href="#tile"/>
-      <g transform="rotate(-32)" fill="none" stroke="#a2efde" stroke-width="6"><circle cx="-9" cy="-15" r="13"/><path d="M5-15H35m-3 0v9m-10-9v6"/></g>
-    </g>
-    <use href="#path" x="104" y="376"/>
-    <g transform="translate(104 455)">
-      <use href="#tile"/>
-      <g stroke="#a2efde" stroke-width="3.5" fill="#173e50"><path d="M-19-14v-14l19-6 19 6v14Q19 3 0 12-19 3-19-14Z"/><path d="m-9 0 6 6L10-8" transform="translate(0 -10)" fill="none"/></g>
-    </g>
-    <use href="#path" x="104" y="507"/>
-    <g transform="translate(104 586)">
-      <use href="#tile"/>
-      <g stroke="#a2efde" stroke-width="3" fill="#173e50"><rect x="-23" y="-29" width="46" height="34" rx="4"/><path d="M-21-26 0-10 21-26M-21 2-6-14M21 2 6-14" fill="none"/></g>
-    </g>
-  </g>
-  <g fill="#fff" font-size="27" font-weight="bold">
-    <text x="184" y="179">1. Start at the DNS root</text>
-    <text x="184" y="310">2. Find the parent’s DS record</text>
-    <text x="184" y="441">3. Authenticate the domain’s keys</text>
-    <text x="184" y="572">4. Verify the mail routes</text>
-  </g>
-  <g fill="#d2e1eb" font-size="21">
-    <text x="184" y="212">The resolver trusts a root key. It uses the signed</text>
-    <text x="184" y="239">root records to verify the parent zone, such as .io.</text>
-    <text x="184" y="343">The parent signs a digest that binds the domain</text>
-    <text x="184" y="370">name to one of its public keys.</text>
-    <text x="184" y="474">The matching key verifies the signature over the</text>
-    <text x="184" y="501">domain’s full set of public keys (DNSKEY).</text>
-    <text x="184" y="605">A verified key checks the signature (RRSIG) over</text>
-    <text x="184" y="632">the list of receiving mail servers (MX).</text>
-  </g>
-  <rect x="730" y="158" width="426" height="218" rx="15" fill="#183e43" stroke="#397565"/>
-  <rect x="730" y="394" width="426" height="238" rx="15" fill="#392f27" stroke="#926640"/>
-  <g font-family="monospace" font-weight="bold" font-size="17" letter-spacing="1.6">
-    <text x="760" y="199" fill="#9af0cd">SECURE</text>
-    <text x="760" y="435" fill="#ffca88">INSECURE</text>
-  </g>
-  <g font-size="25" font-weight="bold" fill="#fff">
-    <text x="760" y="239">The chain verifies</text>
-    <text x="760" y="475">The parent has no DS</text>
-  </g>
-  <g font-size="21">
-    <text x="760" y="279" fill="#d0f5ec">The resolver can authenticate</text>
-    <text x="760" y="308" fill="#d0f5ec">the domain’s choice of mail</text>
-    <text x="760" y="337" fill="#d0f5ec">servers.</text>
-    <text x="760" y="515" fill="#ffe2bd">Once the resolver proves this gap,</text>
-    <text x="760" y="544" fill="#ffe2bd">it marks the route insecure.</text>
-    <text x="760" y="573" fill="#ffe2bd">The domain can still publish keys</text>
-    <text x="760" y="602" fill="#ffe2bd">and sign every answer.</text>
-  </g>
-  <path d="M44 657H1156" stroke="#406174"/>
-  <text x="44" y="696" font-size="21" fill="#d2e1eb"><tspan font-weight="bold" fill="#99ebd9">SMTP DANE</tspan>   Senders also need authenticated TLSA records to verify each receiving server’s TLS identity.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="878" viewBox="0 0 1200 878" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">How DNSSEC authenticates a mail route</title>
+<desc id="desc">A resolver starts with the DNS root key. The root authenticates the parent zone. A signed DS record at the parent binds the domain to a DNSKEY. This key verifies the signed set of zone keys. Those keys verify the signature on the MX records. A proven missing DS breaks this chain, even if the zone signs its records.</desc>
+<defs>
+<linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
+<stop stop-color="#3e5060"/>
+<stop offset=".52" stop-color="#31404f"/>
+<stop offset="1" stop-color="#25313d"/>
+</linearGradient>
+<linearGradient id="l" x2="0" y2="1">
+<stop stop-color="#24313e"/>
+<stop offset="1" stop-color="#17202a"/>
+</linearGradient>
+<linearGradient id="r" x2="0" y2="1">
+<stop stop-color="#1c2631"/>
+<stop offset="1" stop-color="#10161e"/>
+</linearGradient>
+<radialGradient id="glow">
+<stop stop-color="#78dacc" stop-opacity="0.26"/>
+<stop offset="1" stop-color="#78dacc" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="vign">
+<stop stop-color="#162531" stop-opacity="0.64"/>
+<stop offset="1" stop-color="#162531" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="shade">
+<stop stop-color="#000000" stop-opacity="0.92"/>
+<stop offset="1" stop-color="#000000" stop-opacity="0"/>
+</radialGradient>
+<pattern id="grid" width="104" height="60" patternUnits="userSpaceOnUse">
+<path d="M0 0 104 60M0 60 104 0" stroke="#647787" stroke-opacity=".115" stroke-width="1"/>
+<circle cx="52" cy="30" r="1.45" fill="#546b79" fill-opacity=".24"/>
+</pattern>
+<radialGradient id="fade">
+<stop stop-color="#fff"/>
+<stop offset=".7" stop-color="#fff" stop-opacity=".72"/>
+<stop offset="1" stop-color="#fff" stop-opacity="0"/>
+</radialGradient>
+<mask id="gridMask">
+<rect width="1200" height="878" fill="url(#fade)"/>
+</mask>
+<g id="dns">
+<ellipse cx="0" cy="10" rx="163.84" ry="87.04" fill="url(#shade)" stroke="none" stroke-width="1"/>
+<g transform="translate(6 9)">
+<path d="M0,-66.5L115.18,0L0,66.5L-115.18,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<path d="M-103.92,-8L0,52L0,60L-103.92,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,52L103.92,-8L103.92,0L0,60Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-68L103.92,-8L0,52L-103.92,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-110.85,-17L0,47L0,56L-110.85,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,47L110.85,-17L110.85,-8L0,56Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-81L110.85,-17L0,47L-110.85,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-105.66,-20L0,41L0,44L-105.66,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,41L105.66,-20L105.66,-17L0,44Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,-81L105.66,-20L0,41L-105.66,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16"/>
+<path d="M-110.85,-29L0,35L0,44L-110.85,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,35L110.85,-29L110.85,-20L0,44Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-93L110.85,-29L0,35L-110.85,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M0,-88L102.19,-29L0,30L-102.19,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -29)">
+<ellipse cx="-54" cy="54" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-54" cy="54" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-55,54L-53,54" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="54" cy="54" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="54" cy="54" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M53,54L55,54" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="-54" cy="-54" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-54" cy="-54" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-55,-54L-53,-54" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="54" cy="-54" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="54" cy="-54" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M53,-54L55,-54" fill="none" stroke="#111b22" stroke-width="1.2"/>
+</g>
+<ellipse cx="0" cy="-105" rx="135" ry="124" fill="url(#glow)" stroke="none" stroke-width="1"/>
+<g transform="translate(0 -113)">
+<g transform="rotate(13)">
+<ellipse cx="0" cy="0" rx="62" ry="62" fill="#10252b" stroke="#78dacc" stroke-width="2.2"/>
+<ellipse cx="0" cy="0" rx="37" ry="62" fill="none" stroke="#78dacc" stroke-width="1.6"/>
+<ellipse cx="0" cy="0" rx="12" ry="62" fill="none" stroke="#78dacc" stroke-width="1.3"/>
+<ellipse cx="0" cy="-29" rx="54" ry="10" fill="none" stroke="#78dacc" stroke-width="1.45"/>
+<ellipse cx="0" cy="0" rx="62" ry="12" fill="none" stroke="#78dacc" stroke-width="1.45"/>
+<ellipse cx="0" cy="29" rx="54" ry="10" fill="none" stroke="#78dacc" stroke-width="1.45"/>
+<g transform="rotate(-22)">
+<ellipse cx="0" cy="0" rx="95" ry="21" fill="none" stroke="#638a94" stroke-width="2"/>
+<ellipse cx="90" cy="-7" rx="4" ry="4" fill="#78dacc" stroke="none" stroke-width="0"/>
+<ellipse cx="-72" cy="13" rx="4" ry="4" fill="#78dacc" stroke="none" stroke-width="0"/>
+</g>
+</g>
+</g>
+<ellipse cx="0" cy="-39" rx="41" ry="19" fill="none" stroke="#78dacc" stroke-width="2" opacity="0.65"/>
+</g>
+<g id="key">
+<ellipse cx="0" cy="10" rx="161.28" ry="85.68" fill="url(#shade)" stroke="none" stroke-width="1"/>
+<g transform="translate(6 9)">
+<path d="M0,-65.5L113.45,0L0,65.5L-113.45,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<path d="M-102.19,-8L0,51L0,59L-102.19,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,51L102.19,-8L102.19,0L0,59Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-67L102.19,-8L0,51L-102.19,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-109.12,-17L0,46L0,55L-109.12,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,46L109.12,-17L109.12,-8L0,55Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-80L109.12,-17L0,46L-109.12,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-103.92,-20L0,40L0,43L-103.92,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,40L103.92,-20L103.92,-17L0,43Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,-80L103.92,-20L0,40L-103.92,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16"/>
+<path d="M-109.12,-29L0,34L0,43L-109.12,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,34L109.12,-29L109.12,-20L0,43Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-92L109.12,-29L0,34L-109.12,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M0,-87L100.46,-29L0,29L-100.46,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -29)">
+<ellipse cx="-53" cy="53" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-53" cy="53" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-54,53L-52,53" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="53" cy="53" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="53" cy="53" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M52,53L54,53" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="-53" cy="-53" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-53" cy="-53" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-54,-53L-52,-53" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="53" cy="-53" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="53" cy="-53" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M52,-53L54,-53" fill="none" stroke="#111b22" stroke-width="1.2"/>
+</g>
+<g transform="matrix(.94 .37 0 1 -62 -224)">
+<path d="M0 0H96L132 36V166H0Z" fill="#263747" stroke="#8193a5" stroke-width="2"/>
+<path d="M96 0V36H132" fill="#405769" stroke="#99aaba" stroke-width="1.7"/>
+<rect x="12" y="13" width="59" height="5" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
+<g transform="translate(66 85) rotate(-34)" fill="none" stroke="#ffbc60" stroke-width="6"><circle cx="-24" r="16"/><path d="M-8 0H35V12M21 0V11"/></g>
+<rect x="20" y="133" width="90" height="4" rx="2" fill="#688695" stroke="none" stroke-width="1"/>
+</g>
+</g>
+<g id="scan-result">
+<ellipse cx="0" cy="10" rx="186.88" ry="99.28" fill="url(#shade)" stroke="none" stroke-width="1"/>
+<g transform="translate(6 9)">
+<path d="M0,-75.5L130.77,0L0,75.5L-130.77,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<path d="M-119.51,-8L0,61L0,69L-119.51,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,61L119.51,-8L119.51,0L0,69Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-77L119.51,-8L0,61L-119.51,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-126.44,-17L0,56L0,65L-126.44,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,56L126.44,-17L126.44,-8L0,65Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-90L126.44,-17L0,56L-126.44,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-121.24,-20L0,50L0,53L-121.24,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,50L121.24,-20L121.24,-17L0,53Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,-90L121.24,-20L0,50L-121.24,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16"/>
+<path d="M-126.44,-29L0,44L0,53L-126.44,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,44L126.44,-29L126.44,-20L0,53Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-102L126.44,-29L0,44L-126.44,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M0,-97L117.78,-29L0,39L-117.78,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -29)">
+<ellipse cx="-63" cy="63" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-63" cy="63" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-64,63L-62,63" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="63" cy="63" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="63" cy="63" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M62,63L64,63" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="-63" cy="-63" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-63" cy="-63" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-64,-63L-62,-63" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="63" cy="-63" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="63" cy="-63" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M62,-63L64,-63" fill="none" stroke="#111b22" stroke-width="1.2"/>
+</g>
+<path d="M-107.39,-42L6.93,24L6.93,32L-107.39,-34Z" fill="url(#l)" stroke="#546679" stroke-width="1.08"/>
+<path d="M6.93,24L107.39,-34L107.39,-26L6.93,32Z" fill="url(#r)" stroke="#546679" stroke-width="1.08"/>
+<path d="M-6.93,-100L107.39,-34L6.93,24L-107.39,-42Z" fill="url(#top)" stroke="#546679" stroke-width="1.16"/>
+<path d="M-107.39,-52L6.93,14L6.93,22L-107.39,-44Z" fill="url(#l)" stroke="#546679" stroke-width="1.08"/>
+<path d="M6.93,14L107.39,-44L107.39,-36L6.93,22Z" fill="url(#r)" stroke="#546679" stroke-width="1.08"/>
+<path d="M-6.93,-110L107.39,-44L6.93,14L-107.39,-52Z" fill="url(#top)" stroke="#546679" stroke-width="1.16"/>
+<path d="M-107.39,-62L6.93,4L6.93,12L-107.39,-54Z" fill="url(#l)" stroke="#546679" stroke-width="1.08"/>
+<path d="M6.93,4L107.39,-54L107.39,-46L6.93,12Z" fill="url(#r)" stroke="#546679" stroke-width="1.08"/>
+<path d="M-6.93,-120L107.39,-54L6.93,4L-107.39,-62Z" fill="url(#top)" stroke="#546679" stroke-width="1.16"/>
+<path d="M-107.39,-72L6.93,-6L6.93,2L-107.39,-64Z" fill="url(#l)" stroke="#546679" stroke-width="1.08"/>
+<path d="M6.93,-6L107.39,-64L107.39,-56L6.93,2Z" fill="url(#r)" stroke="#546679" stroke-width="1.08"/>
+<path d="M-6.93,-130L107.39,-64L6.93,-6L-107.39,-72Z" fill="url(#top)" stroke="#546679" stroke-width="1.16"/>
+<path d="M-107.39,-82L6.93,-16L6.93,-8L-107.39,-74Z" fill="url(#l)" stroke="#546679" stroke-width="1.08"/>
+<path d="M6.93,-16L107.39,-74L107.39,-66L6.93,-8Z" fill="url(#r)" stroke="#546679" stroke-width="1.08"/>
+<path d="M-6.93,-140L107.39,-74L6.93,-16L-107.39,-82Z" fill="url(#top)" stroke="#546679" stroke-width="1.16"/>
+<path d="M-6.5,-136.75L101.76,-74.25L6.5,-19.25L-101.76,-81.75Z" fill="#243947" stroke="#78dacc" stroke-width="2.1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -78)">
+<rect x="-49" y="-44" width="47" height="5" rx="1.5" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="-50" y="-25" width="13" height="5" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="-30" y="-25" width="77" height="4" rx="1.5" fill="#8495a5" stroke="none" stroke-width="1"/>
+<rect x="-50" y="-11" width="13" height="5" rx="2" fill="#f0ba69" stroke="none" stroke-width="1"/>
+<rect x="-30" y="-11" width="61" height="4" rx="1.5" fill="#8495a5" stroke="none" stroke-width="1"/>
+<rect x="-50" y="3" width="13" height="5" rx="2" fill="#e57d78" stroke="none" stroke-width="1"/>
+<rect x="-30" y="3" width="68" height="4" rx="1.5" fill="#8495a5" stroke="none" stroke-width="1"/>
+<rect x="-50" y="17" width="13" height="5" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="-30" y="17" width="53" height="4" rx="1.5" fill="#8495a5" stroke="none" stroke-width="1"/>
+<rect x="-50" y="31" width="13" height="5" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="-30" y="31" width="79" height="4" rx="1.5" fill="#8495a5" stroke="none" stroke-width="1"/>
+</g>
+</g>
+<g id="email">
+<ellipse cx="0" cy="10" rx="166.4" ry="88.4" fill="url(#shade)" stroke="none" stroke-width="1"/>
+<g transform="translate(6 9)">
+<path d="M0,-67.5L116.91,0L0,67.5L-116.91,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<path d="M-105.66,-8L0,53L0,61L-105.66,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,53L105.66,-8L105.66,0L0,61Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-69L105.66,-8L0,53L-105.66,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-112.58,-17L0,48L0,57L-112.58,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,48L112.58,-17L112.58,-8L0,57Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-82L112.58,-17L0,48L-112.58,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-107.39,-20L0,42L0,45L-107.39,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,42L107.39,-20L107.39,-17L0,45Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,-82L107.39,-20L0,42L-107.39,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16"/>
+<path d="M-112.58,-29L0,36L0,45L-112.58,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,36L112.58,-29L112.58,-20L0,45Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-94L112.58,-29L0,36L-112.58,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M0,-89L103.92,-29L0,31L-103.92,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -29)">
+<ellipse cx="-55" cy="55" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-55" cy="55" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-56,55L-54,55" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="55" cy="55" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="55" cy="55" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M54,55L56,55" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="-55" cy="-55" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-55" cy="-55" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-56,-55L-54,-55" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="55" cy="-55" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="55" cy="-55" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M54,-55L56,-55" fill="none" stroke="#111b22" stroke-width="1.2"/>
+</g>
+<g transform="translate(0 0)">
+<path d="M-84.87,-67.5L9.53,-13L9.53,21L-84.87,-33.5Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M9.53,-13L84.87,-56.5L84.87,-22.5L9.53,21Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M-9.53,-111L84.87,-56.5L9.53,-13L-84.87,-67.5Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+</g>
+<g transform="matrix(.91 -.42 0 1 -60 -121)">
+<path d="M0 0L70 -52 140 0V90H0Z" fill="#16212c" stroke="#6a8596" stroke-width="2"/>
+<rect x="14" y="-27" width="112" height="85" rx="4" fill="#3a5261" stroke="#6b8b97" stroke-width="1.6"/>
+<rect x="31" y="-12" width="42" height="3" rx="1.5" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="31" y="1" width="76" height="3" rx="1.5" fill="#8ba2b0" stroke="none" stroke-width="1"/>
+<rect x="31" y="14" width="76" height="3" rx="1.5" fill="#8ba2b0" stroke="none" stroke-width="1"/>
+<path d="M0 0L70 52L140 0V93H0Z" fill="#263442" stroke="#78dacc" stroke-width="2.4"/>
+<path d="M1 91L48 39M139 91L92 39" fill="none" stroke="#72909c" stroke-width="1.8"/>
+</g>
+</g>
+</defs>
+<style>
+  text {font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif}
+  .mono {font-family: "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace}
+  @media (prefers-reduced-motion: no-preference) {
+    .packet {animation: flow 3.2s linear infinite}
+  }
+  @keyframes flow {to {stroke-dashoffset: -196}}
+</style>
+<rect width="1200" height="878" rx="20" fill="#0b1016"/>
+<ellipse cx="600" cy="395" rx="830" ry="571" fill="url(#vign)"/>
+<rect width="1200" height="878" fill="url(#grid)" mask="url(#gridMask)"/>
+<text x="40" y="43" font-size="19" fill="#78dacc" font-weight="700" text-anchor="start" class="mono">BREACHSAFE / QUREDDY / DNS</text>
+<text x="1160" y="43" font-size="19" fill="#9baec0" font-weight="700" text-anchor="end" class="mono">CHAIN OF TRUST</text>
+<text x="38" y="97" font-size="42" fill="#edf4fb" font-weight="700" text-anchor="start">How DNSSEC authenticates a mail route</text>
+<path d="M38 124L1162 124" fill="none" stroke="#354654" stroke-width="1.6"/>
+<path d="M42 158L42 175" fill="none" stroke="#19383d" stroke-width="13"/>
+<path d="M42 158L42 175" fill="none" stroke="#78dacc" stroke-width="5"/>
+<text x="64" y="173" font-size="22" fill="#78dacc" font-weight="700" text-anchor="start" class="mono">Verify the signatures</text>
+<text x="1159" y="173" font-size="19" fill="#9baec0" font-weight="700" text-anchor="end" class="mono">ROOT  /  PARENT  /  DOMAIN  /  MAIL</text>
+<path d="M38 192L1162 192" fill="none" stroke="#354654" stroke-width="1.6"/>
+<path d="M166 361L456 361" fill="none" stroke="#04070a" stroke-width="19"/><path d="M166 361L456 361" fill="none" stroke="#2f414d" stroke-width="14"/><path d="M166 361L456 361" fill="none" stroke="#0a131a" stroke-width="12"/><path d="M166 361L456 361" fill="none" stroke="#23333d" stroke-width="7"/><path d="M166 361L456 361" fill="none" stroke="#0d1921" stroke-width="4"/><path d="M166 361L456 361" fill="none" stroke="#78dacc" stroke-width="9" stroke-dasharray="23 173" opacity=".2" class="packet"/><path d="M166 361L456 361" fill="none" stroke="#78dacc" stroke-width="3.5" stroke-dasharray="23 173" class="packet"/><g transform="translate(311 361) rotate(0) scale(1)"><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#0b1016" stroke-width="9"/><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#78dacc" stroke-width="3.6"/></g>
+<path d="M456 361L746 361" fill="none" stroke="#04070a" stroke-width="19"/><path d="M456 361L746 361" fill="none" stroke="#2f414d" stroke-width="14"/><path d="M456 361L746 361" fill="none" stroke="#0a131a" stroke-width="12"/><path d="M456 361L746 361" fill="none" stroke="#23333d" stroke-width="7"/><path d="M456 361L746 361" fill="none" stroke="#0d1921" stroke-width="4"/><path d="M456 361L746 361" fill="none" stroke="#ffbc60" stroke-width="9" stroke-dasharray="23 173" opacity=".2" class="packet"/><path d="M456 361L746 361" fill="none" stroke="#ffbc60" stroke-width="3.5" stroke-dasharray="23 173" class="packet"/><g transform="translate(601 361) rotate(0) scale(1)"><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#0b1016" stroke-width="9"/><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#ffbc60" stroke-width="3.6"/></g>
+<path d="M746 361L1036 361" fill="none" stroke="#04070a" stroke-width="19"/><path d="M746 361L1036 361" fill="none" stroke="#2f414d" stroke-width="14"/><path d="M746 361L1036 361" fill="none" stroke="#0a131a" stroke-width="12"/><path d="M746 361L1036 361" fill="none" stroke="#23333d" stroke-width="7"/><path d="M746 361L1036 361" fill="none" stroke="#0d1921" stroke-width="4"/><path d="M746 361L1036 361" fill="none" stroke="#78dacc" stroke-width="9" stroke-dasharray="23 173" opacity=".2" class="packet"/><path d="M746 361L1036 361" fill="none" stroke="#78dacc" stroke-width="3.5" stroke-dasharray="23 173" class="packet"/><g transform="translate(891 361) rotate(0) scale(1)"><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#0b1016" stroke-width="9"/><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#78dacc" stroke-width="3.6"/></g>
+<text x="166" y="244" font-size="19" fill="#78dacc" font-weight="700" text-anchor="middle" class="mono">01  /  ROOT</text>
+<use href="#dns" transform="translate(166 380.7) scale(0.6667)"/>
+<text x="166" y="475" font-size="27" fill="#edf4fb" font-weight="700" text-anchor="middle">Trust anchor</text>
+<text x="166" y="516" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">A trusted root key</text>
+<text x="166" y="547" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">starts the chain to</text>
+<text x="166" y="578" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">the parent zone.</text>
+<text x="456" y="244" font-size="19" fill="#ffbc60" font-weight="700" text-anchor="middle" class="mono">02  /  PARENT</text>
+<use href="#key" transform="translate(456 385.5) scale(0.5571)"/>
+<text x="456" y="475" font-size="27" fill="#edf4fb" font-weight="700" text-anchor="middle">Signed DS</text>
+<text x="456" y="516" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">The parent signs a</text>
+<text x="456" y="547" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">digest of the child’s</text>
+<text x="456" y="578" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">name and DNSKEY.</text>
+<text x="746" y="244" font-size="19" fill="#78dacc" font-weight="700" text-anchor="middle" class="mono">03  /  DOMAIN</text>
+<use href="#scan-result" transform="translate(746 365.3) scale(0.6473)"/>
+<text x="746" y="475" font-size="27" fill="#edf4fb" font-weight="700" text-anchor="middle">DNSKEY set</text>
+<text x="746" y="516" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">The matching key</text>
+<text x="746" y="547" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">verifies the signature</text>
+<text x="746" y="578" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">on the zone’s keys.</text>
+<text x="1036" y="244" font-size="19" fill="#78dacc" font-weight="700" text-anchor="middle" class="mono">04  /  MAIL</text>
+<use href="#email" transform="translate(1036 384.2) scale(0.5865)"/>
+<text x="1036" y="475" font-size="27" fill="#edf4fb" font-weight="700" text-anchor="middle">MX records</text>
+<text x="1036" y="516" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">A verified zone key</text>
+<text x="1036" y="547" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">checks the RRSIG on</text>
+<text x="1036" y="578" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">the full set of routes.</text>
+<path d="M38 616L1162 616" fill="none" stroke="#354654" stroke-width="1.6"/>
+<path d="M600 650L600 765" fill="none" stroke="#354654" stroke-width="1.6"/>
+<text x="42" y="663" font-size="22" fill="#78dacc" font-weight="700" text-anchor="start" class="mono">SECURE</text>
+<text x="42" y="708" font-size="30" fill="#edf4fb" font-weight="700" text-anchor="start">The chain verifies</text>
+<text x="42" y="746" font-size="23" fill="#c4d2df" font-weight="400" text-anchor="start">The resolver authenticates the domain’s</text>
+<text x="42" y="778" font-size="23" fill="#c4d2df" font-weight="400" text-anchor="start">choice of receiving mail servers.</text>
+<text x="639" y="663" font-size="22" fill="#ffbc60" font-weight="700" text-anchor="start" class="mono">INSECURE</text>
+<text x="639" y="708" font-size="30" fill="#edf4fb" font-weight="700" text-anchor="start">The parent has no DS</text>
+<text x="639" y="746" font-size="23" fill="#c4d2df" font-weight="400" text-anchor="start">Proven absence breaks the trust chain</text>
+<text x="639" y="778" font-size="23" fill="#c4d2df" font-weight="400" text-anchor="start">even when the child signs every record.</text>
+<path d="M38 814L1162 814" fill="none" stroke="#354654" stroke-width="1.6"/>
+<text x="42" y="853" font-size="20" fill="#78dacc" font-weight="700" text-anchor="start" class="mono">SMTP DANE</text>
+<text x="216" y="853" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="start">Senders also need authenticated TLSA records to verify each gateway’s TLS identity.</text>
 </svg>
