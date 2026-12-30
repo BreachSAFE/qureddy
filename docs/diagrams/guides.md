@@ -38,7 +38,6 @@ examples and the detailed flow.
 | [Check a CBOM before using its findings](guides/review-cbom.svg) | [How to generate a CBOM](../how-to/generate-a-cbom.md#4-validate-the-final-bytes) |
 | [Verify the wheel before installation](guides/verify-wheel.svg) | [Install and troubleshoot QuReddy](../how-to/install.md#verify-a-signed-source-archive) |
 | [A certificate policy for CI](guides/certificate-ci-policy.svg) | [Capture machine-readable output for CI](../how-to/json-output-for-ci.md#3-branch-on-the-exit-code) |
-| [Trace a browser report to its source](guides/browser-report.svg) | [Run QuReddy with a GUI](../how-to/run-with-a-gui.md#3-check-the-evidence) |
 | [Match a finding across exports](guides/finding-identifiers.svg) | [Read QuReddy sample output](../how-to/sample-output.md#trace-a-finding-across-formats) |
 | [Did the TLS change take effect?](guides/compare-tls.svg) | [Use cases and live examples](../how-to/use-cases.md#3-compare-two-scans) |
 
@@ -55,12 +54,10 @@ examples and the detailed flow.
 
 | Illustration | Guide |
 | --- | --- |
-| [Choose a case to investigate](masterclasses/choose-a-masterclass.svg) | [QuReddy masterclasses](../masterclasses/README.md#1-choose-a-walkthrough) |
 | [One accepted suite, two evidence records](masterclasses/cipher-records.svg) | [QuReddy architecture masterclass](../masterclasses/architecture.md#one-sweep-two-kinds-of-evidence) |
 | [From a TLS finding to DefectDojo](masterclasses/defectdojo-import.svg) | [QuReddy architecture masterclass](../masterclasses/architecture.md#from-nuclei-to-defectdojo) |
 | [One certificate, two ways to trace it](masterclasses/certificate-relationships.svg) | [QuReddy architecture masterclass](../masterclasses/architecture.md#6-follow-the-certificate-into-cyclonedx) |
 | [Which email evidence do you have?](masterclasses/email-inputs.svg) | [Email security masterclass](../how-to/scan/masterclass/email-security.md#1-choose-the-evidence) |
-| [What one IKE exchange can establish](masterclasses/ike-response-limits.svg) | [IKE masterclass](../masterclasses/ike.md#1-read-the-exchange) |
 
 ## Scanner guides
 
@@ -86,7 +83,6 @@ examples and the detailed flow.
 
 | Illustration | Guide |
 | --- | --- |
-| [Where to start with a scan result](reference/review-a-scan.svg) | [Reference](../reference/README.md#investigate-a-scan) |
 | [Decode occurrence provenance](reference/occurrence-grammar.svg) | [CBOM occurrence provenance grammar](../reference/cbom-occurrence-provenance.md#1-grammar) |
 | [Find the observations behind an annotation](reference/cbom-finding-join.svg) | [CycloneDX 1.7 CBOM reference](../reference/cbom.md#7-findings-evidence-and-verdicts) |
 | [Where multiple formats are saved](reference/report-destinations.svg) | [CLI reference](../reference/cli.md#10-output-formats) |
@@ -104,10 +100,7 @@ examples and the detailed flow.
 
 | Illustration | Guide |
 | --- | --- |
-| [Follow a change through review](engineering/review-paths.svg) | [QuReddy engineering](../engineering/README.md#review-a-change) |
 | [Three checks on the same CBOM](engineering/cbom-conformance.svg) | [CycloneDX conformance gate](../engineering/cbom-conformance.md#cyclonedx-conformance-gate) |
-| [Test three independent CLI outputs](engineering/cli-outputs.svg) | [CLI design rules](../engineering/cli-design-rules.md#3-output-and-exit-status) |
-| [What belongs in this pull request?](engineering/scope-a-change.svg) | [Coding Rules — BreachSAFE QuReddy](../engineering/coding-rules.md#section-1--scope-and-discipline) |
 | [What a TLS parser test should assert](engineering/target-parser.svg) | [Code examples for contributors](../engineering/examples.md#2-pytest-tests) |
 | [Keep release evidence with the build](engineering/local-release.svg) | [Local release gate](../engineering/release/local-release-gate.md#2-run-the-gate) |
 | [From release candidate to published files](engineering/publication-review.svg) | [Repository and release evidence](../engineering/release/oss-standards.md#2-release-evidence) |

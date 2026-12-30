@@ -35,35 +35,12 @@ IKE_AUTH authenticates the parties and normally creates the first Child
 SA. The Child SA determines how user traffic is protected. Discovery
 observes only part of this process.
 
-[The IKE guide](../how-to/scan-ike.md) covers collection. This lesson
-starts with the resulting `scan.json`. Read the three exchange modes
-separately. IKEv1 Main and Aggressive Mode describe legacy behavior.
+Use the [IKE guide](../how-to/scan-ike.md#5-interpret-the-result) to interpret
+each reply in `scan.json`. Read the three exchange modes separately.
+IKEv1 Main and Aggressive Mode describe legacy behavior.
 [RFC 9395](https://www.rfc-editor.org/rfc/rfc9395.html) deprecated IKEv1.
 For the IKEv2 exchange boundaries see
 [RFC 7296 §1.2](https://www.rfc-editor.org/rfc/rfc7296.html#section-1.2).
-
-[![No reply leaves support unknown. A rejection confirms a reply. A selection gives limited policy evidence. Authentication and Child SA details require separate session evidence.](../diagrams/masterclasses/ike-response-limits.svg)](../diagrams/masterclasses/ike-response-limits.svg)
-
-<details>
-<summary>What an IKE reply can establish</summary>
-
-```mermaid
-flowchart TD
-    accTitle: What an IKE reply can establish
-    accDescr: No reply leaves support unknown. A rejection confirms a reply. A selection gives limited policy evidence. Authentication and Child SA details require separate session evidence.
-    Q["One exchange on one transport"]:::focus --> Reply{"What arrived?"}
-    Reply -->|Nothing| U["Support unknown"]
-    Reply -->|Rejection| N["Rejected this proposal"]:::result
-    Reply -->|Transforms| P["Inspect mode and binding"]
-    P --> M["Matching IKEv1 Main Mode<br/>Phase 1 selection"]
-    P --> O["Other transform reports<br/>offers only"]
-    M -.-> Gap["Still need authenticated session<br/>and Child SA evidence"]
-    O -.-> Gap
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 ## 2. Reconstruct a rejection
 

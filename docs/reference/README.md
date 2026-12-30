@@ -31,22 +31,10 @@ Use the [CLI reference](cli.md) for commands and the [JSON schema](json-schema.m
 
 ## Investigate a scan
 
-[![Use the exit code to check execution. On success, inspect coverage and findings. On failure, look for a category in the report or diagnostics.](../diagrams/reference/review-a-scan.svg)](../diagrams/reference/review-a-scan.svg)
+Start with the [exit code](exit-codes.md#2-the-codes).
 
-<details>
-<summary>How to review a QuReddy scan</summary>
-
-```mermaid
-flowchart TD
-    accTitle: How to review a QuReddy scan
-    accDescr: Use the exit code to check execution. On success, inspect coverage and findings. On failure, look for a category in the report or diagnostics.
-    Run["QuReddy scan"]:::focus --> Code{"Exit code"}
-    Code -->|0| Report["Review scan coverage"]
-    Report --> Findings["Trace findings to evidence"]:::result
-    Code -->|Nonzero| Failure["Check the failure category"]
-    Failure --> Diagnostics["Review diagnostics"]
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
+- **Exit 0** means the command succeeded. Check [coverage](json-schema.md#51-coverage-receipts)
+  for skipped or failed checks, then [trace each finding](json-schema.md#9-findings)
+  to its evidence.
+- **Nonzero exit** means the command failed. Read the diagnostics on stderr.
+  If QuReddy wrote a report, check its [failure category](failure-categories.md#5-json-and-cbom-locations).
