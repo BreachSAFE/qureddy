@@ -9,8 +9,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
 
-[![Diátaxis explanation](https://img.shields.io/badge/Di%C3%A1taxis-explanation-8250df?style=flat-square)](https://diataxis.fr/explanation/)
-
 A [saved delivery](../../tests/artifacts/reports/delivery.cdx.json) has
 six cryptographic components, two observations and a score of 725. The
 score describes one delivery. Each observation can identify several
@@ -51,25 +49,6 @@ describe a missing policy or an unsuccessful probe without identifying
 any cryptographic asset.
 
 [![A finding annotation points to the scan root or an emitted asset. Its subject has finding properties with evidence references. Occurrences with those references can be on the root or on other components.](../diagrams/reporting/cbom-subjects.svg)](../diagrams/reporting/cbom-subjects.svg)
-
-<details>
-<summary>Two kinds of finding subjects in a CBOM</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Two kinds of finding subjects in a CBOM
-    accDescr: A finding annotation points to the scan root or an emitted asset. Its subject has finding properties with evidence references. Occurrences with those references can be on the root or on other components.
-    Annotation["Finding annotation"]:::focus -->|subjects| Subject{"Which reference?"}
-    Subject -->|endpoint| Root["Scan root"]
-    Subject -->|Asset reference| Asset["Cryptographic component"]
-    Root --> Verdict["Finding properties"]
-    Asset --> Verdict
-    Verdict -->|evidence_id| Observations["Matching occurrences across the document"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 A component’s `cryptoProperties` describe the asset. A finding’s
 `annotations[].subjects` identifies the component or root that owns the

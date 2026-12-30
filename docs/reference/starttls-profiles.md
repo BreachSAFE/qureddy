@@ -9,8 +9,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
 
-[![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
-
 `qureddy scan tls` accepts direct TLS and 14 explicit upgrade modes.
 Choose the [listener’s mode](#3-profile-catalog), then check the
 [negotiated evidence](#4-evidence-contract). The [recorded results](#31-recorded-starttls-results)

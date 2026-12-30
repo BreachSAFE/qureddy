@@ -43,7 +43,8 @@ three observations. The commands below use `jq` and a fresh output path.
 qureddy scan dns tests/fixtures/dns/snapshot.json --offline --format json -o dns-report.json
 jq '{target: .target.locator, attempts: .scan.total_attempts,
      checks: [.coverage[] | {scope, state}],
-     policy: (.summary.quscore | {coverage, units, gaps, score, status})}' dns-report.json
+     policy: (.summary.quscore |
+       {coverage, units, gaps, score, rating, status, completion_max})}' dns-report.json
 ```
 
 ## Read the four outcomes
@@ -54,6 +55,11 @@ jq '{target: .target.locator, attempts: .scan.total_attempts,
 | `coverage[]` for `DNS snapshot` | `complete` | All three supplied questions have usable responses. |
 | `coverage[]` for `Local chain validation` | `not_run` | Trust labels came from the file. |
 | `summary.quscore` | `1/7 controls assessed`, `units: 0`, `score: 300`, `status: provisional` | The apex TXT answer establishes a missing SPF policy. Six decisions remain open. |
+
+The sample’s `rating` is `null`. The **300** is the provisional score
+with the evidence supplied. The [completion maximum](../reference/json-schema.md)
+of **758** assumes full credit for all six open controls. Collect the
+missing evidence before assigning a letter grade.
 
 Exit `0` confirms the import succeeded. A valid snapshot containing only
 lookup errors also exits `0`, with response coverage `failed`. A **live**

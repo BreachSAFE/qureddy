@@ -14,7 +14,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](README.md)
 
-QuReddy separates input handling, collection, assessment and presentation. A native scanner returns a structured result. The caller decides how to deliver it.
+A deployment can carry several certificates. A TLS handshake reveals which one the server presented for a particular hostname. Follow both paths below to see how QuReddy records those observations and where each CycloneDX inventory comes from.
 
 ## Contents
 
@@ -25,6 +25,17 @@ QuReddy separates input handling, collection, assessment and presentation. A nat
 5. [Result ownership](#result-ownership)
 
 ## Components and data flow
+
+Trace the two paths by the object that crosses the scanner boundary.
+
+[![The CLI renders native ScanResult objects and the MCP server returns them as structured data. Theia supplies a separate CycloneDX inventory for files and images.](../diagrams/architecture/result-paths.svg)](../diagrams/architecture/result-paths.svg)
+
+With `scan tls`, the [native writer](../../src/qureddy/output/cbom.py)
+builds a CBOM from the same observations used for the assessment. With
+`scan image`, the [artifact handler](../../src/qureddy/cli/artifact.py)
+writes Theia’s CBOM directly. A missing QuScore in that inventory is
+expected. To review a negotiated group, use the native report and
+[follow the probe that recorded it](assessment.md#evidence-and-findings).
 
 | Component | Responsibility | What crosses the boundary |
 | --- | --- | --- |

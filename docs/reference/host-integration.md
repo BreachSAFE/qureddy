@@ -12,8 +12,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
 
-[![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
-
 A host application should record the process exit code, report validity
 and observed readiness separately. A failed scan can still produce useful
 evidence. A successful command can report a vulnerable endpoint.
@@ -58,32 +56,11 @@ authorized targets.
 
 ## 4. Exit-code contract
 
+For one JSON or CBOM document on stdout, save the exit status before
+running a parser. An empty stream and a valid report with zero findings
+require different handling.
+
 [![The host captures both streams and records the exit status. It checks for report bytes before parsing. A missing or invalid report leaves the assessment unavailable.](../diagrams/reference/host-capture.svg)](../diagrams/reference/host-capture.svg)
-
-<details>
-<summary>Handling a machine report from the CLI</summary>
-
-```mermaid
-sequenceDiagram
-    accTitle: Handling a machine report from the CLI
-    accDescr: The host captures both streams and records the exit status. It checks for report bytes before parsing. A missing or invalid report leaves the assessment unavailable.
-    participant H as Host
-    participant Q as QuReddy
-    H->>Q: Request one JSON or CBOM report
-    Q-->>H: Separate stdout and stderr streams
-    Q-->>H: Process exit code
-    H->>H: Save status and check stdout
-    alt Empty stdout
-        H->>H: Mark report unavailable
-    else Report bytes present
-        H->>H: Parse and validate the requested format
-        opt Valid QuReddy report
-            H->>H: Record coverage and readiness
-        end
-    end
-```
-
-</details>
 
 - **Exit 0** means the command succeeded. In single-document mode, empty
   output or a malformed document is an import error.

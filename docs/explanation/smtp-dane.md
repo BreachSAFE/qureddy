@@ -14,7 +14,11 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
 
-An MX answer determines which routes need a TLSA check. Follow each route through DNSSEC and TLSA before interpreting the domain’s DANE contribution.
+A secure MX answer lists two mail exchangers. The first has a usable,
+authenticated TLSA record. The lookup for the backup times out. The
+domain’s DANE score stays open because a sender could use either route.
+If the resolver instead returns authenticated proof that the backup has
+no TLSA record, the domain earns zero DANE units.
 
 ## Contents
 
@@ -77,12 +81,15 @@ observation against the TLSA responses. These outcomes apply to `scan dns`.
 
 ## Two exchangers and one timeout
 
-Consider two exchangers. The first has a secure TLSA answer and the
-second times out. QuReddy retains the first association and leaves DANE
-unassessed. If the second returns authenticated NODATA instead, both routes
-have decisions and the domain earns zero DANE units. If both publish usable
-authenticated associations, the domain earns all 125 units. In all three
-cases, the certificate used on a particular delivery remains a separate
-question.
+For the two exchangers above, first confirm that the MX selection is
+secure. Then check the TLSA response for the backup route. A timeout
+calls for a repeat lookup. Authenticated NODATA calls for a review of
+the backup’s TLSA publication. When both routes have usable authenticated
+associations, the domain earns all 125 units.
+
+To decide whether the backup can accept a delivery under DANE, compare
+its presented certificate or key with the association. The
+[gateway exercise](../how-to/scan/masterclass/dns-security.md#when-an-a-mail-route-fails-authentication)
+shows how a domain can earn full credit and still fail that comparison.
 
 [DNS evidence](dns-evidence.md) · [DNS policy score](dns-score.md#standalone-dns-scoring-budget) · [SMTP connection](../reference/cli/smtp.md#smtp-server-targets)

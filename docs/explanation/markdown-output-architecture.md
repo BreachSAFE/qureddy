@@ -29,24 +29,6 @@ evidence. Both files come from one scan when you use `--output-dir`.
 
 [![The scan document reads ScanResult directly. The inventory document and the CycloneDX JSON file share the same validated payload.](../diagrams/reporting/markdown-reports.svg)](../diagrams/reporting/markdown-reports.svg)
 
-<details>
-<summary>Sources of the two Markdown documents</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Sources of the two Markdown documents
-    accDescr: The scan document reads ScanResult directly. The inventory document and the CycloneDX JSON file share the same validated payload.
-    scan["ScanResult"]:::focus --> report["scan.md"]:::result
-    scan --> builder["CBOM builder"]
-    builder --> payload["Validated CycloneDX payload"]
-    payload --> json["scan.cdx.json"]
-    payload --> inventory["cbom.md"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
 The [Markdown renderer](../../src/qureddy/output/markdown.py) writes field
 paths and values. It keeps repeated records under separate headings, starting
 at 1. Array indexes inside a record start at 0. It collapses whitespace in
@@ -55,8 +37,10 @@ line breaks preserved. Use JSON for exact string comparisons.
 
 ## 2. Scan document
 
-`--format markdown` writes the scan document. Its eight sections follow the
-typed result in this order.
+`--format markdown` writes the scan document. When a TLS score is
+available, a **TLS assessment** section opens with the scored path,
+fallback exposure and point breakdown. The eight sections below contain
+the underlying result for every native scan.
 
 | Section | What to inspect |
 | --- | --- |
@@ -80,21 +64,28 @@ only when the payload includes other top-level keys.
 
 ## 4. Bundle
 
-Run this example in a fresh output directory. Docker checks for the latest
-image and the container reads a public root certificate offline.
+Use a shell with Docker, `grep` and `jq` in a writable directory. Docker
+pulls the latest image. The container reads a public root certificate
+offline and saves its reports under a fresh directory.
 
 ```sh
-mkdir cert-review
-docker run --rm --pull=always --network none -v "$PWD/cert-review:/out"   docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem   --output-dir /out
-cd cert-review
+lab=$(mktemp -d "$PWD/cert-review.XXXXXXXX")
+docker run --rm --pull=always --network none \
+  -v "$lab:/out" docker.io/breachsafe/qureddy:latest \
+  scan cert /etc/ssl/certs/ISRG_Root_X1.pem --output-dir /out/root
+cd "$lab/root"
 grep -n '^## ' scan.md cbom.md
 grep -c '^-----BEGIN CERTIFICATE-----' scan.md cbom.md
+jq '{observations: (.evidence | length), findings: (.findings | length)}' scan.json
+jq '{components: (.components | length), annotations: (.annotations | length)}' scan.cdx.json
 jq -r '.artifacts[].name' manifest.json
 ```
 
 In the recorded run, **one certificate** supported **two findings** about
 its signature and role. The CBOM contained **three components** and
 **two annotations**. Each Markdown document contained one PEM block.
+To see why the component count exceeds the certificate count, follow
+[the public key and issuer signature references](../masterclasses/architecture.md#6-follow-the-certificate-into-cyclonedx).
 
 The default bundle includes both Markdown files, `scan.json`, `scan.jsonl`,
 `scan.csv`, `scan.rich.txt`, `scan.cdx.json` and `manifest.json`. With public

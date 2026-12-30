@@ -50,6 +50,7 @@ earned 750 (A).
 
 ## Architecture
 
+- [From scan to report](architecture/result-paths.svg) · [Compare native scans and file inventories](../architecture/README.md#two-result-paths)
 - [Scanner and service map](architecture/scanner-service-map.svg)
 - [PostgreSQL QuScore before and after hybrid key exchange](architecture/postgres-quscore.svg)
 - [How a resolver finds the authoritative MX answer](masterclasses/dns-lookup.svg)

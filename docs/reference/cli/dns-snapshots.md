@@ -30,12 +30,16 @@ and `jq`. Choose a fresh output file.
 
 ```sh
 qureddy scan dns tests/fixtures/dns/snapshot.json --offline --format json -o dns-report.json
-jq '.summary.quscore | {coverage, units, gaps, score}' dns-report.json
+jq '.summary.quscore | {coverage, units, gaps, status, score, rating, completion_max}' dns-report.json
 ```
 
-Expect `1/7 controls assessed`, zero units, six gaps and a null score.
-[Trace the SPF factor](../../how-to/read-dns-report.md#trace-a-score-factor)
-to see why zero counts as a measurement.
+Expect exit `0` and `1/7 controls assessed`. The
+[missing SPF policy](../../how-to/read-dns-report.md#trace-a-score-factor)
+earns zero units. With six gaps, `status` is `provisional`, `score` is
+`300` and `rating` is null. The `completion_max` of `758` shows what
+full credit on those six controls would yield. A report with no measured
+controls has an [insufficient assessment](../json-schema.md#10-summary)
+and a null score.
 
 ## Snapshot envelope
 

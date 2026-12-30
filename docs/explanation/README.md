@@ -9,7 +9,11 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-Start with the [threat model](threat-model.md) to see which conclusions a scan supports.
+Can a client still connect without a hybrid key exchange? In the
+[saved Cloudflare TLS report](../samples/tls/pq.cloudflareresearch.com.json),
+one connection negotiated `X25519MLKEM768` and another negotiated
+`X25519` alone. To decide whether a required client used the hybrid group,
+check that client’s connection record.
 
 ## Contents
 
@@ -33,23 +37,15 @@ Start with the [threat model](threat-model.md) to see which conclusions a scan s
 
 ## From observation to decision
 
+The [threat model](threat-model.md) defines what a collector can observe.
+Use the [posture assessment](posture-status-model.md) to interpret the
+connections and the [CycloneDX inventory](cbom-design.md) to locate the
+cryptographic components they used.
+
 [![The threat model defines what the collector can establish. Key exchange evidence informs the posture assessment and the inventory records what the endpoint provided.](../diagrams/explanation/readiness-and-inventory.svg)](../diagrams/explanation/readiness-and-inventory.svg)
 
-<details>
-<summary>How endpoint observations support a readiness review</summary>
-
-```mermaid
-flowchart TD
-    accTitle: How endpoint observations support a readiness review
-    accDescr: The threat model defines what the collector can establish. Key exchange evidence informs the posture assessment and the inventory records what the endpoint provided.
-    scope["Threat model"] -->|Defines limits| evidence["Endpoint evidence"]:::focus
-    collector["Protocol collector"] -->|Records| evidence
-    evidence --> exchange["Key exchange observations"]
-    exchange --> posture["Readiness assessment"]:::result
-    evidence --> assets["Observed cryptographic assets"]
-    assets --> inventory["CycloneDX inventory"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
+In the Cloudflare report, `summary.readiness` is `transitional_hybrid`.
+The successful classical control explains why
+`summary.interpretation.hndl_exposure` is `protected_defeasible`.
+[Compare the two probes](hndl.md#3-interpret-a-tls-fallback) before
+claiming that every client gets hybrid protection.

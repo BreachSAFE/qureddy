@@ -9,7 +9,11 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-[Install the CLI](install.md) or [run it with Docker](docker.md). For a guided first run, start with [one certificate](../tutorials/your-first-scan.md).
+[Install the CLI](install.md) or [run it with Docker](docker.md).
+For a first run, [grade a bundled certificate](../tutorials/your-first-scan.md)
+and trace its points to the public key. To work without an installation,
+[open a saved delivery report](run-with-a-gui.md#1-open-a-saved-report)
+or [compare two PostgreSQL scans](use-cases.md#3-compare-two-scans).
 
 ## Contents
 
@@ -20,7 +24,7 @@
 
 | Task | Guide |
 | --- | --- |
-| Explain a successful scan with a missing grade | [Read a DNS report](read-dns-report.md) |
+| Explain why a completed scan shows a provisional score | [Read a DNS report](read-dns-report.md) |
 | Match a finding across exports | [Trace a finding from JSON to a downstream tool](trace-a-finding.md) |
 | Audit a mail domain | [DNS security masterclass](scan/masterclass/dns-security.md) · [Check DNS policy](../reference/cli/dns.md#mail-domain-dns), [configure DNSSEC validation](../reference/email-profiles.md#use-a-trusted-dns-validator) and [interpret TLSA](../explanation/smtp-dane.md#reading-smtp-dane-coverage) |
 | Investigate a delivery | [Read the original message](scan/masterclass/email-security.md#2-verify-a-message-and-change-one-line), [collect mail from an inbox](scan/masterclass/email-security.md#5-collect-an-original-from-an-inbox) or [check one SMTP connection](scan/masterclass/email-security.md#check-a-live-smtp-connection) |

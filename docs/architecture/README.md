@@ -14,7 +14,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-Follow a request from the caller to the report. Start with the [system overview](architecture.md) for the component boundaries or pick the decision you need to trace.
+Seven scanners return a `ScanResult`. The directory and image commands return a CycloneDX inventory. Follow the [two paths](#two-result-paths) to see where QuReddy collects evidence, applies scoring rules and writes reports.
 
 ## Contents
 
@@ -35,22 +35,14 @@ Follow a request from the caller to the report. Start with the [system overview]
 
 ## Two result paths
 
-```mermaid
-flowchart TD
-    accTitle: QuReddy result paths
-    accDescr: A native scanner returns a ScanResult to the caller. The CLI can render it in several formats. The artifact adapter returns a CycloneDX inventory to the CLI.
-    CLI[CLI] -->|Native input| Native[Native scanner]
-    MCP[MCP tool] --> Native
-    Native --> Result[ScanResult]
-    Result -->|CLI| Writers[Report writers]
-    Result -->|MCP| Reply[Structured reply]
-    CLI -->|Artifact input| Adapter[Theia adapter]
-    Adapter --> Inventory[CycloneDX inventory]
-```
+[![Native scans return a ScanResult to the CLI or MCP. Directory and image scans use CBOMkit Theia to write a CycloneDX inventory.](../diagrams/architecture/result-paths.svg)](../diagrams/architecture/result-paths.svg)
 
-A native scan supplies one result to all requested writers. The artifact
-path supplies a finished inventory. A CycloneDX file can come from either
-path, so the file extension alone cannot tell you which checks ran.
+**A TLS service and the image that runs it answer different questions.**
+
+- **Which key exchange did the service negotiate?** `scan tls` records the handshake. The [CLI writers](report-publication.md#writer-inputs) can use the same observations for a terminal report, a PDF and a CycloneDX CBOM. The [MCP tools](../../src/qureddy/mcp/_server.py) return structured TLS or SSH results to the caller.
+- **Which certificates ship in the image?** `scan image` passes the image reference to [CBOMkit Theia](../../src/qureddy/cli/artifact.py). The CLI writes the inventory directly to stdout or the file selected with `--output`. Use `scan dir` for a local build directory.
+
+To verify which certificate reached production, compare the SHA-256 fingerprint of the packaged certificate with the leaf fingerprint from the TLS scan. A match identifies the same certificate in both places.
 
 ## Related documentation
 

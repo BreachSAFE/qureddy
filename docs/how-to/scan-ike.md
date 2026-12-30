@@ -11,8 +11,10 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
-Use the optional stock `ike-scan` executable to collect lower-trust IKE discovery evidence from
-an endpoint you are authorized to test.
+Check whether a VPN gateway responds to Internet Key Exchange (IKE)
+probes and whether it accepts IKEv1. Replace `vpn.example.org` with
+a gateway you are authorized to test. To review the evidence offline,
+[compare two responses from the same lab gateway](#7-verify-against-a-local-responder).
 
 ## Contents
 
@@ -44,7 +46,7 @@ a low port may require additional privileges.
 If the executable is not on `PATH`, select it explicitly:
 
 ```bash
-qureddy scan ike free-nl.hide.me --ike-scan /absolute/path/to/ike-scan
+qureddy scan ike vpn.example.org --ike-scan /absolute/path/to/ike-scan
 ```
 
 ## 2. Run a direct scan
@@ -52,13 +54,13 @@ qureddy scan ike free-nl.hide.me --ike-scan /absolute/path/to/ike-scan
 The default target port is UDP/500:
 
 ```bash
-qureddy scan ike free-nl.hide.me
+qureddy scan ike vpn.example.org
 ```
 
 Use an explicit target port when required:
 
 ```bash
-qureddy scan ike ike://free-nl.hide.me:500
+qureddy scan ike ike://vpn.example.org:500
 ```
 
 ## 3. Probe NAT-T
@@ -67,25 +69,24 @@ Use `--nat-t` to probe RFC 3947 framing on UDP/4500 first. QuReddy probes the ta
 individual exchange mode only when the NAT-T probe did not return an observed responder record.
 
 ```bash
-qureddy scan ike free-nl.hide.me --nat-t
+qureddy scan ike vpn.example.org --nat-t
 ```
 
 ## 4. Write machine output
 
-Each command below starts a new scan. Use the final command to write
-several reports from one capture.
+Use a fresh directory to keep the replies, findings and inventory
+from one scan together.
 
 ```bash
-qureddy scan ike free-nl.hide.me --nat-t --format json > vpn.json
-qureddy scan ike free-nl.hide.me --nat-t --format jsonl > vpn.jsonl
-qureddy scan ike free-nl.hide.me --nat-t --format cbom > vpn.cdx.json
-qureddy scan ike free-nl.hide.me --nat-t --output-dir evidence/vpn
+qureddy scan ike vpn.example.org --nat-t --output-dir evidence/vpn
 ```
 
-To save a PDF and its supporting JSON from one scan, choose a fresh directory.
+Read `evidence/vpn/scan.json` for the individual exchanges and
+`scan.cdx.json` for the inventory. If you only need a PDF and its
+supporting JSON, use this command instead.
 
 ```bash
-qureddy scan ike free-nl.hide.me --nat-t --format pdf --format json -o evidence/vpn-review
+qureddy scan ike vpn.example.org --nat-t --format pdf --format json -o evidence/vpn-review
 ```
 
 In `evidence/vpn-review/`, open the PDF named for the gateway, port and
@@ -99,25 +100,6 @@ Read each exchange separately. A `completed` scan can include rejected attempts.
 A NOTIFY applies only to its own probe. Silence leaves support unknown.
 
 [![Silence leaves support unknown. A rejection applies to that probe. A matching Main Mode selection describes Phase 1 policy, while other reported transforms count as offers.](../diagrams/scanners/ike-probe.svg)](../diagrams/scanners/ike-probe.svg)
-
-<details>
-<summary>Interpret one IKE probe at a time</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Interpret one IKE probe at a time
-    accDescr: Silence leaves support unknown. A rejection applies to that probe. A matching Main Mode selection describes Phase 1 policy, while other reported transforms count as offers.
-    Probe["One IKE probe"]:::focus
-    Probe -->|Silence| Unknown["Support unknown"]
-    Probe -->|Rejection| Notify["Record the NOTIFY"]
-    Probe -->|Transforms| Mode{"Matching Main Mode SA?"}
-    Mode -->|Yes| Selected["Phase 1 policy selection"]:::result
-    Mode -->|No| Offered["Reported offers"]
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 **When does IKE score 300 (F)?** A confirmed IKEv1 Main or Aggressive
 Mode response triggers `ike.v1.present` and [CWE-327](https://cwe.mitre.org/data/definitions/327.html).

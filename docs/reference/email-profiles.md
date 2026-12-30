@@ -19,6 +19,7 @@ selection below before running the command on a networked host.
 2. [Live domain checks](#live-domain-checks)
 3. [Use a trusted DNS validator](#use-a-trusted-dns-validator)
 4. [Collect an original from a test inbox](#collect-an-original-from-a-test-inbox)
+   - [Configure a loopback mail zone](#configure-a-loopback-mail-zone)
 5. [Try the sample profiles](#try-the-sample-profiles)
 6. [Select a domain or message](#select-a-domain-or-message)
 7. [Interpret combined receipts](#interpret-combined-receipts)
@@ -333,33 +334,13 @@ uv run --locked qureddy scan email tests/fixtures/email/delivery.eml \
   --offline --dkim-key tests/fixtures/email/delivery-key.txt
 ```
 
-An explicit DKIM key takes precedence over automatic key selection.
+This fixture exits `0` and reports a DKIM verdict of `pass`. The command
+checks the saved message with the matching public key. An explicit DKIM
+key takes precedence over automatic key selection.
 If no supported signature matches the explicit key, QuReddy exits 4.
 With no explicit key, a missing saved key leaves the signature unchecked.
 
 [![For one supported signature, an unmatched explicit key causes exit 4. Automatic lookup needs an enabled profile and a matching key. Otherwise the signature stays unchecked.](../diagrams/scanners/offline-dkim-key.svg)](../diagrams/scanners/offline-dkim-key.svg)
-
-<details>
-<summary>How a saved DKIM key affects an offline message check</summary>
-
-```mermaid
-flowchart TD
-    accTitle: How a saved DKIM key affects an offline message check
-    accDescr: For one supported signature, an unmatched explicit key causes exit 4. Automatic lookup needs an enabled profile and a matching key. Otherwise the signature stays unchecked.
-    Signature["One supported DKIM signature"]:::focus --> Key{"Explicit key?"}
-    Key -->|Yes| Supplied{"Owner matches?"}
-    Supplied -->|Yes| Verify["Verify the signature"]:::result
-    Supplied -->|No| Error["Exit 4"]
-    Key -->|No| Profile{"Profile enabled?"}
-    Profile -->|Yes| Saved{"Matching saved key?"}
-    Profile -->|No| Unknown["Signature unchecked"]
-    Saved -->|Yes| Verify
-    Saved -->|No| Unknown
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 For each ARC set, `evidence[].email.arc.signatures` lists the message signature
 (`ams`) and seal (`seal`) with their instance, signing owner and declared

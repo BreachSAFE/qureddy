@@ -41,36 +41,18 @@ rule out every legacy option.
 
 ## 2. DNS and mail
 
+For an ungraded domain, start with `summary.quscore.gaps`. A failed
+lookup leaves the answer unknown. A null MX is an answer that leaves
+no SMTP route to assess.
+
 [![A failed lookup, indeterminate DNSSEC or a null MX can leave DNS ungraded. Saved snapshots cover at most five of the seven controls.](../diagrams/reference/ungraded-dns.svg)](../diagrams/reference/ungraded-dns.svg)
-
-<details>
-<summary>How to investigate an ungraded DNS report</summary>
-
-```mermaid
-flowchart TD
-    accTitle: How to investigate an ungraded DNS report
-    accDescr: Check for lookup failures, indeterminate DNSSEC or a null MX. A saved DNS snapshot covers at most five controls because DNSSEC and DANE require live checks.
-    U["Ungraded DNS policy"]:::focus --> Q{"Which control is unresolved?"}
-    Q --> L["Lookup error"]
-    Q --> T["DNSSEC indeterminate"]
-    Q --> N["Null MX"]
-    Q --> F["Saved snapshot"]
-    L --> R["Check resolver access"]:::result
-    T --> V["Check the trust source"]:::result
-    N --> D["No SMTP route to assess"]:::result
-    F --> S["Check DNSSEC and DANE live"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 | What you see | What to check next |
 | --- | --- |
 | SPF or DMARC missing | Check the DNS question and response in `evidence[].dns`. A confirmed absence can earn zero. A lookup error leaves a gap. |
 | DNSSEC `indeterminate` | The response lacked a trusted verdict. Check the [resolver mode](email-profiles.md#use-a-trusted-dns-validator) and validation receipts before concluding that a zone is unsigned. |
 | TLSA records with no DANE credit | Check [MX selection and TLSA trust](../explanation/smtp-dane.md#reading-smtp-dane-coverage) for each selected route. Publication alone cannot prove that a server presented a matching certificate. |
-| Units earned without a grade | Read `summary.quscore.gaps`. The [DNS method](../explanation/dns-score.md#standalone-dns-scoring-budget) requires all seven controls. Saved snapshots cover at most five. DNSSEC and DANE require live checks. |
+| Provisional score without a grade | Read `summary.quscore.gaps`. A [grade](../explanation/dns-score.md#standalone-dns-scoring-budget) requires all seven controls. [Saved snapshots](cli/dns-snapshots.md#saved-dns-snapshots) cover at most five. DNSSEC and DANE require live checks. |
 | A domain grade with no SMTP session | Domain scans leave the server connection untested. [Give a server and port](cli/smtp.md#smtp-server-targets) to check one connection. |
 | No DKIM verdict from a domain | A signature check needs the original signed bytes. Use [an inbox](email-profiles.md#collect-an-original-from-a-test-inbox) or [an original message](cli/saved-email.md#saved-email-evidence). |
 

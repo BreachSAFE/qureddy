@@ -11,8 +11,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
 
-[![Diátaxis explanation](https://img.shields.io/badge/Di%C3%A1taxis-explanation-8250df?style=flat-square)](https://diataxis.fr/explanation/)
-
 A TLS scan can show a weak cipher in Rich, identify it in a Nuclei
 finding and inventory it in a CycloneDX CBOM. All three reports come
 from one `ScanResult`. A directory or container image scan follows
@@ -42,28 +40,6 @@ and the [service map](../reference/scan-scope.md#scanner-and-service-map) shows 
 The example below follows one directory through two different commands.
 
 [![The certificate scanner builds native evidence and a ScanResult. The directory scanner delegates to Theia, which produces a standalone CBOM.](../diagrams/explanation/directory-inventories.svg)](../diagrams/explanation/directory-inventories.svg)
-
-<details>
-<summary>How the same directory can produce two different inventories</summary>
-
-```mermaid
-flowchart TD
-    accTitle: How the same directory can produce two different inventories
-    accDescr: The certificate scanner builds native evidence and a ScanResult. The directory scanner delegates to Theia, which produces a standalone CBOM.
-    Path["Directory of certificates"]:::focus
-    Path --> Cert["scan cert"]
-    Path --> Dir["scan dir"]
-    Cert --> Parse["Read X.509 certificates"]
-    Parse --> Result["ScanResult"]:::focus
-    Result --> Native["Native reports"]:::result
-    Result --> CBOM["Native CBOM"]:::result
-    Dir --> Theia["CBOMkit Theia"]
-    Theia --> Inventory["Directory CBOM"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 `scan cert` reads PEM or DER files offline. It can grade a single certificate
 and keeps the individual observations when the input contains several.

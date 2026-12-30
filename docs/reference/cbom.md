@@ -9,8 +9,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
 
-[![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
-
 `--format cbom` emits one CycloneDX 1.7 JSON Cryptography Bill of Materials
 (CBOM). This reference covers QuReddy’s [projection of a scan result](../explanation/cbom-design.md).
 Directory and image scans return [Theia’s CBOM](cli/artifacts.md#directory-input) directly.
@@ -24,7 +22,16 @@ Directory and image scans return [Theia’s CBOM](cli/artifacts.md#directory-inp
 4. [Endpoint root](#4-endpoint-root)
 5. [Tool provenance](#5-tool-provenance)
 6. [Cryptographic assets](#6-cryptographic-assets)
+   - [Algorithms](#algorithms)
+   - [Security levels and identifiers](#security-levels-and-identifiers)
+     - [NIST IR 8547 transition properties](#nist-ir-8547-transition-properties)
+   - [Ephemeral key material](#ephemeral-key-material)
+   - [Protocols](#protocols)
+   - [Certificate](#certificate)
+   - [Illustrative capture](#illustrative-capture-breachsafeio)
 7. [Findings, evidence, and verdicts](#7-findings-evidence-and-verdicts)
+   - [Evidence as occurrences](#evidence-as-occurrences)
+   - [Findings as annotations](#findings-as-annotations)
    - [Finding-scoped verdict properties](#finding-scoped-verdict-properties)
    - [Run-level provenance](#run-level-provenance)
 8. [Relationships](#8-relationships)
@@ -426,25 +433,6 @@ One annotation identifies a verdict. Follow its subject to the finding
 properties, then look up the evidence references across the whole document.
 
 [![Use the annotation subject and finding key to select verdict properties on the root or an asset. Match the cited evidence references to occurrences from both places.](../diagrams/reference/cbom-finding-join.svg)](../diagrams/reference/cbom-finding-join.svg)
-
-<details>
-<summary>Joining a finding to its supporting evidence</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Joining a finding to its supporting evidence
-    accDescr: Use the annotation subject and finding key to select verdict properties on the root or an asset. Match the cited evidence references to occurrences from both places.
-    Annotation["Annotation"]:::focus -->|subjects| Subject["Root or asset"]
-    Annotation -->|bom-ref suffix| Key["Finding key"]
-    Subject --> Verdict["Matching finding properties"]
-    Key --> Verdict
-    Verdict -->|evidence_id| Match["Supporting observations"]:::result
-    Occurrences["Occurrences on root and assets"] -->|additionalContext| Match
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 ### Evidence as occurrences
 

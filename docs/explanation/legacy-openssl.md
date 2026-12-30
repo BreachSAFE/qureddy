@@ -45,28 +45,6 @@ server accepts depends on the listener and the client it sees.
    evidence in that order, regardless of which task finished first.
    The [report writers](../reference/cli/output.md#format-names-and-files) share the result.
 
-<details>
-<summary>Trace the scan when the legacy helper is unavailable</summary>
-
-```mermaid
-flowchart TD
-    accTitle: How QuReddy combines TLS evidence
-    accDescr: Modern protocol probes, the optional compatibility helper and certificate collection contribute to a single ordered result. A missing helper leaves a coverage warning.
-    scan["TLS scan"]:::focus --> modern["Modern OpenSSL probes"]
-    scan --> helper{"Legacy helper available?"}
-    scan --> cert["Certificate collection"]
-    helper -->|Yes| legacy["Compatibility probes"]
-    helper -->|No| warning["Incomplete coverage warning"]
-    modern --> merge["Ordered scan result"]:::result
-    legacy --> merge
-    warning --> merge
-    cert --> merge
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
 ## Coverage and limits
 
 Both OpenSSL runtimes completed the

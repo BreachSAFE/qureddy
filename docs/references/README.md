@@ -28,25 +28,7 @@ Each field leads to a different standard.
 
 [![A negotiated group identifies a key agreement. The issuer signature and subject public key identify separate certificate properties. CycloneDX maps those facts to components and relationships.](../diagrams/reference/algorithm-roles.svg)](../diagrams/reference/algorithm-roles.svg)
 
-<details>
-<summary>Choose the specification by the role of the observation</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Choose the specification by the role of the observation
-    accDescr: A negotiated group identifies a key agreement. The issuer signature and subject public key identify separate certificate properties. CycloneDX maps those facts to components and relationships.
-    E["Observed cryptography"]:::focus
-    E --> G["Negotiated group"]
-    E --> S["Issuer signature"]
-    E --> K["Subject public key"]
-    G --> F["Key agreement<br/>TLS and ML-KEM"]:::result
-    S --> A["Signature scheme"]:::result
-    K --> U["Algorithm and key usage"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
+In the [Cloudflare PQ test report](../samples/tls/pq.cloudflareresearch.com.json), the TLS client and server used **X25519MLKEM768** to agree on key material. The leaf certificate carried an **ECDSA** issuer signature. Read the TLS group to assess confidentiality and the certificate signature to identify how the issuer authenticated the certificate.
 
 | Observation | Primary source | What to look up |
 | --- | --- | --- |

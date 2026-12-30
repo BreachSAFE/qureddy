@@ -1,18 +1,21 @@
-# QuReddy Documentation
+# Scan with QuReddy and interpret the results
 
-[QuReddy](../README.md) · [First scan](tutorials/your-first-scan.md) · [Command reference](reference/cli.md) · [Architecture](architecture/README.md)
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="images/qureddy-header-light.png">
+  </picture>
+</a>
 
-**Why did BadSSL score 398 (F) with a verified certificate chain?**
-QuReddy deducted 80 points because the server accepted deprecated TLS
-versions, 3DES and static RSA.
+[QuReddy](../README.md) › Documentation
 
-[Sample PDF](samples/tls/badssl.com.pdf) · [Score breakdown](quscore.md#badssl-398-f) · [CycloneDX CBOM](samples/tls/badssl.com.cdx.json)
+Start with [your first scan](tutorials/your-first-scan.md) or open the [BadSSL report](#2-read-and-share-results) to see why a server with a verified certificate chain scored 398 (F).
 
-[![BadSSL TLS report. QuScore 398 (F). The server accepted TLS 1.0 and 3DES. The report recommends disabling 3DES and requiring TLS 1.3 with hybrid key exchange. Open the two-page PDF.](images/badssl-report-summary.png)](samples/tls/badssl.com.pdf)
+## Contents
 
-See how certificates, algorithms and findings connect in the
-[KRYPTONITE graph](images/badssl-kryptonite-graph.png) from an
-[earlier BadSSL scan](how-to/sample-output.md#4-save-a-cbom-in-crypt).
+1. [Choose a scan](#1-choose-a-scan)
+2. [Read and share results](#2-read-and-share-results)
+3. [How QuReddy works](#3-how-qureddy-works)
 
 | Task | Start here |
 | --- | --- |
@@ -21,12 +24,6 @@ See how certificates, algorithms and findings connect in the
 | Read an assessment | [Sample reports](how-to/sample-output.md) · [QuScore](quscore.md) · [Explanations](explanation/README.md) |
 | Look up fields and formats | [Reference](reference/README.md) · [Report files](reference/cli/output.md) |
 | Follow the implementation | [Architecture](architecture/README.md) · [Engineering](engineering/README.md) |
-
-## Contents
-
-1. [Choose a scan](#1-choose-a-scan)
-2. [Read and share results](#2-read-and-share-results)
-3. [How QuReddy works](#3-how-qureddy-works)
 
 ## 1. Choose a scan
 
@@ -53,6 +50,20 @@ inside an image. [QuScore](quscore.md) explains which results earn a grade.
 [Compare scanner scopes](reference/scan-scope.md) · [Choose a DNS, email or STARTTLS check](reference/cli/email.md#choose-the-mail-check)
 
 ## 2. Read and share results
+
+**BadSSL lost 80 points for three kinds of legacy cryptography.** The [saved TLS offer](samples/tls/badssl.com.cdx.json) earned 478 points before deductions. QuReddy counted each category once, even when several cipher suites triggered the same finding.
+
+| What the server accepted | Deduction | Running score |
+| --- | ---: | ---: |
+| Deprecated TLS versions | −20 | 458 |
+| 3DES | −35 | 423 |
+| Static RSA | −25 | **398 (F)** |
+
+[Sample PDF](samples/tls/badssl.com.pdf) · [Score breakdown](quscore.md#badssl-398-f) · [CycloneDX CBOM](samples/tls/badssl.com.cdx.json)
+
+[![BadSSL TLS report. QuScore 398 (F). The server accepted TLS 1.0 and 3DES. The report recommends disabling 3DES and requiring TLS 1.3 with hybrid key exchange. Open the two-page PDF.](images/badssl-report-summary.png)](samples/tls/badssl.com.pdf)
+
+Explore the [certificate and algorithm graph](images/badssl-kryptonite-graph.png) from an [earlier BadSSL scan](how-to/sample-output.md#4-save-a-cbom-in-crypt).
 
 - **Assess future decryption risk.** [Harvest now, decrypt later](explanation/hndl.md)
   uses one delivery to explain how hybrid transport and an RSA signature can coexist.

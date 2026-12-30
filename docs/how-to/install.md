@@ -9,8 +9,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
-[![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
-
 Install the latest signed `breachsafe-qureddy` wheel with pipx or a Python
 virtual environment. For a bundled runtime, use the [Docker guide](docker.md).
 
@@ -77,26 +75,6 @@ key alone cannot establish who signed the files. Stop if either hash is
 unavailable or differs. Stop if any command fails.
 
 [![Match the public key and checksum manifest to the trusted tag. Verify the manifest signature, wheel checksum and wheel signature. Stop if any check fails.](../diagrams/guides/verify-wheel.svg)](../diagrams/guides/verify-wheel.svg)
-
-<details>
-<summary>Verify the release before installing its wheel</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Verify the release before installing its wheel
-    accDescr: Match the public key and checksum manifest to the trusted tag. Verify the manifest signature, wheel checksum and wheel signature. Stop if any check fails.
-    Tag["Independently trusted tag"]:::focus --> Match{"Key and manifest hashes match?"}
-    Match -->|No| Stop["Stop installation"]
-    Match -->|Yes| Manifest["Verify the manifest signature"]
-    Manifest --> Wheel["Check wheel hash and signature"]
-    Wheel --> Checks{"All checks passed?"}
-    Checks -->|No| Stop
-    Checks -->|Yes| Install["Install the verified wheel"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 ```bash
 (
@@ -271,11 +249,10 @@ Do not install into the operating system's managed Python environment.
 
 ## 7. Select OpenSSL for TLS
 
-QuReddy resolves the collector binary in this order:
-
-1. `--openssl PATH`
-2. `QUREDDY_OPENSSL`
-3. `openssl` on `PATH`
+For TLS, `--openssl PATH` takes precedence over `QUREDDY_OPENSSL`.
+An unusable override stops discovery. Without an override QuReddy
+checks [platform locations and `PATH`](../reference/cli/environment.md#openssl-selection)
+for a compatible executable.
 
 Read the installed CLI’s OpenSSL requirements and check the local collector.
 
@@ -287,40 +264,34 @@ qureddy capabilities
 Confirm the reported path and look for `X25519MLKEM768: yes`.
 To check a specific binary, use `qureddy capabilities --openssl PATH`.
 
+For [certificate scans](../reference/cli/cert.md#certificate-options), pass
+the full executable path with `--openssl` if it differs from
+`/opt/openssl/bin/openssl`. The certificate scanner uses its own default
+and ignores `QUREDDY_OPENSSL`.
+
 ## 8. Verify the installation
 
-The version and help commands are offline:
+Download the [sample delivery receipt](../../tests/fixtures/email/delivery.json)
+as `delivery.json` in a fresh directory. On GitHub choose **Download raw file**.
+Run these commands there in Bash, Zsh or PowerShell. The installed CLI
+reads the saved receipt offline without Docker, a mail server or a local
+OpenSSL executable.
 
-```bash
+```sh
 qureddy --version
-qureddy scan ssh --help
-qureddy scan tls --help
-qureddy scan ike --help
-qureddy scan email --help
+qureddy scan email delivery.json --offline --format rich --format json -o delivery-check
 ```
 
-To test the CLI locally, run the [email verification lab](scan/masterclass/email-security.md#2-verify-a-message-and-change-one-line).
-It uses the packaged examples and runs without a mail server.
+Expect exit `0` and two files under `delivery-check`. Open `scan.rich.txt`
+and look for **725 (B) · Email delivery** and **TLS peer check · unknown**.
+In `scan.json`, `scan.status` is `completed` and `summary.quscore.status`
+is `limited`. The receipt records an encrypted connection but lacks the
+peer certificate check. [Compare the saved reports](run-with-a-gui.md#1-open-a-saved-report)
+or [verify the original message](scan/masterclass/email-security.md#2-verify-a-message-and-change-one-line).
 
-The first network check uses SSH and needs outbound TCP port 22:
-
-```bash
-qureddy scan ssh github.com --format json > github-ssh.json
-```
-
-Verify that the result is one JSON document:
-
-```bash
-python -m json.tool github-ssh.json > /dev/null
-```
-
-On PowerShell:
-
-```powershell
-qureddy scan ssh github.com --format json |
-  Set-Content -Encoding utf8 github-ssh.json
-Get-Content github-ssh.json | ConvertFrom-Json | Out-Null
-```
+If the import fails, check that you saved the JSON file itself, then
+[look up the exit code](../reference/exit-codes.md). Use a new output
+directory for each attempt.
 
 ## 9. Upgrade or uninstall
 
@@ -363,10 +334,11 @@ Exit `3` means the local OpenSSL dependency is missing, LibreSSL, too old,
 broken, or lacks `X25519MLKEM768`. Run:
 
 ```bash
-qureddy scan tls example.com -v
+qureddy capabilities --format json
 ```
 
-Then select a supported binary with `--openssl` or `QUREDDY_OPENSSL`.
+Read `openssl.path` and `openssl.failure_category`. Select a supported
+binary with `--openssl` or `QUREDDY_OPENSSL` and repeat the check.
 
 ### SSH scan exits 2
 
@@ -378,34 +350,36 @@ not use it.
 ### IKE scan exits 2
 
 Exit `2` means a bounded `ike-scan` probe timed out or produced output that
-QuReddy could not interpret safely. Confirm UDP reachability to the target,
-then inspect process diagnostics:
+QuReddy could not interpret safely. Confirm UDP reachability, then
+replace the example host with an authorized gateway to inspect diagnostics.
 
 ```bash
-qureddy scan ike free-nl.hide.me --nat-t -vv
+qureddy scan ike vpn.example.org --nat-t -vv
 ```
 
 ### IKE scan exits 3
 
 Exit `3` means the stock `ike-scan` executable is missing, cannot run, or
 exited nonzero. Confirm the exact executable and, if necessary, select it
-explicitly:
+explicitly. Replace the example host with an authorized gateway.
 
 ```bash
 ike-scan --version
-qureddy scan ike free-nl.hide.me --ike-scan /absolute/path/to/ike-scan
+qureddy scan ike vpn.example.org --ike-scan /absolute/path/to/ike-scan
 ```
 
-Direct probes bind UDP source port `500`; NAT-T probes bind source port `4500`.
-Resolve local permission or port-conflict errors instead of overriding the
-source port unless the target accepts a different one.
+UDP ports 500 and 4500 are the usual **destinations**. Both modes use
+[`--source-port 0`](../reference/cli/ike.md#ike-options) by default, so the
+operating system chooses the local port. If you requested a fixed source
+port, check local permissions and conflicts for that port.
 
 ### Machine output does not parse
 
-Do not combine explicitly requested verbose logs with standard output. Use:
+Keep diagnostics separate from the report. Try the
+[installation sample](#8-verify-the-installation) in Bash or Zsh.
 
 ```bash
-qureddy scan ssh github.com --format json > scan.json 2> scan.log
+qureddy scan email delivery.json --offline --format json > scan.json 2> scan.log
 ```
 
 Without `-v`, `-vv`, or `-vvv`, successful JSON and CBOM scans keep standard

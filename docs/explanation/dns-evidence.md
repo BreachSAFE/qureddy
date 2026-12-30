@@ -14,9 +14,18 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
 
-**A DNS report can show complete coverage and a null score.** In the
-[sample report](../how-to/read-dns-report.md#replay-a-snapshot), all three DNS questions have usable
-responses. They answer just one of the seven policy questions.
+**Three usable answers, one assessed control, 300 provisional.** The
+[sample snapshot](../how-to/read-dns-report.md#replay-a-snapshot) contains
+TXT, MX and TLSA responses. QuReddy marks the import `complete`. The TXT
+answer establishes that the domain has no SPF policy, so SPF earns zero.
+The six remaining controls appear in `summary.quscore.gaps`.
+
+Read `score` and `rating` separately. The one measured control gives this
+report a numeric score of 300. The letter grade stays `null` until all
+seven decisions are available. The [upper bound](dns-score.md#normalize-a-complete-assessment)
+is `completion_max: 758` if the six open controls earn full credit and
+SPF stays at zero. A [live check](dnssec.md#resolver-selection) is needed
+to assess DNSSEC and DANE.
 
 | Question | Start here |
 | --- | --- |

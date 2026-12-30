@@ -169,27 +169,6 @@ readiness and severity values.
 
 [![The hybrid probe records transitional_hybrid at info severity. The classical control records quantum_vulnerable at low severity. Each finding retains both values.](../diagrams/reporting/tls-control-probes.svg)](../diagrams/reporting/tls-control-probes.svg)
 
-<details>
-<summary>Readiness and severity for two TLS 1.3 probes</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Readiness and severity for two TLS 1.3 probes
-    accDescr: The hybrid probe records transitional_hybrid at info severity. The classical control records quantum_vulnerable at low severity. Each finding retains both values.
-    TLS13["TLS 1.3"]:::focus --> HybridProbe["Hybrid readiness probe"]
-    HybridProbe --> MLKEM["X25519MLKEM768 negotiated"]:::result
-    MLKEM -->|Severity| HybridInfo["info"]
-    MLKEM -->|Readiness| HybridReady["transitional_hybrid"]
-    TLS13 --> ClassicalProbe["Classical control probe"]
-    ClassicalProbe --> X25519["X25519 negotiated"]:::result
-    X25519 -->|Severity| ClassicalLow["low"]
-    X25519 -->|Readiness| ClassicalReady["quantum_vulnerable"]
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
 | Finding | Readiness | Severity | Interpretation |
 |---|---|---|---|
 | TLS 1.3 negotiated `X25519MLKEM768` | `transitional_hybrid` | `info` | Positive hybrid observation |

@@ -9,9 +9,13 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-Use Docker to read ISRG Root X1, a public root certificate included in the
-QuReddy image. You can check the result without an account, a server of
-your own or a local OpenSSL installation. The optional JSON step uses `jq`.
+ISRG Root X1 is a public root certificate included in the QuReddy image.
+Scan it once, then use the saved report to explain why a certificate
+with a 4096-bit key earned **690 (C)**. The grade covers the certificate.
+A website’s key exchange needs its own measurement.
+
+You need Docker, access to Docker Hub and a writable directory in Bash
+or Zsh. The optional JSON query uses [jq](https://jqlang.org/).
 
 ## Contents
 
@@ -21,66 +25,71 @@ your own or a local OpenSSL installation. The optional JSON step uses `jq`.
 
 ## 1. Inspect the certificate
 
-Docker checks for the current image before starting the container.
-The scan itself runs without network access.
+Run the block in a directory where `first-scan` does not exist. Docker
+checks the image on Docker Hub, then disables networking for the scan.
+Only the new directory is mounted. The container writes both reports
+as your user and Docker removes the container when it exits.
 
-```sh
-docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
-  scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
+```bash
+mkdir first-scan &&
+  docker run --rm --pull=always --network none \
+    --user "$(id -u):$(id -g)" -v "$PWD/first-scan:/reports" \
+    docker.io/breachsafe/qureddy:latest \
+    scan cert /etc/ssl/certs/ISRG_Root_X1.pem \
+    --format rich --format json -o /reports &&
+  cat first-scan/scan.rich.txt
 ```
 
-On the recorded run, the **Assessment** section showed three useful fields.
+On success, look for **Assessment** near the top of the report. The path
+ends in `ISRG_Root_X1.crt` because the image links the PEM name to that file.
+If Docker cannot write the reports, check that Docker can mount your
+working directory and repeat the block in a fresh directory.
 
-| Field | Observed result | How to read it |
+| Field | Recorded value | What it tells you |
 | --- | --- | --- |
-| QuScore | 690 (C) · Certificate | The grade applies to this certificate. |
-| Purpose | Certificate signing | The key can sign certificates. |
-| Signature forgery | `sha256WithRSAEncryption` | The issuer used a classical signature. The report flags future forgery risk. |
-
-The certificate earned **690 (C)** from a base of 300, 110 points for
-the RSA-4096 subject key, 80 for its verified self-signature, 100 for
-compatible key usage and 100 for validity. Docker resolves the symlink
-to `ISRG_Root_X1.crt`.
+| QuScore | 690 (C) · Certificate | The grade applies to this file. |
+| Purpose | Certificate signing | The certificate permits its key to sign other certificates. |
+| Signature forgery | `sha256WithRSAEncryption` | QuReddy flags the classical RSA signature for migration review. |
 
 ## 2. Check the underlying fields
 
-Run a second scan and select the public certificate and the assessment.
-Each run creates its own scan ID.
+Open `first-scan/scan.json` or run this query. Match `scan_id` to
+**Scan identity** in the text report. The query follows the subject
+key’s score factor to the certificate that earned those points.
 
 ```sh
-docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
-  scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format json |
-  jq '{grade: (.summary.quscore | {scope, score, rating, factors}),
-       certificates: [.evidence[].certificate | select(. != null) |
-         {subject, public_key_algorithm, public_key_bits, signature_algorithm}]}'
+jq '.scan.scan_id as $id |
+    (.summary.quscore.factors[] | select(.category == "subject_key")) as $key |
+    .evidence[] | select(.id == $key.source) |
+    {scan_id: $id, points: $key.points,
+     certificate: (.certificate | {subject, public_key_algorithm,
+       public_key_bits, signature_algorithm, is_self_signed, key_usage})}' first-scan/scan.json
 ```
 
-Look for `CN=ISRG Root X1` in the subject and `4096` in `public_key_bits`.
-The public key size and the issuer’s signature algorithm describe different
-properties. See the [certificate score](../quscore-methods.md#5-offline-certificates)
-to trace their contributions.
+The subject key is the public key named by the certificate. The issuer’s
+signature authenticates the certificate contents. Here the same root
+signed its own certificate. QuReddy scores the two properties separately.
+
+| Contribution | Evidence in this run | Points |
+| --- | --- | ---: |
+| Base | One assessed certificate | 300 |
+| Subject key | `rsaEncryption`, 4096 bits | +110 |
+| Issuer signature | Verified RSA self-signature | +80 |
+| Key usage | Includes `keyCertSign` | +100 |
+| Validity | Within its validity period at scan time | +100 |
+| **Total** | **Certificate grade C** | **690** |
+
+Keep the two files together for [review](../quscore-methods.md#5-offline-certificates)
+or delete the `first-scan` directory when you finish.
 
 ## 3. Choose a live check
 
+This scan leaves trust paths and traffic protection unassessed. To find
+the key exchange a website accepts, use a TLS scan and look for a
+negotiated group. You can [try the local HTTPS lab](../../README.md#21-run-a-self-contained-tls-assessment)
+with Docker or [inspect a saved handshake](../how-to/scan-tls.md#5-read-the-verdict).
+
 [![Certificate evidence describes a file. To learn about a service, use a TLS endpoint, an SSH server or a mail domain as the next input.](../diagrams/guides/first-live-scan.svg)](../diagrams/guides/first-live-scan.svg)
-
-<details>
-<summary>Choose a scan for the next question</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Choose a scan for the next question
-    accDescr: Certificate evidence describes a file. To learn about a service, use a TLS endpoint, an SSH server or a mail domain as the next input.
-    Q{"What do you want to verify?"}:::focus
-    Q -->|Website connection| TLS["scan tls"]:::result
-    Q -->|Server offers before login| SSH["scan ssh"]:::result
-    Q -->|Mail domain publications| DNS["scan dns"]:::result
-    Q -->|One mail connection| Mail["scan email with a port"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 For an authorized endpoint, follow the [TLS](../how-to/scan-tls.md) or
 [SSH](../how-to/scan-ssh.md) guide. For a mail service, compare

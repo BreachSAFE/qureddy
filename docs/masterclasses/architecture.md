@@ -189,7 +189,7 @@ determine which claim the evidence supports.
 | [`ssh`](../how-to/scan-ssh.md) | Host and port. Read the banner and KEXINIT before login. | Server offers. The choice a client made in a session remains unknown. |
 | [`ike`](ike.md) | Gateway and UDP port. Interpret each exchange and transport. | A rejection, a transform offer or a limited Phase 1 selection. Discovery leaves peer authentication open. |
 | [`cert`](../tutorials/your-first-scan.md) | Local PEM or DER file, or certificate directory. | Key, issuer signature, role and validity. A single eligible certificate can receive a grade for its key purpose. |
-| [`wallet`](../explanation/wallet-evidence.md) | Public address with optional `--type`. Query an indexer or RPC provider. | Check the account’s signing key in wallet evidence and the provider’s certificate in TLS evidence. |
+| [`wallet`](../explanation/wallet-evidence.md) | Public address with optional `--type`. Query an indexer or RPC provider. | Bitcoin and Litecoin inputs can expose key bytes. Ethereum account state can support an inference about key publication. A separate TLS probe checks the provider. |
 | [`dns`](../explanation/dns-evidence.md) | Domain or saved DNS observations. | Published controls and the source of DNSSEC assurance. TLSA publication alone leaves the SMTP peer match open. |
 | [`email`](../how-to/scan/masterclass/email-security.md) | Domain, SMTP host and port, file, stdin, inbox or receipt. | Publisher policy, a session, message, delivery or provider assessment, depending on the evidence. |
 | [`dir`](../reference/cli/artifacts.md#directory-input) | Local directory through Theia. | Cryptographic material found in files. |
@@ -331,11 +331,18 @@ or [compare two PostgreSQL handshakes](../images/postgres-comparison.png).
 
 ## 4. Follow a BadSSL finding
 
-In the recorded DefectDojo import, a TLS 1.0 probe accepted `DES-CBC3-SHA`.
-Read the protocol and cipher together. The same cipher on a different
-protocol version would be a different observation.
+In the scan imported into DefectDojo, the server accepted `DES-CBC3-SHA`
+on TLS 1.0. Read the protocol and cipher together. The same cipher on a
+different protocol version produces a separate observation.
 
 [![BadSSL TLS assessment scored 453 (D) with 22 findings](../images/badssl-rich.png)](../images/badssl-rich.png)
+
+The [archived JSON](../samples/badssl/scan.json) records **453 (D)** with
+`summary.quscore.scope` set to `endpoint`. That calculation included a
+[15-point bonus](../quscore-methods.md#clean-legacy-bonus-max-30).
+The separate [398 (F) assessment](../quscore.md#badssl-398-f) grades a
+TLS offer and deducts points for deprecated TLS, 3DES and static RSA.
+Compare `method` and `scope` before using a score change to judge a fix.
 
 ### One sweep, two kinds of evidence
 
@@ -346,27 +353,6 @@ records two 3DES suites for TLS 1.0. Each weak-cipher finding points back
 to the protocol record for its runtime.
 
 [![The TLS sweep supplies protocol evidence for a weak cipher finding and separate cipher evidence for the inventory. The finding carries the algorithm and cites the sweep. The registry supplies guidance and the CWE.](../diagrams/masterclasses/cipher-records.svg)](../diagrams/masterclasses/cipher-records.svg)
-
-<details>
-<summary>Two records explain one accepted cipher</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Two records explain one accepted cipher
-    accDescr: The TLS sweep supplies protocol evidence for a weak cipher finding and separate cipher evidence for the inventory. The finding carries the algorithm and cites the sweep. The registry supplies guidance and the CWE.
-    Sweep["TLS 1.0 sweep<br/>DES-CBC3-SHA accepted"]:::focus
-    Sweep --> P["tls.legacy.protocol<br/>Version and accepted list"]
-    Sweep --> C["tls.legacy.cipher<br/>Suite and algorithm"]
-    P -->|Cited by evidence_ids| F["tls.transport.weak<br/>algorithm = DES-CBC3-SHA"]
-    G["Rule registry<br/>CWE-327 and guidance"] --> F
-    F --> Event["Nuclei event<br/>DefectDojo import"]:::out
-    C --> B["CBOM component"]:::out
-    F --> A["CBOM finding annotation"]:::out
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef out fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 The [weak-cipher finding](../../src/qureddy/scanners/tls/_legacy_findings.py)
 names the suite in `algorithm` and cites the protocol record.
@@ -406,28 +392,6 @@ The final column identifies the scanner’s local OpenSSL helper.
 ### From Nuclei to DefectDojo
 
 [![The scanner contributes evidence. Core merges registry guidance. JSON and Nuclei read that result. A separate import sends Nuclei to DefectDojo.](../diagrams/masterclasses/defectdojo-import.svg)](../diagrams/masterclasses/defectdojo-import.svg)
-
-<details>
-<summary>How a TLS finding reaches DefectDojo</summary>
-
-```mermaid
-sequenceDiagram
-    accTitle: How a TLS finding reaches DefectDojo
-    accDescr: The scanner contributes evidence. Core merges registry guidance. JSON and Nuclei read that result. A separate import sends Nuclei to DefectDojo.
-    participant T as TLS scanner
-    participant C as Core
-    participant G as Registry
-    participant R as Reports
-    participant D as DefectDojo
-    T->>C: Observed suite and finding
-    C->>G: tls.transport.weak
-    G-->>C: Guidance and references
-    C->>R: ScanResult with linked finding
-    R->>R: Write JSON and Nuclei
-    R-->>D: Operator imports Nuclei JSONL
-```
-
-</details>
 
 Import [`scan.nuclei.jsonl`](../samples/badssl/scan.nuclei.jsonl) as a
 **Nuclei Scan** with minimum severity **Info**. The **QuReddy PQC TLS Scan**
@@ -539,26 +503,6 @@ signature algorithm separately. Each count answers a different question.
 
 [![ISRG Root X1 supports issuer signature and root role findings. Its CBOM certificate references a subject key algorithm and a signature algorithm.](../diagrams/masterclasses/certificate-relationships.svg)](../diagrams/masterclasses/certificate-relationships.svg)
 
-<details>
-<summary>One observation can supply multiple findings and components</summary>
-
-```mermaid
-flowchart TD
-    accTitle: One observation can supply multiple findings and components
-    accDescr: ISRG Root X1 supports issuer signature and root role findings. Its CBOM certificate references a subject key algorithm and a signature algorithm.
-    E["One observation<br/>ISRG Root X1"]:::focus
-    E --> F["Two findings"]
-    F --> Role["Root role"]
-    F --> Sig["Issuer signature"]
-    E --> C["CBOM certificate"]:::focus
-    C -->|subjectPublicKeyRef| K["RSA-4096"]:::result
-    C -->|signatureAlgorithmRef| A["sha256WithRSAEncryption"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
 Resolve the two references to find the algorithm names.
 
 ```bash
@@ -593,7 +537,7 @@ They cannot establish whether a collector measured everything you expected.
 | Why is there no finding event? | `findings` and `evidence_ids` | [Nuclei](../../src/qureddy/output/nuclei_jsonl.py), SARIF or OCSF. A DNS answer can exist without generating a finding. |
 | Why is a spreadsheet row missing a certificate? | `scan.csv` is organized by finding | `evidence.csv` and `certificate.pem` preserve public certificate occurrences where available. |
 | Why does the terminal omit a field? | `scan.rich.txt` or `scan.md` | Inspect `scan.json` for the complete native record. Native `scan.jsonl` also has a final summary. |
-| Why does a PDF omit a component? | `scan.cdx.json` → `components` and `annotations` | Compare `cbom.md` with `report.html` or `report.pdf`. The document converter consumes CBOM bytes. |
+| Why does a PDF omit a component? | `scan.cdx.json` → `components` and `annotations` | Compare `cbom.md` with the [HTML or PDF from that run](../reference/cli/documents.md#document-filenames). The document converter consumes CBOM bytes. |
 
 For another worked example, the [mail delivery artifacts](../../tests/artifacts/reports/)
 let you trace a message through existing files. Use the

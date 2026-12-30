@@ -9,8 +9,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
 
-[![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
-
 Use `summary.failure_category` and `scan.status` to interpret the
 [process exit code](exit-codes.md#2-the-codes). A probe can fail while the
 scan completes. The table gives the exit code when a category is the reason
@@ -96,27 +94,6 @@ only when that category is in both the built-in allowlist and the operator's
 `--retry-on` set.
 
 [![An additional attempt requires a failure in the TLS allowlist, a matching operator selection and at least one retry remaining.](../diagrams/reference/tls-retries.svg)](../diagrams/reference/tls-retries.svg)
-
-<details>
-<summary>When the first TLS attempt can trigger a retry</summary>
-
-```mermaid
-flowchart TD
-    accTitle: When the first TLS attempt can trigger a retry
-    accDescr: An additional attempt requires a failure in the TLS allowlist, a matching operator selection and at least one retry remaining.
-    Attempt["First TLS probe"]:::focus --> Allowed{"Retryable failure?"}
-    Allowed -->|No| Stop["Keep the first result"]
-    Allowed -->|Yes| Selected{"Listed in --retry-on?"}
-    Selected -->|No| Stop
-    Selected -->|Yes| Budget{"Retries available?"}
-    Budget -->|No| Stop
-    Budget -->|Yes| Delay["Wait for the configured delay"]
-    Delay --> Repeat["Run the next attempt"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 QuReddy checks the category after each attempt. It stops when a probe
 succeeds, the failure falls outside the selected categories or the retry

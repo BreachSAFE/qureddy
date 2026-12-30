@@ -9,8 +9,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
-[![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
-
 Choose a scan by the question you need to answer. Then check the
 coverage and evidence before deciding what changed. Run network scans
 only against targets you are authorized to test.
@@ -63,25 +61,35 @@ and check whether the same probes completed.
 
 [![Repeat the same scan after changing the service. Compare probe coverage before attributing a difference in key exchange, protocols or ciphers to the change.](../diagrams/guides/compare-tls.svg)](../diagrams/guides/compare-tls.svg)
 
-<details>
-<summary>Compare endpoint evidence before and after a TLS change</summary>
+Try this comparison offline with the [before](../samples/tls/postgres-before.cdx.json)
+and [after](../samples/tls/postgres-after.cdx.json) inventories from a
+PostgreSQL lab. Run `jq` from the repository root. Each line shows the
+target, upgrade mode, scoring method, score, credited key exchange and
+the lowest observed key exchange category.
 
-```mermaid
-flowchart TD
-    accTitle: Compare endpoint evidence before and after a TLS change
-    accDescr: Repeat the same scan after changing the service. Compare probe coverage before attributing a difference in key exchange, protocols or ciphers to the change.
-    Baseline["Save the TLS baseline"]:::focus
-    Baseline --> Repeat["Repeat after the change"]
-    Repeat --> Coverage{"Comparable probe coverage?"}
-    Coverage -->|No| Gap["Investigate missing checks"]
-    Coverage -->|Yes| Kex["Compare key exchanges"]:::result
-    Coverage -->|Yes| Protocol["Compare protocols and ciphers"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```sh
+jq -r '
+  .metadata.properties | map({key: .name, value}) | from_entries |
+  [.["qureddy:target.locator"], .["qureddy:target.starttls_mode"],
+   .["qureddy:scan.quscore_method"], .["qureddy:scan.quscore"],
+   (.["qureddy:scan.quscore_factors"] | fromjson | .factors[] |
+    select(.category == "pq_kex") | .factor),
+   .["qureddy:scan.nist.floor"]] | @tsv
+' docs/samples/tls/postgres-before.cdx.json docs/samples/tls/postgres-after.cdx.json
 ```
 
-</details>
+| Archived result | Credited exchange | Score | Floor |
+| --- | --- | ---: | ---: |
+| Before | X25519 | 710 | 0 |
+| After | X25519MLKEM768 | 795 | 0 |
 
-If a weak cipher disappears from the findings, check the sweep that
-previously detected it. A timeout leaves support unresolved. A completed
-check that found no acceptance provides evidence for the tested scope.
+Both files identify the same listener, `postgres` upgrade and
+[archived scoring method](sample-output.md#postgresql-over-starttls).
+The service gained hybrid support. The floor stayed at zero because a
+separate connection still succeeded with X25519 alone. Before removing
+that fallback, check which clients still use it.
+
+For a missing weak cipher, inspect each `qureddy:scan.coverage` entry
+for the sweep that previously detected it. A timeout leaves support
+unresolved. A completed check that found no acceptance provides evidence
+for the tested scope.

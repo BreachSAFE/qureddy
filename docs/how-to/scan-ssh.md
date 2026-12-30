@@ -9,8 +9,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
-[![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
-
 Use `qureddy scan ssh` to see which algorithms an SSH or SFTP server
 offers before login. The **SSH offer QuScore** shows how the strongest
 exchange and the weakest alternatives affect the grade. To identify the
@@ -27,14 +25,13 @@ algorithm a specific transfer used, check the client or server session log.
 
 ## 1. Scan an endpoint
 
-```bash
-qureddy scan ssh github.com
-```
-
-Default port is 22. For a non-standard SFTP port:
+[Install QuReddy](install.md) and replace the example hostname with a
+server you are authorized to test. The first command uses TCP port 22.
+The second checks an SFTP listener on port 2222.
 
 ```bash
-qureddy scan ssh sftp.vendor.example.com:2222
+qureddy scan ssh ssh.example.org
+qureddy scan ssh sftp.example.org:2222
 ```
 
 ## 2. OpenSSL is not required
@@ -45,38 +42,21 @@ starts, so this scan runs without OpenSSL.
 
 [![QuReddy reads the KEXINIT algorithm lists, closes the connection before login and grades the server’s offers.](../diagrams/scanners/ssh-before-login.svg)](../diagrams/scanners/ssh-before-login.svg)
 
-<details>
-<summary>What the SSH scanner reads before login</summary>
-
-```mermaid
-sequenceDiagram
-    accTitle: What the SSH scanner reads before login
-    accDescr: QuReddy reads the KEXINIT algorithm lists, closes the connection before login and grades the server’s offers.
-    participant Q as QuReddy
-    participant S as SSH or SFTP server
-    Q->>S: Open TCP connection
-    S-->>Q: Server identification
-    Q->>S: Client identification
-    S-->>Q: KEXINIT algorithm lists
-    Q->>S: Close connection before login
-    Note over Q,S: QuScore covers the server’s offers
-```
-
-</details>
-
 ## 3. Machine output
 
+Use a fresh directory for the bundle. The query below requires `jq`.
+
 ```bash
-qureddy scan ssh github.com:22 --output-dir github-ssh
+qureddy scan ssh ssh.example.org:22 --output-dir reports/ssh
 ```
 
 Read the grade and its evidence references from the same scan. The
 [CycloneDX inventory](../reference/cbom.md#3-metadata) is in
-`github-ssh/scan.cdx.json`.
+`reports/ssh/scan.cdx.json`.
 
 ```sh
 jq '.summary | {readiness, quscore_reason,
-    offer: (.quscore | {scope, score, rating, factors})}' github-ssh/scan.json
+    offer: (.quscore | {scope, score, rating, factors})}' reports/ssh/scan.json
 ```
 
 ## 4. Read the verdict
@@ -109,7 +89,9 @@ support before removing any exchange.
 
 If a vendor limits SFTP access by source IP, run QuReddy from an
 approved network or jump host. A filtered connection cannot supply
-the server’s offer list.
+the server’s offer list. On [exit `2`](../reference/exit-codes.md),
+check `summary.failure_category` in the saved report before requesting
+a firewall change. The scanner can also receive a malformed SSH response.
 
 ## 6. Related documentation
 

@@ -126,11 +126,22 @@ score = 300 + round_half_up(550 × earned / 600)
 ```
 
 Seven measured zeros yield 300 (F). Full credit yields 850 (A+).
-A partial result uses the same 600-unit budget. For example, 225 earned
-units with DANE and DNSSEC unresolved give **506 provisional**. Full
-credit on both would bring the total to 450 units and **713**. A saved
-snapshot leaves the two live controls open. If no control can be measured,
+For partial results, [`completion_max`](../../src/qureddy/core/dns_score.py)
+holds the measured controls fixed and gives every open control full credit.
+Both calculations use the same 600-unit budget.
+
+| Evidence | Earned units | `score` | `rating` | `completion_max` |
+| --- | ---: | ---: | --- | ---: |
+| [Saved snapshot](dns-evidence.md) with only SPF measured | 0 | 300 | `null` | 758 |
+| DANE and DNSSEC open, all other controls measured | 225 | 506 | `null` | 713 |
+| All seven decisions measured with zero credit | 0 | 300 | F | `null` |
+
+In the snapshot, SPF has already lost its 100 units. Even if the
+remaining controls earn all 500 available units, the result can reach
+only `300 + round_half_up(550 × 500 / 600) = 758`. Raising it further
+requires a change to a measured control. If no control can be measured,
 the report shows `insufficient` and leaves the number and letter empty.
+Null MX makes DANE inapplicable, so QuReddy omits a numeric upper bound.
 
 ## Quantum readiness
 

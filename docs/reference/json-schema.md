@@ -9,8 +9,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
 
-[![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
-
 TLS, SSH, IKE, certificate, wallet, DNS and email scans use
 `--format json` for the `qureddy.scan.v2` document. Each scanner supplies
 its own evidence and coverage. See the [finding registry](#finding-registry)
@@ -71,22 +69,11 @@ separate rows in the [JSONL projection](#13-jsonl-projection).
 
 [![Match each evidence ID in a finding to an evidence record. Resolve asset IDs on the finding and each observation independently. Use the finding hash to compare conclusions across runs.](../diagrams/reference/json-links.svg)](../diagrams/reference/json-links.svg)
 
-<details>
-<summary>Tracing a finding in scan.json</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Tracing a finding in scan.json
-    accDescr: Match each evidence ID in a finding to an evidence record. Resolve asset IDs on the finding and each observation independently. Use the finding hash to compare conclusions across runs.
-    Finding["findings[]"]:::focus -->|evidence_ids| Evidence["evidence[].id"]
-    Finding -->|asset_id| Asset["assets[].id for the finding"]
-    Evidence -->|asset_id| Observed["assets[].id for the observation"]
-    Finding -->|finding_hash| Compare["Compare across runs"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
+In the [saved Cloudflare PQ test report](../samples/tls/pq.cloudflareresearch.com.json),
+find the rule `tls.classical.negotiated_x25519`. Follow its `evidence_ids`
+to the observation with `probe_role` set to `classical_control`. The
+same evidence ID appears in `summary.quscore.factors[].source` for
+`Standalone X25519 accepted`. Both records describe one connection.
 
 ## 3. Scan metadata
 
@@ -237,6 +224,9 @@ It is not a favorable or unfavorable result.
 | `dns` | optional object | Owner, record type, response state, reported DNSSEC status, observation time, source and optional TTL. Positive answers include `rrset_sha256`. Failed lookups may include numeric `ede_codes`. Raw record values and resolver error text are excluded. |
 | `dns.source` | string | Observation source. Live validation uses `loopback-pinned-dnskey` or `loopback-validating-resolver`. A [saved snapshot](cli/dns-snapshots.md#saved-dns-snapshots) cannot establish live trust. |
 | `dns.ds_queries`, `dns.dnskey_queries` | optional arrays | Names queried for DS and DNSKEY records during validation |
+| `dns.keys[]`, `dns.delegations[]` | optional arrays | [Public key fingerprints and delegation digests](dns-observations.md#public-observation-fields) published in the answer |
+| `dns.delete_signal` | optional boolean | Present and true for a recognized CDS or CDNSKEY deletion request. Such an answer omits both inventory arrays. |
+| `dns.details[]` | optional array | RRSIG metadata for the signed records, including the [validity window at capture time](dns-observations.md#signature-replay) |
 | `dns.unsigned_delegation`, `dns.optout_span` | optional strings | Name covered by proof of an unsigned delegation or an Opt-Out span. Only one can appear. |
 | `dns.publication` | optional object | Direct TXT or MX decision with `control` and `state`. For selected routes, `route_digests` contains the sorted SHA-256 digests of expected SMTP TLSA owner names. |
 | `dns.caa` | optional object | Direct issuer names in `issue` and `issuewild`, reporting schemes in `iodef_schemes`, and flags for malformed or unknown critical properties. An empty issuer array denies all issuers for that property. Omission means the property was absent. |

@@ -9,8 +9,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
-[![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
-
 Use Server Name Indication (SNI) to request a virtual host at a specific
 IP address. For example, you can check a new load balancer before changing
 the DNS record. The IP and port select the listener. The hostname tells the
@@ -48,28 +46,24 @@ jq '.target | {host, port, sni}' reports/sni/scan.json
 
 For the example above, expect `host` to be `192.0.2.10`, `port` to be
 `443` and `sni` to be `www.example.org`. These fields describe the client
-configuration. Check the returned certificate and handshake evidence to
-see how the listener responded.
+configuration. Compare the response with the certificate you intended
+to deploy. The following query shows the fingerprints of any certificates
+QuReddy identified as leaves and the groups negotiated in successful probes.
 
-[![The target IP and port determine the connection destination. The DNS name supplies the server name argument. The handshake result and any certificate provide separate response evidence.](../diagrams/scanners/sni-routing.svg)](../diagrams/scanners/sni-routing.svg)
-
-<details>
-<summary>Distinguish a TLS request from its response</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Distinguish a TLS request from its response
-    accDescr: The target IP and port determine the connection destination. The DNS name supplies the server name argument. The handshake result and any certificate provide separate response evidence.
-    IP["IP and port"] --> Connect["-connect"]
-    Name["DNS name"] --> SNI["-servername"]
-    Connect --> Client["OpenSSL client"]:::focus
-    SNI --> Client
-    Client --> Reply["Handshake outcome and any certificate"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```sh
+jq '{leaves: [.evidence[].certificate | select(.certificate_role == "leaf") |
+               {subject, sha256_fingerprint}],
+     groups: [.evidence[] | select(.observation_type == "negotiated") |
+               .negotiated_group | select(. != null)] | unique}' reports/sni/scan.json
 ```
 
-</details>
+Compare the leaf fingerprint with your deployment record. A different
+fingerprint warrants checking the listener’s certificate selection and
+any recent rotation. If `leaves` is empty, inspect the collection errors
+and certificate evidence before switching DNS. A matching fingerprint
+alone cannot establish trust in the chain.
+
+[![The target IP and port determine the connection destination. The DNS name supplies the server name argument. The handshake result and any certificate provide separate response evidence.](../diagrams/scanners/sni-routing.svg)](../diagrams/scanners/sni-routing.svg)
 
 ## 3. Inspect the OpenSSL arguments
 

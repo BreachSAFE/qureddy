@@ -14,8 +14,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-Start with a recorded result. Each walkthrough shows what the evidence
-establishes, how QuReddy represents it and where the interpretation ends.
+Use the [email lab](../how-to/scan/masterclass/email-security.md#2-verify-a-message-and-change-one-line)
+to see a verified message score 606 and then 300 after a one-line edit.
+For a walkthrough with no installation, start with the
+[mail gateway cutover](../how-to/scan/masterclass/dns-security.md).
 
 ## Contents
 
@@ -27,6 +29,7 @@ establishes, how QuReddy represents it and where the interpretation ends.
 | Course | Question to answer | Material |
 | --- | --- | --- |
 | [Product architecture](architecture.md) | Where did a finding's six references come from? | BadSSL screenshots, a certificate bundle and field-level comparisons |
+| [DNS security](../how-to/scan/masterclass/dns-security.md) | Can the team retire a gateway that still receives mail? | DNS answers, signed routes, a certificate mismatch and a delivery investigation |
 | [Email security](../how-to/scan/masterclass/email-security.md) | Can a message have a classical signature and hybrid transport? | Message, DKIM key, delivery evidence and [saved exports](../../tests/artifacts/reports/) |
 | [IKE and IPsec](ike.md) | How do three replies become one finding and no tunnel grade? | A strongSwan capture explained by mode, notification and confidence |
 

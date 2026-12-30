@@ -23,8 +23,8 @@ Check the **DNS signatures** to establish who vouched for that answer.
 Then read the **delivery log** to see which gateway the sender reached
 and how it authenticated the connection.
 
-Start with two public domains. Both publish a mail preference of zero.
-**One lists a gateway. The other explicitly refuses mail.** Then follow a
+The first two public domains both publish a mail preference of zero.
+**One lists a gateway. The other explicitly refuses mail.** Follow a
 single gateway through DNSSEC and TLS before investigating a domain with four.
 
 | Investigation | Where to start |
@@ -567,18 +567,21 @@ Look at the MX and TLSA evidence. **Which policies need attention?**
 
 ### Read a report in Docker
 
-Run any command independently with Docker and network access. Public records
-can change. Check **Coverage** before comparing a new result with the table.
+The [Docker image](../../../../Dockerfile) uses recursive Unbound by
+default. Allow outbound UDP and TCP on port 53. Public records can change.
+Check **Coverage** before comparing a new result with the table.
 
 ```sh
-docker run --rm docker.io/breachsafe/qureddy:latest scan dns ietf.org --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest scan dns cloudflare.com --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest scan dns badssl.com --format rich
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest scan dns ietf.org --format rich
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest scan dns cloudflare.com --format rich
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest scan dns badssl.com --format rich
 ```
 
-Our Docker runs assessed **5/7** controls. DNSSEC and DANE remained open.
-The IETF report showed **ungraded**. To reproduce the full comparison, use
-a [trusted validator](../../../reference/email-profiles.md#use-a-trusted-dns-validator)
+An earlier Docker run assessed **5/7** controls. DNSSEC and DANE remained
+open, so the IETF report had no letter grade. If those same two controls
+are missing, inspect the [resolver’s validation results](../../../explanation/dnssec.md#resolver-selection).
+The five direct controls can still yield a provisional score. To check
+the route again, use a [trusted validator](../../../reference/email-profiles.md#use-a-trusted-dns-validator)
 or the recursive setup below.
 
 ### Repeat with a validating resolver

@@ -9,8 +9,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
 
-[![Diátaxis explanation](https://img.shields.io/badge/Di%C3%A1taxis-explanation-8250df?style=flat-square)](https://diataxis.fr/explanation/)
-
 A server can negotiate `X25519MLKEM768` and still present an RSA-signed
 certificate. The first observation describes how the peers establish a
 session secret. The second describes how the issuer signed a certificate.
@@ -33,23 +31,6 @@ secure. [RFC 10024, sections 2–4](https://www.rfc-editor.org/rfc/rfc10024.html
 explain the choice of groups and how TLS 1.3 combines the contributions.
 
 [![X25519 and ML-KEM-768 contribute to the same hybrid group. A separate certificate observation records the issuer signature algorithm.](../diagrams/explanation/hybrid-session.svg)](../diagrams/explanation/hybrid-session.svg)
-
-<details>
-<summary>Key establishment and certificate signatures in a hybrid TLS session</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Key establishment and certificate signatures in a hybrid TLS session
-    accDescr: X25519 and ML-KEM-768 contribute to the same hybrid group. A separate certificate observation records the issuer signature algorithm.
-    classical["X25519"] --> group["X25519MLKEM768"]:::focus
-    pq["ML-KEM-768"] --> group
-    group --> session["Hybrid key establishment"]:::result
-    certificate["Server certificate"] --> signature["Issuer signature algorithm"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 ## 2. What the TLS and SSH scans establish
 

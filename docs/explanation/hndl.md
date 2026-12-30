@@ -65,26 +65,6 @@ certificate check would add 30 points.
 
 [![The saved delivery scored 725 (B). The recorded SMTP hop used hybrid key exchange. An RSA signature passed verification. The report cannot establish the protection of other relays.](../diagrams/explanation/delivery-risks.svg)](../diagrams/explanation/delivery-risks.svg)
 
-<details>
-<summary>One delivery has separate transport and signing evidence</summary>
-
-```mermaid
-flowchart TD
-    accTitle: One delivery has separate transport and signing evidence
-    accDescr: The recorded SMTP hop used hybrid key exchange. An RSA signature passed verification. The report cannot establish the protection of other relays.
-    Mail["Saved delivery · 725 B"]:::focus --> Hop["One SMTP hop"]
-    Mail --> Key["DKIM signature"]
-    Hop --> K["X25519MLKEM768"]
-    K --> H["HNDL protected on this hop"]:::result
-    Key --> DK["RSA-2048 · reported pass"]
-    DK --> R["Review future forgery risk"]:::result
-    Mail -.-> Unknown["Other hops unknown"]
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
 DKIM authenticates signed message content. Replacing a signing key cannot
 change an earlier TLS exchange. NIST specifies key establishment in
 [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) and a digital signature

@@ -9,8 +9,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
-[![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
-
 Use `--format cbom` to write a CycloneDX cryptography bill of materials
 (CBOM). Use `--output-dir` when you also need the native evidence behind
 the inventory. Each invocation starts a new scan.
@@ -33,22 +31,37 @@ contains one SMTP exchange and a saved DKIM signature result.
 qureddy scan email tests/fixtures/email/delivery.json --offline --output-dir reports/delivery
 ```
 
-On exit `0`, open `reports/delivery/scan.cdx.json`. Compare the TLS group
-and signing algorithm with the [recorded inventory](../../tests/artifacts/reports/delivery.cdx.json).
-The hybrid exchange and RSA signing key describe different parts of
-the delivery. Use `reports/delivery/scan.json` to trace the findings
-to their evidence. For Docker, [generate the same bundle with HTML](run-with-a-gui.md#2-generate-the-report-locally).
+On exit `0`, use `jq` to follow each finding annotation’s `subjects`
+to the matching component’s `bom-ref`. You can also inspect the
+[recorded inventory](../../tests/artifacts/reports/delivery.cdx.json).
+
+```sh
+jq -r 'INDEX(.components[]; ."bom-ref") as $assets |
+  .annotations[] | .subjects[] as $ref |
+  [(.text | split("\n")[0]), $assets[$ref].name] | @tsv' reports/delivery/scan.cdx.json
+```
+
+| Finding | Component | What it describes |
+| --- | --- | --- |
+| DKIM (saved pass) | `rsa-sha256` | The signature on the message |
+| SMTP session | `X25519MLKEM768` | The key exchange on one mail connection |
+
+A hybrid connection can carry an RSA-signed message. Review the signing
+key separately when planning a migration. Use `reports/delivery/scan.json`
+to [trace each finding to its evidence](trace-a-finding.md#resolve-a-delivery-observation).
+For Docker, [generate the bundle with HTML](run-with-a-gui.md#2-generate-the-report-locally).
 
 ## 2. Compare DNS and certificate inventories
 
 Run these offline examples from the same checkout. The certificate
-example assumes a [supported OpenSSL](../reference/cli/cert.md#offline-certificates)
-on `PATH`. It passes the executable path explicitly.
+example uses `jq` to select the [OpenSSL path](../reference/cli/cert.md#certificate-options)
+that passed the local capability check.
 
 ```sh
 qureddy scan dns tests/fixtures/dns/snapshot.json --offline --format cbom -o reports/dns.cdx.json
-qureddy scan cert tests/fixtures/certs/ml_dsa_87.pem --openssl "$(command -v openssl)" \
-  --format cbom -o reports/cert.cdx.json
+openssl_path=$(qureddy capabilities --format json | jq -er '.openssl.path') &&
+  qureddy scan cert tests/fixtures/certs/ml_dsa_87.pem --openssl "$openssl_path" \
+    --format cbom -o reports/cert.cdx.json
 ```
 
 | Export | What to inspect |
@@ -99,27 +112,22 @@ The declaration alone cannot establish conformance.
 
 [![Check the document structure first. If it is valid, read scan status and coverage before interpreting the components. A valid document can describe a failed scan.](../diagrams/guides/review-cbom.svg)](../diagrams/guides/review-cbom.svg)
 
-<details>
-<summary>Check a saved inventory before using its findings</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Check a saved inventory before using its findings
-    accDescr: Check the document structure first. If it is valid, read scan status and coverage before interpreting the components. A valid document can describe a failed scan.
-    File["Saved CBOM"]:::focus --> Schema{"Document valid?"}
-    Schema -->|No| Fix["Inspect validation errors"]
-    Schema -->|Yes| Status["Read scan status and coverage"]
-    Status --> Review["Review supported observations"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
 ## 5. Evidence limits
 
 For native scans, read `qureddy:scan.status` and every
-`qureddy:scan.coverage` entry in `metadata.properties[]`. A missing
-component can reflect incomplete collection. [Directory and image scans](../reference/scan-contract.md#4-commands-outside-the-registry)
+`qureddy:scan.coverage` entry in `metadata.properties[]`. Several
+entries share the same name. Decode each value separately.
+
+```sh
+jq -r '.metadata.properties[] | select(.name == "qureddy:scan.coverage") |
+  .value | fromjson | select(.scope | startswith("SMTP")) |
+  [.scope, .state, .reason] | @tsv' reports/delivery/scan.cdx.json
+```
+
+The saved SMTP session is `complete`. Its certificate check is `not_run`
+because the receipt omits that check. Obtain the peer validation result
+for this connection before drawing a conclusion about server identity.
+
+[Directory and image scans](../reference/scan-contract.md#4-commands-outside-the-registry)
 return Theia's inventory with its own declared version and no native
 QuReddy posture assessment.

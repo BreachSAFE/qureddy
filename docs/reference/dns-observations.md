@@ -92,7 +92,14 @@ The [JSON report](json-schema.md#7-evidence) contains
 | `tlsa`, `tlsa_malformed` | Association digests and a separate malformed-data indicator |
 | `keys` | DNSKEY and CDNSKEY carry the public key fingerprint, flags, algorithm, key tag and owner-bound SHA-256 digest. |
 | `delegations` | DS and CDS carry the key tag, algorithm, digest type and published digest. |
+| `delete_signal` | A CDS or CDNSKEY answer requested deletion. The report omits `keys` and `delegations` for that answer. |
 | `details` | RRSIG metadata includes the signed record type, algorithm, key tag and validity window. Attached signatures include the signer and signature fingerprint. |
+
+The [inventory reader](../../src/qureddy/scanners/common/dns_inventory.py)
+records a deletion request only when the marker is the sole record in
+the set. To check whether the parent acted on it, inspect the parent’s
+DS answer separately. The [delegation comparison](../../src/qureddy/core/dns_score.py)
+skips a set containing a deletion request.
 
 ## Fingerprints and redaction
 

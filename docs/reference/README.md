@@ -9,7 +9,9 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-Use the [CLI reference](cli.md) for commands and the [JSON schema](json-schema.md) for report fields.
+Choose a [command and input](cli.md), check [what it can grade](scan-scope.md)
+or look up a [field in a saved report](json-schema.md). If a command
+completed without a grade, start with [coverage and scope](#investigate-a-scan).
 
 ## Contents
 
@@ -34,10 +36,19 @@ Use the [CLI reference](cli.md) for commands and the [JSON schema](json-schema.m
 
 ## Investigate a scan
 
-Start with the [exit code](exit-codes.md#2-the-codes).
+Record the [exit code](exit-codes.md#2-the-codes) before parsing a report.
+For a native scan, distinguish the command outcome from the assessment.
 
 - **Exit 0** means the command succeeded. Check [coverage](json-schema.md#51-coverage-receipts)
   for skipped or failed checks, then [trace each finding](json-schema.md#9-findings)
   to its evidence.
 - **Nonzero exit** means the command failed. Read the diagnostics on stderr.
   If QuReddy wrote a report, check its [failure category](failure-categories.md#5-json-and-cbom-locations).
+
+In the [saved Cloudflare PQ test report](../samples/tls/pq.cloudflareresearch.com.json),
+`scan.status` is `completed`, `summary.readiness` is `transitional_hybrid`
+and `summary.highest_severity` is `critical`. [Trace the two connections](../architecture/assessment.md#evidence-and-findings)
+to see why one successful hybrid exchange leaves other accepted paths to review.
+
+[Directory and image scans](cli/artifacts.md) return Theia’s CycloneDX
+inventory directly. They have no native assessment fields.

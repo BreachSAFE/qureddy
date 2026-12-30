@@ -11,8 +11,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
-[![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
-
 Use `qureddy scan tls` to check which versions, key exchanges and
 cipher suites a listener accepts. Each scan makes several connections.
 Choose the connection mode for that port and replace each example host
@@ -72,26 +70,6 @@ qureddy scan tls mail.example.org:143 --starttls imap
 
 [![On the usual IMAPS port, TLS starts immediately. On the cleartext IMAP port, choose the IMAP STARTTLS profile and check that the server accepts the upgrade before examining TLS.](../diagrams/scanners/imap-starttls.svg)](../diagrams/scanners/imap-starttls.svg)
 
-<details>
-<summary>Choose the right TLS probe for IMAP</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Choose the right TLS probe for IMAP
-    accDescr: On the usual IMAPS port, TLS starts immediately. On the cleartext IMAP port, choose the IMAP STARTTLS profile and check that the server accepts the upgrade before examining TLS.
-    Service{"Which IMAP listener?"}:::focus
-    Service -->|IMAPS on 993| Direct["Start TLS directly"]
-    Service -->|IMAP on 143| Upgrade["Use --starttls imap"]
-    Upgrade --> Accepted{"Upgrade accepted?"}
-    Accepted -->|No| Failure["Inspect upgrade failure"]
-    Accepted -->|Yes| Handshake["Check the TLS handshake"]:::result
-    Direct --> Handshake
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
 `scan.starttls_mode` records the requested upgrade. Check for a
 negotiated TLS session in `evidence[]` before concluding it worked.
 The [STARTTLS catalog](../reference/starttls-profiles.md#3-profile-catalog)
@@ -129,18 +107,34 @@ still have missing checks. Read the fields in this order.
 | `scan.status`, `summary.failure_category` | Check for a collection error even if some probes succeeded. |
 | `coverage[]` | Inspect the scope, state and reason for each incomplete or skipped check. |
 | `evidence[]` | Compare `probe_role` and `expected_group` with `observation_type` and `negotiated_group`. A requested group alone establishes no peer support. |
-| `summary.quscore` | Read the [endpoint grade](../quscore-methods.md#scoring-pillars) and the points in `factors`. A grade requires a successful offer or negotiation with a protocol version and cipher suite. |
+| `summary.quscore` | Read the [scope, status and factors](../quscore-methods.md#scoring-pillars). A provisional transport subtotal leaves the certificate assessment open. |
 | `summary.readiness` and `summary.highest_severity` | A successful hybrid exchange can coexist with a critical finding. Review each finding separately. |
 | `summary.interpretation.hndl_exposure` | Check whether a classical fallback was also observed. |
 
-For a worked example, [compare three archived PostgreSQL scans](sample-output.md#postgresql-over-starttls).
-Changing key exchange raised the grade from **710 (B)** to **795 (A)**.
-The hybrid configuration still accepted a classical fallback.
+Try this on the [saved Cloudflare PQ test report](../samples/tls/pq.cloudflareresearch.com.json)
+from the repository root with `jq`. To check your IMAP scan, change the
+filename to `reports/imap/scan.json`.
 
-A successful `X25519MLKEM768` probe and a separate successful
-`X25519` control can produce `transitional_hybrid` readiness and
-`protected_defeasible` exposure. The [posture guide](../explanation/posture-status-model.md#3-many-to-many-examples)
-explains how the two observations contribute to the result.
+```sh
+jq -r '.evidence[] |
+  select(.probe_role == "hybrid_readiness" or .probe_role == "classical_control") |
+  [.probe_role, .expected_group, .observation_type, .negotiated_group,
+   .failure_category] | @tsv' docs/samples/tls/pq.cloudflareresearch.com.json
+```
+
+| Probe | Requested | Recorded outcome |
+| --- | --- | --- |
+| `hybrid_readiness` | `X25519MLKEM768` | Negotiated `X25519MLKEM768` |
+| `classical_control` | `X25519` | Negotiated `X25519` on a separate connection |
+
+The listener accepted both. The report labels that combination
+[`transitional_hybrid` and `protected_defeasible`](../explanation/posture-status-model.md#3-many-to-many-examples).
+The classical fallback cost [30 points](../quscore.md#4-what-do-the-reports-show).
+Check the client’s session log to learn which exchange protected a
+specific transfer. If the control timed out, repeat it before concluding
+that the server requires hybrid exchange.
+
+For STARTTLS, [compare the same PostgreSQL listener before and after a change](use-cases.md#3-compare-two-scans).
 
 ## 6. Troubleshoot
 

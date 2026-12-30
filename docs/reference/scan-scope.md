@@ -34,7 +34,7 @@ accepts legacy TLS versions.
 | [`scan ike`](cli/ike.md) | IKEv1 Main, IKEv1 Aggressive and IKEv2 discovery | [Gateway replies and findings](../masterclasses/architecture.md#ssh-offers-and-ike-replies), 300 (F) only for confirmed IKEv1 support |
 | [`scan cert`](cli/cert.md) | Keys, issuer signatures, usage and validity in PEM chains, DER files or directories | [One certificate](../quscore-methods.md#5-offline-certificates) per grade. Bundles and directories yield inventories. |
 | [`scan wallet`](cli/wallet.md) | Public account and signing evidence, plus the provider’s TLS connection | [Account and provider findings](../masterclasses/architecture.md#certificate-and-wallet-identities), ungraded |
-| [`scan dns`](cli/dns.md) | Live DNS answers or a saved snapshot, including DNSSEC and DANE | [Domain policy](../quscore-methods.md#6-standalone-dns) when all seven controls are measurable |
+| [`scan dns`](cli/dns.md) | Live DNS answers or a [saved snapshot](cli/dns-snapshots.md#saved-dns-snapshots) | [Domain policy](../quscore-methods.md#6-standalone-dns). One to six measured controls give a provisional score. All seven are required for a grade. |
 | [`scan email`](cli/email.md) | Publisher records, SMTP sessions, signed messages and provider reports | [Policy, transport, message, delivery or provider](../quscore-methods.md#4-email), according to the input |
 | [`scan dir`](cli/artifacts.md#directory-input) | Cryptographic files in a source tree or build directory | Theia CBOM of files on disk |
 | [`scan image`](cli/artifacts.md#image-reference-and-access) | Cryptographic files packaged in an OCI image | Theia CBOM of files shipped |

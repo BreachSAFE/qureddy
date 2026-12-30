@@ -9,8 +9,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
-[![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
-
 The [Docker Hub image](https://hub.docker.com/r/breachsafe/qureddy)
 includes QuReddy, OpenSSL, `ike-scan` and CBOMkit Theia. It runs as
 the unprivileged `qureddy` user on Linux AMD64 and ARM64.
@@ -46,26 +44,6 @@ needs registry access even when the container uses `--network none`.
 For a disconnected run, [pull before going offline](#10-read-a-saved-email-receipt).
 
 [![The Docker host can check the registry at launch or pull the image in advance. Both paths let QuReddy inspect bundled files with container networking disabled.](../diagrams/guides/docker-offline.svg)](../diagrams/guides/docker-offline.svg)
-
-<details>
-<summary>Run an offline scan with the Docker image</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Run an offline scan with the Docker image
-    accDescr: The Docker host can check the registry at launch or pull the image in advance. Both paths let QuReddy inspect bundled files with container networking disabled.
-    Host{"Registry access at launch?"}:::focus
-    Host -->|Yes| Online["Use --pull=always"]
-    Host -->|No| Cache["Pull latest in advance"]
-    Cache --> Local["Use --pull=never"]
-    Online --> Network["Run with --network none"]
-    Local --> Network
-    Network --> Scan["Inspect bundled files offline"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 ```bash
 docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest --version
@@ -115,35 +93,42 @@ your own files, see [artifact scans](#5-run-an-artifact-scan).
 
 ## 2. Run a TLS scan
 
+For a first run, [start a local HTTPS listener](../../README.md#21-run-a-self-contained-tls-assessment).
+For the network examples below, replace the hostnames and addresses
+with services you are authorized to test.
+
 ```bash
 docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
-  scan tls pq.cloudflareresearch.com
+  scan tls www.example.org
 ```
 
 For an IP target that requires SNI:
 
 ```bash
 docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
-  scan tls 1.1.1.1:443 --sni one.one.one.one
+  scan tls 192.0.2.10:443 --sni www.example.org
 ```
 
 ## 3. Run an SSH scan
 
 ```bash
 docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
-  scan ssh github.com
+  scan ssh ssh.example.org
 ```
 
-SSH scans need outbound TCP 22 access and do not invoke OpenSSL.
+Allow outbound TCP 22 for this example. The [SSH grade](scan-ssh.md#4-read-the-verdict)
+covers algorithms offered before login. Check a session log for the
+algorithm used by a specific transfer.
 
 ## 4. Run an IKE scan
 
 ```bash
 docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
-  scan ike free-nl.hide.me --nat-t
+  scan ike vpn.example.org --nat-t
 ```
 
-IKE discovery needs outbound UDP 500, or UDP 4500 with `--nat-t`. The bundled
+With `--nat-t`, [IKE discovery](scan-ike.md#3-probe-nat-t) starts on
+UDP 4500 and may retry on UDP 500. Allow both destinations. The bundled
 stock `ike-scan` runs as the same unprivileged user as QuReddy. It does not
 require added Linux capabilities or privileged container mode.
 
@@ -213,14 +198,14 @@ docker run --rm --pull=always --network none \
 
 ```bash
 docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
-  scan tls pq.cloudflareresearch.com --format json > scan.json
+  scan tls www.example.org --format json > scan.json
 
 docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
-  scan ssh github.com --format cbom > github-ssh.cdx.json
+  scan ssh ssh.example.org --format cbom > ssh.cdx.json
 ```
 
-CBOM output is CycloneDX 1.7. Machine output goes to standard output;
-diagnostics remain on standard error unless verbosity is requested. The
+The SSH inventory uses CycloneDX 1.7. The shell saves each report from
+stdout. Docker pull messages and scan diagnostics go to stderr. The
 documented exit-code contract applies inside the container, including exit
 code `2` for a target handshake failure and `3` for a local TLS collector
 failure.

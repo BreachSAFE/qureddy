@@ -2,8 +2,7 @@
 
 [Return to the guide](quscore.md) · [Read and verify a report](quscore-usage.md)
 
-Choose the assessment named beside the score. Each method defines which
-observations count, how many points they earn and when a grade is available.
+Start with `summary.quscore.scope` and `summary.quscore.method` in the JSON report. A TLS assessment adds points for the selected path and deducts points for confirmed exposures. DNS converts policy units into a score. A missing DNS control can leave that score provisional.
 
 ## Contents
 

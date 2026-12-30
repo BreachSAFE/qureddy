@@ -31,26 +31,6 @@ such as the TLS server name.
 
 [![The CLI selects a collector using the source descriptor. It passes the parsed target and timeout to scan. The collector returns the scan result used for all requested reports.](../diagrams/reference/endpoint-dispatch.svg)](../diagrams/reference/endpoint-dispatch.svg)
 
-<details>
-<summary>Endpoint selection and execution in the CLI</summary>
-
-```mermaid
-sequenceDiagram
-    accTitle: Endpoint selection and execution in the CLI
-    accDescr: The CLI selects a collector using the source descriptor. It passes the parsed target and timeout to scan. The collector returns the scan result used for all requested reports.
-    participant CLI
-    participant R as Registry
-    participant C as Collector
-    participant O as Reports
-    CLI->>R: select_scanner(source)
-    R-->>CLI: ScanCollector
-    CLI->>C: scan(target, timeout_seconds=timeout)
-    C-->>CLI: ScanResult
-    CLI->>O: Render requested formats
-```
-
-</details>
-
 | Command | Selected collector | Execution |
 | --- | --- | --- |
 | [TLS](../../src/qureddy/cli/scan.py) | `NativeTLSCollector` | Delegates to the configured `TLSScanner`. |

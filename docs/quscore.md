@@ -2,9 +2,7 @@
 
 [QuReddy](../README.md) › [Documentation](README.md) › QuScore
 
-**How prepared is your system for future quantum threats?** QuScore summarizes
-the evidence in a Quantum Threat Exposure Report on a **300–850 scale**.
-Higher scores indicate better preparedness for the assessment shown.
+A service can negotiate hybrid TLS and still accept a connection that uses X25519 alone. In the [Cloudflare PQ test report](#cloudflare-pq-test-600-c), that second handshake cost 30 points. QuScore shows which protections earned credit and which exposures reduced the grade.
 
 ## Contents
 
@@ -16,9 +14,7 @@ Higher scores indicate better preparedness for the assessment shown.
 
 ## 1. What does QuScore measure?
 
-QuScore borrows its scale and forward-looking approach from [credit scoring](https://www.consumerfinance.gov/ask-cfpb/what-is-a-credit-score-en-315/).
-The report records what QuReddy observed. The score summarizes what that evidence
-means for future quantum exposure. It does not estimate the probability or timing of a breach.
+QuScore uses a **300–850 scale**. A higher score means the measured subject met more of its assessment criteria. A certificate can earn 850 for its keys, signature, permitted use and validity. To measure protection for data in transit, read the TLS session result for the service that presents it.
 
 Start with the **scope** beside the number. A negotiated session shows what
 protected one connection. An offer shows what a server made available.

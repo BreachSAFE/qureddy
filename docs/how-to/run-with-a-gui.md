@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2026 BreachSAFE -->
 <!-- SPDX-License-Identifier: LicenseRef-QuReddy-1.0 -->
 
-# Run QuReddy with a GUI
+# Read an HTML report in your browser
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
@@ -12,11 +12,7 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
-[![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
-
-Open a standalone QuReddy HTML report in a browser. The CLI runs the
-scan and writes the file. You can read it locally without running a web
-server or signing in.
+Use the saved delivery report to answer two questions. Which connection protected the message in transit? Which key signed it? Open the HTML locally, then use the scan ID to match it to the PDF.
 
 ## Contents
 

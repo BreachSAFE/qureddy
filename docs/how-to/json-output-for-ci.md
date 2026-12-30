@@ -9,8 +9,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
-[![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
-
 Save the scan report and check the process exit code first. Then decide
 whether the evidence meets your pipeline's policy. A scan can exit `0`
 with high-severity findings or too little evidence to assign a grade.
@@ -71,28 +69,6 @@ Use the [exit code table](../reference/exit-codes.md#2-the-codes) to
 identify the next action. A report can exist after a failed scan.
 
 [![Preserve a failed command status. After a successful scan, require one complete report, an assessed certificate grade and only permitted finding severities.](../diagrams/guides/certificate-ci-policy.svg)](../diagrams/guides/certificate-ci-policy.svg)
-
-<details>
-<summary>Decide whether a certificate report passes the example CI policy</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Decide whether a certificate report passes the example CI policy
-    accDescr: Preserve a failed command status. After a successful scan, require one complete report, an assessed certificate grade and only permitted finding severities.
-    Exit{"Command exited 0?"}:::focus
-    Exit -->|No| Preserve["Return the command status"]
-    Exit -->|Yes| Report{"One completed report?"}
-    Report -->|No| Block["Fail the policy check"]
-    Report -->|Yes| Grade{"Certificate grade assessed?"}
-    Grade -->|No| Block
-    Grade -->|Yes| Findings{"All severities allowed?"}
-    Findings -->|No| Block
-    Findings -->|Yes| Pass["Pass the policy check"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 ## 4. Read fields with jq
 

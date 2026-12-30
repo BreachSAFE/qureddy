@@ -2,8 +2,7 @@
 
 [Return to the guide](quscore.md) · [Scoring reference](quscore-methods.md)
 
-Use the terminal report to identify the assessment and its limits.
-Use the saved JSON to check individual points or automate a decision.
+**Why did a hybrid TLS session score 600 (C)?** In the [saved Cloudflare assessment](samples/tls/pq.cloudflareresearch.com.json), the selected handshake earned 710 points. Four exposures on the endpoint cost 110 points. Follow each deduction back to the connection that triggered it.
 
 ## Contents
 
@@ -13,8 +12,6 @@ Use the saved JSON to check individual points or automate a decision.
 
 ## 1. Read the terminal output
 
-Read the terminal report in this order.
-
 1. **Scope and status.** Identify the session, offer, message or other
    evidence behind the number. Check for a provisional subtotal.
 2. **Breakdown.** Find the factor that changed. Look for a ceiling if the
@@ -22,9 +19,7 @@ Read the terminal report in this order.
 3. **Findings and coverage.** Check trust warnings, severity and incomplete
    probes before deciding whether to accept a configuration.
 
-In the [Cloudflare example](quscore.md#cloudflare-pq-test-600-c), the
-selected session used hybrid key exchange. A separate connection used
-X25519 alone. Look for that second connection in the deductions.
+The [selected session](quscore.md#cloudflare-pq-test-600-c) used TLS 1.3, X25519MLKEM768 and AES-256-GCM. Its 710 points come from the 300-point base, 125 for key exchange, 140 for the protocol, 110 for the cipher and 35 for the certificate issuer signature.
 
 ## 2. Verify a saved score
 
@@ -53,8 +48,14 @@ jq '. as $scan | .summary.quscore.factors[]
      protocol_version, negotiated_group, probe_role}' docs/samples/tls/pq.cloudflareresearch.com.json
 ```
 
-The four rows account for 110 points. Look for `classical_control` to
-identify the 30-point X25519 deduction.
+| Exposure | Points | What to verify after a change |
+| --- | ---: | --- |
+| Deprecated TLS accepted | −20 | Legacy protocol connections fail. |
+| Triple DES accepted | −35 | The listener rejects 3DES cipher suites. |
+| TLS 1.2 static RSA accepted | −25 | TLS 1.2 clients must use an ephemeral key exchange. |
+| Standalone X25519 accepted | −30 | A client offering only X25519 cannot connect when hybrid key exchange is required. |
+
+The `classical_control` row records a separate handshake. Its X25519 group explains the deduction even though the selected session used ML-KEM.
 
 ## 3. Use the result in an integration
 

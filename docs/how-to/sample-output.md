@@ -143,25 +143,6 @@ another tool sorts the rows differently.
 
 [![The JSON finding hash matches the Nuclei matcher name and the SARIF finding hash fingerprint. The JSON finding ID matches the OCSF finding UID.](../diagrams/guides/finding-identifiers.svg)](../diagrams/guides/finding-identifiers.svg)
 
-<details>
-<summary>Match a delivery finding across exports</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Match a delivery finding across exports
-    accDescr: The JSON finding hash matches the Nuclei matcher name and the SARIF finding hash fingerprint. The JSON finding ID matches the OCSF finding UID.
-    Finding["One finding in scan.json"]:::focus
-    Finding --> Hash["finding_hash"]
-    Finding --> Id["id"]
-    Hash --> Nuclei["Nuclei matcher-name"]:::result
-    Hash --> Sarif["SARIF finding_hash fingerprint"]:::result
-    Id --> OCSF["OCSF finding_info.uid"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
 | View | How to check this delivery |
 | --- | --- |
 | JSON | Read `findings[].id`, `finding_hash` and `evidence_ids`. Follow the evidence IDs to the observations. |

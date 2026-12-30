@@ -46,56 +46,13 @@ docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest
 Look for **725 (B) · Email delivery**. The [breakdown](#3-read-the-smtp-session)
 explains how a strong transport result can coexist with a classical signature.
 
-Start with the question an operator needs to answer. A domain alone is enough
-to check published policy. A signature check needs the original message bytes.
-For transport, check a server directly or inspect a recorded session.
+Use [`scan dns`](../../../reference/cli/dns.md) to inspect DNS publication.
+Use `scan email` for mail policy, an original message, an SMTP connection,
+a recorded delivery or a provider report. Check the input first. A
+[configured inbox or directory](../../../reference/cli/email.md#email-input-priority)
+can supply message evidence when you give the command only a domain.
 
 [![Five email QuScore scopes cover published policy, an original message, an SMTP connection, a recorded delivery and provider data.](../../../diagrams/masterclasses/email-inputs.svg)](../../../diagrams/masterclasses/email-inputs.svg)
-
-<details>
-<summary>Choose a command by input and trace each email score</summary>
-
-```mermaid
-flowchart LR
-    accTitle: Choose the command for the evidence
-    accDescr: Use scan dns for DNS-only checks. Use scan email for mail policy, a server connection, an original message, a delivery receipt or a provider report.
-    Q{"What do you have?"}:::focus
-    Q --> D["Domain"]
-    Q --> S["SMTP server and port"]
-    Q --> M["Message or inbox"]
-    Q --> R["Saved JSON"]
-    D --> P["DNS inventory<br/>scan dns"]:::result
-    D --> E["Mail policy<br/>scan email"]:::result
-    S --> T["One connection<br/>scan email"]:::result
-    M --> A["Signature check<br/>scan email"]:::result
-    R --> B["Delivery receipt<br/>scan email"]:::result
-    R --> C["Provider report<br/>scan email"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-```mermaid
-flowchart LR
-    accTitle: Which email input answers each question
-    accDescr: The five scopes are policy, message, transport, delivery and provider. An inbox can supply message evidence alongside a domain policy assessment.
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-    class Domain,Inbox,File,Server,Receipt,Report focus
-    class Policy,Message,Hop,Delivery,Provider result
-    Domain[From domain] --> DNS[Published controls] --> Policy[Policy QuScore]
-    Inbox[Dedicated inbox] --> Original[Original message]
-    Inbox --> DNS
-    File[Saved .eml] --> Original
-    Original --> DKIM[DKIM verification]
-    Key[DNS or saved public key] --> DKIM
-    DKIM --> Message[Message QuScore]
-    Server[SMTP host and port] --> Session[Verified TLS session] --> Hop[Transport QuScore]
-    Receipt[Saved delivery] --> Transport[Recorded SMTP and signing results]
-    Transport --> Delivery[Delivery QuScore]
-    Report[Provider export] --> Data[Receiver results or TLS rates] --> Provider[Provider QuScore]
-```
-
-</details>
 
 The [recorded Gmail submission handshake](../../../reference/starttls-profiles.md#33-smtp-handshake)
 illustrates the distinction. TLS 1.3 and X25519MLKEM768 describe a connection
@@ -104,7 +61,7 @@ domain in the visible `From` address to check a sender’s policy.
 
 | Input to `qureddy scan email` | What you can learn | What still needs evidence |
 | --- | --- | --- |
-| Domain | Published controls and reporting destinations | A receiver verdict and a record of the delivery path |
+| Domain without a configured message source | Published controls and reporting destinations | A receiver verdict and a record of the delivery path |
 | SMTP server and port | Negotiated TLS, peer identity and available certificate details | Domain policy and signatures on an actual message |
 | Original message | Signing domain, selector and declared algorithm | A matching public key to verify the signature |
 | Domain with `--inbox` | Policy and a matching message, including DNS key checks | The negotiated SMTP session |
@@ -408,7 +365,12 @@ The bundle includes a hash manifest. Read `scan.md` for the summary and
 `scan.cdx.json` for the cryptographic inventory. The Nuclei export
 `scan.nuclei.jsonl` contains two informational findings. The [native JSONL](../../sample-output.md#2-compare-jsonl-formats)
 adds a final summary. See the [CLI reference](../../../reference/cli/saved-email.md#saved-email-evidence)
-for SARIF, OCSF, CSV and optional HTML and PDF exports.
+for SARIF, OCSF and CSV.
+
+For HTML and PDF, the Docker image includes the report tools. A native
+installation needs [`breachsafe-pdf` for both formats](../../../reference/cli/documents.md#html-and-pdf-prerequisites).
+Email PDF output also requires WeasyPrint to render the document and
+Poppler’s `pdftotext` to check the result.
 
 Review identifiers, addresses, IPs and fingerprints before sharing reports.
 

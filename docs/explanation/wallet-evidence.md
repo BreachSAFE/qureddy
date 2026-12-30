@@ -36,36 +36,6 @@ that returns a usable summary.
 
 [![The indexer receives the validated Bitcoin address. A separate connection to the primary host collects certificate evidence, even when a different provider supplied the account data.](../diagrams/scanners/wallet-provider.svg)](../diagrams/scanners/wallet-provider.svg)
 
-<details>
-<summary>Follow the requests and responses in sequence</summary>
-
-```mermaid
-sequenceDiagram
-    accTitle: Bitcoin address lookup and separate certificate probe
-    accDescr: QuReddy validates the address locally. Each attempted indexer receives the address. A valid summary leads to one transaction page. A separate OpenSSL probe targets the primary host.
-    participant User as Operator
-    participant Q as QuReddy
-    participant I as Indexer
-    participant P as Primary host
-    User->>Q: Public Bitcoin address
-    Q->>Q: Validate address and chain
-    loop Until a usable summary or no providers remain
-        Q->>I: Request address summary
-        I-->>Q: Summary or error
-    end
-    opt Usable summary
-        Q->>I: Request first transaction page
-        I-->>Q: Page or error
-    end
-    opt Supported OpenSSL available
-        Q->>P: Request certificate chain
-        P-->>Q: Presented certificates or error
-    end
-    Q-->>User: Report with observations and gaps
-```
-
-</details>
-
 The [certificate probe](../../src/qureddy/scanners/wallet/transport.py)
 uses the primary host and port even after a fallback. The
 `indexer.certificate` finding describes that separate connection.
@@ -96,6 +66,19 @@ requests `eth_getCode` first. It requests `eth_getTransactionCount` after
 receiving code and `eth_getBalance` after receiving a usable nonce. A
 missing nonce can leave only an account classification. Missing values
 remain untested. Ethereum has no transaction page or `summary.truncated`.
+
+For example, when an externally owned account has a positive nonce,
+QuReddy records the nonce as `observed` and key publication as
+[`inferred`](../../src/qureddy/scanners/wallet/eth_records.py). The RPC
+calls supplied no key bytes. For a [contract account](../../tests/test_wallet_http_branches.py),
+`summary.readiness` can be `not_applicable` alongside
+`nist_quantum_security_level_max: 0`. The zero describes the chain’s
+classical signing scheme. The contract owner’s keys remain unexamined.
+
+If the Ethereum account kind or a Bitcoin or Litecoin script’s signing
+scheme is unresolved, the [scanner](../../src/qureddy/scanners/wallet/scanner.py)
+leaves the algorithm and NIST level unassessed. Check the corresponding
+observations before interpreting a missing level as zero.
 
 If every attempted lookup fails to supply usable account data, the command
 returns [exit 2](../reference/exit-codes.md#2-the-codes) and retains local

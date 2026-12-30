@@ -9,8 +9,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
 
-[![Diátaxis explanation](https://img.shields.io/badge/Di%C3%A1taxis-explanation-8250df?style=flat-square)](https://diataxis.fr/explanation/)
-
 QuReddy assumes an authorized operator and a trustworthy scanner host.
 A report describes the evidence available to one scan. A TLS inventory,
 a verified SMTP connection and an imported DNS snapshot establish different
@@ -80,24 +78,6 @@ Target-controlled text is treated as untrusted data and is not evaluated as
 code.
 
 [![The scanner receives untrusted data through the network. A parser converts it into observations or typed failures. Both outcomes can appear in the report.](../diagrams/explanation/protocol-boundary.svg)](../diagrams/explanation/protocol-boundary.svg)
-
-<details>
-<summary>Trust boundary for endpoint responses</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Trust boundary for endpoint responses
-    accDescr: The scanner receives untrusted data through the network. A parser converts it into observations or typed failures. Both outcomes can appear in the report.
-    target["Remote endpoint"] -->|Untrusted response| parser["Protocol parser"]:::focus
-    parser -->|Recognized data| observation["Typed observation"]
-    parser -->|Malformed data| failure["Typed failure"]
-    observation --> report["Scan report"]:::result
-    failure --> report
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 ## 5. Target selection and SSRF boundary
 

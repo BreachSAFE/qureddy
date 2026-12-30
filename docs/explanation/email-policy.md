@@ -14,7 +14,11 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
 
-A domain scan can establish the publisher’s policy. A message, receipt or provider report supplies evidence about a particular signature or delivery.
+In the [saved delivery](../../tests/artifacts/reports/delivery.json), the
+sender requests rejection when a message fails DMARC. The DKIM signature
+passed verification. Did the receiver accept the message? Its decision
+remains unknown. The receipt records the published policy and the
+signature check, while the receiver fields are empty.
 
 ## Contents
 
@@ -26,19 +30,37 @@ A domain scan can establish the publisher’s policy. A message, receipt or prov
 
 ## Inherited DMARC
 
-Email compares the author and publisher domains case-insensitively. For
-an inherited policy, an existing sender alias whose destination returns
-NXDOMAIN follows the existing-subdomain rule (`sp`). The absent-name
-rule (`np`) applies to a missing sender name when supplied.
+Start with the domain in the visible `From` address. QuReddy compares that
+author domain with the policy publisher’s domain case-insensitively.
+When they match, the `p` tag gives the requested treatment for failures.
+For an inherited policy, an existing subdomain uses `sp` if present and
+otherwise `p`. A missing subdomain uses `np` when supplied.
+
+In the [subdomain example](../../tests/test_email_effective_dmarc.py),
+`news.qureddy.test` inherits this record from `qureddy.test`.
+
+```text
+v=DMARC1; p=none; sp=reject; t=y; psd=n
+```
+
+The subdomain selects `sp=reject`. Test mode (`t=y`) lowers the request
+one step to `quarantine`. On the parent domain itself, `p=none` stays
+`none`. An existing alias still counts as an existing name if its
+destination returns NXDOMAIN.
 See [RFC 9989 §3.2.13](https://www.rfc-editor.org/rfc/rfc9989.html#section-3.2.13)
 and [§4.7](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.7).
 
 ## Publisher request and receiver action
 
-The shared selector applies test mode once. For example, `p=reject; t=y`
-and a direct quarantine request both yield an effective quarantine request
-worth 100 units. `findings[].dmarc_request` records the publisher's request.
-The receiver's action belongs to the delivery evidence.
+The [policy selector](../../src/qureddy/core/email_dmarc.py) applies test
+mode once. For the example above, the `email.dmarc` finding records
+`dmarc_request: quarantine`. That earns [100 policy points](../quscore-methods.md#4-email).
+
+To investigate one delivery, find its `tls.negotiation` record in the
+saved report. Under `email.policy`, the published `dmarc` value is
+`reject`, but `receiver_dmarc` and `receiver_action` are both `null`.
+Obtain the receiver’s authentication result and disposition for that
+message before attributing an action to the receiver.
 
 ## Reporting destinations
 

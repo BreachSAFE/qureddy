@@ -14,7 +14,11 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
 
-The initial exchange determines how a client reaches TLS. Once the handshake starts, the negotiated group and the set of accepted alternatives answer different questions.
+After a PostgreSQL listener enabled hybrid key exchange, its
+[recorded score rose by 85 points](#postgresql-score-comparison). A second
+connection still succeeded with the classical group `X25519` alone.
+To check whether every client must use a hybrid group, inspect the
+fallback probe as well as the negotiated group.
 
 ## Contents
 
@@ -34,7 +38,7 @@ remains 443 even with `--starttls`.
 | --- | --- | --- |
 | [PostgreSQL](../reference/starttls-profiles.md#32-postgresql-comparison) | The server answers [`SSLRequest`](https://www.postgresql.org/docs/current/protocol-flow.html#PROTOCOL-FLOW-SSL) with `S` to allow TLS. | Which groups the database negotiates and which fallbacks it accepts. |
 | [SMTP over STARTTLS](../reference/starttls-profiles.md#33-smtp-handshake) | The server advertises STARTTLS after EHLO and answers the upgrade request with [`220`](https://www.rfc-editor.org/rfc/rfc3207.html#section-4). | Which versions, groups and suites the mail server accepts across probes. |
-| [Email submission](../../src/qureddy/scanners/email/submission.py) | QuReddy requires STARTTLS on port 587 and checks the certificate and hostname. | Whether one SMTP connection succeeded and what it negotiated. |
+| [Email submission](../../src/qureddy/scanners/email/submission.py) | For `HOST:587`, QuReddy requires STARTTLS and checks the certificate and hostname. | Whether one SMTP connection succeeded and what it negotiated. |
 
 To try these examples, install QuReddy and replace the example hostnames
 and ports with authorized listeners you can reach from your network.
@@ -47,9 +51,11 @@ qureddy scan email smtp.example.org:587
 
 The [TLS connection builder](../../src/qureddy/scanners/tls/connection.py)
 passes the selected mode to OpenSSL. The [email scanner](../../src/qureddy/scanners/email/submission.py)
-opens its own SMTP connection and starts TLS immediately on port 465.
-If the upgrade fails on port 587, the report can contain a finding
-without a negotiated cipher.
+opens its own SMTP connection and starts TLS immediately for `HOST:465`.
+An [explicit scheme](../reference/cli/smtp.md#smtp-server-targets)
+overrides the port default. `smtp://` requires STARTTLS and `smtps://`
+starts TLS immediately. If the upgrade fails, the report can contain a
+finding without a negotiated cipher.
 
 ## Listener modes
 
@@ -83,10 +89,11 @@ certificate. In both runs the certificate factor references a
 `tls.cert.signature` observation with `certificate_role = leaf`.
 The ML-DSA-87 issuer signature earned 90 points each time.
 
-The primary OpenSSL runtime recorded a `not_offered` observation for
-each of TLS 1.0, 1.1 and 1.2. Those three records support the
-[30-point bonus](../quscore-methods.md#clean-legacy-bonus-max-30) even though the
-optional helper cannot perform PostgreSQL STARTTLS.
+The primary OpenSSL runtime recorded `not_offered` for TLS 1.0, 1.1 and 1.2.
+Those three observations earned a [30-point bonus](../quscore-methods.md#clean-legacy-bonus-max-30)
+in both archived reports. The current method uses those checks for
+[grade eligibility](legacy-openssl.md#coverage-and-limits) and awards no
+bonus. The optional helper cannot perform PostgreSQL STARTTLS.
 
 <details>
 <summary>Check the point totals for both runs</summary>
