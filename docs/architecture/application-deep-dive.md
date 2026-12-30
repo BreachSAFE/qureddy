@@ -14,9 +14,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](README.md)
 
-Both `scan tls` and `scan image` can produce a CycloneDX inventory.
-Only the TLS command in this pair builds a native assessment. Start at the
-handler to see where the inventory comes from and which reports are available.
+The [scanner and service map](README.md#scanner-and-service-map) shows
+two routes to a CycloneDX inventory. Follow `scan tls` through the native
+assessment and report writers, then compare the `scan image` handler
+that returns Theia’s inventory directly.
 
 ## Contents
 
