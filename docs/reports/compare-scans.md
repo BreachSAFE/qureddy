@@ -60,21 +60,27 @@ The floor stayed at 0 because the listener still allowed a classical
 exchange. The third configuration required clients to support ML-KEM-1024.
 
 Run this query from the repository root. Each row shows the target,
-upgrade mode, scoring method, credited group, exchange points, floor
-and total. The three CBOMs are included in the repository.
+upgrade mode, scoring method, credited group, exchange points, floor,
+total and [coverage by state](cbom.md#5-evidence-limits).
 
 ```sh
 jq -r '
-  .metadata.properties | map({key: .name, value}) | from_entries |
-  (.["qureddy:scan.quscore_factors"] | fromjson | .factors[] |
+  def prop($name): .metadata.properties[] | select(.name == $name) | .value;
+  [prop("qureddy:scan.coverage") | fromjson | .state] as $states |
+  (prop("qureddy:scan.quscore_factors") | fromjson | .factors[] |
     select(.category == "pq_kex")) as $exchange |
-  [.["qureddy:target.locator"], .["qureddy:target.starttls_mode"],
-   .["qureddy:scan.quscore_method"], $exchange.factor, $exchange.points,
-   .["qureddy:scan.nist.floor"], .["qureddy:scan.quscore"]] | @tsv
+  [prop("qureddy:target.locator"), prop("qureddy:target.starttls_mode"),
+   prop("qureddy:scan.quscore_method"), $exchange.factor, $exchange.points,
+   prop("qureddy:scan.nist.floor"), prop("qureddy:scan.quscore"),
+   ($states | group_by(.) | map("\(length) \(.[0])") | join(", "))] | @tsv
 ' docs/samples/tls/postgres-before.cdx.json \
   docs/samples/tls/postgres-after.cdx.json \
   docs/samples/tls/postgres-pure.cdx.json
 ```
+
+All three runs show **4 complete, 2 not_run**. The primary OpenSSL
+runtime completed all four protocol sweeps. The legacy helper lacked
+PostgreSQL STARTTLS support, and the native probe required direct TLS.
 
 Each run earned 670 points before key exchange. The base contributed 300,
 TLS 1.3 added 140, AES-256-GCM added 110 and the issuer signature added 90.
