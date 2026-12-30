@@ -140,11 +140,16 @@ def _algorithm_name(record: Evidence) -> str:
     return stem if separator and suffix.isdigit() else name
 
 
+def _installed_sessions(evidence: list[Evidence]) -> list[Evidence]:
+    """Only a successfully read local session can corroborate a protocol version."""
+    return [row for row in evidence if row.ike_installed and observed_ike(row)]
+
+
 def _protocol_findings(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
     """Build protocol-version findings from observed responder modes."""
     modes = responding_modes(evidence)
-    ikev1 = [record for record in modes if record.protocol_version == "IKEv1"]
-    ikev2 = [record for record in modes if record.protocol_version == "IKEv2"]
+    installed = _installed_sessions(evidence)
+    ikev1 = [row for row in modes + installed if row.protocol_version == "IKEv1"]
     findings: list[Finding] = []
     if ikev1:
         findings.append(
@@ -159,14 +164,17 @@ def _protocol_findings(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
                 readiness=Readiness.CLASSICALLY_WEAK,
             )
         )
-    if ikev2:
-        findings.append(_v2_finding(asset, ikev2))
+    # A response and an installed Child SA prove different facts, even for one peer.
+    for source in (modes, installed):
+        ikev2 = [row for row in source if row.protocol_version == "IKEv2"]
+        if ikev2:
+            findings.append(_v2_finding(asset, ikev2))
     return findings
 
 
 def _v2_finding(asset: Asset, rows: list[Evidence]) -> Finding:
     """Preserve IKEv2 alongside IKEv1 and label the source of the positive evidence."""
-    recorded = all(row.ike_session for row in rows)
+    recorded = all(row.ike_session or row.ike_installed for row in rows)
     rule = "ike.v2.session" if recorded else "ike.v2.tool_reported"
     return _finding(
         asset,

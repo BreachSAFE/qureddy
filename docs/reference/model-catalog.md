@@ -172,7 +172,7 @@ base class to find all three record types.
 | [`EmailReceipt`](../../src/qureddy/core/email.py) | `DNSRecord[]`, `MailDelivery`, `MailDelivery[]`, `PostmasterReport` | — |
 | [`EmailScore`](../../src/qureddy/core/email_score.py) | `ScoreFactor[]` | — |
 | [`EntryKind`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
-| [`Evidence`](../../src/qureddy/core/models.py) | `CertificateDetails`, `DNSObservation`, `IkeSession`, `ProbeResult`, `RegistryIdentifier[]` | `Confidence`, `CryptoClassificationStatus`, `FailureCategory`, `IkeExchangeMode`, `IkeProbeState`, `IkeTransport`, `ObservationType`, `ProbeRole` |
+| [`Evidence`](../../src/qureddy/core/models.py) | `CertificateDetails`, `DNSObservation`, `IkeInstalledSession`, `IkeSession`, `ProbeResult`, `RegistryIdentifier[]` | `Confidence`, `CryptoClassificationStatus`, `FailureCategory`, `IkeExchangeMode`, `IkeProbeState`, `IkeTransport`, `ObservationType`, `ProbeRole` |
 | [`ExternalToolDependency`](../../src/qureddy/core/probe_models.py) | — | `FailureCategory` |
 | [`FailureCategory`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
 | [`Finding`](../../src/qureddy/core/models.py) | `DKIMAssessment`, `PostmasterAssessment`, `RegistryIdentifier[]` | `Confidence`, `CryptoClassificationStatus`, `IkeExchangeMode`, `IkeExchangeMode[]`, `IkeProbeState`, `IkeTransport`, `Readiness`, `Severity` |
@@ -184,6 +184,7 @@ base class to find all three record types.
 | [`IKEScanner`](../../src/qureddy/scanners/ike/scanner.py) | — | — |
 | [`Identifier`](../../src/qureddy/core/crypto_catalog/models.py) | — | — |
 | [`IkeExchangeMode`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`IkeInstalledSession`](../../src/qureddy/core/models.py) | — | — |
 | [`IkeProbeResult`](../../src/qureddy/scanners/ike/adapter.py) | `CollectionFailure`, `Evidence[]` | — |
 | [`IkeProbeState`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
 | [`IkeScanAdapter`](../../src/qureddy/scanners/ike/adapter.py) | — | — |

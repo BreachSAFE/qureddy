@@ -10,6 +10,26 @@ if TYPE_CHECKING:
     from qureddy.core.models import Evidence, ScanResult
 
 
+def ike_summary_fields(result: ScanResult) -> dict[str, Any]:
+    """Keep current installed sessions out of the probe list and its attempt count."""
+    record = {
+        "ike_probes": ike_probe_records(result),
+        "ike_dependency_status": ike_dependency_status(result),
+    }
+    installed = [
+        {
+            "evidence_id": row.id,
+            "protocol_version": row.protocol_version,
+            **row.ike_installed.model_dump(),
+        }
+        for row in result.evidence
+        if row.ike_installed
+    ]
+    if installed:
+        record["ike_installed"] = installed
+    return record
+
+
 def ike_probe_records(result: ScanResult) -> list[dict[str, Any]]:
     """Preserve typed IKE probe rows in the line-oriented scan summary."""
     return [_ike_probe_record(evidence) for evidence in result.evidence if _is_ike_probe(evidence)]

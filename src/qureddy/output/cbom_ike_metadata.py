@@ -28,7 +28,12 @@ def add_ike_probe_properties(
     bom: Bom, result: ScanResult, evidence_keys: dict[str, str], *, reproducible: bool
 ) -> None:
     """Keep IKE mode/failure rows when no crypto component exists to own them."""
+    installed = 0
     for evidence in result.evidence:
+        if evidence.ike_installed:
+            installed += 1
+            _installed_properties(bom, evidence, evidence_keys[evidence.id], installed)
+            continue
         mode = evidence.ike_exchange_mode
         if mode is None or evidence.protocol != "ike":
             continue
@@ -38,6 +43,17 @@ def add_ike_probe_properties(
             evidence, evidence_keys[evidence.id], reproducible=reproducible
         ):
             bom.metadata.properties.add(Property(name=prefix + field, value=value))
+
+
+def _installed_properties(bom: Bom, row: Evidence, ref: str, index: int) -> None:
+    """Key each installed child separately from numbered discovery attempts."""
+    if not row.ike_installed or not row.protocol_version:
+        return
+    prefix = f"qureddy:ike.{row.protocol_version.lower()}.udp.installed-{index}."
+    detail = row.ike_installed.model_dump()
+    detail.update(outcome="installed", evidence_id=ref)
+    for field, value in detail.items():
+        bom.metadata.properties.add(Property(name=prefix + field, value=str(value)))
 
 
 def _probe_values(evidence: Evidence, ref: str, *, reproducible: bool) -> Iterator[tuple[str, str]]:

@@ -20,6 +20,7 @@ a gateway you are authorized to test. To review the evidence offline,
 
 1. [Prerequisites](#1-prerequisites)
 2. [Run a direct scan](#2-run-a-direct-scan)
+   1. [Read an installed session](#21-read-an-installed-session)
 3. [Probe NAT-T](#3-probe-nat-t)
 4. [Write machine output](#4-write-machine-output)
 5. [Interpret the result](#5-interpret-the-result)
@@ -35,7 +36,7 @@ a gateway you are authorized to test. To review the evidence offline,
 ## 1. Prerequisites
 
 With saved strongSwan initiator logs, [go straight to offline review](#81-review-strongswan-sessions-offline).
-Only live discovery needs `ike-scan`.
+Live discovery requires `ike-scan`. A local VPN client is optional.
 
 The [Docker image](../getting-started/docker.md) includes `ike-scan`. For a native installation,
 install [QuReddy](../getting-started/install.md) and stock `ike-scan`. Check both executables.
@@ -71,6 +72,32 @@ Use an explicit target port when required:
 qureddy scan ike ike://vpn.example.org:500
 ```
 
+QuReddy asks `ike-scan` to try IKEv1 Main Mode, IKEv1 Aggressive Mode
+and IKEv2. It records a separate result for each mode. A reply tells
+you how the gateway handled the proposal it received. Other proposals
+can produce different replies from that same gateway.
+
+### 2.1 Read an installed session
+
+The gateway can use any IKE implementation. If this machine already has
+a strongSwan tunnel, QuReddy also asks the local client for its
+[installed sessions](https://docs.strongswan.org/docs/latest/swanctl/swanctlListSas.html).
+The client must allow `swanctl` to read `/var/run/charon.vici`.
+QuReddy skips this step if the tool or socket is unavailable.
+Use `--no-local-sessions` to collect gateway replies alone.
+
+QuReddy matches the peer IP and current UDP port. A hostname must resolve
+to one distinct IP. The client must have initiated the session and have an
+installed ESP Child SA, the part of the tunnel that protects data traffic.
+The report lists the selected IKE and ESP algorithms and any packet counts.
+It leaves the authentication method and IKEv1 exchange mode unspecified.
+
+[Compare two scans with active tunnels](../samples/ike/installed-sessions.pdf).
+Both gateways stayed silent during discovery. The local client reported
+an IKEv2 session on UDP 1501 and an IKEv1 session on UDP 1502.
+Each tunnel had carried two packets in each direction. The scan preserved
+`no_response` for the new attempts and reported each tunnel separately.
+
 ## 3. Probe NAT-T
 
 Use `--nat-t` to probe RFC 3947 framing on UDP/4500 first. QuReddy probes the target port for an
@@ -86,12 +113,26 @@ Use a fresh directory to keep the replies, findings and inventory
 from one scan together.
 
 ```bash
-qureddy scan ike vpn.example.org --nat-t --output-dir evidence/vpn
+qureddy scan ike vpn.example.org --format nuclei --output-dir evidence/vpn
 ```
 
-Read `evidence/vpn/scan.json` for the individual exchanges and
-`scan.cdx.json` for the inventory. If you only need a PDF and its
-supporting JSON, use this command instead.
+Open the files in `evidence/vpn/` to trace a result from reply to finding.
+
+| File | What to check |
+| --- | --- |
+| `scan.json` | Each mode, the response and the evidence behind each finding |
+| `scan.cdx.json` | Cryptographic inventory for a CBOM viewer |
+| `scan.nuclei.jsonl` | Findings for [DefectDojo](#9-import-findings-into-defectdojo) |
+
+In two runs against the same lab gateway, only the Main Mode proposal changed.
+Both runs used discovery replies alone.
+
+| Replies | CBOM components | Findings |
+| --- | ---: | ---: |
+| [Three rejections](../samples/ike/strongswan-rejected.cdx.json) | 0 | [1 informational](../samples/ike/strongswan-rejected.nuclei.jsonl) |
+| [Main Mode handshake and two rejections](../samples/ike/strongswan-confirmed.cdx.json) | 4 | [3 across High, Low and Info](../samples/ike/strongswan-confirmed.nuclei.jsonl) |
+
+To write a PDF and its supporting JSON, run the following command.
 
 ```bash
 qureddy scan ike vpn.example.org --nat-t --format pdf --format json -o evidence/vpn-review

@@ -542,7 +542,7 @@
       ]
     },
     "ike.v2.session": {
-      "description": "The strongSwan client log records IKEv2 peer authentication and an established ESP Child SA. Separate traffic counters are needed to confirm data transfer.",
+      "description": "strongSwan reports an established IKEv2 association and an ESP Child SA. Compare packet counters on both peers to confirm traffic.",
       "remediation": "Compare the IKE and ESP selections with the approved policy. Check inbound and outbound traffic counters and verify rekeying on both peers.",
       "references": [
         "https://www.rfc-editor.org/rfc/rfc7296.html#section-1.2",

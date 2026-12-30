@@ -134,6 +134,9 @@ flowchart TD
 
 ### Changed
 
+- `qureddy scan ike` now reports [matching strongSwan sessions](docs/scans/ike.md#21-read-an-installed-session)
+  on the scanning client alongside the gateway’s replies. The scan preserves
+  each probe’s outcome. Use `--no-local-sessions` to skip this lookup.
 - `qureddy scan ike --strongswan-log` reads completed IKEv1 Main Mode,
   Aggressive Mode and IKEv2 sessions offline. Reports separate the IKE and
   ESP policies. Mixed results retain IKEv2 alongside the IKEv1 finding.

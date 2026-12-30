@@ -23,6 +23,7 @@ from qureddy.cli._options import (
     JsonLogsOpt,
     MinSeverityOpt,
     NatTOpt,
+    NoLocalSessionsOpt,
     OutputDirOpt,
     OutputOpt,
     QuietOpt,
@@ -57,6 +58,10 @@ qureddy scan ike 192.0.2.20 --strongswan-log session.txt
 TRUST BOUNDARY:
 
 \b
+If swanctl is available, QuReddy reads matching installed ESP sessions on this
+client. Discovery status describes the current probes. Use --no-local-sessions
+to skip the lookup. --strongswan-log reads only the files you supply.
+
 Stock ike-scan supplies lower-trust discovery evidence. Its IKEv2 sender is
 experimental and sends one default proposal. QuReddy reports transform identifiers,
 Historic IKEv1, weak algorithms, explicit NOTIFY responses, and Aggressive Mode exposure.
@@ -100,6 +105,7 @@ def _select_ike_scanner(
     nat_t: bool,
     verify_main: bool = False,
     logs: list[Path] | None = None,
+    local_sessions: bool = True,
 ) -> IKEScanner:
     """Select the configured IKE scanner through the canonical registry."""
     if logs and any((verify_main, nat_t, source_port, binary_name != "ike-scan")):
@@ -114,6 +120,7 @@ def _select_ike_scanner(
         IkeScanAdapter(binary_name, source_port=source_port, verify_main=verify_main),
         nat_t=nat_t,
         sessions=sessions,
+        local_sessions=local_sessions,
     )
     selected = CollectorRegistry([scanner]).select_scanner(
         ScanSource(kind=SourceKind.ENDPOINT, protocol="ike", locator=target.locator)
@@ -138,6 +145,7 @@ def scan_ike_cmd(
     source_port: SourcePortOpt = 0,
     verify_main: VerifyMainOpt = False,
     strongswan_log: StrongSwanLogsOpt = None,
+    no_local_sessions: NoLocalSessionsOpt = False,
     verbose: VerboseOpt = 0,
     json_logs: JsonLogsOpt = False,
     quiet: QuietOpt = False,
@@ -146,7 +154,7 @@ def scan_ike_cmd(
 ) -> None:
     """Scan an IKE endpoint or review completed strongSwan sessions offline."""
     fmt, output = select_output(formats, output, output_dir, theme=theme)
-    machine_format = configure_output_logging(output_dir, fmt, verbose, quiet, json_logs)
+    machine = configure_output_logging(output_dir, fmt, verbose, quiet, json_logs)
     scan_target = _parse_ike_scan_target(target)
     with managed_output(output_dir, output) as output_stream:
         scanner = _select_ike_scanner(
@@ -156,10 +164,9 @@ def scan_ike_cmd(
             nat_t=nat_t,
             verify_main=verify_main,
             logs=strongswan_log,
+            local_sessions=not no_local_sessions,
         )
-        result, exit_code = _execute_scan(
-            scanner, scan_target, timeout, machine_format=machine_format
-        )
+        result, exit_code = _execute_scan(scanner, scan_target, timeout, machine_format=machine)
         _render(
             result,
             fmt,

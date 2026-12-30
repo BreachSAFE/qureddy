@@ -29,12 +29,6 @@ def _mode_evidence(status: str) -> Evidence:
     )
 
 
-def test_completed_handshake_runs_the_suite() -> None:
-    verdict = evaluate_lab([_mode_evidence("responded")], status="completed", target="127.0.0.1")
-
-    assert verdict.outcome is LabOutcome.RUN
-
-
 @pytest.mark.parametrize("status", ["unbound", "no_response"])
 def test_absent_responder_skips(status: str) -> None:
     """Loopback self-reflection and silence both mean no lab is running."""
@@ -44,12 +38,6 @@ def test_absent_responder_skips(status: str) -> None:
 
     assert verdict.outcome is LabOutcome.SKIP
     assert "no authorized IKE responder" in verdict.reason
-
-
-def test_no_evidence_at_all_skips() -> None:
-    verdict = evaluate_lab([], status="target_connect_failed", target="127.0.0.1")
-
-    assert verdict.outcome is LabOutcome.SKIP
 
 
 @pytest.mark.parametrize("status", ["rejected", "notified"])

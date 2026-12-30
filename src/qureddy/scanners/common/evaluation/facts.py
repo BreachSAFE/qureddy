@@ -44,6 +44,7 @@ class PostureFacts(BaseModel):
     fallback_status: AxisStatus | None = None
     negotiated_algorithm: str | None = None
     ike_sessions: int = 0
+    ike_installed: int = 0
     tls13_negotiated: bool = False
     classical_alternative: str | None = None
     certificate_chain_signature: str | None = None
@@ -304,6 +305,9 @@ def normalize_facts(
         hndl_exposure=hndl_exposure,
         hygiene_status=hygiene_status,
         negotiated_algorithm=negotiated_group(evidence),
+        ike_installed=sum(row.ike_installed is not None for row in evidence)
+        if protocol == "ike"
+        else 0,
         ike_sessions=sum(row.ike_session is not None for row in evidence)
         if protocol == "ike"
         else 0,

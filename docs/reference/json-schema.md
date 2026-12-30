@@ -291,6 +291,12 @@ records where the tool did not report an identifier. Stock
 `ike-scan` observations are lower-trust discovery evidence: they do not prove
 peer authentication, IKE_AUTH completion, Child-SA creation, or an installed SA.
 
+For a [matching installed session](../scans/ike.md#21-read-an-installed-session),
+an `ike.session.installed` record holds `ike_installed` with `ike_proposal`,
+`esp_proposal` and optional `packets_in` and `packets_out`. The JSONL summary
+lists these records in `ike_installed` alongside `ike_probes`.
+Discovery alone determines the live scan's `status` and `total_attempts`.
+
 With [`--strongswan-log`](../scans/ike.md#81-review-strongswan-sessions-offline),
 each mode record includes `ike_session`. Its `ike_proposal`, `esp_proposal` and
 `peer_authentication` fields preserve the selected values. The `log_sha256`

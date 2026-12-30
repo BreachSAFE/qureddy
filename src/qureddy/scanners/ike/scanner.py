@@ -30,6 +30,7 @@ from qureddy.scanners.common.assets import build_endpoint_asset
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.common.process import shutdown_requested
+from qureddy.scanners.ike.active import local_session_evidence
 from qureddy.scanners.ike.adapter import IkeScanAdapter
 from qureddy.scanners.ike.classify import classify_ike, responding_modes
 from qureddy.scanners.ike.evidence import session_evidence
@@ -43,7 +44,7 @@ _NAT_T_PORT = 4500
 
 
 class IKEScanner:
-    """Keep live discovery and recorded session evidence in separate assessments."""
+    """Collect live probes and matching client state, or replay logs offline."""
 
     scanner_name = "ike"
     collector_name = "ike-scan"
@@ -56,11 +57,13 @@ class IKEScanner:
         *,
         nat_t: bool = False,
         sessions: tuple[Session, ...] = (),
+        local_sessions: bool = True,
     ) -> None:
         """Configure the tool adapter and optional NAT-T pass."""
         self._adapter = adapter or IkeScanAdapter()
         self._nat_t = nat_t
         self._sessions = sessions
+        self._local_sessions = local_sessions
 
     def collect(self, source: ScanSource, *, timeout_seconds: int) -> CollectionResult:
         """Collect a complete endpoint result through the canonical collector seam."""
@@ -102,8 +105,13 @@ class IKEScanner:
             dependency = self._adapter.dependency()
             failure = _summary_failure(evidence, categories, dependency=dependency)
             dependencies = (dependency,)
-        findings = classify_ike(asset, evidence)
+        # A tunnel on this client cannot change the outcome of this run's proposals.
         status = _scan_status(evidence, failure)
+        installed = self._installed(subject, asset.id, timeout_seconds)
+        if installed:
+            evidence.extend(installed)
+            dependencies += (ExternalToolDependency(name="swanctl"),)
+        findings = classify_ike(asset, evidence)
         return canonicalize_scan_result(
             ScanResult(
                 scan=build_scan_metadata(
@@ -121,6 +129,12 @@ class IKEScanner:
                 summary=build_scan_summary(subject, findings, evidence, failure, protocol="ike"),
             )
         )
+
+    def _installed(self, target: ScanTarget, asset_id: str, timeout: int) -> list[Evidence]:
+        """A transcript replay must never consult the local daemon."""
+        if self._sessions or not self._local_sessions or shutdown_requested():
+            return []
+        return local_session_evidence(target, asset_id, timeout)
 
     def _collect(
         self, target: ScanTarget, *, asset_id: str, timeout_seconds: int
@@ -233,7 +247,10 @@ def scan_ike(
     nat_t: bool = False,
     binary_name: str = "ike-scan",
     source_port: int = 0,
+    local_sessions: bool = True,
 ) -> ScanResult:
     """Convenience entry point for one IKE endpoint scan."""
     adapter = IkeScanAdapter(binary_name, source_port=source_port)
-    return IKEScanner(adapter, nat_t=nat_t).scan(target, timeout_seconds=timeout_seconds)
+    return IKEScanner(adapter, nat_t=nat_t, local_sessions=local_sessions).scan(
+        target, timeout_seconds=timeout_seconds
+    )

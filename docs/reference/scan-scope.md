@@ -59,6 +59,7 @@ shows the effect of enabling hybrid key exchange in a local source build.
 
 | Boundary | What leaves QuReddy | What comes back |
 | --- | --- | --- |
+| [Installed IKE sessions](../scans/ike.md#21-read-an-installed-session) | During discovery, QuReddy can read matching local state through `swanctl`. Use `--no-local-sessions` to skip it. | IKE version, selected IKE and ESP algorithms and available packet counters |
 | [Recorded IKE sessions](../scans/ike.md#81-review-strongswan-sessions-offline) | QuReddy reads local client transcripts offline. | IKE and ESP proposals, peer authentication method and input digest |
 | [TLS](../concepts/legacy-openssl.md) and [live IKE](../masterclasses/ike.md) | Local OpenSSL and `ike-scan` processes receive probe arguments and contact the target. | Parsed handshake or proposal evidence, tool details and coverage gaps |
 | [SSH](../engineering/endpoint-scanners.md#ssh) | A socket connection exchanges protocol identification with the server. | The server banner and pre-login algorithm offers |

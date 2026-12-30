@@ -150,6 +150,8 @@ def _reported_transforms(
 
 
 def _selection_note(mode: Evidence) -> str:
+    if mode.ike_installed:
+        return "Selected policy from the installed IKE security association"
     if mode.ike_session:
         return "IKE proposal selected in the recorded strongSwan session"
     if mode.probe_state is IkeProbeState.NEGOTIATED:
@@ -159,6 +161,13 @@ def _selection_note(mode: Evidence) -> str:
 
 def _algorithm_evidence(response: ParsedIKEResponse, mode: Evidence) -> list[Evidence]:
     """Bind transforms to the mode record that supplied them."""
+    return algorithm_evidence(mode, _reported_transforms(response))
+
+
+def algorithm_evidence(
+    mode: Evidence, transforms: tuple[tuple[str, int | None, str], ...]
+) -> list[Evidence]:
+    """Carry the provenance of a discovery reply, transcript or installed association."""
     selected = mode.probe_state is IkeProbeState.NEGOTIATED
     return [
         Evidence(
@@ -168,7 +177,7 @@ def _algorithm_evidence(response: ParsedIKEResponse, mode: Evidence) -> list[Evi
             observation_type=ObservationType.NEGOTIATED if selected else ObservationType.OFFERED,
             source=mode.source,
             protocol="ike",
-            protocol_version=response.protocol_version,
+            protocol_version=mode.protocol_version,
             algorithm=name,
             negotiated_group=name if selected and group_id is not None else None,
             confidence=Confidence.MEDIUM if selected else Confidence.LOW,
@@ -186,7 +195,7 @@ def _algorithm_evidence(response: ParsedIKEResponse, mode: Evidence) -> list[Evi
             probe_identity=mode.probe_identity,
             notes=(_selection_note(mode), *mode.notes),
         )
-        for evidence_type, group_id, name in _reported_transforms(response)
+        for evidence_type, group_id, name in transforms
     ]
 
 

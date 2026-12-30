@@ -33,7 +33,7 @@ _MODES = {
     "Aggressive Mode ": (IKEMode.IKEV1_AGGRESSIVE, "AGGRESSIVE"),
     "": (IKEMode.IKEV2, "IKE_SA_INIT"),
 }
-_GROUPS = {
+IKE_GROUPS = {
     "MODP_2048": (14, "modp2048"),
     "MODP_3072": (15, "modp3072"),
     "MODP_4096": (16, "modp4096"),
@@ -170,7 +170,7 @@ def _response(mode: IKEMode, proposal: str) -> ParsedIKEResponse:
         encryption=(cipher,),
         prf=prfs,
         integrity=_named_transforms(rest, "HMAC_"),
-        dh_groups=tuple(_GROUPS[s] for s in rest if s in _GROUPS),
+        dh_groups=tuple(IKE_GROUPS[s] for s in rest if s in IKE_GROUPS),
     )
 
 

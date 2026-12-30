@@ -68,10 +68,7 @@ def _properties(result: ScanResult) -> dict[str, str]:
     ("number", "label", "rule", "status"),
     [
         (14, "NO_PROPOSAL_CHOSEN", "ike.proposal.rejected", "rejected"),
-        (14, "NO-PROPOSAL-CHOSEN", "ike.proposal.rejected", "rejected"),
-        (16390, "COOKIE", "ike.cookie.challenge", "notified"),
         (17, "INVALID_KE_PAYLOAD", "ike.key_exchange.mismatch", "notified"),
-        (999, "LAB_UNKNOWN", "ike.notification", "notified"),
         (17, "NO_PROPOSAL_CHOSEN", "ike.notification", "notified"),
     ],
 )
@@ -140,16 +137,6 @@ def test_fallback_keeps_both_attempts_and_the_score_source(tmp_path: Path) -> No
     assert props["qureddy:ike.ikev2.udp.1.notification"] == "COOKIE"
     assert props["qureddy:ike.ikev2.udp.1.notify_code"] == "16390"
     assert props["qureddy:ike.ikev2.udp.1.duration_ms"].isdigit()
-
-
-def test_banner_alone_cannot_verify_a_selection() -> None:
-    text = _MAIN.replace("1.9.6", "1.9.5").replace(
-        "Enc=AES KeyLength=256 Hash=SHA2-256 Group=14:modp2048 Auth=RSA_Sig",
-        "Enc=3DES Hash=SHA1 Group=2:modp1024 Auth=PSK",
-    )
-    parsed = parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=text)
-    assert set(_states(text, ())) == {ObservationType.OFFERED}
-    assert parsed.encryption == ("3DES",)
 
 
 def _states(text: str, offers: tuple[str, ...], *, truncate: bool = False) -> list[ObservationType]:

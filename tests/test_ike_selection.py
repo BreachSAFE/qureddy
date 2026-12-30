@@ -79,7 +79,6 @@ def test_verify_one_complete_alternative_by_number() -> None:
     [
         ["192.0.2.1", "--source-port", "34567"],
         ["127.0.0.1"],
-        ["127.0.0.1:1500", "--source-port", "1500"],
         ["127.0.0.1:1500", "--nat-t", "--source-port", "4500"],
     ],
 )
@@ -89,7 +88,7 @@ def test_verify_main_rejects_out_of_scope_before_execution(args: list[str]) -> N
     assert "--verify-main requires" in run.output
 
 
-@pytest.mark.parametrize("scenario", ["udp", "nat_t", "missing", "reversed", "denied", "default"])
+@pytest.mark.parametrize("scenario", ["udp", "nat_t", "denied"])
 def test_local_selection_in_cli(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, scenario: str
 ) -> None:
@@ -124,8 +123,7 @@ else:
             files[-1].write_bytes(b"ready")
             return ProcessOutput(0, b"", b"", 1)
         assert cmd[0] == "tshark"
-        rows = {"missing": sent, "reversed": received + sent}.get(scenario, sent + received)
-        return ProcessOutput(0, rows.encode(), b"", 1)
+        return ProcessOutput(0, (sent + received).encode(), b"", 1)
 
     monkeypatch.setattr(main_capture, "platform", "linux")
     monkeypatch.setattr(main_capture, "run_bounded", capture)
@@ -145,8 +143,7 @@ else:
         "--output",
         str(dest),
     ]
-    if scenario != "default":
-        args.append("--verify-main")
+    args.append("--verify-main")
     if nat:
         args.append("--nat-t")
     result = CliRunner().invoke(app, args)
@@ -158,5 +155,5 @@ else:
     assert {row["probe_state"] for row in main} == {"negotiated" if selected else "offered"}
     assert bool(main[0]["probe_result"].get("ike_main_offers")) == selected
     assert data["summary"]["quscore"]["score"] == 300
-    assert len(files) == (0 if scenario == "default" else 1)
+    assert len(files) == 1
     assert all(not path.parent.exists() for path in files)

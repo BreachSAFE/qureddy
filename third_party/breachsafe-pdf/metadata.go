@@ -34,11 +34,13 @@ func (rd *ReportData) addDNSObservation(value string) error {
 // Each exchange cites the notification when available, otherwise its mode record.
 type ikeExchange struct {
 	Mode, Transport, Response, Evidence string
+	PacketsIn, PacketsOut               string
+	Installed                           bool
 	IKE, ESP, Authentication            string
 }
 
 func ikeExchanges(props map[string]string) []ikeExchange {
-	modes := map[string]string{"ikev1_main": "IKEv1 Main Mode", "ikev1_aggressive": "IKEv1 Aggressive Mode", "ikev2": "IKEv2"}
+	modes := map[string]string{"ikev1": "IKEv1", "ikev1_main": "IKEv1 Main Mode", "ikev1_aggressive": "IKEv1 Aggressive Mode", "ikev2": "IKEv2"}
 	transports := map[string]string{"udp": "UDP", "nat_t": "NAT-T"}
 	outcomes := map[string]string{"responded": "Handshake returned", "rejected": "Rejected", "no_response": "No response", "notified": "Notification", "unbound": "Unbound reply"}
 	var rows []ikeExchange
@@ -52,7 +54,13 @@ func ikeExchanges(props map[string]string) []ikeExchange {
 		}
 		key := strings.TrimSuffix(name, "outcome")
 		row := ikeExchange{Mode: modes[parts[1]], Transport: transports[parts[2]], Response: outcomes[outcome], Evidence: props[key+"evidence_id"]}
-		if props[key+"esp_proposal"] != "" && props[key+"peer_authentication"] != "" && outcome == "responded" {
+		if outcome == "installed" && props[key+"esp_proposal"] != "" {
+			row.Installed = true
+			row.Response = "ESP Child SA installed on this client"
+			row.IKE = strings.ReplaceAll(props[key+"ike_proposal"], "/", " / ")
+			row.ESP = strings.ReplaceAll(props[key+"esp_proposal"], "/", " / ")
+			row.PacketsIn, row.PacketsOut = props[key+"packets_in"], props[key+"packets_out"]
+		} else if props[key+"esp_proposal"] != "" && props[key+"peer_authentication"] != "" && outcome == "responded" {
 			row.Response = "ESP Child SA established"
 			row.IKE = strings.ReplaceAll(props[key+"ike_proposal"], "/", " / ")
 			row.ESP = strings.ReplaceAll(props[key+"esp_proposal"], "/", " / ")

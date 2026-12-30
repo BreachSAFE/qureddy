@@ -33,7 +33,7 @@ def ike_priority(
         )
     if "ike.v2.session" in rules:
         return (
-            "strongSwan recorded an IKEv2 session.",
+            "strongSwan reports an established IKEv2 session.",
             rule_text("ike.v2.session", "remediation"),
             None,
         )

@@ -303,6 +303,13 @@ NatTOpt = Annotated[
         ),
     ),
 ]
+NoLocalSessionsOpt = Annotated[
+    bool,
+    typer.Option(
+        "--no-local-sessions",
+        help="Skip the read-only lookup of installed ESP sessions on this client.",
+    ),
+]
 StrongSwanLogsOpt = Annotated[
     list[Path] | None,
     typer.Option(

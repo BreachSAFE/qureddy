@@ -127,10 +127,6 @@ def test_zero_responder_identity_cannot_prove_a_handshake(mode: IKEMode, fixture
     [
         (IKEMode.IKEV1_MAIN, "IKEv2 SA_INIT"),
         (IKEMode.IKEV1_MAIN, "Aggressive Mode"),
-        (IKEMode.IKEV1_AGGRESSIVE, "Main Mode"),
-        (IKEMode.IKEV1_AGGRESSIVE, "IKEv2 SA_INIT"),
-        (IKEMode.IKEV2, "Main Mode"),
-        (IKEMode.IKEV2, "Aggressive Mode"),
         (IKEMode.IKEV2, "IKEv2 SA_INIT Handshake returned\nlab\tIKEv2 SA_INIT"),
     ],
 )

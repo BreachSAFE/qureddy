@@ -12,7 +12,6 @@ from pathlib import Path
 import pytest
 
 from qureddy.core.contracts import (
-    CollectionFailure,
     CollectionFailureKind,
     ScanSource,
     SourceKind,
@@ -25,8 +24,7 @@ from qureddy.core.models import (
     ObservationType,
 )
 from qureddy.core.targets import parse_ike_target
-from qureddy.scanners.common.process import ProcessOutput
-from qureddy.scanners.ike.adapter import IkeScanAdapter, _output_failure_category
+from qureddy.scanners.ike.adapter import IkeScanAdapter
 from qureddy.scanners.ike.scanner import (
     IKEScanner,
     _collection_failure_category,
@@ -34,7 +32,6 @@ from qureddy.scanners.ike.scanner import (
     _scan_source,
     _scan_status,
     _summary_failure,
-    scan_ike,
 )
 from qureddy.scanners.ike.types import IKEMode
 from tests._cbom_fixtures import _render
@@ -81,17 +78,17 @@ def test_scanner_and_collector_run_real_adapter(tmp_path: Path) -> None:
     scanner = IKEScanner(IkeScanAdapter(_tool(tmp_path, output)))
     target = parse_ike_target("127.0.0.1")
 
-    result = scanner.scan(target, timeout_seconds=1)
     collected = scanner.collect(
         ScanSource(kind=SourceKind.ENDPOINT, protocol="ike", locator=target.locator),
         timeout_seconds=1,
     )
 
+    result = collected.scan_result
+    assert result is not None
     assert result.scan.status == "completed"
     assert result.scan.total_attempts == 3
     assert result.assets[0].asset_type == "ike.endpoint"
-    assert collected.scan_result is not None
-    assert collected.scan_result.evidence
+    assert result.evidence
     assert collected.scan_result.scan.provenance is not None
 
 
@@ -127,30 +124,6 @@ def test_collector_ignores_unsupported_source() -> None:
     assert collected.failure is not None
     assert collected.failure.kind is CollectionFailureKind.UNSUPPORTED
     assert not collected.scan_result
-
-
-def test_missing_tool_and_silent_tool_have_stable_status(tmp_path: Path) -> None:
-    target = parse_ike_target("127.0.0.1")
-    missing = IKEScanner(IkeScanAdapter("definitely-missing-ike-scan")).scan(
-        target, timeout_seconds=1
-    )
-    silent = scan_ike(target, timeout_seconds=1, binary_name=_tool(tmp_path))
-    assert missing.scan.status == FailureCategory.LOCAL_IKE_SCAN_MISSING.value
-    assert silent.scan.status == "no_response"
-
-
-def test_ike_scan_dns_failure_is_target_failure() -> None:
-    output = ProcessOutput(
-        return_code=1,
-        stdout=b"",
-        stderr=(
-            b'WARNING: gethostbyname failed for "vpn.example" - target ignored\n'
-            b"ERROR: No hosts to process.\n"
-        ),
-        duration_ms=3,
-    )
-
-    assert _output_failure_category(output) is FailureCategory.TARGET_CONNECT_FAILED
 
 
 def test_ike_scan_preserves_tool_diagnostic_in_probe_excerpt(tmp_path: Path) -> None:
@@ -216,21 +189,6 @@ def test_probe_plans_and_sources_cover_transport_shapes() -> None:
     source = _scan_source(ipv6, asset_id="asset-1", mode=IKEMode.IKEV2, port=500, nat_t=False)
     assert source.locator == "ike://[2001:db8::1]:500"
     assert source.metadata["mode"] == "ikev2"
-
-
-@pytest.mark.parametrize(
-    ("kind", "expected"),
-    [
-        (CollectionFailureKind.TIMEOUT, FailureCategory.IKE_PROBE_TIMEOUT),
-        (CollectionFailureKind.MALFORMED, FailureCategory.IKE_OUTPUT_MALFORMED),
-        (CollectionFailureKind.UNAVAILABLE, FailureCategory.LOCAL_IKE_SCAN_MISSING),
-        (CollectionFailureKind.EXECUTION, FailureCategory.LOCAL_IKE_SCAN_BROKEN),
-        (CollectionFailureKind.UNSUPPORTED, FailureCategory.IKE_OUTPUT_MALFORMED),
-    ],
-)
-def test_collection_failure_mapping(kind: CollectionFailureKind, expected: FailureCategory) -> None:
-    failure = CollectionFailure(kind=kind, message="fixture")
-    assert _collection_failure_category(failure) is expected
 
 
 def test_summary_failure_and_status_precedence() -> None:

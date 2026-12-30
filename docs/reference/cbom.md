@@ -532,6 +532,7 @@ fields, see [metadata](#3-metadata).
 | `qureddy:scan.highest_severity` | when at least one finding has a severity | the highest finding severity in the scan (#309) |
 | `qureddy:scan.failure_category` | on typed failure | canonical failure category |
 | `qureddy:scan.coverage` | per collector receipt | Collector, runtime, scope, state and reason. Attempted TLS legacy sweeps include `duration_ms` outside deterministic mode. |
+| `qureddy:ike.<version>.udp.installed-<index>.*` | [Installed IPsec sessions](../scans/ike.md#21-read-an-installed-session) | Each matching ESP Child SA has a separate evidence reference, selected IKE and ESP policies and available packet counters. |
 | `qureddy:ike.<mode>.<transport>.<attempt>.*` | IKE scans | Each attempt retains its report evidence ID, outcome, transport, probe state, attempt number, return code and probe identity. A notification adds its name, evidence reference and numeric code when available. Reproducible output omits duration. |
 | `qureddy:scan.protocol_identifiers` | when recorded | Namespaced identifiers from assets, evidence and findings, values use `namespace:value` and are joined with `\|` |
 | `qureddy:scan.id` | per-run | unique scan id |

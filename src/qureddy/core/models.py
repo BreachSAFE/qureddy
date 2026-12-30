@@ -115,6 +115,17 @@ class Asset(BaseModel):
     )
 
 
+class IkeInstalledSession(BaseModel):
+    """An established local IKE SA paired with one installed ESP Child SA."""
+
+    model_config = FROZEN
+
+    ike_proposal: str = Field(pattern=r"^[A-Z0-9_/]+$", max_length=256)
+    esp_proposal: str = Field(pattern=r"^[A-Z0-9_/]+$", max_length=256)
+    packets_in: int | None = _optional_metadata_field(ge=0)
+    packets_out: int | None = _optional_metadata_field(ge=0)
+
+
 class IkeSession(BaseModel):
     """Non-identifying facts from one completed strongSwan client log."""
 
@@ -172,6 +183,7 @@ class Evidence(BaseModel):
         default_factory=tuple, exclude_if=operator.not_
     )
     ike_session: IkeSession | None = _optional_metadata_field()
+    ike_installed: IkeInstalledSession | None = _optional_metadata_field()
     ike_notify_code: int | None = Field(
         default=None, ge=0, le=65535, exclude_if=lambda value: value is None
     )

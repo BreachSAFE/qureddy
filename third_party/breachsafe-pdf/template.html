@@ -236,6 +236,8 @@
     </header>
 
     {{$mail := eq .Scan.ScannerName "email"}}
+    {{$local := false}}
+    {{range .IKEExchanges}}{{if .Installed}}{{$local = true}}{{end}}{{end}}
     {{$ikeNotice := and (eq .Scan.ScannerName "ike") (eq .Scan.Status "rejected" "notified") (not .Scan.QuScore)}}
     {{$message := eq .Scan.QuScoreScope "message"}}
     {{$action := or .Scan.RecommendedAction .Scan.DisplayEvaluationRecommendedAction}}
@@ -276,10 +278,16 @@
         <span class="report-label">{{if $mail}}EMAIL SECURITY{{else}}{{upper .Scan.ScannerName}} assessment{{end}}</span>
         <h2>{{or .Scan.Headline .Scan.DisplayEvaluationProtection .Scan.QuScoreReason "Assessment unavailable"}}</h2>
         {{if and .Scan.Headline (not $mail)}}{{with .EvaluationDetail}}<p>{{.}}</p>{{end}}{{end}}
-        {{if and (not $ikeNotice) .Scan.Headline .Scan.QuScoreReason (not (contains $action .Scan.QuScoreReason))}}<p class="grade-note">{{.Scan.QuScoreReason}}</p>{{end}}
+        {{if and (not $local) (not $ikeNotice) .Scan.Headline .Scan.QuScoreReason (not (contains $action .Scan.QuScoreReason))}}<p class="grade-note">{{.Scan.QuScoreReason}}</p>{{end}}
         {{end}}
       </div>
-      {{if $ikeNotice}}
+      {{if and $local (not .Scan.QuScore)}}
+      <div class="report-grade">
+        <span class="report-label">Local IPsec</span>
+        <h2>Installed</h2>
+        <span class="scope">ESP Child SA</span>
+      </div>
+      {{else if $ikeNotice}}
       <div class="report-grade">
         {{if eq .Scan.Status "rejected"}}
         <span class="report-label">IKE proposals</span>
@@ -416,14 +424,16 @@
 
     {{with .IKEExchanges}}
     <section>
-      <div class="report-line"><h2>Exchange results</h2><small>{{if (index . 0).IKE}}Recorded strongSwan sessions{{else}}Before peer authentication{{end}}</small></div>
+      <div class="report-line"><h2>Exchange results</h2><small>{{if $local}}Discovery and installed sessions{{else if (index . 0).IKE}}Recorded strongSwan sessions{{else}}Before peer authentication{{end}}</small></div>
       <table class="report-table ike">
         <thead><tr><th>Exchange</th><th>Path</th><th>Response</th><th>Evidence ID</th></tr></thead>
         <tbody>{{range .}}
           <tr><td>{{.Mode}}</td><td>{{.Transport}}</td><td>{{.Response}}</td><td><code>{{.Evidence}}</code></td></tr>
           {{if .IKE}}<tr class="session"><td colspan="4">
             <strong>IKE</strong> {{.IKE}}<br>
-            <strong>ESP</strong> {{.ESP}} &nbsp; <strong>Peer authentication</strong> {{.Authentication}}
+            <strong>ESP</strong> {{.ESP}}
+            {{if .Installed}}{{if and .PacketsIn .PacketsOut}} &nbsp; <strong>Packets in / out</strong> {{.PacketsIn}} / {{.PacketsOut}}{{end}}
+            {{else}} &nbsp; <strong>Peer authentication</strong> {{.Authentication}}{{end}}
           </td></tr>{{end}}
         {{end}}</tbody>
       </table>
@@ -540,7 +550,7 @@
         {{else if and .TLS .TLS.Rejected}}
         <strong class="report-label positive">Server rejected {{.TLS.RejectedVersions}}</strong>
         {{else}}
-        <strong class="report-label">{{if .DNSPolicy}}SPF · DMARC · MTA-STS · TLS-RPT · CAA{{else if .Coverage}}Scan coverage{{else if .TLS}}Coverage not recorded{{else}}Scan {{.Scan.Status}}{{end}}</strong>
+        <strong class="report-label">{{if .DNSPolicy}}SPF · DMARC · MTA-STS · TLS-RPT · CAA{{else if .Coverage}}Scan coverage{{else if .TLS}}Coverage not recorded{{else if $local}}Discovery · {{if eq .Scan.Status "no_response"}}No response{{else}}{{.Scan.Status}}{{end}}{{else}}Scan {{.Scan.Status}}{{end}}</strong>
         {{end}}
         {{if or (not .DNSPolicy) .Findings}}
         <small>{{.Scan.FindingCount}} finding{{if ne .Scan.FindingCount "1"}}s{{end}}{{with .Scan.HighestSeverity}} · Highest severity {{.}}{{end}}{{if $inline}} · {{(index .Findings 0).EvidenceLabel}}{{end}}</small>

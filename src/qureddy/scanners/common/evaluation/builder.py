@@ -48,6 +48,11 @@ def _hndl_risk(facts: PostureFacts) -> str:
 
 def _summary(facts: PostureFacts) -> str:
     """A session log establishes authentication while traffic needs separate evidence."""
+    if facts.ike_installed:
+        return (
+            "This client has an installed ESP Child SA for the endpoint. "
+            "The discovery status describes the separate probes sent during this scan."
+        )
     if facts.ike_sessions:
         return (
             "The strongSwan logs record peer authentication and ESP Child SA establishment. "
@@ -182,7 +187,9 @@ def _hardening(facts: PostureFacts) -> str:
 def _exchange_observations(facts: PostureFacts, protocol: str) -> list[str]:
     """Keep a completed session distinct from a pre-authentication selection."""
     observed: list[str] = []
-    if facts.ike_sessions:
+    if facts.ike_installed:
+        observed.append(f"Installed ESP Child SAs on this client: {facts.ike_installed}")
+    elif facts.ike_sessions:
         observed.append(f"Established sessions in strongSwan logs: {facts.ike_sessions}")
     elif facts.negotiated_algorithm and facts.protocol not in SIGNATURE_ONLY_PROTOCOLS:
         if protocol == "IKE":

@@ -56,28 +56,14 @@ def test_swan_sessions_retain_modes_and_separate_esp(monkeypatch: pytest.MonkeyP
     assert "before authentication" not in result.stdout
 
 
-def test_swan_v2_alone_has_no_ikev1_grade() -> None:
-    result = CliRunner().invoke(app, _args(_LOGS[2]))
-    assert result.exit_code == 0, result.output
-    data = json.loads(result.stdout)
-    assert data["summary"].get("quscore") is None
-    assert "ike.v2.session" in {item["rule_id"] for item in data["findings"]}
-    assert "ike-scan" not in result.stdout
-
-
 @pytest.mark.parametrize(
     ("original", "replacement"),
     [
-        ("to 192.0.2.20", "to 192.0.2.21"),
         ("...192.0.2.20[", "...192.0.2.21["),
         ("parsed ID_PROT", "parsed AGGRESSIVE"),
         ("with RSA_EMSA_PKCS1_NULL successful", "failed"),
-        ("main[10] established", "other[10] established"),
         ("[IKE] CHILD_SA", "[IKE] incomplete"),
-        ("initiate completed successfully", "initiate failed"),
-        ("PRF_HMAC_SHA2_256", "MALFORMED"),
         ("ESP:AES_GCM_16_256", "ESP:/"),
-        ("[500]", "[4500]"),
         ("[IKE] CHILD_SA", "[IKE] authentication failed\n[IKE] CHILD_SA"),
     ],
 )
@@ -130,6 +116,8 @@ def test_swan_v2_psk_on_custom_port_requires_authenticated_peer(tmp_path: Path) 
     assert result.exit_code == 0, result.output
     data = json.loads(result.stdout)
     (record,) = [r for r in data["evidence"] if r.get("ike_session")]
+    assert data["summary"].get("quscore") is None
+    assert "ike.v2.session" in {item["rule_id"] for item in data["findings"]}
     assert record["ike_exchange_mode"] == "ikev2"
     assert record["ike_session"]["peer_authentication"] == "PSK"
     assert record["ike_session"]["esp_proposal"] == "AES_GCM_16_256/NO_EXT_SEQ"

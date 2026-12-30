@@ -8,7 +8,6 @@ import io
 import json
 import shutil
 import subprocess
-from pathlib import Path
 
 import pytest
 from scripts.validate_output_bundle import _validate_rich4_text
@@ -81,30 +80,13 @@ def test_ike_exports_preserve_attempts_and_notification_evidence(rejected: ScanR
     assert all(row["evidence_id"] in event.info.description for row in replies)
 
 
-@pytest.mark.parametrize("omitted", list(IkeExchangeMode))
-def test_two_modes_cannot_supply_a_third(rejected: ScanResult, omitted: IkeExchangeMode) -> None:
-    evidence = [e for e in rejected.evidence if e.ike_exchange_mode != omitted]
-    assessment = build_interpretation(list(rejected.findings), evidence + evidence, None, "ike")
-    assert assessment.headline != _TITLE
-    assert "ike_all_proposals_rejected" not in assessment.reason_codes
-
-
-def test_silence_is_not_a_rejection(tmp_path: Path) -> None:
-    adapter = IkeScanAdapter(
-        _tool(tmp_path, "Ending ike-scan: 0 returned handshake; 0 returned notify")
-    )
-    result = IKEScanner(adapter).scan(parse_ike_target("127.0.0.1"), timeout_seconds=1)
-    assert result.scan.status == "no_response"
-    assert result.summary.interpretation is not None
-    assert result.summary.interpretation.headline != _TITLE
-    assert result.summary.interpretation.recommended_action != _ACTION
-
-
 def test_mixed_replies_and_failed_collection_keep_their_scope(rejected: ScanResult) -> None:
     rows = list(rejected.evidence)
     findings = list(rejected.findings)
     mode = next(r for r in rows if r.evidence_type == "ike.mode.rejected")
     reply = next(r for r in rows if r.evidence_type == "ike.notify")
+    partial = [row for row in rows if row.ike_exchange_mode != IkeExchangeMode.IKEV2]
+    assert build_interpretation(findings, partial, None, "ike").headline != _TITLE
     conflicts = (
         mode.model_copy(
             update={"evidence_type": "ike.mode.responded", "probe_state": IkeProbeState.OFFERED}

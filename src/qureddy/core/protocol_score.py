@@ -52,13 +52,15 @@ class ProtocolScore(BaseModel):
 
 
 def _confirmed_ikev1(row: Evidence) -> bool:
-    """Limit the exposure score to a responder in one of the two IKEv1 modes."""
+    """An established association proves IKEv1 even when its opening mode is absent."""
+    if row.protocol != "ike" or row.protocol_version != "IKEv1":
+        return False
+    if row.failure_category or row.observation_type is not ObservationType.OBSERVED:
+        return False
+    if row.ike_installed:
+        return row.evidence_type == "ike.session.installed"
     return (
-        row.protocol == "ike"
-        and row.evidence_type == "ike.mode.responded"
-        and row.observation_type is ObservationType.OBSERVED
-        and row.failure_category is None
-        and row.protocol_version == "IKEv1"
+        row.evidence_type == "ike.mode.responded"
         and row.ike_exchange_mode in (IkeExchangeMode.IKEV1_MAIN, IkeExchangeMode.IKEV1_AGGRESSIVE)
         and row.probe_state in (IkeProbeState.NEGOTIATED, IkeProbeState.OFFERED)
     )
@@ -77,9 +79,9 @@ def score_ike_exposure(evidence: Sequence[Evidence]) -> tuple[ProtocolScore | No
             return (
                 ProtocolScore(method="ike-exposure-v1", scope="ikev1", factors=[factor]),
                 "The recorded IKEv1 session sets the exposure score to the minimum."
-                if row.ike_session
+                if row.ike_session or row.ike_installed
                 else "IKEv1 support sets the score to the minimum. Tunnel authentication was not assessed.",
             )
-    if any(row.ike_session for row in evidence):
+    if any(row.ike_session or row.ike_installed for row in evidence):
         return None, "The IKEv1 exposure score applies only to confirmed IKEv1 sessions."
     return None, "IKE observations do not establish an authenticated tunnel grade."
