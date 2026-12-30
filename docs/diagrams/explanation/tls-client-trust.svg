@@ -3,8 +3,8 @@ SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1210" viewBox="0 0 1200 1210" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
-<title id="title">One service, four views of the connection</title>
-<desc id="desc">Direct TLS has one transcript. A passive fiber tap adds a copy of the encrypted stream. A trusted TLS intermediary terminates two connections and sees the TLS payload. In the lab an X25519-only client negotiates a classical exchange in frames 31 and 31.</desc>
+<title id="title">Where a TLS connection can be observed</title>
+<desc id="desc">Direct TLS has one transcript. A passive fiber tap adds a copy of the encrypted stream. A trusted TLS intermediary terminates two connections and sees the TLS payload. In the lab an X25519-only client negotiates a classical exchange in frames 31 and 33.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -336,7 +336,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <rect width="1200" height="1210" fill="url(#grid)" mask="url(#gridMask)"/>
 <text x="38" y="48" class="cap green">BREACHSAFE / QUREDDY</text>
 <text x="1162" y="48" class="cap blue" text-anchor="end">TLS 1.3   /   TRUST BOUNDARIES</text>
-<text x="36" y="107" class="title">One service, four views of the connection</text>
+<text x="36" y="107" class="title">Where a TLS connection can be observed</text>
 <path d="M38 138H1162" stroke="#394857" stroke-width="2"/>
 <path d="M38 359H1162M38 676H1162M38 934H1162" stroke="#35495b" stroke-width="2"/>
 <path d="M695 163V1182" stroke="#314859" stroke-dasharray="4 8" stroke-width="2"/>

@@ -314,7 +314,7 @@ X25519MLKEM768 on the same listener, and its X25519 private key is in
 the same key file. The script accepts the key, computes the X25519
 secret and fails at the first protected record.
 
-[![Two lanes compare one attack on two recordings. With X25519 alone the recovered key yields the full secret, the AES-256-GCM keys and the decrypted request. With X25519MLKEM768 the adversary holds 32 of 64 secret bytes and AES-256-GCM rejects the authentication tag.](../diagrams/explanation/tls-fallback-key-chain.svg)](../diagrams/explanation/tls-fallback-key-chain.svg)
+[![What one recovered private key opens. The lab capture holds four loopback sessions. The same attack recovers the client X25519 private key for both streams. Stream 1 yields the whole 32-byte key exchange secret and the request in frame 43. Stream 0 yields 32 of 64 bytes, and AES-256-GCM rejects the authentication tag.](../diagrams/explanation/tls-fallback-key-chain.svg)](../diagrams/explanation/tls-fallback-key-chain.svg)
 
 | | 🔴 Stream 1 · X25519 | 🟢 Stream 0 · X25519MLKEM768 |
 | --- | --- | --- |
