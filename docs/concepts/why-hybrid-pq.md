@@ -24,7 +24,8 @@ them: one session agreed on `X25519MLKEM768`, the next agreed on
 complete recording of the X25519 session while AES-256 holds.
 
 **We recorded that session and opened it.** One 32-byte private key
-turned its traffic into a request carrying a bearer token.
+turned its traffic into a request carrying a bearer token, as
+[Figure 1](#fig-1) shows.
 [Follow the six steps](#open-the-recorded-x25519-session).
 
 Recordings already taken keep the exchange they were made with, so
@@ -34,7 +35,10 @@ records, health information and other long-lived secrets, the
 lasts as long as the information stays sensitive. The decision in front
 of a service owner is whether to accept an X25519-only connection today.
 
+<a id="fig-1"></a>
 [![The same frames of stream 1, before and after one private key. As recorded, frames 41, 43 and 45 read Application Data. With the client X25519 private key added, frame 43 reads GET /statement.json and the dissection shows the Authorization bearer token.](../images/tls-fallback-before-after.png)](#open-the-recorded-x25519-session)
+
+**Figure 1.** Stream 1 before and after one private key
 
 [**Open the recorded session**](#open-the-recorded-x25519-session) ·
 [Read the Wire Trace](#read-the-four-connections-in-qureddy-app) ·
@@ -83,9 +87,13 @@ both kinds of client.
 
 **Our lab.** Everything runs on loopback on one machine.
 [`run_lab.sh`](../samples/tls/fallback/run_lab.sh) starts the capture,
-two OpenSSL 3.5 listeners and four client connections.
+two OpenSSL 3.5 listeners and four client connections. [Figure 2](#fig-2)
+shows what each client offered and what each listener answered.
 
+<a id="fig-2"></a>
 [![The lab: a client connects four times over loopback while dumpcap records every packet. Port 4443 completes a hybrid session in frames 5 and 7 and accepts X25519 alone in frames 31 and 33. Port 4444 completes a hybrid session in frames 57 and 59 and answers the X25519-only offer in frame 83 with a fatal alert in frame 85.](../diagrams/explanation/tls-fallback-lab.svg)](../diagrams/explanation/tls-fallback-lab.svg)
+
+**Figure 2.** The lab: two listeners, four connections
 
 | Stream | Client offers | Listener | Result | Hellos and request |
 | ---: | --- | --- | --- | --- |
@@ -128,10 +136,14 @@ the recording.
 ### A. How hybrid TLS protects a recording
 
 In frame 7, the server selects one group that combines two mechanisms.
+[Figure 3](#fig-3) follows that session from the offer to the recording.
 [ML-KEM-768](https://csrc.nist.gov/pubs/fips/203/final) supplies the
 post-quantum contribution. X25519 supplies the classical contribution.
 
+<a id="fig-3"></a>
 [![Hybrid handshake on port 4443. Frames 5 and 7 carry public shares. Each peer combines two 32-byte secrets locally, authenticates the handshake and derives separate traffic keys for each direction.](../diagrams/masterclasses/tls-handshake.svg)](../diagrams/masterclasses/tls-handshake.svg)
+
+**Figure 3.** Hybrid handshake on port 4443, steps A1 to A5
 
 **A1 · Group selection.** The client lists the hybrid group in `supported_groups`
 and supplies its public material in `key_share`. Frame 7 selects
@@ -165,13 +177,17 @@ describes the hybrid confidentiality property.
 
 In our lab, we configured the client to offer **X25519 alone**. The handshake
 succeeded. The server still presented its **ML-DSA-87** certificate.
+[Figure 4](#fig-4) is the same walkthrough for that session.
 
 *Threat model.* Assume an adversary can influence the client’s policy
 before it connects and independently retain a copy of the traffic.
 The client reaches the intended server. The observer has no access
 to application memory or private keys.
 
+<a id="fig-4"></a>
 [![A restricted client offers X25519 in frame 31. The server accepts in frame 33. Each endpoint has one 32-byte exchange secret. In the threat model a passive tap copies public messages and ciphertext while both peers verify the handshake.](../diagrams/masterclasses/tls-handshake-exposure.svg)](../diagrams/masterclasses/tls-handshake-exposure.svg)
+
+**Figure 4.** Classical handshake on port 4443, steps B1 to B6
 
 **B1 · Client offer.** Frame 31 offers only X25519. In frame 33 the
 server selects **group `0x001D`** on the *first attempt*. The version
@@ -222,20 +238,29 @@ packets. Pair each client port with the server reply in the opposite
 direction. The client on port **54281** sent frame **83** to the listener
 on **4444**. Its reply falls outside this filter.
 
+<a id="fig-5"></a>
 [![QuReddy App Wire Trace filtered to seven hello packets. Frame 83 is the fourth Client Hello. Only three Server Hello rows appear.](../images/tls-wire-hellos.png)](../images/tls-wire-hellos.png)
+
+**Figure 5.** Four ClientHellos and three ServerHellos in Wire Trace
 
 **2. Match the return path.** The `alert` filter shows one row. Frame
 **85** travels from **4444** back to **54281**. That response rules out
 a timeout for this attempt.
 
+<a id="fig-6"></a>
 [![Wire Trace shows frame 85 from localhost port 4444 to client port 54281. The alert is fatal and the description is Handshake Failure.](../images/tls-wire-alert.png)](../images/tls-wire-alert.png)
+
+**Figure 6.** The reply to the fourth offer: frame 85
 
 **3. Read the alert.** The expanded entry identifies TCP stream **3**,
 fatal severity **2** and [handshake failure **40**](https://www.rfc-editor.org/rfc/rfc9846.html#section-6.2).
 The server could not agree on acceptable parameters. The alert leaves
 the specific parameter unnamed.
 
+<a id="fig-7"></a>
 [![QuReddy App dissection of frame 85. The TLS record version is 0x0303. The two-byte alert reports fatal handshake failure, code 40.](../images/tls-wire-detail.png)](../images/tls-wire-detail.png)
+
+**Figure 7.** Frame 85 dissected: fatal handshake failure 40
 
 **Why does Wire Trace say TLSv1.2?** The decoder displays the
 [record header’s legacy version](https://www.rfc-editor.org/rfc/rfc9846.html#section-5.1),
@@ -266,7 +291,10 @@ in stream 1 reads `Application Data`. Frames 31 and 33 also carry the
 two 32-byte X25519 public shares in the clear. The screenshots filter
 Wire Trace on client port `54279`.
 
+<a id="fig-8"></a>
 [![QuReddy App Wire Trace showing stream 1 as recorded. Frames 35, 36, 37, 41 and 43 are labelled Application Data. Frame 43 is selected.](../images/tls-fallback-recorded.png)](../images/tls-fallback-recorded.png)
+
+**Figure 8.** Stream 1 as the observer recorded it
 
 **2. One number is missing.** The session keys follow from the private
 key behind either public share. Recovering it classically takes about
@@ -287,7 +315,10 @@ python recover_session.py tls-fallback.pcapng 1 \
   9834a99298999965edf8cfc6d33fb81c22abc704e02124019205d6ac54fb0273 recovered.keylog
 ```
 
+<a id="fig-9"></a>
 [![From one private key to the recorded request. Public key shares from frames 31 and 33, then the client X25519 private key the attack supplies, then the shared secret, handshake secret and two AES-256-GCM write keys the key schedule produces, then the request read from frame 43.](../diagrams/explanation/tls-fallback-values.svg)](../diagrams/explanation/tls-fallback-values.svg)
+
+**Figure 9.** From one private key to the recorded request
 
 <details>
 <summary>The same values as a table</summary>
@@ -307,12 +338,18 @@ python recover_session.py tls-fallback.pcapng 1 \
 **4. The recording opens.** With the recovered keys, the same frames
 read Certificate, Certificate Verify, Finished and an HTTP request.
 
+<a id="fig-10"></a>
 [![QuReddy App Wire Trace showing stream 1 with the recovered keys. Frames 35 to 41 are Certificate, Certificate Verify and Finished. Frame 43 is an HTTP GET for statement.json.](../images/tls-fallback-recovered.png)](../images/tls-fallback-recovered.png)
+
+**Figure 10.** Stream 1 with the recovered keys applied
 
 Frame 43 still carries the same ciphertext. Below it, the dissection
 shows what the client sent: the request path and a bearer token.
 
+<a id="fig-11"></a>
 [![QuReddy App dissection of frame 43. The TLS record holds encrypted application data. The decrypted HTTP request shows GET /statement.json and an Authorization bearer token.](../images/tls-fallback-request.png)](../images/tls-fallback-request.png)
+
+**Figure 11.** Frame 43 dissected: the request and its bearer token
 
 > [!CAUTION]
 > **AES-256 was never attacked.** The observer computed the same keys
@@ -325,7 +362,10 @@ X25519MLKEM768 on the same listener, and its X25519 private key is in
 the same key file. The script accepts the key, computes the X25519
 secret and fails at the first protected record.
 
+<a id="fig-12"></a>
 [![What one recovered private key opens. The lab capture holds four loopback sessions. The same attack recovers the client X25519 private key for both streams. Stream 1 yields the whole 32-byte key exchange secret and the request in frame 43. Stream 0 yields 32 of 64 bytes, and AES-256-GCM rejects the authentication tag.](../diagrams/explanation/tls-fallback-key-chain.svg)](../diagrams/explanation/tls-fallback-key-chain.svg)
+
+**Figure 12.** The same attack on stream 1 and stream 0
 
 | | 🔴 Stream 1 · X25519 | 🟢 Stream 0 · X25519MLKEM768 |
 | --- | --- | --- |
@@ -387,7 +427,10 @@ session exposed.
 `TLS 1.3`, `AES-256-GCM`, a verified certificate and forward secrecy.
 Which exchange protected the data?
 
+<a id="fig-13"></a>
 [![Both connections use AES-256-GCM. When X25519 fails, ML-KEM still protects the hybrid connection under the stated assumptions.](../diagrams/explanation/tls-record-protection.svg)](../diagrams/explanation/tls-record-protection.svg)
+
+**Figure 13.** Same AES cipher, different quantum exposure
 
 Record the selected group for each connection. Test the listener with
 a classical-only client as well. The first measurement tells you which
@@ -401,7 +444,10 @@ The first can retain ciphertext while the client still authenticates
 the intended service. The second becomes a TLS peer. Compare those
 paths with the restricted client in the last row.
 
+<a id="fig-14"></a>
 [![A direct TLS session, the same session copied at a fiber tap, two independent sessions terminated at an intermediary, and a lab client restricted to X25519.](../diagrams/explanation/tls-client-trust.svg)](../diagrams/explanation/tls-client-trust.svg)
+
+**Figure 14.** Where a TLS connection can be observed
 
 | Boundary | What changes | Evidence to examine |
 | --- | --- | --- |
@@ -427,7 +473,10 @@ A browser trusting the root could show a padlock while an intermediary
 read the TLS payload. The same destinations yielded different results
 depending on the observation point.
 
+<a id="fig-15"></a>
 [![Probes to 6,736 TLS hosts observed injected certificates for 1,598 hosts from Kazakhstan and 459 from North America. The populations may overlap.](../diagrams/explanation/tls-interception-measurements.svg)](../diagrams/explanation/tls-interception-measurements.svg)
+
+**Figure 15.** Injected certificates by observation point
 
 [The measurements](https://censoredplanet.org/assets/Kazakhstan.pdf#page=4)
 count hosts per location. In a separate test, [37 of 10,000 domain names](https://censoredplanet.org/assets/Kazakhstan.pdf#page=5)
@@ -442,7 +491,10 @@ substituted certificate. The research server received a different
 `ClientHello` from the intermediary. [The measurements in §§4.2.3–4.2.4](https://censoredplanet.org/assets/Kazakhstan.pdf#page=5)
 support the reconstruction below.
 
+<a id="fig-16"></a>
 [![Two TLS sessions at the interceptor. The client receives a certificate with the original names and a different public key. The service observes a different ClientHello.](../diagrams/explanation/tls-interception-peers.svg)](../diagrams/explanation/tls-interception-peers.svg)
+
+**Figure 16.** Two TLS sessions at an interceptor
 
 The replacement certificate preserved the subject and Subject
 Alternative Name (SAN) fields. The public key differed. On the
@@ -509,7 +561,10 @@ Select the two replies with this display filter.
 frame.number == 7 || frame.number == 33
 ```
 
+<a id="fig-17"></a>
 [![Annotated bytes from two ServerHello records. Both select TLS 1.3 and TLS_AES_256_GCM_SHA384. At frame offset 115 the hybrid group is 11 ec and standalone X25519 is 00 1d.](../diagrams/explanation/tls-adversary-exposure.svg)](../diagrams/explanation/tls-adversary-exposure.svg)
+
+**Figure 17.** ServerHello bytes of frames 7 and 33
 
 | Decimal offset in these frames | Wireshark field | Frame 7 | Frame 33 |
 | ---: | --- | --- | --- |
@@ -539,7 +594,10 @@ record. The next five bytes at offset 1,245 are `17 03 03 00 17`.
 Here the first `17` is the **outer content type** and the final `00 17`
 is the **length**. Both decode to decimal 23.
 
+<a id="fig-18"></a>
 [![The record header in frame 7 advertises 23 protected bytes. The inner message type is encrypted. The client verifies the peer and handshake signature locally.](../diagrams/explanation/tls-record-boundary.svg)](../diagrams/explanation/tls-record-boundary.svg)
+
+**Figure 18.** Where the visible handshake ends in frame 7
 
 Wireshark can display **Application Data** during the handshake because
 [TLS 1.3 uses outer type 23 for protected records](https://www.rfc-editor.org/rfc/rfc9846.html#section-5.2).
@@ -617,7 +675,10 @@ The [NDSS interception study](https://www.icir.org/vern/papers/tls-interception-
 server from February 14 to 26, 2016. The authors compared observed hellos with
 those expected from the Firefox versions using the service.
 
+<a id="fig-19"></a>
 [![Historical interception estimates from three independent samples. Firefox updates 4.0 percent, e-commerce 6.2 percent and US Cloudflare sessions 10.9 percent.](../diagrams/explanation/tls-interception-cohorts.svg)](../diagrams/explanation/tls-interception-cohorts.svg)
+
+**Figure 19.** Interception estimates from three samples
 
 The [published estimates](https://www.icir.org/vern/papers/tls-interception-ndss17.pdf#page=6)
 include security products that terminate TLS. A mismatch can flag
@@ -645,15 +706,15 @@ authentication tokens from the inventory.
 
 ## 5. Measuring hybrid enforcement with QuReddy
 
-The server on **4444** refused one client and accepted another.
-Our lab configuration explains the difference.
-Both listeners used the same ML-DSA-87 certificate and TLS 1.3 cipher
-suite, `TLS_AES_256_GCM_SHA384`. Port **4443** allowed standalone X25519.
-Port **4444** required X25519MLKEM768. Each client offered one group.
+The server on **4444** refused one client and accepted another. The
+[lab configuration](#1-understanding-the-threat-to-recorded-tls-traffic)
+explains the difference: one certificate, one cipher suite, and a group
+list that differs between the two listeners.
 
 ### Three completed handshakes and one refusal
 
-[![Frames 5 and 7 show hybrid success on port 4443. Frames 31 and 33 show X25519 accepted. Frames 57 and 59 show hybrid success on port 4444. Frame 85 rejects the offer in frame 83.](../diagrams/explanation/tls-policy-frames.svg)](../diagrams/explanation/tls-policy-frames.svg)
+[Figure 2](#fig-2) shows the four attempts. QuReddy scored each
+listener separately: **689 B** for port 4443 and **765 A** for port 4444.
 
 **We held the client offer constant.** Frames 31 and 83 offer X25519 alone.
 Port 4443 **accepts** it in frame 33. Port 4444 **rejects** it in frame 85.
@@ -689,7 +750,10 @@ single-listener experiment](../masterclasses/tls-security.md#6-from-post-quantum
 with the same policies. Evidence IDs belong to each report. Frame
 numbers belong to the PCAP.
 
+<a id="fig-20"></a>
 [![QuReddy PDF showing X25519MLKEM768, rejection of standalone X25519, an ML-DSA-87 certificate and a score of 765 A.](../images/hybrid-required-pdf.png)](../samples/tls/hybrid-required.pdf)
+
+**Figure 20.** The QuReddy report for the hybrid-required listener
 
 | Evidence | [Hybrid required · PDF](../samples/tls/hybrid-required.pdf) | [Hybrid optional · PDF](../samples/tls/hybrid-optional.pdf) |
 | --- | --- | --- |
@@ -717,7 +781,10 @@ TLS client on the outbound connection. The two sessions can select
 different groups, trust different issuers and carry the same request.
 The diagram identifies the two measurement points.
 
+<a id="fig-21"></a>
 [![A TLS gateway accepts a hybrid connection and opens an independent connection to the origin. The selected group, peer identity and trust checks belong to each leg.](../diagrams/masterclasses/tls-trust-boundaries.svg)](../diagrams/masterclasses/tls-trust-boundaries.svg)
+
+**Figure 21.** A gateway terminates two TLS legs
 
 The [archived Cloudflare Research scan](../samples/tls/pq.cloudflareresearch.com.json)
 measured the public listener at `pq.cloudflareresearch.com:443`.
@@ -747,7 +814,10 @@ signature. `evidence/0069` describes the leaf certificate. In the
 [local PQC report](../samples/tls/pqc-lab.pdf), the measured exchange
 used ML-KEM-1024 and the signature used ML-DSA-87 under local trust.
 
+<a id="fig-22"></a>
 [![X25519 and ML-KEM-768 contribute to a single negotiated group. The certificate issuer signature is a separate observation.](../diagrams/explanation/hybrid-session.svg)](../diagrams/explanation/hybrid-session.svg)
+
+**Figure 22.** Key establishment and authentication are separate
 
 | Decision | Evidence required before approval |
 | --- | --- |
@@ -776,7 +846,10 @@ adoption dashboard that displays 99.2% would give the wrong answer.
 The [rollout report](https://blog.cloudflare.com/automatic-key-exchange-for-origins/)
 used a different population for each measurement.
 
+<a id="fig-23"></a>
 [![Cloudflare initially preferred X25519 for about 64 percent of domains, X25519MLKEM768 for 33 percent and other classical curves for 3 percent. Among post-quantum TLS 1.3 origin connections, 99.2 percent completed without a retry.](../diagrams/explanation/tls-origin-rollout.svg)](../diagrams/explanation/tls-origin-rollout.svg)
+
+**Figure 23.** Cloudflare rollout figures by population
 
 | Published observation | Population | What changed |
 | --- | --- | --- |
