@@ -2,9 +2,9 @@
 SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1412" viewBox="0 0 1200 1412" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
-<title id="title">A history of SSL and TLS failures</title>
-<desc id="desc">A timeline of public disclosures. 2009 · Renegotiation. A server could attribute another party’s data to the client. The fix bound consecutive handshakes to the same connection. 2011 · BEAST. In TLS 1.0, each CBC record revealed the next initialization vector. Researchers demonstrated the risk to browser cookies. 2012 · CRIME. TLS compression let encrypted record lengths reveal information about secrets such as session cookies. 2013 · Lucky Thirteen. Subtle timing differences in CBC record processing leaked information even when the receiver returned the same error. 2013 · BREACH. Compression in the application could reveal secrets through response lengths even with TLS compression disabled. 2014 · Heartbleed. A missing bounds check in OpenSSL exposed up to 64 KiB of process memory per affected heartbeat response. 2014 · POODLE. A service that supported TLS could still expose clients through its older SSL 3.0 compatibility path.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1742" viewBox="0 0 1200 1742" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Attacks on SSL and TLS</title>
+<desc id="desc">Selected incidents and disclosures. 1995 · Netscape Navigator · SSL KEY GENERATION. Berkeley researchers demonstrated predictable SSL session keys in the browser used to send credit card details. 2008 · Debian OpenSSL · CVE-2008-0166 · CWE-338. A packaging change weakened key generation. Debian told operators to replace affected keys, including TLS keys. 2009 · Renegotiation · CVE-2009-3555 · CWE-295. Servers attributed data from an earlier handshake to a newly authenticated client. The fix bound the handshakes together. 2011 · BEAST · CVE-2011-3389 · CWE-326. Researchers demonstrated the disclosure of browser cookies on connections using TLS 1.0 and CBC record protection. 2012 · CRIME · CVE-2012-4929. TLS compression leaked information about session cookies through the length of encrypted records. 2013 · Lucky Thirteen · CVE-2013-0169. CBC processing times revealed information about the plaintext even when the receiver returned the same error. 2013 · BREACH · CVE-2013-3587 · CWE-200. HTTP response lengths revealed secrets in compressed pages even after operators disabled TLS compression. 2014 · Heartbleed · CVE-2014-0160 · CWE-125. A missing bounds check exposed up to 64 KiB of OpenSSL process memory in a single heartbeat response. 2014 · POODLE · CVE-2014-3566. Browsers retried failed connections with SSL 3.0. Researchers demonstrated cookie disclosure on that older path.</desc>
 <defs>
   <linearGradient id="bg" x2=".9" y2="1"><stop stop-color="#162431"/><stop offset=".56" stop-color="#0d151e"/><stop offset="1" stop-color="#0a1016"/></linearGradient>
   <linearGradient id="rail" x2="0" y2="1"><stop stop-color="#91cfff"/><stop offset=".56" stop-color="#73d5c5"/><stop offset="1" stop-color="#ffb878"/></linearGradient>
@@ -16,20 +16,50 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <style>
   text {font: 24px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#d2e2ec}
   .tag,.year {font-family:Menlo,Consolas,monospace;font-weight:700;fill:currentColor}
-  .tag {font-size:20px;letter-spacing:1px}
+  .tag {font-size:20px;letter-spacing:.65px}
   .year {font-size:30px}
   .event,.title {font-size:32px;font-weight:700;fill:#f4f8fb}
   .title {font-size:42px}
 </style>
-<rect width="1200" height="1412" rx="20" fill="url(#bg)"/>
-<rect width="1200" height="1412" rx="20" fill="url(#grid)"/>
+<rect width="1200" height="1742" rx="20" fill="url(#bg)"/>
+<rect width="1200" height="1742" rx="20" fill="url(#grid)"/>
 <text x="40" y="53" class="tag" color="#7ae0ce">BREACHSAFE / QUREDDY</text>
-<text x="1160" y="53" class="tag" color="#a1cefd" text-anchor="end">PROTOCOLS AND IMPLEMENTATIONS</text>
-<text x="40" y="119" class="title">A history of SSL and TLS failures</text>
-<text x="1158" y="116" class="year" color="#9eb6cd" text-anchor="end">2009–2014</text>
+<text x="1160" y="53" class="tag" color="#a1cefd" text-anchor="end">CONFIDENTIALITY AND INTEGRITY</text>
+<text x="40" y="119" class="title">Attacks on SSL and TLS</text>
+<text x="1158" y="116" class="year" color="#9eb6cd" text-anchor="end">1995–2014</text>
 <path d="M40 157H1160" stroke="#44576a" stroke-width="2"/>
-<rect x="144" y="188" width="4" height="1150" fill="url(#rail)"/>
+<rect x="144" y="188" width="4" height="1480" fill="url(#rail)"/>
 <g transform="translate(0 260)" color="#8ed3fa">
+  <text x="39" y="9" class="year">1995</text>
+  <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
+  <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
+  <circle cx="146" r="4.5" fill="currentColor"/>
+  <g transform="translate(248 0)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="2"/>
+    <g stroke-width="3.4"><rect x="-40" y="-32" width="80" height="64" rx="6"/><path d="M-40-13h80M-30-22h2m8 0h2m8 0h2M-28-1H9M-28 10H24M-28 21H-8"/></g>
+  </g>
+  <text x="342" y="-30" class="event">Netscape Navigator</text>
+  <text x="1158" y="-32" class="tag" text-anchor="end">SSL KEY GENERATION</text>
+  <text x="342" y="15">Berkeley researchers demonstrated predictable SSL session keys</text>
+  <text x="342" y="50">in the browser used to send credit card details.</text>
+  <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
+</g>
+<g transform="translate(0 425)" color="#7ae0ce">
+  <text x="39" y="9" class="year">2008</text>
+  <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
+  <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
+  <circle cx="146" r="4.5" fill="currentColor"/>
+  <g transform="translate(248 0)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="2"/>
+    <g stroke-width="3.4"><rect x="-30" y="-30" width="60" height="60" rx="6"/><path d="M-18-30v-9M-6-30v-9M6-30v-9M18-30v-9M-18 30v9M-6 30v9M6 30v9M18 30v9M-30-18h-9M-30-6h-9M-30 6h-9M-30 18h-9M30-18h9M30-6h9M30 6h9M30 18h9M-16-16h32v32h-32zM-6 0H6"/></g>
+  </g>
+  <text x="342" y="-30" class="event">Debian OpenSSL</text>
+  <text x="1158" y="-32" class="tag" text-anchor="end">CVE-2008-0166 · CWE-338</text>
+  <text x="342" y="15">A packaging change weakened key generation. Debian told</text>
+  <text x="342" y="50">operators to replace affected keys, including TLS keys.</text>
+  <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
+</g>
+<g transform="translate(0 590)" color="#8ed3fa">
   <text x="39" y="9" class="year">2009</text>
   <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
   <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
@@ -39,12 +69,12 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <g stroke-width="3.4"><path d="M-40-23H9l-10-10m10 10L-1-13M40 22H-9L1 12m-10 10L1 32"/><path d="M-30-13v25M30 12v-25" stroke-dasharray="3 8"/><circle r="5"/></g>
   </g>
   <text x="342" y="-30" class="event">Renegotiation</text>
-  <text x="1158" y="-32" class="tag" text-anchor="end">HANDSHAKE</text>
-  <text x="342" y="15">A server could attribute another party’s data to the client.</text>
-  <text x="342" y="50">The fix bound consecutive handshakes to the same connection.</text>
+  <text x="1158" y="-32" class="tag" text-anchor="end">CVE-2009-3555 · CWE-295</text>
+  <text x="342" y="15">Servers attributed data from an earlier handshake to a newly</text>
+  <text x="342" y="50">authenticated client. The fix bound the handshakes together.</text>
   <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
 </g>
-<g transform="translate(0 425)" color="#7ae0ce">
+<g transform="translate(0 755)" color="#7ae0ce">
   <text x="39" y="9" class="year">2011</text>
   <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
   <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
@@ -54,12 +84,12 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <g stroke-width="3.4"><g transform="skewY(-11)"><rect x="-40" y="-28" width="80" height="57" rx="5"/><path d="M-40-9H40M-30-19h14m7 0H0m-29 23h15V17h-15zm25 0h13V17H-4zm24 0h10v13H20z"/></g></g>
   </g>
   <text x="342" y="-30" class="event">BEAST</text>
-  <text x="1158" y="-32" class="tag" text-anchor="end">CBC RECORDS</text>
-  <text x="342" y="15">In TLS 1.0, each CBC record revealed the next initialization vector.</text>
-  <text x="342" y="50">Researchers demonstrated the risk to browser cookies.</text>
+  <text x="1158" y="-32" class="tag" text-anchor="end">CVE-2011-3389 · CWE-326</text>
+  <text x="342" y="15">Researchers demonstrated the disclosure of browser cookies</text>
+  <text x="342" y="50">on connections using TLS 1.0 and CBC record protection.</text>
   <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
 </g>
-<g transform="translate(0 590)" color="#ffc176">
+<g transform="translate(0 920)" color="#ffc176">
   <text x="39" y="9" class="year">2012</text>
   <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
   <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
@@ -69,12 +99,12 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <g stroke-width="3.4"><path d="M-39-32h78M-25-16h50M-9 0H9M-25 16h50M-39 32h78M-39 0h17l-7-7m7 7-7 7M39 0H22l7-7m-7 7 7 7"/></g>
   </g>
   <text x="342" y="-30" class="event">CRIME</text>
-  <text x="1158" y="-32" class="tag" text-anchor="end">COMPRESSION</text>
-  <text x="342" y="15">TLS compression let encrypted record lengths reveal information</text>
-  <text x="342" y="50">about secrets such as session cookies.</text>
+  <text x="1158" y="-32" class="tag" text-anchor="end">CVE-2012-4929</text>
+  <text x="342" y="15">TLS compression leaked information about session cookies</text>
+  <text x="342" y="50">through the length of encrypted records.</text>
   <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
 </g>
-<g transform="translate(0 755)" color="#ff9887">
+<g transform="translate(0 1085)" color="#ff9887">
   <text x="39" y="9" class="year">2013</text>
   <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
   <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
@@ -84,12 +114,12 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <g stroke-width="3.4"><circle cy="3" r="32"/><path d="M-10-39h20M0-39v10M29-28l-6 7M0-18V3l15 11M-22 3h3M22 3h-3M0 25v-3"/><circle r="3" cy="3" fill="currentColor"/></g>
   </g>
   <text x="342" y="-30" class="event">Lucky Thirteen</text>
-  <text x="1158" y="-32" class="tag" text-anchor="end">TIMING</text>
-  <text x="342" y="15">Subtle timing differences in CBC record processing leaked information</text>
+  <text x="1158" y="-32" class="tag" text-anchor="end">CVE-2013-0169</text>
+  <text x="342" y="15">CBC processing times revealed information about the plaintext</text>
   <text x="342" y="50">even when the receiver returned the same error.</text>
   <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
 </g>
-<g transform="translate(0 920)" color="#ffc176">
+<g transform="translate(0 1250)" color="#ffc176">
   <text x="39" y="9" class="year">2013</text>
   <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
   <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
@@ -99,12 +129,12 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <g stroke-width="3.4"><rect x="-40" y="-32" width="80" height="64" rx="6"/><path d="M-40-13h80M-30-22h2m8 0h2m8 0h2M-28-1H9M-28 10H24M-28 21H-8"/></g>
   </g>
   <text x="342" y="-30" class="event">BREACH</text>
-  <text x="1158" y="-32" class="tag" text-anchor="end">HTTP RESPONSES</text>
-  <text x="342" y="15">Compression in the application could reveal secrets through response</text>
-  <text x="342" y="50">lengths even with TLS compression disabled.</text>
+  <text x="1158" y="-32" class="tag" text-anchor="end">CVE-2013-3587 · CWE-200</text>
+  <text x="342" y="15">HTTP response lengths revealed secrets in compressed pages</text>
+  <text x="342" y="50">even after operators disabled TLS compression.</text>
   <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
 </g>
-<g transform="translate(0 1085)" color="#ff9887">
+<g transform="translate(0 1415)" color="#ff9887">
   <text x="39" y="9" class="year">2014</text>
   <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
   <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
@@ -114,12 +144,12 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <g stroke-width="3.4"><rect x="-30" y="-30" width="60" height="60" rx="6"/><path d="M-18-30v-9M-6-30v-9M6-30v-9M18-30v-9M-18 30v9M-6 30v9M6 30v9M18 30v9M-30-18h-9M-30-6h-9M-30 6h-9M-30 18h-9M30-18h9M30-6h9M30 6h9M30 18h9M-16-16h32v32h-32zM-6 0H6"/></g>
   </g>
   <text x="342" y="-30" class="event">Heartbleed</text>
-  <text x="1158" y="-32" class="tag" text-anchor="end">PROCESS MEMORY</text>
-  <text x="342" y="15">A missing bounds check in OpenSSL exposed up to 64 KiB of process</text>
-  <text x="342" y="50">memory per affected heartbeat response.</text>
+  <text x="1158" y="-32" class="tag" text-anchor="end">CVE-2014-0160 · CWE-125</text>
+  <text x="342" y="15">A missing bounds check exposed up to 64 KiB of OpenSSL</text>
+  <text x="342" y="50">process memory in a single heartbeat response.</text>
   <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
 </g>
-<g transform="translate(0 1250)" color="#8ed3fa">
+<g transform="translate(0 1580)" color="#8ed3fa">
   <text x="39" y="9" class="year">2014</text>
   <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
   <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
@@ -129,10 +159,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <g stroke-width="3.4"><path d="M-33-31h59l-8-9m8 9-8 9M-17-31v33q0 12 12 12h32L17 4m10 10L17 24M-34 31h27"/></g>
   </g>
   <text x="342" y="-30" class="event">POODLE</text>
-  <text x="1158" y="-32" class="tag" text-anchor="end">SSL 3.0 FALLBACK</text>
-  <text x="342" y="15">A service that supported TLS could still expose clients</text>
-  <text x="342" y="50">through its older SSL 3.0 compatibility path.</text>
+  <text x="1158" y="-32" class="tag" text-anchor="end">CVE-2014-3566</text>
+  <text x="342" y="15">Browsers retried failed connections with SSL 3.0. Researchers</text>
+  <text x="342" y="50">demonstrated cookie disclosure on that older path.</text>
   <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
 </g>
-<text x="1158" y="1376" class="tag" color="#9bb4c9" text-anchor="end">PUBLIC DISCLOSURES  /  01</text>
+<text x="1158" y="1706" class="tag" color="#9bb4c9" text-anchor="end">SECURITY HISTORY  /  01</text>
 </svg>
