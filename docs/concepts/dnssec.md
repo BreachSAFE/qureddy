@@ -14,7 +14,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Concepts](README.md)
 
-Start with the resolver that supplied the response. A successful lookup can leave trust `indeterminate`. Follow the validation path before treating the answer as proof of a publication.
+Before changing a domain's mail records, check which DNS answer the
+resolver could authenticate. QuReddy records the response and the DNSSEC
+verdict separately so you can distinguish a missing record from a gap in
+verification.
 
 ## Contents
 
@@ -31,41 +34,31 @@ Start with the resolver that supplied the response. A successful lookup can leav
 
 ## From DNS query to PDF
 
-A report can show a **secure MX** and **unresolved DNSSEC** together.
-MX tells a sender where to try delivery. QuReddy needs trust decisions
-for six questions to assess DNSSEC. A signed denial can establish that
-a record is absent, so even a `nodata` response can be `secure`.
+Why does the report show a secure mail route and leave DNSSEC unresolved?
+A mail exchanger (MX) record tells senders where to deliver mail.
+QuReddy also checks the answers for four mail policies published as text
+(TXT) records and the certificate issuance policy (CAA).
 
-```text
-[Public DNS servers or forwarders]
-        | records, signatures and denial proofs
-- - - - | - - - - - - - - - - - - - - - - network boundary
-        v
-(Local Unbound validates the chain from the root trust anchor)
-        ^                                  |
-        | question                         | reply with AD verdict
-- - - - | - - - - - - - - - - - - - - - - | - loopback DNS over TLS
-        |                                  v
-(QuReddy asks)                  (Check question and complete reply)
-                                           |
-                                           v
-                               (Record trust for each question)
-                                           |
-          +------------------------+-------+----------------+
-          | four TXT, CAA, MX      | MX, route TLSA         | TXT, CAA
-          v                        v                        v
-   (Assess DNSSEC)           (Assess DANE)        (Score publications)
-          | trust                  | route coverage         | five results
-          +------------------------+-------+----------------+
-                                           v
-                         (Build ScanResult and export CBOM)
-                                           | scores and observations
-                                           v
-                             (Render HTML or PDF) ---> [Reader]
-```
+In this example the resolver authenticates five answers. The sixth
+contains the domain's DMARC policy for handling mail that fails
+authentication. QuReddy can read that policy, but its origin is uncertain.
+
+[![Unbound checks DNS answers and sends its verdicts to QuReddy over DNS over TLS. Five answers are secure. The DMARC policy earns full credit while its indeterminate TXT answer leaves DNSSEC unresolved in HTML and PDF.](../diagrams/architecture/dnssec-verdict.svg)](../diagrams/architecture/dnssec-verdict.svg)
+
+In **DNS observations**, find the TXT row for `_dmarc.<domain>`.
+An `answer` with a valid `p=reject` policy earns 150 publication units.
+The `indeterminate` verdict leaves the [DNSSEC control](dns-score.md#dnssec-control)
+open. Check that record and any alias target through the same validator.
+If the sixth answer becomes `secure`, DNSSEC earns 100 units.
+
+A gateway's TLSA record binds its mail service to a certificate or key.
+A failed TLSA lookup affects [SMTP DANE](smtp-dane.md#decide-the-dane-contribution)
+separately. Retry the failed lookup before concluding a record is missing.
 
 On the [Unbound path](../../src/qureddy/scanners/common/dns_unbound.py),
 QuReddy authenticates the resolver with a temporary certificate.
+Unbound starts with a trusted root key and verifies the
+[chain of signatures](#how-dnssec-authenticates-mail-routes).
 The [reply checks](../../src/qureddy/scanners/common/dns_validator.py)
 reject mismatched questions, truncated replies and responses with checking
 disabled. For a complete reply, the [trust decision](../../src/qureddy/scanners/common/dns_query.py)
@@ -73,18 +66,13 @@ uses the resolver's Authenticated Data (AD) flag. With AD clear, QuReddy
 looks for [delegation evidence](#missing-ad-and-proof-queries).
 Without a verified proof, trust stays `indeterminate`.
 
-The [scoring code](../../src/qureddy/core/dns_score.py) selects one
-example per recommended action. The [CBOM exporter](../../src/qureddy/output/cbom_email.py)
-keeps those instructions in `qureddy:dns.report` and the measured factors
-in `qureddy:dns.policy_factors`. The [HTML and PDF template](../../third_party/breachsafe-pdf/template.html)
-shows the selected examples above the complete observation table.
-
-In **DNS observations**, match the owner and record type to the action.
-For example, an `answer` at `_dmarc.shop.test` can publish `p=reject`
-while its trust remains `indeterminate`. Check that TXT record and any
-alias target through the same validator. A `TLSA` error identifies the failed DNS
-lookup for a gateway. Retry that lookup before concluding the record
-is missing. See [how the seven controls earn credit](dns-score.md#a-zero-and-a-gap).
+QuReddy [selects one example](../../src/qureddy/core/dns_score.py) per
+recommended action. The [CycloneDX exporter](../../src/qureddy/output/cbom_email.py)
+puts the instructions in `qureddy:dns.report` and measured factors in
+`qureddy:dns.policy_factors`. The [HTML and PDF renderer](../../third_party/breachsafe-pdf/template.html)
+reads both from the same cryptographic bill of materials (CBOM).
+[Follow a recorded scan](../masterclasses/dns-security.md#how-the-resolver-feeds-the-report)
+to see how a finding links back to its source.
 
 ## Resolver selection
 
@@ -128,7 +116,8 @@ and [RFC 6840 §5.7](https://www.rfc-editor.org/rfc/rfc6840.html#section-5.7).
 | Negative reply | Requires an authority SOA covering the terminal name. An SOA at that name contradicts NXDOMAIN there. |
 | Alias ending in NXDOMAIN | Sets `alias_target_missing`. The denial applies to the destination. |
 
-An isolated CNAME leaves the requested type unresolved.
+A validated denial can establish that a record is absent, so even a
+`nodata` response can be `secure`. An isolated CNAME leaves the requested type unresolved.
 See [RFC 2308 §§2 and 3](https://www.rfc-editor.org/rfc/rfc2308.html#section-2),
 [RFC 6604 §3](https://www.rfc-editor.org/rfc/rfc6604.html#section-3) and
 [RFC 8020 §2](https://www.rfc-editor.org/rfc/rfc8020.html#section-2).
@@ -201,6 +190,8 @@ data. Check the resolver's `ad` flag [over a trusted channel](#authenticated-dat
 QuReddy's [MX publication](../../src/qureddy/scanners/common/dns_publication.py)
 stores digests of expected TLSA names. The `_25._tcp.` rows identify
 queried gateways, but their display order carries no MX preference.
+
+How does the resolver verify the whole set of mail routes?
 
 [![The resolver follows the root key to a parent DS, verifies the domain's DNSKEY set, then checks the signature on the MX records.](../diagrams/architecture/dnssec-chain.svg)](../diagrams/architecture/dnssec-chain.svg)
 
