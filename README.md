@@ -17,7 +17,7 @@
 [![Signed releases](https://img.shields.io/badge/Sigstore-verify%20release-146b45?style=flat-square)](#83-signed-releases)
 [![Use and Sharing License](https://img.shields.io/badge/license-use%20and%20sharing-495561?style=flat-square)](LICENSE)
 
-## Understand your exposure to quantum threats
+## Understand your exposure to evolving quantum threats within minutes
 
 Sophisticated adversaries can collect encrypted traffic today and retain it for years.
 A sufficiently powerful quantum computer could compromise widely deployed public-key
