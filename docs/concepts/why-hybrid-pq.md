@@ -425,12 +425,8 @@ session exposed.
 
 **A dashboard can give false assurance.** Both sessions can show
 `TLS 1.3`, `AES-256-GCM`, a verified certificate and forward secrecy.
-Which exchange protected the data?
-
-<a id="fig-13"></a>
-[![Both connections use AES-256-GCM. When X25519 fails, ML-KEM still protects the hybrid connection under the stated assumptions.](../diagrams/explanation/tls-record-protection.svg)](../diagrams/explanation/tls-record-protection.svg)
-
-**Figure 13.** Same AES cipher, different quantum exposure
+Which exchange protected the data? [Figure 12](#fig-12) answers it for
+our two sessions.
 
 Record the selected group for each connection. Test the listener with
 a classical-only client as well. The first measurement tells you which
@@ -444,10 +440,10 @@ The first can retain ciphertext while the client still authenticates
 the intended service. The second becomes a TLS peer. Compare those
 paths with the restricted client in the last row.
 
-<a id="fig-14"></a>
+<a id="fig-13"></a>
 [![A direct TLS session, the same session copied at a fiber tap, two independent sessions terminated at an intermediary, and a lab client restricted to X25519.](../diagrams/explanation/tls-client-trust.svg)](../diagrams/explanation/tls-client-trust.svg)
 
-**Figure 14.** Where a TLS connection can be observed
+**Figure 13.** Where a TLS connection can be observed
 
 | Boundary | What changes | Evidence to examine |
 | --- | --- | --- |
@@ -473,10 +469,10 @@ A browser trusting the root could show a padlock while an intermediary
 read the TLS payload. The same destinations yielded different results
 depending on the observation point.
 
-<a id="fig-15"></a>
+<a id="fig-14"></a>
 [![Probes to 6,736 TLS hosts observed injected certificates for 1,598 hosts from Kazakhstan and 459 from North America. The populations may overlap.](../diagrams/explanation/tls-interception-measurements.svg)](../diagrams/explanation/tls-interception-measurements.svg)
 
-**Figure 15.** Injected certificates by observation point
+**Figure 14.** Injected certificates by observation point
 
 [The measurements](https://censoredplanet.org/assets/Kazakhstan.pdf#page=4)
 count hosts per location. In a separate test, [37 of 10,000 domain names](https://censoredplanet.org/assets/Kazakhstan.pdf#page=5)
@@ -491,10 +487,10 @@ substituted certificate. The research server received a different
 `ClientHello` from the intermediary. [The measurements in §§4.2.3–4.2.4](https://censoredplanet.org/assets/Kazakhstan.pdf#page=5)
 support the reconstruction below.
 
-<a id="fig-16"></a>
+<a id="fig-15"></a>
 [![Two TLS sessions at the interceptor. The client receives a certificate with the original names and a different public key. The service observes a different ClientHello.](../diagrams/explanation/tls-interception-peers.svg)](../diagrams/explanation/tls-interception-peers.svg)
 
-**Figure 16.** Two TLS sessions at an interceptor
+**Figure 15.** Two TLS sessions at an interceptor
 
 The replacement certificate preserved the subject and Subject
 Alternative Name (SAN) fields. The public key differed. On the
@@ -561,10 +557,10 @@ Select the two replies with this display filter.
 frame.number == 7 || frame.number == 33
 ```
 
-<a id="fig-17"></a>
+<a id="fig-16"></a>
 [![Annotated bytes from two ServerHello records. Both select TLS 1.3 and TLS_AES_256_GCM_SHA384. At frame offset 115 the hybrid group is 11 ec and standalone X25519 is 00 1d.](../diagrams/explanation/tls-adversary-exposure.svg)](../diagrams/explanation/tls-adversary-exposure.svg)
 
-**Figure 17.** ServerHello bytes of frames 7 and 33
+**Figure 16.** ServerHello bytes of frames 7 and 33
 
 | Decimal offset in these frames | Wireshark field | Frame 7 | Frame 33 |
 | ---: | --- | --- | --- |
@@ -594,10 +590,10 @@ record. The next five bytes at offset 1,245 are `17 03 03 00 17`.
 Here the first `17` is the **outer content type** and the final `00 17`
 is the **length**. Both decode to decimal 23.
 
-<a id="fig-18"></a>
+<a id="fig-17"></a>
 [![The record header in frame 7 advertises 23 protected bytes. The inner message type is encrypted. The client verifies the peer and handshake signature locally.](../diagrams/explanation/tls-record-boundary.svg)](../diagrams/explanation/tls-record-boundary.svg)
 
-**Figure 18.** Where the visible handshake ends in frame 7
+**Figure 17.** Where the visible handshake ends in frame 7
 
 Wireshark can display **Application Data** during the handshake because
 [TLS 1.3 uses outer type 23 for protected records](https://www.rfc-editor.org/rfc/rfc9846.html#section-5.2).
@@ -675,10 +671,10 @@ The [NDSS interception study](https://www.icir.org/vern/papers/tls-interception-
 server from February 14 to 26, 2016. The authors compared observed hellos with
 those expected from the Firefox versions using the service.
 
-<a id="fig-19"></a>
+<a id="fig-18"></a>
 [![Historical interception estimates from three independent samples. Firefox updates 4.0 percent, e-commerce 6.2 percent and US Cloudflare sessions 10.9 percent.](../diagrams/explanation/tls-interception-cohorts.svg)](../diagrams/explanation/tls-interception-cohorts.svg)
 
-**Figure 19.** Interception estimates from three samples
+**Figure 18.** Interception estimates from three samples
 
 The [published estimates](https://www.icir.org/vern/papers/tls-interception-ndss17.pdf#page=6)
 include security products that terminate TLS. A mismatch can flag
@@ -750,10 +746,10 @@ single-listener experiment](../masterclasses/tls-security.md#6-from-post-quantum
 with the same policies. Evidence IDs belong to each report. Frame
 numbers belong to the PCAP.
 
-<a id="fig-20"></a>
+<a id="fig-19"></a>
 [![QuReddy PDF showing X25519MLKEM768, rejection of standalone X25519, an ML-DSA-87 certificate and a score of 765 A.](../images/hybrid-required-pdf.png)](../samples/tls/hybrid-required.pdf)
 
-**Figure 20.** The QuReddy report for the hybrid-required listener
+**Figure 19.** The QuReddy report for the hybrid-required listener
 
 | Evidence | [Hybrid required · PDF](../samples/tls/hybrid-required.pdf) | [Hybrid optional · PDF](../samples/tls/hybrid-optional.pdf) |
 | --- | --- | --- |
@@ -781,10 +777,10 @@ TLS client on the outbound connection. The two sessions can select
 different groups, trust different issuers and carry the same request.
 The diagram identifies the two measurement points.
 
-<a id="fig-21"></a>
+<a id="fig-20"></a>
 [![A TLS gateway accepts a hybrid connection and opens an independent connection to the origin. The selected group, peer identity and trust checks belong to each leg.](../diagrams/masterclasses/tls-trust-boundaries.svg)](../diagrams/masterclasses/tls-trust-boundaries.svg)
 
-**Figure 21.** A gateway terminates two TLS legs
+**Figure 20.** A gateway terminates two TLS legs
 
 The [archived Cloudflare Research scan](../samples/tls/pq.cloudflareresearch.com.json)
 measured the public listener at `pq.cloudflareresearch.com:443`.
@@ -814,10 +810,10 @@ signature. `evidence/0069` describes the leaf certificate. In the
 [local PQC report](../samples/tls/pqc-lab.pdf), the measured exchange
 used ML-KEM-1024 and the signature used ML-DSA-87 under local trust.
 
-<a id="fig-22"></a>
+<a id="fig-21"></a>
 [![X25519 and ML-KEM-768 contribute to a single negotiated group. The certificate issuer signature is a separate observation.](../diagrams/explanation/hybrid-session.svg)](../diagrams/explanation/hybrid-session.svg)
 
-**Figure 22.** Key establishment and authentication are separate
+**Figure 21.** Key establishment and authentication are separate
 
 | Decision | Evidence required before approval |
 | --- | --- |
@@ -846,10 +842,10 @@ adoption dashboard that displays 99.2% would give the wrong answer.
 The [rollout report](https://blog.cloudflare.com/automatic-key-exchange-for-origins/)
 used a different population for each measurement.
 
-<a id="fig-23"></a>
+<a id="fig-22"></a>
 [![Cloudflare initially preferred X25519 for about 64 percent of domains, X25519MLKEM768 for 33 percent and other classical curves for 3 percent. Among post-quantum TLS 1.3 origin connections, 99.2 percent completed without a retry.](../diagrams/explanation/tls-origin-rollout.svg)](../diagrams/explanation/tls-origin-rollout.svg)
 
-**Figure 23.** Cloudflare rollout figures by population
+**Figure 22.** Cloudflare rollout figures by population
 
 | Published observation | Population | What changed |
 | --- | --- | --- |
