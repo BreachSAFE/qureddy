@@ -310,7 +310,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text x="36" y="104" class="title">From one private key to the recorded request</text>
 <path d="M38 128H1162" stroke="#394857" stroke-width="2"/>
 <text x="38" y="170" class="note">Stream 1 of our lab capture. Blue values travel on the wire. Red is the value a quantum attack supplies.</text>
-<text x="38" y="206" class="note">Gold values are computed from those two with public arithmetic.</text>
+<text x="38" y="206" class="note">Gold values follow from those two.</text>
 <rect x="32" y="240" width="1136" height="56" rx="9" fill="#101d2a"/>
 <rect x="32" y="240" width="1136" height="56" rx="9" fill="url(#phase2)"/>
 <rect x="42" y="246" width="150" height="44" rx="7" fill="#75c2ff"/>
@@ -363,5 +363,5 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text x="210" y="1333" class="bold">The recorded request, read from the capture</text>
 <text x="54" y="1390" class="wire" style="fill:#ff927c;font-size:26px">GET /statement.json</text>
 <text x="54" y="1430" class="wire" style="font-size:24px">Authorization: Bearer LAB-ONLY-TOKEN-7f3c9a</text>
-<text x="54" y="1476" class="label">AES-256-GCM WAS NEVER ATTACKED  /  The cipher decrypted for a third holder of its key.</text>
+<text x="54" y="1476" class="label">THE SESSION IS COMPROMISED  /  Its cipher decrypted for a third holder of the key.</text>
 </svg>

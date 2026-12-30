@@ -378,7 +378,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text x="460.5" y="158" class="cap" text-anchor="middle" style="fill:#8ea7ba">ML-KEM · 32 B</text>
 <text x="38" y="104" class="cap green">STREAM 0  /  32 OF 64 BYTES</text>
 <text x="726" y="-6" class="cap gold">03 / THE KEY EXCHANGE SECRET</text>
-<text x="726" y="37" class="name">One lane comes up short</text>
+<text x="726" y="37" class="name">Half the secret stays out of reach</text>
 <text x="726" y="78" class="sub">X25519 alone puts 32 bytes into the</text>
 <text x="726" y="111" class="sub">key schedule. The hybrid group needs</text>
 <text x="726" y="144" class="sub">64, and the ML-KEM half stays at the</text>

@@ -386,13 +386,13 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <rect x="821" y="1260" width="347" height="218" rx="9" fill="#14263d" stroke="#294e73" stroke-width="2"/>
 <text x="844" y="1300" class="label" style="fill:#75c2ff">TCP STREAM  /  3</text>
 <text x="844" y="1342" class="wire" style="fill:#75c2ff">Refused</text>
-<text x="844" y="1382" class="note">Zero application data</text>
-<text x="844" y="1422" class="note" style="fill:#75c2ff">Listener policy held</text>
+<text x="844" y="1382" class="note">Refused before any request</text>
+<text x="844" y="1422" class="note" style="fill:#75c2ff">Policy enforced</text>
 <rect x="32" y="1510" width="1136" height="204" rx="11" fill="#102c2b"/><rect x="32" y="1510" width="1136" height="204" rx="11" fill="url(#phase5)"/>
 <rect x="42" y="1522" width="92" height="44" rx="7" fill="#61efb3"/>
-<text x="88" y="1553" class="wire" text-anchor="middle" style="font-size:24px;fill:#091723">SAME</text>
-<text x="153" y="1553" class="bold">One certificate, one cipher suite, one difference</text>
+<text x="88" y="1553" class="wire" text-anchor="middle" style="font-size:24px;fill:#091723">BOTH</text>
+<text x="153" y="1553" class="bold">Only the group list differs</text>
 <text x="54" y="1608" class="bold" style="fill:#61efb3;font-size:24px">Both listeners present the same ML-DSA-87 certificate and offer TLS_AES_256_GCM_SHA384.</text>
-<text x="54" y="1645" class="note">Each client offers exactly one group. Each completed session sends one request for made-up data.</text>
-<text x="54" y="1688" class="label">ONLY THE GROUP LIST DIFFERS  /  Port 4443 accepts X25519 alone. Port 4444 refuses it.</text>
+<text x="54" y="1645" class="note">Each client offers exactly one group. Each completed session sends one request.</text>
+<text x="54" y="1688" class="label">PORT 4443 ACCEPTS X25519 ALONE  /  PORT 4444 REFUSES IT</text>
 </svg>
