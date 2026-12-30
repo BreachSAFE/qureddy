@@ -2,12 +2,11 @@
 SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1742" viewBox="0 0 1200 1742" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
-<title id="title">Attacks on SSL and TLS</title>
-<desc id="desc">Selected incidents and disclosures. 1995 · Netscape Navigator · SSL KEY GENERATION. Berkeley researchers demonstrated predictable SSL session keys in the browser used to send credit card details. 2008 · Debian OpenSSL · CVE-2008-0166 · CWE-338. A packaging change weakened key generation. Debian told operators to replace affected keys, including TLS keys. 2009 · Renegotiation · CVE-2009-3555 · CWE-295. Servers attributed data from an earlier handshake to a newly authenticated client. The fix bound the handshakes together. 2011 · BEAST · CVE-2011-3389 · CWE-326. Researchers demonstrated the disclosure of browser cookies on connections using TLS 1.0 and CBC record protection. 2012 · CRIME · CVE-2012-4929. TLS compression leaked information about session cookies through the length of encrypted records. 2013 · Lucky Thirteen · CVE-2013-0169. CBC processing times revealed information about the plaintext even when the receiver returned the same error. 2013 · BREACH · CVE-2013-3587 · CWE-200. HTTP response lengths revealed secrets in compressed pages even after operators disabled TLS compression. 2014 · Heartbleed · CVE-2014-0160 · CWE-125. A missing bounds check exposed up to 64 KiB of OpenSSL process memory in a single heartbeat response. 2014 · POODLE · CVE-2014-3566. Browsers retried failed connections with SSL 3.0. Researchers demonstrated cookie disclosure on that older path.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1528" viewBox="0 0 1200 1528" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Attacks on SSL, TLS and the systems they trust</title>
+<desc id="desc">Chronology of protocol failures, implementation flaws, identity and supply chain incidents. TLS 1.3 marks the 2018 protocol redesign. Each row includes its full description and reference in the title.</desc>
 <defs>
   <linearGradient id="bg" x2=".9" y2="1"><stop stop-color="#162431"/><stop offset=".56" stop-color="#0d151e"/><stop offset="1" stop-color="#0a1016"/></linearGradient>
-  <linearGradient id="rail" x2="0" y2="1"><stop stop-color="#91cfff"/><stop offset=".56" stop-color="#73d5c5"/><stop offset="1" stop-color="#ffb878"/></linearGradient>
   <pattern id="grid" width="104" height="60" patternUnits="userSpaceOnUse">
     <path d="M0 0 104 60M0 60 104 0" stroke="#99bdd6" stroke-opacity=".055" stroke-width="1"/>
     <circle cx="52" cy="30" r="1.5" fill="#82b1cf" fill-opacity=".19"/>
@@ -20,149 +19,278 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
   .year {font-size:30px}
   .event,.title {font-size:32px;font-weight:700;fill:#f4f8fb}
   .title {font-size:42px}
+  .mono {font:700 28px Menlo,Consolas,monospace;fill:#edf6ff}
+  .result {font-weight:650;font-size:27px;fill:currentColor}
 </style>
-<rect width="1200" height="1742" rx="20" fill="url(#bg)"/>
-<rect width="1200" height="1742" rx="20" fill="url(#grid)"/>
-<text x="40" y="53" class="tag" color="#7ae0ce">BREACHSAFE / QUREDDY</text>
-<text x="1160" y="53" class="tag" color="#a1cefd" text-anchor="end">CONFIDENTIALITY AND INTEGRITY</text>
-<text x="40" y="119" class="title">Attacks on SSL and TLS</text>
-<text x="1158" y="116" class="year" color="#9eb6cd" text-anchor="end">1995–2014</text>
-<path d="M40 157H1160" stroke="#44576a" stroke-width="2"/>
-<rect x="144" y="188" width="4" height="1480" fill="url(#rail)"/>
-<g transform="translate(0 260)" color="#8ed3fa">
-  <text x="39" y="9" class="year">1995</text>
-  <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
-  <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
-  <circle cx="146" r="4.5" fill="currentColor"/>
-  <g transform="translate(248 0)" fill="none" stroke="currentColor">
-    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="2"/>
-    <g stroke-width="3.4"><rect x="-40" y="-32" width="80" height="64" rx="6"/><path d="M-40-13h80M-30-22h2m8 0h2m8 0h2M-28-1H9M-28 10H24M-28 21H-8"/></g>
+<rect x="0" y="0" width="1200" height="1528" rx="20" fill="url(#bg)" opacity="1"/>
+<rect x="0" y="0" width="1200" height="1528" rx="20" fill="url(#grid)" opacity="1"/>
+<text x="40" y="52" text-anchor="start" class="tag" style="font-size:20px;fill:#7ae0ce">BREACHSAFE / QUREDDY</text>
+<text x="1160" y="52" text-anchor="end" class="tag" style="font-size:20px;fill:#a1cefd">SECURITY HISTORY  /  1995–2026</text>
+<text x="40" y="119" text-anchor="start" class="title" style="font-size:42px;fill:#f4f8fb">Attacks on SSL, TLS and the systems they trust</text>
+<path d="M40 199H1160" fill="none" stroke="#405569" stroke-width="2" />
+<circle cx="47" cy="162" r="6" stroke="#61e6cc" stroke-width="3" fill="#61e6cc"/>
+<text x="65" y="170" text-anchor="start" class="event" style="font-size:23px;fill:#61e6cc">Protocol</text>
+<circle cx="251" cy="162" r="6" stroke="#88caff" stroke-width="3" fill="#88caff"/>
+<text x="269" y="170" text-anchor="start" class="event" style="font-size:23px;fill:#88caff">Implementation</text>
+<circle cx="545" cy="162" r="6" stroke="#ffbd60" stroke-width="3" fill="#ffbd60"/>
+<text x="563" y="170" text-anchor="start" class="event" style="font-size:23px;fill:#ffbd60">Identity and trust</text>
+<circle cx="849" cy="162" r="6" stroke="#d2aeff" stroke-width="3" fill="#d2aeff"/>
+<text x="867" y="170" text-anchor="start" class="event" style="font-size:23px;fill:#d2aeff">Software supply chain</text>
+<path d="M130 235V1423" fill="none" stroke="#425467" stroke-width="2" />
+<g transform="translate(0 234)" color="#88caff">
+<title>1995 · Netscape Navigator · SSL KEY GENERATION. Berkeley researchers demonstrated predictable SSL session keys in the browser used to send credit card details.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#88caff">1995</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><rect x="-40" y="-32" width="80" height="64" rx="6"/><path d="M-40-13h80M-30-22h2m8 0h2m8 0h2M-28-1H9M-28 10H24M-28 21H-8"/></g>
   </g>
-  <text x="342" y="-30" class="event">Netscape Navigator</text>
-  <text x="1158" y="-32" class="tag" text-anchor="end">SSL KEY GENERATION</text>
-  <text x="342" y="15">Berkeley researchers demonstrated predictable SSL session keys</text>
-  <text x="342" y="50">in the browser used to send credit card details.</text>
-  <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">Netscape Navigator</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">Predictable SSL session keys in the browser</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
 </g>
-<g transform="translate(0 425)" color="#7ae0ce">
-  <text x="39" y="9" class="year">2008</text>
-  <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
-  <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
-  <circle cx="146" r="4.5" fill="currentColor"/>
-  <g transform="translate(248 0)" fill="none" stroke="currentColor">
-    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="2"/>
-    <g stroke-width="3.4"><rect x="-30" y="-30" width="60" height="60" rx="6"/><path d="M-18-30v-9M-6-30v-9M6-30v-9M18-30v-9M-18 30v9M-6 30v9M6 30v9M18 30v9M-30-18h-9M-30-6h-9M-30 6h-9M-30 18h-9M30-18h9M30-6h9M30 6h9M30 18h9M-16-16h32v32h-32zM-6 0H6"/></g>
+<g transform="translate(0 288)" color="#ffbd60">
+<title>2001 · VeriSign · CODE SIGNING. An impostor obtained two code-signing certificates in Microsoft’s name. VeriSign revoked both certificates.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#ffbd60">2001</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><path d="M-29 34v-68H15l13 14V0M15-34v15h13M-28 34H2M-16-14H4M-16-3H1M-16 8H-5M11 24l-3 15 11-6 9 6-2-15"/><circle cx="18" cy="13" r="13"/></g>
   </g>
-  <text x="342" y="-30" class="event">Debian OpenSSL</text>
-  <text x="1158" y="-32" class="tag" text-anchor="end">CVE-2008-0166 · CWE-338</text>
-  <text x="342" y="15">A packaging change weakened key generation. Debian told</text>
-  <text x="342" y="50">operators to replace affected keys, including TLS keys.</text>
-  <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">VeriSign</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">An impostor obtained certificates in Microsoft’s name</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
 </g>
-<g transform="translate(0 590)" color="#8ed3fa">
-  <text x="39" y="9" class="year">2009</text>
-  <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
-  <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
-  <circle cx="146" r="4.5" fill="currentColor"/>
-  <g transform="translate(248 0)" fill="none" stroke="currentColor">
-    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="2"/>
-    <g stroke-width="3.4"><path d="M-40-23H9l-10-10m10 10L-1-13M40 22H-9L1 12m-10 10L1 32"/><path d="M-30-13v25M30 12v-25" stroke-dasharray="3 8"/><circle r="5"/></g>
+<g transform="translate(0 342)" color="#88caff">
+<title>2008 · Debian OpenSSL · CVE-2008-0166 · CWE-338. A packaging change weakened key generation. Debian told operators to replace affected keys, including TLS keys.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#88caff">2008</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><rect x="-30" y="-30" width="60" height="60" rx="6"/><path d="M-18-30v-9M-6-30v-9M6-30v-9M18-30v-9M-18 30v9M-6 30v9M6 30v9M18 30v9M-30-18h-9M-30-6h-9M-30 6h-9M-30 18h-9M30-18h9M30-6h9M30 6h9M30 18h9M-16-16h32v32h-32zM-6 0H6"/></g>
   </g>
-  <text x="342" y="-30" class="event">Renegotiation</text>
-  <text x="1158" y="-32" class="tag" text-anchor="end">CVE-2009-3555 · CWE-295</text>
-  <text x="342" y="15">Servers attributed data from an earlier handshake to a newly</text>
-  <text x="342" y="50">authenticated client. The fix bound the handshakes together.</text>
-  <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">Debian OpenSSL</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">Operators had to replace keys after a library update</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
 </g>
-<g transform="translate(0 755)" color="#7ae0ce">
-  <text x="39" y="9" class="year">2011</text>
-  <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
-  <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
-  <circle cx="146" r="4.5" fill="currentColor"/>
-  <g transform="translate(248 0)" fill="none" stroke="currentColor">
-    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="2"/>
-    <g stroke-width="3.4"><g transform="skewY(-11)"><rect x="-40" y="-28" width="80" height="57" rx="5"/><path d="M-40-9H40M-30-19h14m7 0H0m-29 23h15V17h-15zm25 0h13V17H-4zm24 0h10v13H20z"/></g></g>
+<g transform="translate(0 396)" color="#61e6cc">
+<title>2009 · Renegotiation · CVE-2009-3555 · CWE-295. Servers attributed data from an earlier handshake to a newly authenticated client. The fix bound the handshakes together.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#61e6cc">2009</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><path d="M-40-23H9l-10-10m10 10L-1-13M40 22H-9L1 12m-10 10L1 32"/><path d="M-30-13v25M30 12v-25" stroke-dasharray="3 8"/><circle r="5"/></g>
   </g>
-  <text x="342" y="-30" class="event">BEAST</text>
-  <text x="1158" y="-32" class="tag" text-anchor="end">CVE-2011-3389 · CWE-326</text>
-  <text x="342" y="15">Researchers demonstrated the disclosure of browser cookies</text>
-  <text x="342" y="50">on connections using TLS 1.0 and CBC record protection.</text>
-  <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">Renegotiation</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">Data from an earlier handshake attributed to a new peer</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
 </g>
-<g transform="translate(0 920)" color="#ffc176">
-  <text x="39" y="9" class="year">2012</text>
-  <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
-  <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
-  <circle cx="146" r="4.5" fill="currentColor"/>
-  <g transform="translate(248 0)" fill="none" stroke="currentColor">
-    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="2"/>
-    <g stroke-width="3.4"><path d="M-39-32h78M-25-16h50M-9 0H9M-25 16h50M-39 32h78M-39 0h17l-7-7m7 7-7 7M39 0H22l7-7m-7 7 7 7"/></g>
+<g transform="translate(0 450)" color="#d2aeff">
+<title>2010 · Stuxnet · DRIVER INTEGRITY. Malicious drivers carried signatures under certificates issued to Realtek and JMicron. Both certificates were revoked.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#d2aeff">2010</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><rect x="-30" y="-30" width="60" height="60" rx="6"/><path d="M-18-30v-9M-6-30v-9M6-30v-9M18-30v-9M-18 30v9M-6 30v9M6 30v9M18 30v9M-30-18h-9M-30-6h-9M-30 6h-9M-30 18h-9M30-18h9M30-6h9M30 6h9M30 18h9M-16-16h32v32h-32zM-6 0H6"/></g>
   </g>
-  <text x="342" y="-30" class="event">CRIME</text>
-  <text x="1158" y="-32" class="tag" text-anchor="end">CVE-2012-4929</text>
-  <text x="342" y="15">TLS compression leaked information about session cookies</text>
-  <text x="342" y="50">through the length of encrypted records.</text>
-  <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">Stuxnet</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">Signed malicious drivers carried trusted publishers’ names</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
 </g>
-<g transform="translate(0 1085)" color="#ff9887">
-  <text x="39" y="9" class="year">2013</text>
-  <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
-  <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
-  <circle cx="146" r="4.5" fill="currentColor"/>
-  <g transform="translate(248 0)" fill="none" stroke="currentColor">
-    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="2"/>
-    <g stroke-width="3.4"><circle cy="3" r="32"/><path d="M-10-39h20M0-39v10M29-28l-6 7M0-18V3l15 11M-22 3h3M22 3h-3M0 25v-3"/><circle r="3" cy="3" fill="currentColor"/></g>
+<g transform="translate(0 504)" color="#ffbd60">
+<title>2011 · DigiNotar · SERVER IDENTITY. A compromised authority issued fraudulent TLS certificates. Browser vendors removed trust in the issuer.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#ffbd60">2011</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><path d="M-30-22Q-12-26 0-36Q14-26 30-22V-5Q30 19 0 37Q-30 19-30-5ZM0 3v12m-7-5h7"/><circle cy="-5" r="8"/></g>
   </g>
-  <text x="342" y="-30" class="event">Lucky Thirteen</text>
-  <text x="1158" y="-32" class="tag" text-anchor="end">CVE-2013-0169</text>
-  <text x="342" y="15">CBC processing times revealed information about the plaintext</text>
-  <text x="342" y="50">even when the receiver returned the same error.</text>
-  <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">DigiNotar</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">A compromised CA issued fraudulent TLS certificates</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
 </g>
-<g transform="translate(0 1250)" color="#ffc176">
-  <text x="39" y="9" class="year">2013</text>
-  <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
-  <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
-  <circle cx="146" r="4.5" fill="currentColor"/>
-  <g transform="translate(248 0)" fill="none" stroke="currentColor">
-    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="2"/>
-    <g stroke-width="3.4"><rect x="-40" y="-32" width="80" height="64" rx="6"/><path d="M-40-13h80M-30-22h2m8 0h2m8 0h2M-28-1H9M-28 10H24M-28 21H-8"/></g>
+<g transform="translate(0 558)" color="#61e6cc">
+<title>2011 · BEAST · CVE-2011-3389 · CWE-326. Researchers demonstrated the disclosure of browser cookies on connections using TLS 1.0 and CBC record protection.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#61e6cc">2011</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><g transform="skewY(-11)"><rect x="-40" y="-28" width="80" height="57" rx="5"/><path d="M-40-9H40M-30-19h14m7 0H0m-29 23h15V17h-15zm25 0h13V17H-4zm24 0h10v13H20z"/></g></g>
   </g>
-  <text x="342" y="-30" class="event">BREACH</text>
-  <text x="1158" y="-32" class="tag" text-anchor="end">CVE-2013-3587 · CWE-200</text>
-  <text x="342" y="15">HTTP response lengths revealed secrets in compressed pages</text>
-  <text x="342" y="50">even after operators disabled TLS compression.</text>
-  <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">BEAST</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">Browser cookies exposed under TLS 1.0 with CBC</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
 </g>
-<g transform="translate(0 1415)" color="#ff9887">
-  <text x="39" y="9" class="year">2014</text>
-  <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
-  <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
-  <circle cx="146" r="4.5" fill="currentColor"/>
-  <g transform="translate(248 0)" fill="none" stroke="currentColor">
-    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="2"/>
-    <g stroke-width="3.4"><rect x="-30" y="-30" width="60" height="60" rx="6"/><path d="M-18-30v-9M-6-30v-9M6-30v-9M18-30v-9M-18 30v9M-6 30v9M6 30v9M18 30v9M-30-18h-9M-30-6h-9M-30 6h-9M-30 18h-9M30-18h9M30-6h9M30 6h9M30 18h9M-16-16h32v32h-32zM-6 0H6"/></g>
+<g transform="translate(0 612)" color="#61e6cc">
+<title>2012 · CRIME · CVE-2012-4929. TLS compression leaked information about session cookies through the length of encrypted records.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#61e6cc">2012</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><path d="M-39-32h78M-25-16h50M-9 0H9M-25 16h50M-39 32h78M-39 0h17l-7-7m7 7-7 7M39 0H22l7-7m-7 7 7 7"/></g>
   </g>
-  <text x="342" y="-30" class="event">Heartbleed</text>
-  <text x="1158" y="-32" class="tag" text-anchor="end">CVE-2014-0160 · CWE-125</text>
-  <text x="342" y="15">A missing bounds check exposed up to 64 KiB of OpenSSL</text>
-  <text x="342" y="50">process memory in a single heartbeat response.</text>
-  <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">CRIME</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">TLS compression exposed secrets through record lengths</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
 </g>
-<g transform="translate(0 1580)" color="#8ed3fa">
-  <text x="39" y="9" class="year">2014</text>
-  <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
-  <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
-  <circle cx="146" r="4.5" fill="currentColor"/>
-  <g transform="translate(248 0)" fill="none" stroke="currentColor">
-    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="2"/>
-    <g stroke-width="3.4"><path d="M-33-31h59l-8-9m8 9-8 9M-17-31v33q0 12 12 12h32L17 4m10 10L17 24M-34 31h27"/></g>
+<g transform="translate(0 666)" color="#88caff">
+<title>2013 · Lucky Thirteen · CVE-2013-0169. CBC processing times revealed information about the plaintext even when the receiver returned the same error.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#88caff">2013</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><circle cy="3" r="32"/><path d="M-10-39h20M0-39v10M29-28l-6 7M0-18V3l15 11M-22 3h3M22 3h-3M0 25v-3"/><circle r="3" cy="3" fill="currentColor"/></g>
   </g>
-  <text x="342" y="-30" class="event">POODLE</text>
-  <text x="1158" y="-32" class="tag" text-anchor="end">CVE-2014-3566</text>
-  <text x="342" y="15">Browsers retried failed connections with SSL 3.0. Researchers</text>
-  <text x="342" y="50">demonstrated cookie disclosure on that older path.</text>
-  <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">Lucky Thirteen</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">CBC processing time leaked information about plaintext</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
 </g>
-<text x="1158" y="1706" class="tag" color="#9bb4c9" text-anchor="end">SECURITY HISTORY  /  01</text>
+<g transform="translate(0 720)" color="#88caff">
+<title>2013 · BREACH · CVE-2013-3587 · CWE-200. HTTP response lengths revealed secrets in compressed pages even after operators disabled TLS compression.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#88caff">2013</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><rect x="-40" y="-32" width="80" height="64" rx="6"/><path d="M-40-13h80M-30-22h2m8 0h2m8 0h2M-28-1H9M-28 10H24M-28 21H-8"/></g>
+  </g>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">BREACH</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">HTTP compression leaked secrets even without TLS compression</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
+</g>
+<g transform="translate(0 774)" color="#88caff">
+<title>2014 · Apple Secure Transport · CVE-2014-1266 · CWE-295. A missing check let an impostor pass server authentication. Apple restored the omitted verification step.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#88caff">2014</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><path d="M-30-22Q-12-26 0-36Q14-26 30-22V-5Q30 19 0 37Q-30 19-30-5ZM0 3v12m-7-5h7"/><circle cy="-5" r="8"/></g>
+  </g>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">Apple Secure Transport</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">A missing check let an impostor pass server authentication</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
+</g>
+<g transform="translate(0 828)" color="#88caff">
+<title>2014 · Heartbleed · CVE-2014-0160 · CWE-125. A missing bounds check exposed up to 64 KiB of OpenSSL process memory in a single heartbeat response.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#88caff">2014</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><rect x="-30" y="-30" width="60" height="60" rx="6"/><path d="M-18-30v-9M-6-30v-9M6-30v-9M18-30v-9M-18 30v9M-6 30v9M6 30v9M18 30v9M-30-18h-9M-30-6h-9M-30 6h-9M-30 18h-9M30-18h9M30-6h9M30 6h9M30 18h9M-16-16h32v32h-32zM-6 0H6"/></g>
+  </g>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">Heartbleed</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">OpenSSL exposed up to 64 KiB per heartbeat response</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
+</g>
+<g transform="translate(0 882)" color="#61e6cc">
+<title>2014 · POODLE · CVE-2014-3566. Browsers retried failed connections with SSL 3.0. Researchers demonstrated cookie disclosure on that older path.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#61e6cc">2014</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><path d="M-33-31h59l-8-9m8 9-8 9M-17-31v33q0 12 12 12h32L17 4m10 10L17 24M-34 31h27"/></g>
+  </g>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">POODLE</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">SSL 3.0 fallback exposed browser cookies</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
+</g>
+<g transform="translate(0 936)" color="#ffbd60">
+<title>2015 · Superfish and Komodia · LOCAL TRUST. Preinstalled software added a trusted root and intercepted HTTPS. Its proxy failed to validate server certificates properly.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#ffbd60">2015</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><rect x="-40" y="-32" width="80" height="64" rx="6"/><path d="M-40-13h80M-30-22h2m8 0h2m8 0h2M-28-1H9M-28 10H24M-28 21H-8"/></g>
+  </g>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">Superfish and Komodia</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">A local HTTPS proxy mishandled certificate validation</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
+</g>
+<g transform="translate(0 990)" color="#61e6cc">
+<title>2016 · DROWN · CVE-2016-0800 · CWE-200. An obsolete SSLv2 service put other TLS services at risk when they shared the same RSA key.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#61e6cc">2016</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><path d="M-38 0H-6V-24H9M-6 0v24H9M11-35h29v22H11zm0 48h29v22H11z"/><circle cx="-31" cy="0" r="9" fill="#162735"/></g>
+  </g>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">DROWN</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">A shared RSA key linked TLS exposure to an SSLv2 service</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
+</g>
+<g transform="translate(0 1044)" color="#61e6cc">
+<title>2018 · TLS 1.3 · PROTOCOL REDESIGN. TLS 1.3 retired static RSA key transport, CBC cipher suites and TLS record compression. Older listeners still needed review.</title>
+<rect x="26" y="-26" width="1148" height="52" rx="7" fill="#20483e" opacity="0.57"/>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#61e6cc">2018</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><g transform="skewY(-11)"><rect x="-40" y="-28" width="80" height="57" rx="5"/><path d="M-40-9H40M-30-19h14m7 0H0m-29 23h15V17h-15zm25 0h13V17H-4zm24 0h10v13H20z"/></g></g>
+  </g>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">TLS 1.3</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">Redesign removed static RSA, CBC and TLS compression</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
+</g>
+<g transform="translate(0 1098)" color="#ffbd60">
+<title>2019 · Kazakhstan · HTTPS INTERCEPTION. ISPs instructed users to install a government root. Researchers measured interception targeting 37 domains.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#ffbd60">2019</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><path d="M-32-21H32M0-20V12M-33-12v15m65-15v15" stroke-dasharray="4 6"/><circle cx="-31" cy="-21" r="9"/><circle cx="31" cy="-21" r="9"/><path d="M-23 13H23V35H-23ZM-12 24h1m10 0h12"/></g>
+  </g>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">Kazakhstan</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">Researchers measured HTTPS interception on 37 domains</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
+</g>
+<g transform="translate(0 1152)" color="#d2aeff">
+<title>2020 · SolarWinds Orion · BUILD INTEGRITY. Malicious code entered the vendor’s build before signing. Customers received a signed update containing that code.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#d2aeff">2020</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><path d="M0-38 36-18V19L0 39-36 19V-18ZM-36-18 0 2 36-18M0 2v37M-19-27 17-7V9l6-4V-11L-13-31"/></g>
+  </g>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">SolarWinds Orion</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">Malicious code entered the build before signing</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
+</g>
+<g transform="translate(0 1206)" color="#61e6cc">
+<title>2021 · ALPACA · CVE-2021-3618 · CWE-295. In demonstrations, a valid certificate covered two services that interpreted the same request as different protocols.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#61e6cc">2021</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><path d="M-32-21H32M0-20V12M-33-12v15m65-15v15" stroke-dasharray="4 6"/><circle cx="-31" cy="-21" r="9"/><circle cx="31" cy="-21" r="9"/><path d="M-23 13H23V35H-23ZM-12 24h1m10 0h12"/></g>
+  </g>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">ALPACA</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">A valid certificate covered two different application protocols</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
+</g>
+<g transform="translate(0 1260)" color="#88caff">
+<title>2022 · OpenSSL X.509 · CVE-2022-3602 · CWE-787. An email address in a certificate triggered a four-byte write past a stack buffer during name constraint checks.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#88caff">2022</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><rect x="-30" y="-30" width="60" height="60" rx="6"/><path d="M-18-30v-9M-6-30v-9M6-30v-9M18-30v-9M-18 30v9M-6 30v9M6 30v9M18 30v9M-30-18h-9M-30-6h-9M-30 6h-9M-30 18h-9M30-18h9M30-6h9M30 6h9M30 18h9M-16-16h32v32h-32zM-6 0H6"/></g>
+  </g>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">OpenSSL X.509</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">Certificate parsing wrote beyond a stack buffer</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
+</g>
+<g transform="translate(0 1314)" color="#88caff">
+<title>2023 · curl hostname checks · CVE-2023-28321 · CWE-295. Affected builds accepted invalid partial wildcard matches for internationalized names. Public CAs prohibit these patterns.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#88caff">2023</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><path d="M-29 34v-68H15l13 14V0M15-34v15h13M-28 34H2M-16-14H4M-16-3H1M-16 8H-5M11 24l-3 15 11-6 9 6-2-15"/><circle cx="18" cy="13" r="13"/></g>
+  </g>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">curl hostname checks</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">Invalid wildcard matches for internationalized names</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
+</g>
+<g transform="translate(0 1368)" color="#ffbd60">
+<title>2023 · Storm-0558 · MAIL CONFIDENTIALITY. Forged tokens signed with a Microsoft key gave the intruders access to mailboxes at 22 organizations.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#ffbd60">2023</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><path d="M-40-23H9l-10-10m10 10L-1-13M40 22H-9L1 12m-10 10L1 32"/><path d="M-30-13v25M30 12v-25" stroke-dasharray="3 8"/><circle r="5"/></g>
+  </g>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">Storm-0558</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">Forged tokens exposed email at 22 organizations</text>
+<path d="M180 27H1162" fill="none" stroke="#283846" stroke-width="1.2" />
+</g>
+<g transform="translate(0 1422)" color="#88caff">
+<title>2026 · curl over QUIC · CVE-2025-13034 · CWE-295. With normal verification disabled, the ngtcp2 and GnuTLS combination also skipped the configured public key pin.</title>
+<text x="39" y="8" text-anchor="start" class="year" style="font-size:23px;fill:#88caff">2026</text>
+<g transform="translate(130 0) scale(.386)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="3"/>
+    <g stroke-width="4.9"><path d="M-33-31h59l-8-9m8 9-8 9M-17-31v33q0 12 12 12h32L17 4m10 10L17 24M-34 31h27"/></g>
+  </g>
+<text x="181" y="8" text-anchor="start" class="event" style="font-size:24px;fill:#f4f9ff">curl over QUIC</text>
+<text x="482" y="8" text-anchor="start" class="" style="font-size:22px;fill:#d6e6ee">A QUIC backend skipped its configured public key check</text>
+</g>
+<path d="M40 1459H1160" fill="none" stroke="#48596b" stroke-width="2" />
+<text x="40" y="1502" text-anchor="start" class="" style="font-size:22px;fill:#a7bfd1">Public disclosures and incidents</text>
+<text x="1160" y="1502" text-anchor="end" class="tag" style="font-size:20px;fill:#7ae0ce">2018  /  TLS 1.3 STANDARDIZED</text>
 </svg>
