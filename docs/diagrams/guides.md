@@ -52,6 +52,10 @@ examples and the detailed flow.
 
 ## Masterclasses
 
+The [TLS handshake](masterclasses/tls-handshake.svg) shows where the server
+selects its key exchange and cipher. [Decode the two fields](../masterclasses/tls-security.md#3-decode-the-key-share)
+and compare the [hybrid and classical probes](reporting/tls-control-probes.svg).
+
 The [DNS security masterclass](../masterclasses/dns-security.md)
 starts with a mail gateway change. Follow the protocol diagrams in order
 or open a specific piece of evidence.

@@ -29,6 +29,7 @@ For a walkthrough with no installation, start with the
 | Course | Question to answer | Material |
 | --- | --- | --- |
 | [Product architecture](architecture.md) | Where did a finding's six references come from? | BadSSL screenshots, a certificate bundle and field-level comparisons |
+| [TLS security](tls-security.md) | Can two TLS 1.3 connections use the same AES cipher and have different quantum exposure? | Wire diagram, saved handshakes and a lab that moved from 680 B to 710 B+ |
 | [DNS security](dns-security.md) | Can the team retire a gateway that still receives mail? | DNS answers, signed routes, a certificate mismatch and a delivery investigation |
 | [Email security](email-security.md) | Can a message have a classical signature and hybrid transport? | Message, DKIM key, delivery evidence and [saved exports](../../tests/artifacts/reports/) |
 | [IKE and IPsec](ike.md) | How do three replies become one finding and no tunnel grade? | A strongSwan capture explained by mode, notification and confidence |
