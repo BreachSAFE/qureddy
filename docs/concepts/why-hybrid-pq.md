@@ -276,6 +276,11 @@ python recover_session.py tls-fallback.pcapng 1 \
   9834a99298999965edf8cfc6d33fb81c22abc704e02124019205d6ac54fb0273 recovered.keylog
 ```
 
+[![From one private key to the recorded request. Public key shares from frames 31 and 33, then the client X25519 private key the attack supplies, then the shared secret, handshake secret and two AES-256-GCM write keys the key schedule produces, then the request read from frame 43.](../diagrams/explanation/tls-fallback-values.svg)](../diagrams/explanation/tls-fallback-values.svg)
+
+<details>
+<summary>The same values as a table</summary>
+
 | | Value | Where it comes from |
 | --- | --- | --- |
 | 🔵 Client share | `8752a239…6b595c75` | Frame 31, in the capture |
@@ -285,6 +290,8 @@ python recover_session.py tls-fallback.pcapng 1 \
 | 🟠 Handshake secret | `9117c920…7947df07` | HKDF-SHA384 over the shared secret |
 | 🟠 Client AES-256-GCM key | `9803f0eb…8562672f` | Key schedule and the transcript |
 | 🟠 Server AES-256-GCM key | `88d34867…b91b495f` | Key schedule and the transcript |
+
+</details>
 
 **4. The recording opens.** With the recovered keys, the same frames
 read Certificate, Certificate Verify, Finished and an HTTP request.
