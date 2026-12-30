@@ -14,25 +14,28 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Masterclasses](README.md)
 
-*How advances in quantum computing could put today’s encrypted traffic at risk.*
+A bank can replace a certificate overnight. It can retire a gateway and
+rotate every key. A foreign intelligence service that recorded customer
+traffic on the way to that gateway keeps its copy through every change.
 
-Nation-state adversaries have compromised telecommunications infrastructure
-and [captured traffic from targeted customer networks](https://www.ic3.gov/CSA/2025/250827.pdf#page=10).
-Diplomatic communications, financial records and proprietary research
-can retain their intelligence value long after the cryptography protecting
-them becomes obsolete.
+**When a quantum adversary can defeat X25519, it will be able to read
+traffic it records today from X25519-only sessions, even while AES-256
+remains secure.** This assumes a complete recording of a full TLS 1.3
+handshake and its encrypted records, with no pre-shared key. Older
+sessions that used RSA key transport face the same exposure when the
+adversary can defeat the relevant RSA key.
 
-**An adversary could read traffic recorded today even if AES-256 remains
-secure.** In a full TLS 1.3 handshake using X25519 alone, a future
-cryptographically relevant quantum computer capable of defeating X25519
-could expose the session’s traffic keys. Those keys would let the adversary
-decrypt the corresponding AES-GCM records.
+**Plan for that capability now.** [NIST reports expert estimates ranging
+from a few years to several decades](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
+and [urges organizations to accelerate migration for critical systems](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security).
+The date a service needs protection depends on how long its records
+must stay private. Collection can begin today.
 
-**Require post-quantum key exchange on every TLS leg that carries long-lived secrets.**
-A public gateway can negotiate hybrid TLS with clients and forward the same
-data to an origin over a classical connection. An adversary who records the
-second connection has a separate copy. Upgrading the gateway later leaves
-that recording intact.
+**Require post-quantum key exchange on every connection that carries
+long-lived secrets, including the connection from a gateway to its origin.**
+[Two handshakes on the same listener](#3-how-tls-policy-changes-the-risk-to-recorded-traffic)
+show how both clients can report TLS 1.3, AES-256-GCM and a verified
+post-quantum signature while only one gets post-quantum key exchange.
 
 [PQC lab PDF · 820 A+](../samples/tls/pqc-lab.pdf) ·
 [Cloudflare Research PDF · 600 C](../samples/tls/pq.cloudflareresearch.com.pdf) ·
@@ -42,7 +45,12 @@ that recording intact.
 ## Contents
 
 1. [Nation-state collection and the exposure window](#1-nation-state-collection-and-the-exposure-window)
-2. [Interception and the software supply chain](#2-interception-and-the-software-supply-chain)
+   - [What intelligence services have collected](#what-intelligence-services-have-collected)
+   - [How long the last classical connection matters](#how-long-the-last-classical-connection-matters)
+2. [A history of SSL and TLS failures](#2-a-history-of-ssl-and-tls-failures)
+   - [Protocols, side channels and process memory](#protocols-side-channels-and-process-memory)
+   - [Certificate trust, client software and signed updates](#certificate-trust-client-software-and-signed-updates)
+   - [Where TLS terminates](#where-tls-terminates)
 3. [How TLS policy changes the risk to recorded traffic](#3-how-tls-policy-changes-the-risk-to-recorded-traffic)
    - [A. Hybrid key exchange protects the recording](#a-hybrid-key-exchange-protects-the-recording)
       - [A1. The server selects a group](#a1-the-server-selects-a-group)
@@ -67,24 +75,36 @@ that recording intact.
 
 ## 1. Nation-state collection and the exposure window
 
-The [FBI’s Salt Typhoon investigation](https://www.ic3.gov/PSA/2025/PSA250424-2)
-documented the theft of call records and a limited number of private
-communications after intrusions into US telecommunications providers.
-The [joint advisory, pages 10–11](https://www.ic3.gov/CSA/2025/250827.pdf#page=10), describes passive packet collection.
-The public evidence establishes access and collection. Whether the
-operators retained TLS traffic for future decryption remains unknown.
+### What intelligence services have collected
 
-**Physical access to fiber.** The European Court of Human Rights
-[documented signals intelligence collection on cross-border fiber links](https://hudoc.echr.coe.int/eng?i=002-11985)
-in Sweden. In London, the [Royal Mint Court decision, paragraphs 61–63](https://assets.publishing.service.gov.uk/media/696f5853f6aa424b452e334b/260120_Combined_DL_IR_RtoC_-_Royal_Mint_Court_London__3353754_and_3353755_.pdf#page=12)
-records concerns about telecommunications cables near the site of China’s
-embassy project. The UK reviewed cable proximity as a planning
-concern. The decision documents no interception at the site.
+**Submarine cables.** During Operation Ivy Bells, the United States
+recorded Soviet naval communications carried by an undersea telephone
+cable in the Sea of Okhotsk. The [Royal Australian Navy’s historical
+account, PDF pages 178–179](https://seapower.navy.gov.au/sites/default/files/2023-02/SPC-A_2021_Annual_3.pdf#page=178)
+describes recordings of Soviet naval operations and ship maintenance.
+Intelligence analysts could study the tapes after the conversations ended.
 
-[NIST describes the long-term threat as **harvest now, decrypt later**](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography).
-Passive collection can leave the TLS handshake, certificate checks and
-application response entirely normal. A network tap can copy encrypted
-traffic without causing either endpoint to log a failure.
+**Optical fiber.** The European Court of Human Rights describes
+[Sweden’s interception of cross-border fiber communications, §§25–26 and 290](https://hudoc.echr.coe.int/eng?i=001-210078).
+
+**Physical access under review.** In London, the [Royal Mint Court decision,
+§§61–63](https://assets.publishing.service.gov.uk/media/696f5853f6aa424b452e334b/260120_Combined_DL_IR_RtoC_-_Royal_Mint_Court_London__3353754_and_3353755_.pdf#page=12)
+examined telecommunications cables near China’s proposed embassy. The
+UK government found no basis to conclude that the development would
+interfere with the cables.
+
+**Provider networks.** The [FBI’s Salt Typhoon investigation](https://www.ic3.gov/PSA/2025/PSA250424-2)
+documented theft of call records and some private communications.
+A [joint government advisory, pages 10–11](https://www.ic3.gov/CSA/2025/250827.pdf#page=10)
+also documents packet capture targeting specific ISP customers. The
+public record establishes collection. The contents and retention periods
+of any TLS archives remain unknown.
+
+### How long the last classical connection matters
+
+[NIST calls this risk *harvest now, decrypt later*](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography).
+A passive copy can leave both endpoints reporting a successful transaction.
+How long will the information in that copy retain its value?
 
 [![A copy of encrypted traffic enters an archive while the original connection continues. A future quantum computer could put the archived session at risk.](../images/harvest-now-decrypt-later.svg)](../images/harvest-now-decrypt-later.svg)
 
@@ -93,38 +113,103 @@ If an organization needs two years to migrate all partners and its
 records require ten years of confidentiality, the last records sent
 over classical TLS may still be sensitive twelve years from today.
 [RFC 9958 §7](https://www.rfc-editor.org/rfc/rfc9958.html#section-7)
-describes this calculation. [NIST recommends accelerating migration](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security)
-for critical systems and high-risk applications.
+describes this calculation. Each year of delay extends the exposure
+window for the last records by another year.
 
-## 2. Interception and the software supply chain
+## 2. A history of SSL and TLS failures
 
-An adversary who controls a client, a trusted intermediary or a TLS
-implementation may obtain plaintext while the transaction is live.
-Hybrid key exchange protects the link between peers. The peers themselves
-still have access to the data.
+> “I learned to look beyond the cryptography, at the entire system, to find weaknesses.”
+>
+> — Bruce Schneier, [*Secrets and Lies*, preface](https://www.schneier.com/books/secrets-and-lies-pref/)
 
-| Documented incident | Security boundary that failed | Architecture review |
-| --- | --- | --- |
-| [SolarWinds Orion](https://www.microsoft.com/en-us/security/blog/2020/12/18/analyzing-solorigate-the-compromised-dll-file-that-started-a-sophisticated-cyberattack-and-how-microsoft-defender-helps-protect/) | The vendor signed a component containing malicious code. | Verify build provenance and restrict the services and secrets an update can access. |
-| [DigiNotar](https://blog.mozilla.org/security/2011/09/02/diginotar-removal-follow-up/) | A compromised certificate authority issued fraudulent certificates. Mozilla received reports of their use in the wild. | Monitor issuance for protected names and verify that clients remove distrusted roots promptly. |
-| [Superfish and Komodia](https://www.kb.cert.org/vuls/id/529496/) | Client software installed a trusted root and intercepted HTTPS. The proxy’s certificate validation could fail. | Inventory trust anchors and local inspection software. Investigate unexpected issuers on managed clients. |
-| [Heartbleed · CVE-2014-0160](https://openssl-library.org/news/secadv/20140407.txt) | A flaw in OpenSSL exposed process memory to a connected peer. | Locate affected libraries in running services, replace them and rotate potentially exposed secrets after remediation. |
-| [POODLE and SSL 3.0 fallback](https://www.rfc-editor.org/rfc/rfc7568.html) | Compatibility behavior exposed connections to obsolete SSL record protection. | Disable SSL 3.0 and [retire TLS 1.0 and 1.1](https://www.rfc-editor.org/rfc/rfc8996.html) on every listener. Verify how clients handle negotiation failures. |
+The [Heartbleed advisory](https://openssl-library.org/news/secadv/20140407.txt)
+and the [POODLE disclosure](https://blog.mozilla.org/security/2014/10/14/the-poodle-attack-and-the-end-of-ssl-3-0/)
+came six months apart. One exposed memory in a TLS implementation. The other
+exposed data when clients and servers still allowed SSL 3.0. A team
+that patched OpenSSL in April still had a configuration decision to
+make in October.
 
-A TLS inspection proxy acts as a trusted man-in-the-middle. It
-authenticates to the client, reads the request
-and opens a separate connection to the origin. A reverse proxy or API
-gateway also terminates TLS, typically using the service’s own certificate.
-In both designs the intermediary can read the application data unless
-the application encrypts it separately.
+### Protocols, side channels and process memory
+
+Which part of the connection failed? The dates mark public disclosure.
+
+[![SSL and TLS disclosures from 2009 to 2014. Renegotiation, BEAST, CRIME, Lucky Thirteen, BREACH, Heartbleed and POODLE affected different layers.](../diagrams/masterclasses/tls-failure-history.svg)](../diagrams/masterclasses/tls-failure-history.svg)
+
+**Handshake and record protection.** The [renegotiation flaw](https://www.rfc-editor.org/rfc/rfc5746.html#section-1)
+concerned the binding between two handshakes on one connection.
+[BEAST](https://www.rfc-editor.org/rfc/rfc7457.html#section-2.3) affected
+older cipher block chaining (CBC) records. [Lucky Thirteen](https://www.rfc-editor.org/rfc/rfc7457.html#section-2.4)
+exposed a timing side channel in CBC processing. Retire
+[TLS 1.0 and 1.1](https://www.rfc-editor.org/rfc/rfc8996.html) and
+verify that clients and services use authenticated encryption such as
+AES-GCM on every supported route.
+
+**Compression and length.** [CRIME and BREACH](https://www.rfc-editor.org/rfc/rfc7457.html#section-2.6)
+illustrate why the layer matters. CRIME implicated TLS compression.
+BREACH concerned compressed HTTP responses. TLS 1.3 removed TLS record
+compression. Application teams still need to review whether responses
+combine secrets and user-controlled text under compression.
+[RFC 9325 §3.3](https://www.rfc-editor.org/rfc/rfc9325.html#section-3.3)
+distinguishes these controls.
+
+**Memory and compatibility.** [Heartbleed, CVE-2014-0160](https://openssl-library.org/news/secadv/20140407.txt)
+exposed process memory through a missing bounds check. Operators had to
+identify vulnerable processes, deploy the fix and replace potentially
+exposed secrets. [POODLE, CVE-2014-3566](https://www.rfc-editor.org/rfc/rfc7457.html#section-2.4)
+called for retiring [SSL 3.0](https://www.rfc-editor.org/rfc/rfc7568.html#section-3).
+A scan of the preferred connection alone could miss the older option.
+
+**The lesson for quantum migration is to test the least capable client
+a service still accepts.** POODLE involved fallback to an obsolete
+protocol. Today a client can negotiate standalone X25519 on its first
+attempt and stay on TLS 1.3. A policy that checks only the protocol
+version will approve that connection.
+
+### Certificate trust, client software and signed updates
+
+A valid signature can cover the wrong certificate or a compromised
+software build. Who vouched for the identity or code the client accepted?
+
+[![Trust failures from 2011 to 2021. DigiNotar, Superfish, interception in Kazakhstan, SolarWinds Orion and ALPACA illustrate certificate, software and service identity risks.](../diagrams/masterclasses/tls-trust-history.svg)](../diagrams/masterclasses/tls-trust-history.svg)
+
+**Certificate authority and client trust.** After the [DigiNotar compromise](https://blog.mozilla.org/security/2011/09/02/diginotar-removal-follow-up/),
+Mozilla documented fraudulent certificate issuance. [Superfish and
+Komodia](https://www.kb.cert.org/vuls/id/529496/) installed local trust
+anchors and mishandled certificate validation. In [Kazakhstan](https://blog.mozilla.org/security/2019/08/21/protecting-our-users-in-kazakhstan/),
+ISPs instructed customers to install a government root. Compare the
+chain a managed client actually verified with the expected issuer and
+its installed trust anchors. [Measurements from Kazakhstan](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails)
+show how the result varied by location.
+
+**Build integrity.** Microsoft found [malicious code inside a digitally
+signed SolarWinds Orion component](https://www.microsoft.com/en-us/security/blog/2020/12/18/analyzing-solorigate-the-compromised-dll-file-that-started-a-sophisticated-cyberattack-and-how-microsoft-defender-helps-protect/).
+Verify build provenance and restrict the credentials available to an
+update. An application with access to plaintext can expose it before
+TLS protects the first record.
+
+**Service identity.** [ALPACA](https://www.usenix.org/conference/usenixsecurity21/presentation/brinkmann)
+showed that services sharing certificate coverage could disagree about
+the intended application protocol. Check the server name and enforce
+[application protocol negotiation](https://www.rfc-editor.org/rfc/rfc9325.html#section-3.8)
+where services share names or certificates.
+
+### Where TLS terminates
+
+**A valid certificate can identify the first peer while the request
+travels farther.** A TLS inspection proxy presents a certificate to the
+client and opens a separate connection to the origin. A reverse proxy
+or API gateway typically uses the service’s own certificate. Either
+terminator can read the TLS payload. Independent application encryption
+can keep selected fields private from the gateway.
 
 [![A managed client negotiates hybrid TLS to a gateway. The gateway handles plaintext and opens an independent X25519-only session to the origin. The client, gateway and transport links each require different controls.](../diagrams/masterclasses/tls-trust-boundaries.svg)](../diagrams/masterclasses/tls-trust-boundaries.svg)
 
-**The origin connection is a separate exposure.** The diagram shows a
-reference deployment. A recording of leg B alone could expose the entire
-request if X25519 falls. The hybrid key exchange on A protects only the
-records sent on A. A device that forwards TLS bytes without terminating
-the connection preserves the original handshake.
+**The origin connection is a separate exposure.** In this example both
+legs use full handshakes without a pre-shared key. When a quantum
+adversary defeats X25519, a complete recording of leg B will expose
+the request. The hybrid exchange on leg A protects only the records
+sent on A. A gateway that simply forwards TLS bytes preserves the
+original handshake.
 
 [Cloudflare documents origin key exchange separately](https://developers.cloudflare.com/ssl/post-quantum-cryptography/pqc-to-origin/).
 A measurement from the Internet ends at the public TLS terminator. To
@@ -186,10 +271,14 @@ handshake transcript. Both peers check the other’s `Finished` message.
 TLS derives separate application traffic secrets for the two directions.
 The client and server each use their own AES-256-GCM write key. Each
 record carries an authentication tag that the receiver verifies.
+The diagrams show application traffic after both peers finish. In a
+full handshake, the [server may send application data after its own
+`Finished`](https://www.rfc-editor.org/rfc/rfc9846.html#section-2)
+before it receives the client’s `Finished`.
 
 #### A5. An adversary retains a copy
 
-If a future adversary defeats X25519, the independent ML-KEM secret
+When a quantum adversary defeats X25519, the independent ML-KEM secret
 still protects this recording under the [hybrid security assumptions](https://www.rfc-editor.org/rfc/rfc9958.html#section-13.1).
 The remaining question for the service owner is whether the server
 lets another client omit ML-KEM entirely.
@@ -209,7 +298,7 @@ no access to application memory or private keys.
 In frame 29 the client offers X25519 alone. Frame 31 selects it on
 the first attempt. Here **fallback** means the listener allows a
 classical alternative. Both connections negotiated TLS 1.3.
-The [lab](#6-enforcing-hybrid-key-exchange) imposed the restriction
+The [lab](../concepts/why-hybrid-pq.md#5-measuring-hybrid-enforcement-with-qureddy) imposed the restriction
 deliberately. Establishing interference in production requires the
 client’s effective policy, approved configuration and change history.
 
@@ -240,17 +329,18 @@ memory may see data during the transaction, even over hybrid TLS.
 
 #### B5. Forward secrecy has a specific guarantee
 
-After both peers erase their ephemeral secrets, later theft of the
-server’s signing key alone leaves both recorded exchanges protected.
+Once both peers erase their ephemeral private keys, traffic keys and
+other session secrets, theft of the server’s signing key alone leaves
+both recorded exchanges protected.
 That is the [forward secrecy guarantee](https://www.rfc-editor.org/rfc/rfc9846.html#appendix-F.1).
 **Treating it as a guarantee against a future failure of X25519 creates
 a false sense of security.**
 
-If a cryptographically relevant quantum computer can defeat X25519,
-the recording in B loses confidentiality under the stated assumptions.
+When an adversary has a quantum computer capable of defeating X25519,
+the recording in B loses confidentiality under these assumptions.
 AES-256-GCM can remain secure as an algorithm while the keys for this
 session lose their secrecy. The hybrid connection in A retains its
-independent ML-KEM protection. [Compare the consequences for RSA and X25519](../concepts/why-hybrid-pq.md#3-if-a-quantum-adversary-can-defeat-rsa-and-x25519).
+independent ML-KEM protection. [Compare the consequences for RSA and X25519](../concepts/why-hybrid-pq.md#3-when-a-quantum-adversary-can-defeat-rsa-and-x25519).
 
 #### B6. Enforce the policy on the server
 
@@ -300,7 +390,8 @@ connection stalls, compare the handshake progress on both sides of
 that proxy before classifying the group as rejected.
 
 [RFC 10024 §4](https://www.rfc-editor.org/rfc/rfc10024.html#section-4)
-defines the shares and their order. [NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)
+defines the public shares. [Section 4.3](https://www.rfc-editor.org/rfc/rfc10024.html#section-4.3)
+specifies the order of the secrets. [NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)
 defines ML-KEM.
 
 ### Authentication and resumption
@@ -321,9 +412,9 @@ separate acceptance criteria.
 ML-DSA for digital signatures. A signing migration also depends on
 support across the issuer, server, client and trust store.
 
-**Resumption changes the evidence required.** A resumed connection can
-use a pre-shared key alone or combine it with a fresh exchange.
-[TLS 1.3 early data](https://www.rfc-editor.org/rfc/rfc9846.html#section-2.2)
+**Resumption changes the evidence required.** A [resumed connection](https://www.rfc-editor.org/rfc/rfc9846.html#section-2.2)
+can use a pre-shared key alone or combine it with a fresh exchange.
+[TLS 1.3 early data](https://www.rfc-editor.org/rfc/rfc9846.html#section-2.3)
 uses keys established before the fresh server share arrives. A hybrid
 group later in that handshake cannot establish hybrid protection for
 the early bytes. Require completion of the authenticated handshake for
@@ -348,9 +439,8 @@ QuReddy classified [harvest now, decrypt later exposure](../concepts/hndl.md#3-i
 as `protected_defeasible`.
 The service supported hybrid exchange and permitted clients to connect
 without it. Determining how often that happened in production requires
-connection telemetry. These observations cover the research endpoint
-during the recorded assessment. Other Cloudflare deployments can have
-different policies.
+connection telemetry. The saved assessment covers this public research listener.
+It leaves the origin connection and other deployments unmeasured.
 
 **Reproduce the finding offline.** Run from the repository root with
 `jq`. The [saved JSON](../samples/tls/pq.cloudflareresearch.com.json)

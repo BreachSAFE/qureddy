@@ -22,8 +22,9 @@ used hybrid key exchange.
 
 The difference appears in two bytes of the [packet capture](../samples/tls/tls-policy.pcap).
 Frame 7 selected `X25519MLKEM768`. Frame 31 selected `X25519` alone.
-If a future quantum computer defeats X25519, a complete recording of
-the second session could expose its contents even if AES-256 remains secure.
+When a quantum adversary defeats X25519, it will be able to read the
+TLS payloads of sessions like the second one from complete recordings,
+even while AES-256 remains secure.
 
 **The decision for a service owner is whether to accept the second
 connection today.** A later upgrade leaves existing recordings in an
@@ -31,7 +32,7 @@ adversary’s hands. For financial records, health information and other
 long-lived secrets, the [harvest now, decrypt later risk](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
 lasts as long as the information remains sensitive.
 
-[Open the packet analysis](#3-if-a-quantum-adversary-can-defeat-rsa-and-x25519) ·
+[Open the packet analysis](#3-when-a-quantum-adversary-can-defeat-rsa-and-x25519) ·
 [Hybrid required · 765 A (PDF)](../samples/tls/hybrid-required.pdf) ·
 [Hybrid optional · 689 B (PDF)](../samples/tls/hybrid-optional.pdf)
 
@@ -42,7 +43,7 @@ lasts as long as the information remains sensitive.
    - [B. When the server accepts X25519 alone](#b-when-the-server-accepts-x25519-alone)
    - [What forward secrecy covers](#what-forward-secrecy-covers)
 2. [Where confidentiality fails](#2-where-confidentiality-fails)
-3. [If a quantum adversary can defeat RSA and X25519](#3-if-a-quantum-adversary-can-defeat-rsa-and-x25519)
+3. [When a quantum adversary can defeat RSA and X25519](#3-when-a-quantum-adversary-can-defeat-rsa-and-x25519)
    - [Read the ServerHello bytes](#read-the-serverhello-bytes)
    - [Where the visible handshake ends](#where-the-visible-handshake-ends)
    - [Which sessions remain confidential](#which-sessions-remain-confidential)
@@ -79,7 +80,7 @@ post-quantum contribution. X25519 supplies the classical contribution.
    also combines its own ephemeral X25519 private key with the other
    peer’s public share. Both assemble the same 64 bytes locally, with
    the 32-byte ML-KEM secret first and the 32-byte X25519 secret second.
-   [RFC 10024 §4](https://www.rfc-editor.org/rfc/rfc10024.html#section-4)
+   [RFC 10024 §4.3](https://www.rfc-editor.org/rfc/rfc10024.html#section-4.3)
    defines this order for X25519MLKEM768.
 3. **Authenticate.** The [TLS key schedule](https://www.rfc-editor.org/rfc/rfc9846.html#section-7.1)
    uses the shared secret and the handshake transcript to derive handshake
@@ -89,7 +90,7 @@ post-quantum contribution. X25519 supplies the classical contribution.
 4. **Protect records.** TLS derives separate application traffic secrets
    for each direction. A sender’s AES-256-GCM write key protects
    its records until the next key update or the end of the connection.
-5. **Assess a recording.** If X25519 fails, ML-KEM still protects this
+5. **Assess a recording.** When X25519 fails, ML-KEM still protects this
    exchange, assuming secure implementations, symmetric cryptography
    and ML-KEM. [RFC 9958 §13.1](https://www.rfc-editor.org/rfc/rfc9958.html#section-13.1)
    describes the hybrid confidentiality property.
@@ -119,9 +120,9 @@ server. The observer has no access to application memory or private keys.
 4. **Protect records.** The observer can retain the handshake and
    encrypted records without changing a byte. AES-256-GCM protects
    the traffic with keys derived from this connection’s secrets.
-5. **Assess a recording.** A future quantum computer capable of defeating
-   X25519 would put the recorded TLS payload at risk. The adversary could
-   read those records even while AES-256-GCM continues to work as designed.
+5. **Assess a recording.** When an adversary can defeat X25519, the TLS
+   records in a complete capture of this session lose confidentiality.
+   AES-256-GCM can continue to work exactly as designed.
 
 **The server can stop this connection.** Compare frames 29 and 31 with
 [frames 77 and 79](#5-measuring-hybrid-enforcement-with-qureddy). The
@@ -133,16 +134,16 @@ are assumptions in B.
 ### What forward secrecy covers
 
 **Forward secrecy limits the damage from later theft of a long-term
-authentication key.** Once both peers erase their ephemeral secrets,
-stealing the server’s signing key alone leaves earlier sessions protected
-in both A and B. [RFC 9846 Appendix F.1](https://www.rfc-editor.org/rfc/rfc9846.html#appendix-F.1)
+authentication key.** After both peers erase their ephemeral private
+keys, traffic keys and other session secrets, stealing the server’s
+signing key alone leaves the earlier sessions in A and B protected. [RFC 9846 Appendix F.1](https://www.rfc-editor.org/rfc/rfc9846.html#appendix-F.1)
 defines that guarantee.
 
 **A dashboard can give false assurance.** Both sessions can show
 `TLS 1.3`, `AES-256-GCM`, a verified certificate and forward secrecy.
 Which exchange protected the data?
 
-[![Both connections use AES-256-GCM. If X25519 fails, ML-KEM still protects the hybrid connection under the stated assumptions.](../diagrams/explanation/tls-record-protection.svg)](../diagrams/explanation/tls-record-protection.svg)
+[![Both connections use AES-256-GCM. When X25519 fails, ML-KEM still protects the hybrid connection under the stated assumptions.](../diagrams/explanation/tls-record-protection.svg)](../diagrams/explanation/tls-record-protection.svg)
 
 Record the selected group for each connection. Test the listener with
 a classical-only client as well. The first measurement tells you which
@@ -206,18 +207,35 @@ change made at the client before the handshake leaves both transcripts
 consistent. If the application itself is compromised, it can expose
 plaintext before encryption or after decryption even over hybrid TLS.
 
-## 3. If a quantum adversary can defeat RSA and X25519
+## 3. When a quantum adversary can defeat RSA and X25519
 
-**Recorded X25519-only sessions lose confidentiality under that assumption.**
-In a full TLS 1.3 handshake without a pre-shared key, X25519 alone supplies
-the key exchange secret. If that secret becomes known to an adversary
-with the complete exchange, the traffic keys that depend on it lose
-their secrecy. AES-256-GCM still operates correctly. In the hybrid
-case, ML-KEM supplies an independent secret.
+**Years of recorded transactions can become readable long after the
+original servers have been retired.** Every session in that archive
+retains the key exchange the client and server agreed to at the time.
 
-This assessment assumes secure ML-KEM, symmetric primitives and endpoint
-implementations. It concerns the TLS payload. Independent application
-encryption has its own keys and exposure.
+Plan on an adversary acquiring the ability to defeat the RSA keys and
+X25519 exchanges considered here. [NIST
+reports estimates spanning years to decades](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography).
+The timing is uncertain. The exposure begins with the first recording
+that will still have value when the capability arrives.
+
+**For past transactions, identify what established the secret.** A
+complete recording of a full X25519-only TLS 1.3 session without a
+pre-shared key will lose confidentiality when the adversary can defeat
+that exchange. The traffic keys depend on it even when AES-256-GCM
+remains secure. In older TLS sessions that used RSA key transport,
+recordings become readable when the adversary defeats the RSA key
+that protected the exchange.
+
+**For new connections, identify what authenticates the service.**
+An RSA signing key proves identity. When an adversary can forge that
+proof, even a client using hybrid key exchange can establish an encrypted
+connection to an impostor. A report that labels both roles simply “RSA”
+leaves these two risks indistinguishable.
+
+This model assumes ML-KEM, ML-DSA, the symmetric primitives and the
+endpoints remain secure. It covers the TLS payload. Data encrypted
+separately by the application retains that additional protection.
 
 ### Read the ServerHello bytes
 
@@ -248,7 +266,7 @@ include the loopback, IP and TCP headers in these frames. Use the
 [Wireshark field names](https://www.wireshark.org/docs/dfref/t/tls.html)
 across captures because header and extension lengths vary.
 
-**Read the selected group from extension 51.** Frame 5 offered a
+**Read the selected group from [extension 51](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.3.8).** Frame 5 offered a
 1,216-byte hybrid share. Frame 7 returned 1,088 bytes of ML-KEM
 ciphertext and a 32-byte X25519 share. Frames 29 and 31 each carried
 only the 32-byte X25519 share. These lengths measure public material.
@@ -272,22 +290,22 @@ requests in a trace that carried **zero**.
 
 ### Which sessions remain confidential
 
-The TLS 1.2 rows describe protocol behavior. The TLS 1.3 rows identify
-the captured exchanges and a separate local assessment.
+Use the negotiated exchange to classify a recording. The TLS 1.2 cases
+are protocol examples. Frames 7 and 31 identify lab handshakes that
+carried no customer transactions. The last row uses a separate lab report.
 
 | Exchange | Exposure under the stated assumption |
 | --- | --- |
-| TLS 1.2 · static RSA transport | Recordings using an affected RSA transport key lose confidentiality. [RFC 10015 §4](https://www.rfc-editor.org/rfc/rfc10015.html#section-4) prohibits this mode. |
-| TLS 1.2 · ECDHE with X25519 and RSA authentication | X25519 established the ephemeral secret. Losing the RSA signing key alone leaves that exchange intact. |
-| TLS 1.3 · X25519 alone, frame 31 | The classical exchange loses confidentiality. The selected AES suite provides no independent key establishment. |
-| TLS 1.3 · X25519MLKEM768, frame 7 | ML-KEM protects the recorded session under the stated assumptions. |
-| TLS 1.3 · [ML-KEM-1024 and ML-DSA-87](../samples/tls/pqc-lab.pdf) | Both measured roles use post-quantum mechanisms under local trust. |
+| TLS 1.2 · static RSA transport | **Exposed when the RSA transport key fails.** [RFC 10015 §4](https://www.rfc-editor.org/rfc/rfc10015.html#section-4) prohibits this mode. |
+| TLS 1.2 · ECDHE with X25519 and RSA authentication | **Exposed when X25519 fails.** A later compromise of the RSA signing key alone would leave the earlier exchange protected. |
+| TLS 1.3 · X25519 alone, frame 31 | **Exposed.** AES-256-GCM relies on keys established through X25519 in this session. |
+| TLS 1.3 · X25519MLKEM768, frame 7 | **Protected while ML-KEM holds.** The exchange includes an independent ML-KEM secret. |
+| TLS 1.3 · [ML-KEM-1024 and ML-DSA-87](../samples/tls/pqc-lab.pdf) | **Protected under the stated assumptions.** ML-KEM-1024 established the secret. ML-DSA-87 authenticated the server under local trust. |
 
-A future failure of RSA authentication presents a separate risk to
-**new** connections. A client that accepts a forged peer identity can
-establish a valid hybrid session with the wrong peer. That peer sees
-the plaintext. Earlier hybrid sessions retain their confidentiality
-under the [hybrid security assumptions](https://www.rfc-editor.org/rfc/rfc9958.html#section-13.1).
+**Prioritize the archive and the live service separately.** Use the
+negotiated group and session type to classify recorded traffic. Inspect
+certificate chains and handshake signatures to identify which services
+will need new credentials and which clients will need new trust anchors.
 
 ## 4. How to establish the scope of exposure
 
@@ -431,7 +449,7 @@ used ML-KEM-1024 and the signature used ML-DSA-87 under local trust.
 | Require hybrid exchange | A supported client completes an approved full handshake on each listener. Confirm explicit rejection for each disallowed classical group and protocol version. |
 | Verify the service identity | Check the hostname, validated chain, trust anchor and live handshake signature. Record the issuer signature separately. |
 | Cover every termination point | Match ingress and origin observations for each supported route, including alternate regions and disaster recovery. |
-| Handle resumed sessions | Record resumption and [early data](https://www.rfc-editor.org/rfc/rfc9846.html#section-2.2) separately. Early data can precede the new key share. |
+| Handle resumed sessions | Record [resumption](https://www.rfc-editor.org/rfc/rfc9846.html#section-2.2) and [early data](https://www.rfc-editor.org/rfc/rfc9846.html#section-2.3) separately. The early keys depend on the pre-shared key. A subsequent hybrid selection cannot protect bytes already sent. |
 | Investigate exceptions | Capture the client build, effective policy, owner, affected data class and retirement date. Repeat both controls after removal. |
 
 A timeout leaves the control unresolved. A fatal alert alongside a

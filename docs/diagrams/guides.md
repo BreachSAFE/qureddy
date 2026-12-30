@@ -58,7 +58,9 @@ follows a connection from the carrier network to the origin.
 | TLS security | Diagram | Analysis |
 | --- | --- | --- |
 | Passive collection | [Harvest now, decrypt later](../images/harvest-now-decrypt-later.svg) | [Nation-state collection](../masterclasses/tls-security.md#1-nation-state-collection-and-the-exposure-window) |
-| TLS termination | [Client, gateway and origin](masterclasses/tls-trust-boundaries.svg) | [Interception and the software supply chain](../masterclasses/tls-security.md#2-interception-and-the-software-supply-chain) |
+| Protocol history | [Seven SSL and TLS failures](masterclasses/tls-failure-history.svg) | [Protocols, side channels and process memory](../masterclasses/tls-security.md#protocols-side-channels-and-process-memory) |
+| Trust history | [Five failures of trust](masterclasses/tls-trust-history.svg) | [Certificate trust, client software and signed updates](../masterclasses/tls-security.md#certificate-trust-client-software-and-signed-updates) |
+| TLS termination | [Client, gateway and origin](masterclasses/tls-trust-boundaries.svg) | [Where TLS terminates](../masterclasses/tls-security.md#where-tls-terminates) |
 | Key establishment | [A. Hybrid handshake](masterclasses/tls-handshake.svg) | [How the two secrets protect a recording](../masterclasses/tls-security.md#a-hybrid-key-exchange-protects-the-recording) |
 | Threat model | [B. X25519 fallback under passive surveillance](masterclasses/tls-handshake-exposure.svg) | [When the server accepts X25519 alone](../concepts/why-hybrid-pq.md#b-when-the-server-accepts-x25519-alone) |
 | Classical fallback | [Hybrid and classical probes](reporting/tls-control-probes.svg) | [Cloudflare Research measurements](../masterclasses/tls-security.md#4-cloudflare-research-and-classical-fallback) |

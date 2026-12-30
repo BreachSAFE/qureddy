@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="2028" viewBox="0 0 1200 2028" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
 <title id="title">B. The server accepts X25519 alone</title>
-<desc id="desc">A client policy permits only X25519. The server accepts it in frame 31. Both peers compute one secret and verify the handshake. A passive tap and application traffic illustrate the threat. The observer sees public shares and ciphertext. A future failure of X25519 threatens the recorded session.</desc>
+<desc id="desc">A client policy permits only X25519. The server accepts it in frame 31. Both peers compute one secret and verify the handshake. A passive tap and application traffic illustrate the threat. The observer sees public shares and ciphertext. When X25519 fails, the recorded session loses confidentiality.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -406,7 +406,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <use href="#copy" y="1731"/>
 <text x="858" y="1746" class="label red" text-anchor="middle">CIPHERTEXT</text>
 <rect x="32" y="1796" width="1136" height="204" rx="9" fill="#2b1d22"/>
-<text x="55" y="1835" class="label red">05 / IF A FUTURE ADVERSARY DEFEATS X25519</text>
+<text x="55" y="1835" class="label red">05 / WHEN A QUANTUM ADVERSARY DEFEATS X25519</text>
 <text x="55" y="1880" class="bold">The recorded session loses confidentiality.</text>
 <text x="55" y="1920" class="note">Forward secrecy covers later theft of the signing key. X25519 itself is at risk here.</text>
 <text x="55" y="1967" class="label">DEFENSE  /  Port 4444 refuses X25519 alone (frames 77 and 79).</text>
