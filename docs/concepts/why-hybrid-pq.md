@@ -552,13 +552,31 @@ Use the negotiated exchange to classify a recording. The TLS 1.2 cases
 are *protocol examples*. Frames 7 and 31 identify **lab handshakes** that
 carried no customer transactions. The last row uses a *separate lab report*.
 
-| Exchange | Exposure under the stated assumption |
-| --- | --- |
-| TLS 1.2 · static RSA transport | **Exposed when the RSA transport key fails.** [RFC 10015 §4](https://www.rfc-editor.org/rfc/rfc10015.html#section-4) prohibits this mode. |
-| TLS 1.2 · ECDHE with X25519 and RSA authentication | **Exposed when X25519 fails.** A later compromise of the RSA signing key alone would leave the earlier exchange protected. |
-| TLS 1.3 · X25519 alone, frame 31 | **Exposed.** AES-256-GCM relies on keys established through X25519 in this session. The lab [opened a recording](#open-the-recorded-x25519-session) of this exchange. |
-| TLS 1.3 · X25519MLKEM768, frame 7 | **Protected while ML-KEM holds.** The exchange includes an independent ML-KEM secret. In the lab, the same attack ended in a rejected tag. |
-| TLS 1.3 · [ML-KEM-1024 and ML-DSA-87](../samples/tls/pqc-lab.pdf) | **Protected under the stated assumptions.** ML-KEM-1024 established the secret. ML-DSA-87 authenticated the server under local trust. |
+| | Exchange | Exposure under the stated assumption |
+| :---: | --- | --- |
+| 🔴 | TLS 1.2 · static RSA transport | **Exposed when the RSA transport key fails.** [RFC 10015 §4](https://www.rfc-editor.org/rfc/rfc10015.html#section-4) prohibits this mode. |
+| 🔴 | TLS 1.2 · ECDHE with X25519 and RSA authentication | **Exposed when X25519 fails.** A later compromise of the RSA signing key alone would leave the earlier exchange protected. |
+| 🔴 | TLS 1.3 · X25519 alone, frame 31 | **Exposed.** AES-256-GCM relies on keys established through X25519 in this session. The lab [opened a recording](#open-the-recorded-x25519-session) of this exchange. |
+| 🟢 | TLS 1.3 · X25519MLKEM768, frame 7 | **Protected while ML-KEM holds.** The exchange includes an independent ML-KEM secret. In the lab, the same attack ended in a rejected tag. |
+| 🟢 | TLS 1.3 · [ML-KEM-1024 and ML-DSA-87](../samples/tls/pqc-lab.pdf) | **Protected under the stated assumptions.** ML-KEM-1024 established the secret. ML-DSA-87 authenticated the server under local trust. |
+
+🔴 A recording of this exchange opens when the classical key fails.
+🟢 A recording stays confidential while ML-KEM holds.
+
+> [!TIP]
+> **How to stay protected.** Three settings move a service from a red
+> row to a green one.
+>
+> 1. **Require a group with ML-KEM** on every listener, such as
+>    X25519MLKEM768. Offering it is the first half. Refusing the
+>    classical-only client is the second.
+> 2. **Retire TLS 1.2 key exchange** for data that must stay
+>    confidential. Static RSA and classical ECDHE both sit in red rows.
+> 3. **Prove it with two clients.** A hybrid client must connect and a
+>    classical-only client must receive an alert, as on port 4444.
+>
+> Recordings made before the change stay in the row they were made in.
+> The date of the change bounds what an adversary can later read.
 
 Prioritize the archive and the live service separately. Use the
 **negotiated group and session type** to classify recorded traffic. Inspect
