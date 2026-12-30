@@ -125,6 +125,10 @@ def _check_totals(scanner: str, score: _Row) -> None:
             expected = "provisional"
         if score.get("status") != expected:
             raise ValueError("scan.json: TLS assessment status disagrees with leaf or ceiling")
+    elif scanner == "dns":
+        # DNS reports measured controls, including zeros. Only missing controls defer the grade.
+        if provisional != bool(score.get("gaps")):
+            raise ValueError("scan.json: DNS grade disagrees with missing controls")
     elif provisional and (score.get("scope") != "policy" or not score.get("policy_gaps")):
         raise ValueError("scan.json: provisional grade requires unresolved policy checks")
     if score["rating"] != (
@@ -212,7 +216,8 @@ def validate_markdown_scores(text: str, summary: _Row) -> None:
     if scope == "certificate":
         fields.update(("purpose", "ceiling"))
     elif scope == "dns":
-        fields.update(("units", "budget", "reason", "publication", "coverage", "readiness_scope"))
+        # DNS renders every scalar. The two lists have indexed lines in _attribution_lines.
+        fields.update(summary["quscore"].keys() - {"factors", "gaps"})
     assessments: dict[str, _Row] = {
         key: summary[key] for key in ("quscore", "policy_score") if key in summary
     }

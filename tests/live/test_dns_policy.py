@@ -106,6 +106,7 @@ def _exports(bundle: Path, report: dict[str, Any]) -> None:
         p["name"].removeprefix("qureddy:scan."): p["value"]
         for p in cbom["metadata"]["properties"]
         if p["name"].startswith("qureddy:scan.quscore")
+        or p["name"] in {"qureddy:scan.dns_outcome", "qureddy:scan.headline"}
     }
     assert actual == {k: str(v) for k, v in fields.items()}
     ids = sorted(row["id"] for row in report["findings"])
@@ -153,7 +154,7 @@ def _nuclei(bundle: Path, ids: list[str], fields: dict[str, Any]) -> None:
         assert {
             k.removeprefix("qureddy:"): v
             for k, v in meta.items()
-            if k.startswith("qureddy:quscore")
+            if k.startswith("qureddy:quscore") or k in {"qureddy:dns_outcome", "qureddy:headline"}
         } == fields
 
 
@@ -161,10 +162,15 @@ def _ocsf(bundle: Path, ids: list[str], fields: dict[str, Any]) -> None:
     """OCSF retains the scoped values without generating an extra assessment event."""
     events = [json.loads(line) for line in (bundle / "scan.ocsf.jsonl").read_bytes().splitlines()]
     assert sorted(event["finding_info"]["uid"] for event in events) == ids
+    # OCSF groups score fields by resource and carries the two narrative fields as metadata.
+    scores = {key: value for key, value in fields.items() if key.startswith("quscore")}
     for event in events:
-        assert [e["data"] for e in event["enrichments"] if e["type"] == "qureddy_assessment"] == [
-            fields
-        ]
+        entries = event["enrichments"]
+        assert [e["data"] for e in entries if e["type"] == "qureddy_assessment"] == [scores]
+        for key in ("dns_outcome", "headline"):
+            (entry,) = [e for e in entries if e["name"] == key]
+            assert entry["type"] == "metadata"
+            assert entry["data"] == {key: fields[key]}
 
 
 def test_dns_loopback_policy_bundle(tmp_path: Path) -> None:

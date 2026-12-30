@@ -45,14 +45,13 @@ def test_dns_metadata_appears_once_outside_crypto(verbosity: int) -> None:
 def test_dns_inventory_preserves_assessment_and_provenance() -> None:
     """Keep the collector's scoring explanation and independent DNSSEC coverage."""
     report = _report()
-    reason = "Only saved DNS metadata."
-    summary = report.summary.model_copy(update={"quscore_reason": reason})
-    text = _render(report.model_copy(update={"summary": summary}), verbosity=3)
+    text = " ".join(_render(report, verbosity=3).split())
     assert "Scan identity" in text
     assert report.target.locator in text
-    assert "Assessment" in text
-    assert "QuScore" in text
-    assert reason in text
+    assert "DNS security assessment" in text
+    assert "QuScore 300 (provisional) · DNS policy" in text
+    assert "1/7 controls assessed" in text
+    assert "Run a live DNS check to verify the signatures and mail routes." in text
     assert "DNSSEC" in text
     assert "not_run" in text
     assert "Traceability" in text
