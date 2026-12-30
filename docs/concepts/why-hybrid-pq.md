@@ -46,11 +46,33 @@ data has value. [NIST calls this risk *harvest now, decrypt later*](https://www.
 
 ## 1. Why combine two mechanisms
 
-A full TLS 1.3 handshake establishes keys, authenticates the service
-and protects the application’s records. Each job has its own evidence.
-Start with the messages that the two endpoints exchange.
+**A. Hybrid handshake.** The client offers X25519MLKEM768 and the
+server selects it. Follow the solid arrows between the peers. In
+`ServerHello`, the group is `0x11EC` and the cipher suite is `0x1302`.
 
 [![Full TLS 1.3 handshake. ClientHello offers groups and shares. ServerHello selects a group and cipher. Handshake encryption protects the certificate, signature and Finished messages. Each direction uses its own application traffic keys.](../diagrams/masterclasses/tls-handshake.svg)](../diagrams/masterclasses/tls-handshake.svg)
+
+**B. Restricted client under surveillance.** Assume an adversary
+controls the client’s TLS policy and independently has access to a
+copy of the network traffic. The client offers only X25519. The
+server’s compatibility policy accepts it. Follow the dashed red
+arrows to see what the observer retains.
+
+[![Threat model. A restricted client offers X25519 alone. The server accepts. A separate passive fiber tap copies the hellos and encrypted records to an adversary’s archive. Both endpoints verify the original handshake.](../diagrams/masterclasses/tls-handshake-exposure.svg)](../diagrams/masterclasses/tls-handshake-exposure.svg)
+
+**Why verification still succeeds.** The restriction was in effect
+before the client sent its first message. Both peers authenticate the
+same transcript. Here **fallback** means the server permits a classical
+alternative. It selects `0x001D` (X25519) on the first attempt, with
+the same TLS version and AES suite as in A. A passive observer can
+record either session. Only A has the independent ML-KEM contribution
+protecting the recording.
+
+**What the lab reproduced.** [Frames 29 and 31](#read-the-serverhello-bytes)
+show the classical offer and acceptance. [Frame 79](#5-measuring-hybrid-enforcement-with-qureddy)
+shows the hybrid-only listener rejecting the equivalent offer.
+The diagrams model client compromise, passive collection and
+application traffic. The capture establishes the negotiation outcomes.
 
 **Key establishment.** The client lists groups in `supported_groups`
 and sends public contributions in `key_share`. The final `ServerHello`

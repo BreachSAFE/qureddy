@@ -59,7 +59,8 @@ follows a connection from the carrier network to the origin.
 | --- | --- | --- |
 | Passive collection | [Harvest now, decrypt later](../images/harvest-now-decrypt-later.svg) | [Nation-state collection](../masterclasses/tls-security.md#1-nation-state-collection-and-the-exposure-window) |
 | TLS termination | [Client, gateway and origin](masterclasses/tls-trust-boundaries.svg) | [Interception and the software supply chain](../masterclasses/tls-security.md#2-interception-and-the-software-supply-chain) |
-| Key establishment | [TLS handshake](masterclasses/tls-handshake.svg) | [Wire evidence](../masterclasses/tls-security.md#wire-evidence) |
+| Key establishment | [A. Hybrid handshake](masterclasses/tls-handshake.svg) | [Handshake integrity](../masterclasses/tls-security.md#handshake-integrity) |
+| Threat model | [B. X25519 fallback under passive surveillance](masterclasses/tls-handshake-exposure.svg) | [Compare the two handshakes](../concepts/why-hybrid-pq.md#1-why-combine-two-mechanisms) |
 | Classical fallback | [Hybrid and classical probes](reporting/tls-control-probes.svg) | [Cloudflare Research measurements](../masterclasses/tls-security.md#4-cloudflare-research-and-classical-fallback) |
 
 The [DNS security masterclass](../masterclasses/dns-security.md)

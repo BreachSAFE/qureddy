@@ -182,7 +182,21 @@ including [the different consequences of losing RSA and X25519](../concepts/why-
 
 ### Handshake integrity
 
+**A. Hybrid handshake.** The server selects X25519MLKEM768. Follow the
+negotiated group and the cipher suite through the first exchange.
+
 [![The client offers parameters. The server selects a group and cipher. Handshake keys protect the certificate, signature and Finished messages. Application traffic uses separate keys.](../diagrams/masterclasses/tls-handshake.svg)](../diagrams/masterclasses/tls-handshake.svg)
+
+**B. Restricted client under surveillance.** The same service accepts
+standalone X25519. An adversary with separate access to the network
+path retains a copy of the traffic. The red branches show passive
+collection. The server remains the client’s authenticated peer.
+
+[![Threat model. A restricted client offers X25519 alone. The server accepts. A separate passive fiber tap copies the hellos and encrypted records to an adversary’s archive. Both endpoints verify the original handshake.](../diagrams/masterclasses/tls-handshake-exposure.svg)](../diagrams/masterclasses/tls-handshake-exposure.svg)
+
+The [lab capture](../concepts/why-hybrid-pq.md#5-measuring-hybrid-enforcement-with-qureddy)
+tests the two group policies. The observer is part of the threat model.
+Compare what the peers verify in each phase.
 
 1. **ClientHello.** The client lists versions, cipher suites, signature
    algorithms and supported groups. A group names a key exchange method.
