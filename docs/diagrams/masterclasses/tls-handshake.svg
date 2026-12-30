@@ -383,7 +383,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <use href="#local-key" x="856" y="1729" color="#7ae0ce"/>
 <text x="910" y="1737" class="note">Server write key</text>
 <rect x="32" y="1796" width="1136" height="204" rx="9" fill="#122d2e"/>
-<text x="55" y="1835" class="label">05 / IF A FUTURE ADVERSARY DEFEATS X25519</text>
+<text x="55" y="1835" class="label">05 / WHEN A QUANTUM ADVERSARY DEFEATS X25519</text>
 <text x="55" y="1880" class="bold">ML-KEM still protects the recorded session.</text>
 <text x="55" y="1920" class="note">This assumes ML-KEM, the TLS key schedule and the endpoints remain secure.</text>
 <text x="55" y="1967" class="label">VERIFY  /  Test whether the listener also accepts X25519 alone.</text>

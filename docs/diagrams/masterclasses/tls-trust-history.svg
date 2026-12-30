@@ -1,0 +1,108 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1082" viewBox="0 0 1200 1082" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Who did the client trust?</title>
+<desc id="desc">A timeline of public disclosures. 2011 · DigiNotar. A compromised certificate authority issued fraudulent certificates. Browsers had to remove trust in the issuer. 2015 · Superfish and Komodia. Client software installed a trusted root and intercepted HTTPS. The local proxy mishandled server certificate validation. 2019 · Kazakhstan. ISPs asked subscribers to trust a government root. Researchers observed certificate substitution on selected connections. 2020 · SolarWinds Orion. A vendor signature covered an Orion component containing malicious code. The compromise preceded the signature. 2021 · ALPACA. A certificate could cover several services. A client and a server could agree on an identity while expecting different application protocols.</desc>
+<defs>
+  <linearGradient id="bg" x2=".9" y2="1"><stop stop-color="#162431"/><stop offset=".56" stop-color="#0d151e"/><stop offset="1" stop-color="#0a1016"/></linearGradient>
+  <linearGradient id="rail" x2="0" y2="1"><stop stop-color="#91cfff"/><stop offset=".56" stop-color="#73d5c5"/><stop offset="1" stop-color="#ffb878"/></linearGradient>
+  <pattern id="grid" width="104" height="60" patternUnits="userSpaceOnUse">
+    <path d="M0 0 104 60M0 60 104 0" stroke="#99bdd6" stroke-opacity=".055" stroke-width="1"/>
+    <circle cx="52" cy="30" r="1.5" fill="#82b1cf" fill-opacity=".19"/>
+  </pattern>
+</defs>
+<style>
+  text {font: 24px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#d2e2ec}
+  .tag,.year {font-family:Menlo,Consolas,monospace;font-weight:700;fill:currentColor}
+  .tag {font-size:20px;letter-spacing:1px}
+  .year {font-size:30px}
+  .event,.title {font-size:32px;font-weight:700;fill:#f4f8fb}
+  .title {font-size:42px}
+</style>
+<rect width="1200" height="1082" rx="20" fill="url(#bg)"/>
+<rect width="1200" height="1082" rx="20" fill="url(#grid)"/>
+<text x="40" y="53" class="tag" color="#7ae0ce">BREACHSAFE / QUREDDY</text>
+<text x="1160" y="53" class="tag" color="#a1cefd" text-anchor="end">TRUST AND SOFTWARE SUPPLY CHAINS</text>
+<text x="40" y="119" class="title">Who did the client trust?</text>
+<text x="1158" y="116" class="year" color="#9eb6cd" text-anchor="end">2011–2021</text>
+<path d="M40 157H1160" stroke="#44576a" stroke-width="2"/>
+<rect x="144" y="188" width="4" height="820" fill="url(#rail)"/>
+<g transform="translate(0 260)" color="#8ed3fa">
+  <text x="39" y="9" class="year">2011</text>
+  <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
+  <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
+  <circle cx="146" r="4.5" fill="currentColor"/>
+  <g transform="translate(248 0)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="2"/>
+    <g stroke-width="3.4"><path d="M-29 34v-68H15l13 14V0M15-34v15h13M-28 34H2M-16-14H4M-16-3H1M-16 8H-5M11 24l-3 15 11-6 9 6-2-15"/><circle cx="18" cy="13" r="13"/></g>
+  </g>
+  <text x="342" y="-30" class="event">DigiNotar</text>
+  <text x="1158" y="-32" class="tag" text-anchor="end">ISSUER</text>
+  <text x="342" y="15">A compromised certificate authority issued fraudulent certificates.</text>
+  <text x="342" y="50">Browsers had to remove trust in the issuer.</text>
+  <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
+</g>
+<g transform="translate(0 425)" color="#7ae0ce">
+  <text x="39" y="9" class="year">2015</text>
+  <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
+  <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
+  <circle cx="146" r="4.5" fill="currentColor"/>
+  <g transform="translate(248 0)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="2"/>
+    <g stroke-width="3.4"><path d="M-30-22Q-12-26 0-36Q14-26 30-22V-5Q30 19 0 37Q-30 19-30-5ZM0 3v12m-7-5h7"/><circle cy="-5" r="8"/></g>
+  </g>
+  <text x="342" y="-30" class="event">Superfish and Komodia</text>
+  <text x="1158" y="-32" class="tag" text-anchor="end">LOCAL ROOT</text>
+  <text x="342" y="15">Client software installed a trusted root and intercepted HTTPS.</text>
+  <text x="342" y="50">The local proxy mishandled server certificate validation.</text>
+  <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
+</g>
+<g transform="translate(0 590)" color="#ff9887">
+  <text x="39" y="9" class="year">2019</text>
+  <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
+  <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
+  <circle cx="146" r="4.5" fill="currentColor"/>
+  <g transform="translate(248 0)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="2"/>
+    <g stroke-width="3.4"><path d="M-32-21H32M0-20V12M-33-12v15m65-15v15" stroke-dasharray="4 6"/><circle cx="-31" cy="-21" r="9"/><circle cx="31" cy="-21" r="9"/><path d="M-23 13H23V35H-23ZM-12 24h1m10 0h12"/></g>
+  </g>
+  <text x="342" y="-30" class="event">Kazakhstan</text>
+  <text x="1158" y="-32" class="tag" text-anchor="end">INTERCEPTION</text>
+  <text x="342" y="15">ISPs asked subscribers to trust a government root. Researchers</text>
+  <text x="342" y="50">observed certificate substitution on selected connections.</text>
+  <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
+</g>
+<g transform="translate(0 755)" color="#ffc176">
+  <text x="39" y="9" class="year">2020</text>
+  <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
+  <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
+  <circle cx="146" r="4.5" fill="currentColor"/>
+  <g transform="translate(248 0)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="2"/>
+    <g stroke-width="3.4"><path d="M0-38 36-18V19L0 39-36 19V-18ZM-36-18 0 2 36-18M0 2v37M-19-27 17-7V9l6-4V-11L-13-31"/></g>
+  </g>
+  <text x="342" y="-30" class="event">SolarWinds Orion</text>
+  <text x="1158" y="-32" class="tag" text-anchor="end">BUILD PIPELINE</text>
+  <text x="342" y="15">A vendor signature covered an Orion component containing malicious</text>
+  <text x="342" y="50">code. The compromise preceded the signature.</text>
+  <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
+</g>
+<g transform="translate(0 920)" color="#8ed3fa">
+  <text x="39" y="9" class="year">2021</text>
+  <path d="M146 0H197" stroke="currentColor" stroke-width="2"/>
+  <circle cx="146" r="11" fill="#0d1621" stroke="currentColor" stroke-width="3"/>
+  <circle cx="146" r="4.5" fill="currentColor"/>
+  <g transform="translate(248 0)" fill="none" stroke="currentColor">
+    <path d="M-54-33 0-62 54-33V33L0 62-54 33Z" fill="#132435" stroke-opacity=".6" stroke-width="2"/>
+    <g stroke-width="3.4"><path d="M-38 0H-6V-24H9M-6 0v24H9M11-35h29v22H11zm0 48h29v22H11z"/><circle cx="-31" cy="0" r="9" fill="#162735"/></g>
+  </g>
+  <text x="342" y="-30" class="event">ALPACA</text>
+  <text x="1158" y="-32" class="tag" text-anchor="end">SERVICE IDENTITY</text>
+  <text x="342" y="15">A certificate could cover several services. A client and a server could</text>
+  <text x="342" y="50">agree on an identity while expecting different application protocols.</text>
+  <path d="M342 85H1160" stroke="#324657" stroke-width="1.5"/>
+</g>
+<text x="1158" y="1046" class="tag" color="#9bb4c9" text-anchor="end">PUBLIC DISCLOSURES  /  02</text>
+</svg>
