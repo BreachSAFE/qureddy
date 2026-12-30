@@ -91,6 +91,8 @@ def _score_details(result: ScanResult, *, minimal: bool) -> Iterator[tuple[str, 
             )
         yield "Direct publication", score.publication
         yield "Coverage", score.coverage
+        if score.progress:
+            yield rule_text(DNS_POLICY, "progress_label"), score.progress
     elif minimal:
         yield from _delivery_gaps(result)
     if isinstance(score, CertificateScore):

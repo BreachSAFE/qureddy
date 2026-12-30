@@ -45,7 +45,7 @@ def _assessment(report: dict[str, Any]) -> None:
     """Each measured control must cite an observation, including measured zeros."""
     evidence = _observations(report)
     score = report["summary"]["quscore"]
-    assert (score["method"], score["scope"], score["budget"]) == ("dns-policy-v1", "dns", 600)
+    assert (score["method"], score["scope"], score["budget"]) == ("dns-policy-v2", "dns", 600)
     factors = score["factors"]
     assert factors
     for item in factors:
@@ -76,7 +76,11 @@ def _grade(score: dict[str, Any]) -> None:
     """Check the 600-unit budget independently of the production formula."""
     units = sum(item["points"] for item in score["factors"])
     assert units == score["units"]
-    if score["gaps"]:
+    if score["gaps"] and score["factors"]:
+        assert score["status"] == "provisional"
+        assert score["rating"] is None
+        assert score["raw_score"] == score["score"] == 300 + (units * 550 + 300) // 600
+    elif score["gaps"]:
         assert score["status"] == "insufficient"
         assert score["score"] is score["raw_score"] is score["rating"] is None
     else:
@@ -114,10 +118,10 @@ def _exports(bundle: Path, report: dict[str, Any]) -> None:
 def _scope(bundle: Path, fields: dict[str, Any], rich: str, props: list[dict[str, str]]) -> None:
     """DNS publication can be graded without making a quantum-readiness claim."""
     assert "Unknown: REVIEW" not in rich
-    assert "Quantum readiness" in rich
-    for key in ("quscore_publication", "quscore_coverage", "quscore_readiness"):
+    assert "DNS security assessment" in rich
+    for key in ("quscore_publication", "quscore_coverage"):
         assert fields[key] in rich
-    for key, value in (("policy_id", "dns-policy"), ("policy_version", "1")):
+    for key, value in (("policy_id", "dns-policy"), ("policy_version", "2")):
         assert [p["value"] for p in props if p["name"] == f"qureddy:scan.{key}"] == [value]
     markdown = (bundle / "scan.md").read_text(encoding="utf-8")
     assert "## Coverage" in markdown

@@ -33,7 +33,7 @@ three observations. The commands below use `jq` and a fresh output path.
 qureddy scan dns tests/fixtures/dns/snapshot.json --offline --format json -o dns-report.json
 jq '{target: .target.locator, attempts: .scan.total_attempts,
      checks: [.coverage[] | {scope, state}],
-     policy: (.summary.quscore | {coverage, units, gaps, score})}' dns-report.json
+     policy: (.summary.quscore | {coverage, units, gaps, score, status})}' dns-report.json
 ```
 
 ## Read the four outcomes
@@ -43,7 +43,7 @@ jq '{target: .target.locator, attempts: .scan.total_attempts,
 | `scan.total_attempts` | `0` | The importer read a file. |
 | `coverage[]` for `DNS snapshot` | `complete` | All three supplied questions have usable responses. |
 | `coverage[]` for `Local chain validation` | `not_run` | Trust labels came from the file. |
-| `summary.quscore` | `1/7 controls assessed`, `units: 0`, `score: null` | The apex TXT answer establishes a missing SPF policy. Six decisions remain open. |
+| `summary.quscore` | `1/7 controls assessed`, `units: 0`, `score: 300`, `status: provisional` | The apex TXT answer establishes a missing SPF policy. Six decisions remain open. |
 
 Exit `0` confirms the import succeeded. A valid snapshot containing only
 lookup errors also exits `0`, with response coverage `failed`. A **live**

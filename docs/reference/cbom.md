@@ -86,7 +86,8 @@ records **795 (A)** with `endpoint` scope under the earlier method. Its
 495 points above the 300-point base.
 
 Check `qureddy:scan.quscore_status` before interpreting a missing value.
-An incomplete DNS assessment can omit the numeric score. A provisional
+DNS reports with at least one measured control retain a numeric score.
+Partial DNS results use `provisional` and omit the letter. A provisional
 [mail policy](../how-to/scan/masterclass/email-security.md#4-check-published-policy)
 can retain its subtotal while omitting the letter rating.
 

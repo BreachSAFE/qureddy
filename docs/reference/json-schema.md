@@ -557,10 +557,10 @@ and adds zero points to the base of 300 (F). Only `ike.v1.present` carries
 the grade in finding exports. Other IKE reports and wallet reports omit
 `quscore`. Their `quscore_reason` explains the limits of the observations.
 
-For DNS, `summary.quscore` has method `dns-policy-v1` and scope `dns`.
+For DNS, `summary.quscore` has method `dns-policy-v2` and scope `dns`.
 The `outcome` selects a message from [`dns.policy`](../../src/qureddy/data/registry.json).
 The `headline` summarizes mail routing or the coverage gap. The `reason`
-combines `detail` and any `remediation` for readers who need a single explanation.
+combines the observation, provisional score context and any remediation.
 
 | JSON field | CycloneDX metadata property | Nuclei event metadata |
 | --- | --- | --- |
@@ -577,8 +577,11 @@ per finding. A scan with no findings produces an empty JSONL file.
 
 Each factor's `source` matches an `evidence[].id`. Its `points` count toward
 `units` out of a `budget` of 600. When `gaps` is empty, `status` is `assessed`.
-Otherwise `status` is `insufficient`, and `score`, `raw_score` and `rating` are
-null. See [standalone DNS scoring](../quscore-methods.md#6-standalone-dns) for
+With at least one measured control and one gap, `status` is `provisional`,
+`score` and `raw_score` contain the earned score, and `rating` is null.
+When applicable, `completion_max` shows the result if all open controls earn
+full credit. CycloneDX carries it in `qureddy:scan.quscore_completion_max`.
+With zero measured controls, `status` is `insufficient` and the score is null. See [standalone DNS scoring](../quscore-methods.md#6-standalone-dns) for
 the effect of live and imported evidence on the grade.
 
 For [offline certificates](../quscore-methods.md#5-offline-certificates),

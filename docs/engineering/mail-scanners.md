@@ -57,7 +57,8 @@ and [CBOM projection](../../src/qureddy/output/cbom_dns.py).
 ## DNS score eligibility
 
 [`assess_dns`](../../src/qureddy/core/dns_score.py) requires measurable SPF,
-DMARC, MTA-STS indicator, TLS-RPT, CAA, DNSSEC and DANE controls for a grade.
+DMARC, MTA-STS indicator, TLS-RPT, CAA, DNSSEC and DANE controls for a letter grade.
+Partial results retain their earned score against the full 600-unit budget.
 Full DANE credit requires secure MX selection and usable authenticated TLSA
 records at `_25._tcp.<mx>` for every selected route. Missing routes leave a
 gap. Null MX makes SMTP DANE inapplicable. Publication alone cannot establish

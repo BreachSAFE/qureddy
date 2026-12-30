@@ -32,7 +32,7 @@ traveled over a quantum-resistant connection.
 | [Email policy](#4-email) | Controls published for a domain | `email-policy-v3` |
 | [Email evidence](#4-email) | One message, SMTP hop, delivery or provider report | `email-v2` |
 | [Certificate](#5-offline-certificates) | One certificate and its permitted uses | `certificate-v2` |
-| [DNS](#6-standalone-dns) | Seven publication and authentication controls | `dns-policy-v1` |
+| [DNS](#6-standalone-dns) | Seven publication and authentication controls | `dns-policy-v2` |
 | [IKE](#7-ikev1-exposure) | Confirmed IKEv1 support | `ike-exposure-v1` |
 
 Compare runs with the same **target, method, scope and coverage**.
@@ -515,8 +515,8 @@ up to **375 publication units**. The remaining 225 require live evidence.
 A proven unsigned delegation can establish a zero. A missing authenticated
 data flag alone leaves trust unresolved.
 
-With all seven controls measured, scale once and round to the nearest
-point, with ties up.
+With at least one control measured, scale earned units against the full
+budget and round once, with ties up.
 
 ```text
 QuScore = 300 + round_half_up(550 × earned units / 600)
@@ -524,9 +524,9 @@ QuScore = 300 + round_half_up(550 × earned units / 600)
 
 Full publication credit with measured zeros for DNSSEC and DANE gives
 **300 + round_half_up(550 × 375 / 600) = 644 C**.
-With only five controls assessed, the same 375 units leave both
-`score` and `rating` null. Check `publication`, `coverage` and `gaps`
-before comparing results.
+With five controls assessed, 375 units give **644 provisional**. The two
+unresolved controls can add up to 225 units. Only complete coverage earns a
+letter grade. Check `coverage` and `gaps` before comparing results.
 
 [Diagnose an ungraded DNS report](diagrams/reference/ungraded-dns.svg) · [Configure a validating resolver](reference/email-profiles.md#use-a-trusted-dns-validator) · [Check an SMTP peer](reference/cli/smtp.md#smtp-server-targets)
 

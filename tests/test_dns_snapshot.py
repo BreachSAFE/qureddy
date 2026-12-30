@@ -39,9 +39,9 @@ def test_snapshot_canonicalizes_once_and_redacts_raw_data(tmp_path: Path) -> Non
     assert result.summary.readiness == Readiness.NOT_APPLICABLE
     assert result.summary.quscore is not None
     assert result.summary.quscore.scope == "dns"
-    assert result.summary.quscore.score is None
+    assert result.summary.quscore.score == 300 + (550 * result.summary.quscore.units + 300) // 600
     assert result.summary.quscore.rating is None
-    assert result.summary.quscore.status == "insufficient"
+    assert result.summary.quscore.status == "provisional"
     assert result.summary.quscore.gaps == ("dane", "caa", "dnssec")
     assert result.summary.quscore_reason
     assert result.findings == ()

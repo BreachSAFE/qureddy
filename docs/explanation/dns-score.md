@@ -14,7 +14,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
 
-A measured failure contributes zero units. A gap leaves the final score and grade open. Compare [two results with 550 units](#a-zero-and-a-gap) to see why.
+A measured failure contributes zero units. A partial assessment shows the points earned so far and reserves the letter grade for complete coverage. Compare [two results with 550 units](#a-zero-and-a-gap) to see why.
 
 ## Contents
 
@@ -31,7 +31,7 @@ A measured failure contributes zero units. A gap leaves the final score and grad
 
 ## Standalone DNS scoring budget
 
-`dns-policy-v1` has seven controls worth **600 units**. `summary.quscore.publication`
+`dns-policy-v2` has seven controls worth **600 units**. `summary.quscore.publication`
 reports the five direct controls (375 units). `summary.quscore.coverage`
 counts measured decisions across all seven, including zeros. DANE and
 DNSSEC account for the other 225 units.
@@ -93,7 +93,7 @@ Only the CAA observation changes.
 | CAA evidence | Earned | Assessed | `gaps` | `score` | `rating` |
 | --- | ---: | ---: | --- | ---: | --- |
 | Authenticated answer with only `issuewild` | 550 | 7/7 | `[]` | 804 | A+ |
-| Authenticated answer with an unknown critical tag | 550 | 6/7 | `["caa"]` | `null` | `null` |
+| Authenticated answer with an unknown critical tag | 550 | 6/7 | `["caa"]` | 804 provisional | `null` |
 
 Both answers can satisfy the **DNSSEC** check. Only the first lets
 QuReddy decide whether ordinary issuance is restricted. A timeout would
@@ -112,8 +112,11 @@ score = 300 + round_half_up(550 × earned / 600)
 ```
 
 Seven measured zeros yield 300 (F). Full credit yields 850 (A+).
-An omitted, unresolved or inapplicable control leaves `score` and
-`rating` null. A saved snapshot always leaves the two live controls open.
+A partial result uses the same 600-unit budget. For example, 225 earned
+units with DANE and DNSSEC unresolved give **506 provisional**. Full
+credit on both would bring the total to 450 units and **713**. A saved
+snapshot leaves the two live controls open. If no control can be measured,
+the report shows `insufficient` and leaves the number and letter empty.
 
 ## Quantum readiness
 

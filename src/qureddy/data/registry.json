@@ -285,6 +285,9 @@
       "title": "DNS policy",
       "assessment": "DNS security assessment",
       "grade": "DNS policy QuScore {score} ({rating}).",
+      "provisional": "Provisional QuScore {score}. Full credit on the open controls would raise it to {maximum}.",
+      "progress_label": "Score potential",
+      "partial_grade": "Provisional DNS policy QuScore {score}. {coverage}.",
       "description": "DNS policy measures the controls a domain publishes for mail routing, sender authentication and certificate issuance.",
       "remediation": "Review the affected DNS records and verify the updated responses with a validating resolver.",
       "delegation_label": "Delegation",
@@ -311,8 +314,11 @@
           "detail": "The domain signals that it accepts no inbound mail."
         },
         "incomplete": {
-          "headline": "DNS assessment incomplete",
-          "detail": "Unresolved controls include {gaps}.",
+          "headline": "DNS controls awaiting verification",
+          "detail": "Verification pending for {gaps}.",
+          "tlsa_lookup": "Ask the mail provider to resolve the failed TLSA lookup for {owner}.",
+          "tlsa_absent": "Ask the mail provider about DANE support for {owner}.",
+          "trust_lookup": "Verify DNSSEC for {owner} and any alias destination.",
           "resolver_action": "Use Unbound or configure a trusted DNS validator."
         },
         "insecure_mx": {

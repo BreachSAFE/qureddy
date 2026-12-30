@@ -23,6 +23,10 @@ render_dns() {
       $p["qureddy:scan.headline"] == $s.headline and
       $p["qureddy:scan.dns_outcome"] == $s.outcome and
       $p["qureddy:scan.quscore_reason"] == $s.reason and
+      $p["qureddy:scan.quscore_status"] == $s.status and
+      ($p["qureddy:scan.quscore"] | if . then tonumber else null end) == $s.score and
+      $p["qureddy:scan.quscore_rating"] == $s.rating and
+      ($p["qureddy:scan.quscore_completion_max"] | if . then tonumber else null end) == $s.completion_max and
       ($p["qureddy:dns.policy_factors"] | fromjson | .factors) == $s.factors and
       ($events | length) == (.findings | length) and
       all($events[]; .meta["qureddy:scan_id"] == $scan.scan.scan_id and
@@ -59,7 +63,10 @@ echo "PASS  Published key, signature and digest inventory agrees across JSON and
 echo "PASS  Live DNSSEC and DANE, $routes authenticated routes"
 
 render_dns "$work/saved" "$snapshot" --offline --theme black
-jq -e '.summary.quscore.score == null and any(.evidence[].dns; .dnssec == "secure")' "$work/saved/scan.json" >/dev/null
+jq -e '(.summary.quscore | .score == 300 and .rating == null and .status == "provisional"
+  and .units == 0 and .completion_max == 758) and any(.evidence[].dns; .dnssec == "secure")' "$work/saved/scan.json" >/dev/null
+grep -Fq '300 (provisional)' "$work/saved/scan.rich.txt"
+grep -Fq 'DNS policy · Provisional' "$work/saved/text"
 grep -Fq '<td>secure</td>' "$work/saved/report.html"
 if grep -Fq '<td class="positive">secure</td>' "$work/saved/report.html"; then
   echo "An imported label was displayed as live validation" >&2
@@ -72,7 +79,8 @@ jq '.dns[1].dnssec = "bogus"' "$snapshot" >"$work/reported.json"
 render_dns "$work/reported" "$work/reported.json" --offline
 jq -es 'length == 1 and .[0].meta["qureddy:dns_outcome"] == "saved" and
   .[0].meta["qureddy:finding_type"] == "dns.dnssec.bogus.reported" and
-  (.[0].meta | has("qureddy:quscore") | not)' "$work/reported/scan.nuclei.jsonl" >/dev/null
+  .[0].meta["qureddy:quscore"] == 300 and .[0].meta["qureddy:quscore_status"] == "provisional" and
+  (.[0].info.description | contains("Provisional DNS policy QuScore 300"))' "$work/reported/scan.nuclei.jsonl" >/dev/null
 echo "PASS  Saved DNS diagnostic keeps its source and has no live grade"
 jq -e 'all(.findings[]; (.cwe_ids // []) == [])' "$work/reported/scan.json" >/dev/null
 
@@ -83,6 +91,7 @@ jq '.dns = [(.dns[0] | .rrtype = "RRSIG" | .dnssec = "indeterminate" | .values =
   "TXT 3 2 300 20270101000000 20261201000000 2222 qureddy.test. AQID"
 ])]' "$snapshot" >"$work/legacy.json"
 render_dns "$work/legacy" "$work/legacy.json" --offline
+jq -e '.summary.quscore | .status == "insufficient" and .score == null and .factors == []' "$work/legacy/scan.json" >/dev/null
 jq -e --slurpfile events "$work/legacy/scan.nuclei.jsonl" --slurpfile bom "$work/legacy/scan.cdx.json" '
   [.findings[].cwe_ids[]] as $ids |
   ($ids | sort) == ["CWE-327","CWE-328"] and all(.findings[]; .cvss_score == null) and

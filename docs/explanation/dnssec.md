@@ -149,10 +149,10 @@ digests. QuReddy omits the field when it cannot compare them. A registrar
 needs consistent evidence across authoritative servers before changing
 the delegation. See [RFC 9975](https://www.rfc-editor.org/rfc/rfc9975.html).
 
-**Why a score can be missing.** A domain can publish a DMARC reject policy
+**Why a score can be provisional.** A domain can publish a DMARC reject policy
 and earn 150 publication units while DNSSEC trust for its TXT answer remains
 unresolved. A failed TLSA lookup can also leave DANE unresolved. With five
-of seven controls measured, QuReddy reports the five results and withholds
-the grade. A proven unsigned delegation earns a measured zero.
+of seven controls measured, QuReddy shows a provisional score and the
+remaining controls. A proven unsigned delegation earns a measured zero.
 
 [DNS evidence](dns-evidence.md) · [Validation receipts](../reference/dns-observations.md#validation-receipts) · [Lab checks](../engineering/dns-verification.md#live-mail-dns-trust)

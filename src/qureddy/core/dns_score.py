@@ -53,10 +53,10 @@ _PUBLICATION = frozenset(MAX_POINTS) - {"dnssec", "dane"}
 
 
 class DNSScore(BaseModel):
-    """A gap removes the grade, while leaving measured units and provenance available."""
+    """A partial score includes confirmed points and names every outstanding control."""
 
     model_config = ConfigDict(frozen=True)
-    method: Literal["dns-policy-v1"]
+    method: Literal["dns-policy-v2"]
     scope: Literal["dns"] = "dns"
     factors: list[ScoreFactor]
     outcome: DNSOutcome
@@ -69,7 +69,14 @@ class DNSScore(BaseModel):
     @property
     def reason(self) -> str:
         """Keep the observation and the action separate for finding importers."""
-        return f"{self.detail} {self.remediation}" if self.remediation else self.detail
+        return " ".join(part for part in (self.detail, self.progress, self.remediation) if part)
+
+    @property
+    def progress(self) -> str | None:
+        """Share the provisional explanation across terminal, document and graph views."""
+        if (maximum := self.completion_max) is None:
+            return None
+        return rule_text(DNS_POLICY, "provisional", score=str(self.score), maximum=str(maximum))
 
     def control_label(self, category: Literal["dnssec", "dane"]) -> str:
         """A measured zero is a gap. Missing evidence has no trust verdict."""
@@ -101,8 +108,18 @@ class DNSScore(BaseModel):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def raw_score(self) -> int | None:
-        """Normalize a complete profile once on the shared scale."""
+        """Normalize measured points on the shared scale."""
         return dns_policy_score({f.category.value: f.points for f in self.factors})
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def completion_max(self) -> int | None:
+        """What full credit on open controls would add, keeping measured results fixed."""
+        if not self.factors or not self.gaps or self.outcome == "null_mx":
+            return None
+        return dns_policy_score(
+            {**MAX_POINTS, **{f.category.value: f.points for f in self.factors}}
+        )
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -114,13 +131,19 @@ class DNSScore(BaseModel):
     @property
     def rating(self) -> QuRating | None:
         """Rate only a complete policy assessment."""
-        return rating_from_score(value) if (value := self.score) is not None else None
+        return (
+            rating_from_score(value)
+            if not self.gaps and (value := self.score) is not None
+            else None
+        )
 
     @computed_field  # type: ignore[prop-decorator]
     @property
-    def status(self) -> Literal["assessed", "insufficient"]:
+    def status(self) -> Literal["assessed", "provisional", "insufficient"]:
         """Distinguish incomplete coverage from a measured zero."""
-        return "insufficient" if self.gaps else "assessed"
+        if not self.factors:
+            return "insufficient"
+        return "provisional" if self.gaps else "assessed"
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -165,6 +188,8 @@ class DNSScore(BaseModel):
         fields.update({f"quscore_{f.category}_units": f.points for f in self.factors})
         if self.gaps:
             fields["quscore_gaps"] = ",".join(self.gaps)
+        if self.completion_max is not None:
+            fields["quscore_completion_max"] = self.completion_max
         return fields
 
 
@@ -293,6 +318,28 @@ def _delegation(rows: _Index, domain: str) -> DelegationState | None:
     return compare_delegation(answers)
 
 
+def _verification_steps(rows: _Index, gaps: Sequence[str]) -> str | None:
+    """Keep one concrete example per action, even for domains with many routes."""
+    steps: dict[str, str] = {}
+    for (_, kind), (_, row) in sorted(rows.items()):
+        if row.source == "system-resolver":
+            return rule_text(DNS_POLICY, "resolver_action", outcome="incomplete")
+        if kind == "TLSA" and "dane" in gaps:
+            if not row.usable_response:
+                steps.setdefault("tlsa_lookup", row.name)
+            elif row.status in {"nxdomain", "nodata"}:
+                steps.setdefault("tlsa_absent", row.name)
+        elif kind in {"TXT", "CAA", "MX"} and "dnssec" in gaps and not _trusted(row):
+            steps.setdefault("trust_lookup", row.name)
+    return (
+        " ".join(
+            rule_text(DNS_POLICY, field, outcome="incomplete", owner=owner)
+            for field, owner in steps.items()
+        )
+        or None
+    )
+
+
 def _assessment(
     rows: _Index, domain: str, decisions: Mapping[str, ScoreFactor | None], *, live: bool
 ) -> DNSScore:
@@ -314,10 +361,9 @@ def _assessment(
         headline = text("headline")
 
     if outcome == "incomplete":
-        gaps = [_LABELS[k] for k in MAX_POINTS if decisions.get(k) is None]
-        detail = text("detail", gaps=", ".join(gaps))
-        if any(row.source == "system-resolver" for _, row in rows.values()):
-            action = text("resolver_action")
+        gaps = [k for k in MAX_POINTS if decisions.get(k) is None]
+        detail = text("detail", gaps=", ".join(_LABELS[k] for k in gaps))
+        action = _verification_steps(rows, gaps)
     else:
         detail = text("detail")
     if outcome == "insecure_mx":

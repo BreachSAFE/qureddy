@@ -81,6 +81,8 @@ def _dns_details(score: dict[str, Any]) -> dict[str, str]:
     )
     if score["gaps"]:
         fields["quscore_gaps"] = ",".join(score["gaps"])
+    if (maximum := score.get("completion_max")) is not None:
+        fields["quscore_completion_max"] = str(maximum)
     for factor in score["factors"]:
         fields[f"quscore_{factor['category']}_units"] = str(factor["points"])
     return fields
@@ -104,7 +106,7 @@ def _primary(summary: dict[str, Any]) -> dict[str, str]:
     )
     if method in ("email-v2", "email-policy-v3"):
         fields.update(_email_details(score))
-    elif method == "dns-policy-v1":
+    elif method == "dns-policy-v2":
         fields.update(_dns_details(score))
     elif method == "certificate-v2":
         fields["quscore_purpose"] = score["purpose"]

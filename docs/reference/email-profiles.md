@@ -122,8 +122,8 @@ docker run --rm -e QUREDDY_DNS_MODE=forward docker.io/breachsafe/qureddy:latest 
 ```
 
 If your network strips signatures, use a validating resolver that has access
-to the required records. QuReddy keeps incomplete checks ungraded and never
-switches resolvers after a failure. Saved inputs stay offline.
+to the required records. QuReddy reports a provisional DNS score for partial coverage and keeps
+the selected resolver after a failure. Saved inputs stay offline.
 
 **Use an existing validator** to override the mode for ordinary domains.
 

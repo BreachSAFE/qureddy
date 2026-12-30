@@ -276,7 +276,7 @@
         <span class="report-label">{{if .TLS}}{{template "tlsScope" .Scan.QuScoreScope}} QuScore{{else}}QUSCORE™{{end}}</span>
         {{if .Scan.QuScore}}<div><strong>{{.Total}}</strong> {{with .Scan.QuScoreRating}}<b>{{.}}</b>{{end}}</div>
         {{else}}<h2>Ungraded</h2>{{end}}
-        {{if .DNSPolicy}}<span class="scope">DNS policy</span>{{else if not .TLS}}<span class="scope">{{.ScoreContext}}</span>{{end}}
+        {{if and .DNSPolicy (ne .Scan.QuScoreStatus "provisional")}}<span class="scope">DNS policy</span>{{else if not .TLS}}<span class="scope">{{.ScoreContext}}</span>{{end}}
         {{if .Scan.QuScore}}
         <div class="report-track" role="meter" aria-label="QuScore" aria-valuemin="{{.Minimum}}" aria-valuemax="{{.Maximum}}" aria-valuenow="{{.Total}}">
           <div style="width: {{printf "%.2f" .Percent}}%;"></div>

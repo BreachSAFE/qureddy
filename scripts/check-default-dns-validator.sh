@@ -30,7 +30,9 @@ echo "PASS  Default DNSSEC and DANE coverage"
 
 QUREDDY_DNS_MODE=system scan_dns
 jq -e '
-  .summary.quscore.score == null and
+  .summary.quscore as $s |
+  $s.status == "provisional" and $s.rating == null and
+  $s.score == (300 + ((550 * $s.units + 300) / 600 | floor)) and
   (.summary.quscore.gaps | contains(["dnssec", "dane"])) and
   all(.evidence[].dns; .source == "system-resolver" and .dnssec == "indeterminate")
 ' "$scratch/report.json" >/dev/null
@@ -40,7 +42,7 @@ echo "PASS  System DNS cannot supply a grade"
 snapshot="$(dirname "${BASH_SOURCE[0]}")/../tests/fixtures/dns/snapshot.json"
 export QUREDDY_DNS_MODE=bad-mode
 "$cli" scan dns "$snapshot" --offline --format json >"$scratch/report.json"
-jq -e '.summary.quscore.score == null' "$scratch/report.json" >/dev/null
+jq -e '.summary.quscore | .status == "provisional" and .score == 300 and .rating == null' "$scratch/report.json" >/dev/null
 if scan_dns 2>"$scratch/error"; then
   echo "Invalid DNS mode accepted" >&2
   exit 1

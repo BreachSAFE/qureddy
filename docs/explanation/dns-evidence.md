@@ -23,7 +23,7 @@ responses. They answer just one of the seven policy questions.
 | Which command checks a domain, a server or a message? | [Choose the subject](#report-subjects) |
 | Why is DNSSEC `indeterminate` everywhere? | [Identify the resolver](dnssec.md#resolver-selection) |
 | Why did a TLSA answer earn zero points or leave a gap? | [Trace the MX routes](smtp-dane.md#reading-smtp-dane-coverage) |
-| Why is `score` null? | [Read the example](../how-to/read-dns-report.md) or [compare two 550-unit results](dns-score.md#a-zero-and-a-gap) |
+| Why is the score provisional? | [Read the example](../how-to/read-dns-report.md) or [compare two 550-unit results](dns-score.md#a-zero-and-a-gap) |
 | Which lookup supports a finding? | [Resolve the evidence IDs](../reference/dns-observations.md#trace-a-finding) |
 | How does a domain inherit policy? | [Email policy and signing evidence](email-policy.md#inherited-dmarc) |
 | Which DNS fields survive export? | [Observation reference](../reference/dns-observations.md#public-observation-fields) |
