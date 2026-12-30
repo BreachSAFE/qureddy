@@ -31,8 +31,8 @@ check that client’s connection record.
 | Which policy applies to a message? | [Inherited policy and signatures](email-policy.md) |
 | How did a configuration change affect TLS? | [TLS and STARTTLS comparisons](../reports/compare-scans.md#3-compare-three-postgresql-configurations) |
 | What changes when a signed message is available? | [Mail policy, signatures and transport](../masterclasses/email-security.md#1-choose-the-evidence) |
-| When can a compromised client expose AES-encrypted traffic? | [TLS paths, trust boundaries and packet evidence](quantum-threat-to-recorded-tls.md#12-where-confidentiality-fails) |
-| Can a recorded TLS session be opened later? | [What a recording keeps](quantum-threat-to-recorded-tls.md), with the lab that opened one |
+| When can a compromised client expose AES-encrypted traffic? | [TLS paths, trust boundaries and packet evidence](tls-threat-modern-and-future.md#12-where-confidentiality-fails) |
+| Can a recorded TLS session be opened later? | [What a recording keeps](tls-threat-modern-and-future.md), with the lab that opened one |
 | How does evidence become an assessment? | [Posture and status](posture-status-model.md) and [scoring methods](../reports/quscore-methods.md) |
 | How does a report preserve evidence? | [CBOM design](cbom-design.md) and [Markdown report design](markdown-output-architecture.md) |
 

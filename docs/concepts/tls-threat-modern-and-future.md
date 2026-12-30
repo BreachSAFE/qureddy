@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 
-# Understanding the quantum threat to recorded TLS traffic
+# The modern and future threat to TLS
 
 <a href="https://breachsafe.io/qureddy">
   <picture>

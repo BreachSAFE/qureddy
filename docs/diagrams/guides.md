@@ -62,7 +62,7 @@ follows a connection from the carrier network to the origin.
 | Security history | [SSL, TLS and trust · 1995–2026](masterclasses/tls-failure-history.svg) | [Chronology](../masterclasses/tls-security.md#22-a-chronology-of-ssl-tls-and-trust-failures) · [Client behavior](../masterclasses/tls-security.md#24-shared-keys-and-client-behavior) · [Certificates](../masterclasses/tls-security.md#25-certificate-trust-and-https-interception) · [Signed updates](../masterclasses/tls-security.md#26-signed-software-and-build-integrity) |
 | TLS termination | [Client, gateway and origin](masterclasses/tls-trust-boundaries.svg) | [Where TLS terminates](../masterclasses/tls-security.md#28-where-tls-terminates) |
 | Key establishment | [A. Hybrid handshake](masterclasses/tls-handshake.svg) | [How the two secrets protect a recording](../masterclasses/tls-security.md#a-hybrid-key-exchange-protects-the-recording) |
-| Threat model | [B. X25519 fallback under passive surveillance](masterclasses/tls-handshake-exposure.svg) | [The risk to recorded TLS traffic](../masterclasses/tls-security.md#4-when-tls-13-and-aes-256-are-insufficient-for-long-term-confidentiality) · [Companion analysis](../concepts/quantum-threat-to-recorded-tls.md#23-the-classical-session-step-by-step) |
+| Threat model | [B. X25519 fallback under passive surveillance](masterclasses/tls-handshake-exposure.svg) | [The risk to recorded TLS traffic](../masterclasses/tls-security.md#4-when-tls-13-and-aes-256-are-insufficient-for-long-term-confidentiality) · [Companion analysis](../concepts/tls-threat-modern-and-future.md#23-the-classical-session-step-by-step) |
 | Downgrade review | [Was the client downgraded?](masterclasses/tls-downgrade-review.svg) | [Match the client offer to approved policy](../masterclasses/tls-security.md#did-a-downgrade-occur) |
 | Classical fallback | [Hybrid and classical probes](reporting/tls-control-probes.svg) | [Cloudflare Research measurements](../masterclasses/tls-security.md#cloudflare-research-and-classical-fallback) |
 | Service identity | [Two signature roles in a saved session](masterclasses/tls-signature-evidence.svg) | [Client validation and server authentication](../masterclasses/tls-security.md#how-the-server-proved-its-identity) |
@@ -118,16 +118,16 @@ or open a specific piece of evidence.
 | [One delivery, two cryptographic risks](explanation/delivery-risks.svg) | [Harvest now, decrypt later](../concepts/hndl.md#2-read-a-real-delivery-report) |
 | [Two scans of the same directory](explanation/directory-inventories.svg) | [Directory inventories](../concepts/architecture.md#1-how-a-scan-reaches-a-report) |
 | [Where endpoint data enters the report](explanation/protocol-boundary.svg) | [Threat model and scope](../concepts/threat-model.md#4-target-assumptions) |
-| [Inside a hybrid TLS session](explanation/hybrid-session.svg) | [Migration and acceptance criteria](../concepts/quantum-threat-to-recorded-tls.md#16-migration-and-acceptance-criteria) |
+| [Inside a hybrid TLS session](explanation/hybrid-session.svg) | [Migration and acceptance criteria](../concepts/tls-threat-modern-and-future.md#16-migration-and-acceptance-criteria) |
 | [Same AES cipher, different quantum exposure](explanation/tls-record-protection.svg) | [How TLS keys protect recorded traffic](../masterclasses/tls-security.md#4-when-tls-13-and-aes-256-are-insufficient-for-long-term-confidentiality) |
-| [HTTPS interception in Kazakhstan](explanation/tls-interception-measurements.svg) | [What researchers measured from two locations](../concepts/quantum-threat-to-recorded-tls.md#12-where-confidentiality-fails) |
-| [One service, four connection paths](explanation/tls-client-trust.svg) | [Direct TLS, fiber collection, interception and restricted clients](../concepts/quantum-threat-to-recorded-tls.md#12-where-confidentiality-fails) |
-| [TLS interception at both endpoints](explanation/tls-interception-peers.svg) | [Certificate and ClientHello observations](../concepts/quantum-threat-to-recorded-tls.md#12-where-confidentiality-fails) |
-| [ServerHello byte comparison](explanation/tls-adversary-exposure.svg) | [Frames 7 and 31](../concepts/quantum-threat-to-recorded-tls.md#26-read-the-serverhello-bytes) |
-| [Protected record header](explanation/tls-record-boundary.svg) | [Where the visible handshake ends](../concepts/quantum-threat-to-recorded-tls.md#where-the-visible-handshake-ends) |
-| [Historical HTTPS interception measurements](explanation/tls-interception-cohorts.svg) | [How to establish the scope of exposure](../concepts/quantum-threat-to-recorded-tls.md#14-how-to-establish-the-scope-of-exposure) |
-| [Three completed handshakes and one refusal](explanation/tls-policy-frames.svg) | [QuReddy App Wire Trace](../concepts/quantum-threat-to-recorded-tls.md#24-read-the-four-connections-in-qureddy-app) · [Compare listener policies](../concepts/quantum-threat-to-recorded-tls.md#21-the-lab) |
-| [Origin preferences and handshake retries](explanation/tls-origin-rollout.svg) | [Continuous verification](../concepts/quantum-threat-to-recorded-tls.md#17-continuous-verification) |
+| [HTTPS interception in Kazakhstan](explanation/tls-interception-measurements.svg) | [What researchers measured from two locations](../concepts/tls-threat-modern-and-future.md#12-where-confidentiality-fails) |
+| [One service, four connection paths](explanation/tls-client-trust.svg) | [Direct TLS, fiber collection, interception and restricted clients](../concepts/tls-threat-modern-and-future.md#12-where-confidentiality-fails) |
+| [TLS interception at both endpoints](explanation/tls-interception-peers.svg) | [Certificate and ClientHello observations](../concepts/tls-threat-modern-and-future.md#12-where-confidentiality-fails) |
+| [ServerHello byte comparison](explanation/tls-adversary-exposure.svg) | [Frames 7 and 31](../concepts/tls-threat-modern-and-future.md#26-read-the-serverhello-bytes) |
+| [Protected record header](explanation/tls-record-boundary.svg) | [Where the visible handshake ends](../concepts/tls-threat-modern-and-future.md#where-the-visible-handshake-ends) |
+| [Historical HTTPS interception measurements](explanation/tls-interception-cohorts.svg) | [How to establish the scope of exposure](../concepts/tls-threat-modern-and-future.md#14-how-to-establish-the-scope-of-exposure) |
+| [Three completed handshakes and one refusal](explanation/tls-policy-frames.svg) | [QuReddy App Wire Trace](../concepts/tls-threat-modern-and-future.md#24-read-the-four-connections-in-qureddy-app) · [Compare listener policies](../concepts/tls-threat-modern-and-future.md#21-the-lab) |
+| [Origin preferences and handshake retries](explanation/tls-origin-rollout.svg) | [Continuous verification](../concepts/tls-threat-modern-and-future.md#17-continuous-verification) |
 
 ## Reference
 

@@ -161,7 +161,7 @@ tracker when they contain no sensitive target data.
 
 ## 10. Related documentation
 
-- [Why hybrid post-quantum](quantum-threat-to-recorded-tls.md)
+- [Why hybrid post-quantum](tls-threat-modern-and-future.md)
 - [Harvest now, decrypt later](hndl.md)
 - [Failure categories](../reference/failure-categories.md)
 - [Security policy](../../SECURITY.md)
