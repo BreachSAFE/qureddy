@@ -85,7 +85,8 @@ Explore the [certificate and algorithm graph](images/badssl-kryptonite-graph.png
   [generate a CycloneDX CBOM](reports/cbom.md) and [open it in CRYPT](reports/sample-output.md#4-save-a-cbom-in-crypt).
 
 The [masterclasses](masterclasses/README.md) follow a BadSSL finding, a signed mail
-delivery and three IKE replies from observation to report.
+delivery and three IKE replies from observation to report. To investigate a codebase,
+[trace a weak certificate from a GitHub checkout to a verified replacement](masterclasses/cryptographic-discovery.md).
 
 ## 3. How QuReddy works
 

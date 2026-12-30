@@ -1,0 +1,38 @@
+[
+  {
+    "file": "demos/selfsign.c",
+    "line": 168,
+    "api": "X509_sign",
+    "digest": "EVP_md5"
+  },
+  {
+    "file": "demos/sign/sign.c",
+    "line": 115,
+    "api": "EVP_SignInit",
+    "digest": "EVP_sha1"
+  },
+  {
+    "file": "demos/sign/sign.c",
+    "line": 149,
+    "api": "EVP_VerifyInit",
+    "digest": "EVP_sha1"
+  },
+  {
+    "file": "demos/spkigen.c",
+    "line": 83,
+    "api": "NETSCAPE_SPKI_sign",
+    "digest": "EVP_md5"
+  },
+  {
+    "file": "demos/x509/mkcert.c",
+    "line": 135,
+    "api": "X509_sign",
+    "digest": "EVP_sha1"
+  },
+  {
+    "file": "demos/x509/mkreq.c",
+    "line": 144,
+    "api": "X509_REQ_sign",
+    "digest": "EVP_sha1"
+  }
+]

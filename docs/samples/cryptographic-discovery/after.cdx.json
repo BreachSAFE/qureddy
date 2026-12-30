@@ -1,0 +1,536 @@
+{
+  "components": [
+    {
+      "bom-ref": "crypto/certificate/leaf-11511f57ae43c9ca",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "issuerName": "CN=QuReddy Lab CA",
+          "notValidAfter": "2027-03-30T02:19:54+00:00",
+          "notValidBefore": "2026-12-30T02:19:54+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm/sha256withrsaencryption",
+          "subjectName": "CN=tunala-server",
+          "subjectPublicKeyRef": "crypto/algorithm/rsa-3072",
+          "serialNumber": "1B5D9C8E687095FE479E3EB6C1D8C9BA9D8CC08F",
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "e336d623984ddda02c8ae935c1a6ce970950b12b8207929f48c23868ae7ac04b"
+          },
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/sha256withrsaencryption"
+            },
+            {
+              "type": "publicKey",
+              "ref": "crypto/algorithm/rsa-3072"
+            }
+          ]
+        }
+      },
+      "name": "CN=tunala-server",
+      "properties": [
+        {
+          "name": "qureddy:certificate.is_self_signed",
+          "value": "false"
+        },
+        {
+          "name": "qureddy:certificate.pem",
+          "value": "-----BEGIN CERTIFICATE-----\nMIIEWDCCAsCgAwIBAgIUG12cjmhwlf5Hnj62wdjJup2MwI8wDQYJKoZIhvcNAQEL\nBQAwGTEXMBUGA1UEAwwOUXVSZWRkeSBMYWIgQ0EwHhcNMjYxMjMwMDIxOTU0WhcN\nMjcwMzMwMDIxOTU0WjAYMRYwFAYDVQQDDA10dW5hbGEtc2VydmVyMIIBojANBgkq\nhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAvPCro5scYlNxhXyKUku/Dl8tozPhGmvx\nfmFKW+sLctJm0l7Sdsk9vJNdjc+0VXb/7mLaIGOArAGlxtV24hABzz+L+3I4wziV\nVbh4UCsTCQ9rQpbqAS7EnXW8+P6vj1ffc2fMfZqb3yrHzCQqqcRjI5hSNq5Xegdu\n73Uaz9yEEz1AhAlLUTUJzUrIs0mVOMTDjyKIobfuVyPtC7tlKtxSIXKAiWLE31CC\n9jX8o+OWSWHIE5DRVUocs0t2FGc5ztyxABho+FzDRPzh+spwRD+Go4vj3b7Vz5oa\nvLmLyIEG8AJdc9nPxW+lEI4/Qw8R42sP48+4gowRFoHKeb5rH+YMG/C7y8NSuZcv\nQUdGDUz60TncCnf5HfMo4sXpqhrG/c6RwYO/keLfbDRVtUAzLe/xltq/duvdveTi\nzw73Ao6NFnNeTwtouAzGimX25Ob3z8XGV36TRetq/HYIAFcaDRzx2CnYAFZtFKuS\ntIVpaN/h1ITFiCJkXQ5EqXx+3rPZl7GDAgMBAAGjgZgwgZUwDAYDVR0TAQH/BAIw\nADAOBgNVHQ8BAf8EBAMCB4AwEwYDVR0lBAwwCgYIKwYBBQUHAwEwIAYDVR0RBBkw\nF4IVdHVuYWxhLXNlcnZlci5pbnZhbGlkMB0GA1UdDgQWBBTcz+m9VQ9ziIj7W91U\nYewUXaTomzAfBgNVHSMEGDAWgBTHVpFUzS9btJRMtOBirJX76GofnzANBgkqhkiG\n9w0BAQsFAAOCAYEAkxeTdW5697YAkhafq1dUq2pV2xE/IZwQ8zCvUBqrn4bHirSe\nrcBspyc3CQsnN6mOwNdKTU6JMONav34qcgs5gE90m3OUCs4guK16sjH033SDEj43\nbnm0epPyXpnnhLudGZ7HFnGPmAy1Egtwaa1v1Zz9zOF1uLTu5TW3/2uUhZu5JPoW\nCK4gj2lOpSF24ehfak/ox28SAz9x8Bll3En8vnlKQavtvVSUBw0tN5SpI3WablxF\nPV1bD7zZgy9ikqWlxVR2uNzQ3eM7HmLJY7w9GpaMoG9cn8vhmNFpsDrbspaxgZDP\nCP78nbu2F+dS0vkSODWxhOJpyIGx3VIId/WAE4Eb7GZ92EPVXX79oFV4m/2dRWlT\nrOm41ZjpWV0gLdAFcjdFAalLyANCmn69ez5bm+Y4Tg/WweGIgeBOSIVQwyKw8SJB\nqPPWkrGgBPF3aQPJYeD4mp4ruszIDjGoZA71ifc0ubbuETPWT79VSaDXqDR/PRzY\nBEsmT5mxqhGICCH/\n-----END CERTIFICATE-----"
+        },
+        {
+          "name": "qureddy:certificate.role",
+          "value": "leaf"
+        },
+        {
+          "name": "qureddy:certificate.source",
+          "value": "11511f57ae43c9ca"
+        },
+        {
+          "name": "qureddy:issuer.keyid",
+          "value": "C7:56:91:54:CD:2F:5B:B4:94:4C:B4:E0:62:AC:95:FB:E8:6A:1F:9F"
+        },
+        {
+          "name": "qureddy:pubkey.sha256",
+          "value": "15973b7da8fb0816a19c4f36da2a995d0856dabac3e750a957cb526c087e9f6e"
+        },
+        {
+          "name": "qureddy:finding.97fb7ccbe589fd8e241c0a0702dbe614d7f382ca2dd1144fdb8944f0aeeda6d9.readiness",
+          "value": "not_applicable"
+        },
+        {
+          "name": "qureddy:finding.97fb7ccbe589fd8e241c0a0702dbe614d7f382ca2dd1144fdb8944f0aeeda6d9.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.97fb7ccbe589fd8e241c0a0702dbe614d7f382ca2dd1144fdb8944f0aeeda6d9.rule_id",
+          "value": "tls.cert.role.leaf"
+        },
+        {
+          "name": "qureddy:finding.97fb7ccbe589fd8e241c0a0702dbe614d7f382ca2dd1144fdb8944f0aeeda6d9.finding_type",
+          "value": "tls.cert.role"
+        },
+        {
+          "name": "qureddy:finding.97fb7ccbe589fd8e241c0a0702dbe614d7f382ca2dd1144fdb8944f0aeeda6d9.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.97fb7ccbe589fd8e241c0a0702dbe614d7f382ca2dd1144fdb8944f0aeeda6d9.runtime",
+          "value": "openssl/offline"
+        },
+        {
+          "name": "qureddy:finding.97fb7ccbe589fd8e241c0a0702dbe614d7f382ca2dd1144fdb8944f0aeeda6d9.evidence_id",
+          "value": "evidence/0000"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "cert:///lab-reissue/A-server.pem",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0000; observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig; runtime=openssl/offline"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/algorithm/rsa-3072",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "pke",
+          "algorithmFamily": "RSAES-PKCS1"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "RSA-3072",
+      "properties": [
+        {
+          "name": "qureddy:nist.ir8547.family",
+          "value": "RSA"
+        },
+        {
+          "name": "qureddy:nist.ir8547.minimum_classical_security",
+          "value": "112"
+        },
+        {
+          "name": "qureddy:nist.ir8547.scope",
+          "value": "NIST standards and guidelines; quantum-vulnerable public-key algorithms"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source",
+          "value": "https://doi.org/10.6028/NIST.IR.8547"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source_locator",
+          "value": "Table 4"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source_release",
+          "value": "NIST IR 8547 Final (2026-10-27)"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source_status",
+          "value": "final"
+        },
+        {
+          "name": "qureddy:nist.ir8547.transition",
+          "value": "deprecated-after-2030;disallowed-after-2035"
+        },
+        {
+          "name": "qureddy:readiness",
+          "value": "quantum_vulnerable"
+        },
+        {
+          "name": "qureddy:severity",
+          "value": "low"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "cert:///lab-reissue/A-server.pem",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0000; observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig; runtime=openssl/offline"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/algorithm/sha256withrsaencryption",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature",
+          "algorithmFamily": "RSASSA-PKCS1"
+        },
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.1.11"
+      },
+      "name": "sha256WithRSAEncryption",
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "cert:///lab-reissue/A-server.pem",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0000; observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig; runtime=openssl/offline"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qureddy:finding.a38f70de8739148ed71480436c7d057f414ead8b39679aec66934ac46490b03e.readiness",
+          "value": "not_applicable"
+        },
+        {
+          "name": "qureddy:finding.a38f70de8739148ed71480436c7d057f414ead8b39679aec66934ac46490b03e.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.a38f70de8739148ed71480436c7d057f414ead8b39679aec66934ac46490b03e.rule_id",
+          "value": "tls.cert.signature_algorithm"
+        },
+        {
+          "name": "qureddy:finding.a38f70de8739148ed71480436c7d057f414ead8b39679aec66934ac46490b03e.finding_type",
+          "value": "tls.cert.classical_signature"
+        },
+        {
+          "name": "qureddy:finding.a38f70de8739148ed71480436c7d057f414ead8b39679aec66934ac46490b03e.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.a38f70de8739148ed71480436c7d057f414ead8b39679aec66934ac46490b03e.runtime",
+          "value": "openssl/offline"
+        },
+        {
+          "name": "qureddy:finding.a38f70de8739148ed71480436c7d057f414ead8b39679aec66934ac46490b03e.evidence_id",
+          "value": "evidence/0000"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "crypto/algorithm/rsa-3072"
+    },
+    {
+      "ref": "crypto/algorithm/sha256withrsaencryption"
+    },
+    {
+      "ref": "crypto/certificate/leaf-11511f57ae43c9ca"
+    },
+    {
+      "ref": "endpoint",
+      "provides": [
+        "crypto/algorithm/rsa-3072",
+        "crypto/algorithm/sha256withrsaencryption",
+        "crypto/certificate/leaf-11511f57ae43c9ca"
+      ]
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "endpoint",
+      "name": "/lab-reissue/A-server.pem",
+      "type": "application"
+    },
+    "properties": [
+      {
+        "name": "qureddy:provenance.distribution",
+        "value": "container"
+      },
+      {
+        "name": "qureddy:provenance.source_dirty",
+        "value": "false"
+      },
+      {
+        "name": "qureddy:scan.axis.authentication",
+        "value": "classical"
+      },
+      {
+        "name": "qureddy:scan.axis.downgrade_resistance",
+        "value": "not_applicable"
+      },
+      {
+        "name": "qureddy:scan.axis.key_exchange",
+        "value": "not_applicable"
+      },
+      {
+        "name": "qureddy:scan.axis.protocol_hygiene",
+        "value": "not_applicable"
+      },
+      {
+        "name": "qureddy:scan.completed_at",
+        "value": "2026-12-30T02:19:55.513491+00:00"
+      },
+      {
+        "name": "qureddy:scan.display.current_hygiene",
+        "value": "Certificate trust and protocol hygiene were not assessed."
+      },
+      {
+        "name": "qureddy:scan.display.evaluation",
+        "value": "Certificate findings require review. Certificate issuer \u00b7 sha256WithRSAEncryption \u00b7 observed. Future quantum signature forgery risk."
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.hardening",
+        "value": "Certificate trust and protocol hygiene were not assessed."
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.hndl_risk",
+        "value": "An offline certificate cannot establish traffic confidentiality."
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.observed_facts",
+        "value": "Issuer signature: sha256WithRSAEncryption. Subject public key: rsaEncryption."
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.protection",
+        "value": "A classical issuer signature was observed."
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.recommended_action",
+        "value": "Review the certificate findings and plan any required reissuance. Plan a signing upgrade to reduce future quantum forgery risk."
+      },
+      {
+        "name": "qureddy:scan.display.future_quantum_risk",
+        "value": "An offline certificate cannot establish traffic confidentiality. Certificate issuer \u00b7 sha256WithRSAEncryption \u00b7 observed. Future quantum signature forgery risk."
+      },
+      {
+        "name": "qureddy:scan.display.overall_status",
+        "value": "Certificate findings require review. Certificate issuer \u00b7 sha256WithRSAEncryption \u00b7 observed. Future quantum signature forgery risk."
+      },
+      {
+        "name": "qureddy:scan.display.quantum_protection",
+        "value": "A classical issuer signature was observed."
+      },
+      {
+        "name": "qureddy:scan.effective_readiness",
+        "value": "not_applicable"
+      },
+      {
+        "name": "qureddy:scan.finding_count",
+        "value": "2"
+      },
+      {
+        "name": "qureddy:scan.headline",
+        "value": "Certificate findings require review."
+      },
+      {
+        "name": "qureddy:scan.highest_severity",
+        "value": "info"
+      },
+      {
+        "name": "qureddy:scan.hndl_exposure",
+        "value": "unknown"
+      },
+      {
+        "name": "qureddy:scan.hygiene_status",
+        "value": "action_needed"
+      },
+      {
+        "name": "qureddy:scan.id",
+        "value": "qr-scan-cert-lab-reissue-a-server-pem-20261230T021955Z-f17677cc858bf98da70d"
+      },
+      {
+        "name": "qureddy:scan.nist_quantum_security_level",
+        "value": "0"
+      },
+      {
+        "name": "qureddy:scan.nist_quantum_security_level_max",
+        "value": "0"
+      },
+      {
+        "name": "qureddy:scan.policy_id",
+        "value": "qureddy-readiness"
+      },
+      {
+        "name": "qureddy:scan.policy_version",
+        "value": "1"
+      },
+      {
+        "name": "qureddy:scan.pqc_support",
+        "value": "unknown"
+      },
+      {
+        "name": "qureddy:scan.quscore",
+        "value": "650"
+      },
+      {
+        "name": "qureddy:scan.quscore_ceiling",
+        "value": "799"
+      },
+      {
+        "name": "qureddy:scan.quscore_direction",
+        "value": "higher_is_better"
+      },
+      {
+        "name": "qureddy:scan.quscore_factors",
+        "value": "{\"factors\":[{\"category\":\"subject_key\",\"factor\":\"Subject key \\u00b7 rsaEncryption \\u00b7 3072 bits\",\"points\":110,\"source\":\"evidence/0000\"},{\"category\":\"issuer_signature\",\"factor\":\"Issuer signature \\u00b7 sha256WithRSAEncryption \\u00b7 issuer size unknown\",\"points\":40,\"source\":\"evidence/0000\"},{\"category\":\"key_usage\",\"factor\":\"Key usage \\u00b7 A compatible extended purpose is present.\",\"points\":100,\"source\":\"evidence/0000\"},{\"category\":\"validity\",\"factor\":\"Validity \\u00b7 Within validity period at scan time\",\"points\":100,\"source\":\"evidence/0000\"}]}"
+      },
+      {
+        "name": "qureddy:scan.quscore_issuer_signature_points",
+        "value": "40"
+      },
+      {
+        "name": "qureddy:scan.quscore_key_usage_points",
+        "value": "100"
+      },
+      {
+        "name": "qureddy:scan.quscore_max",
+        "value": "850"
+      },
+      {
+        "name": "qureddy:scan.quscore_method",
+        "value": "certificate-v2"
+      },
+      {
+        "name": "qureddy:scan.quscore_min",
+        "value": "300"
+      },
+      {
+        "name": "qureddy:scan.quscore_purpose",
+        "value": "Signing"
+      },
+      {
+        "name": "qureddy:scan.quscore_rating",
+        "value": "C"
+      },
+      {
+        "name": "qureddy:scan.quscore_reason",
+        "value": "Issuer key size unknown. Family credit only. Certificate only. TLS and trust paths were not assessed."
+      },
+      {
+        "name": "qureddy:scan.quscore_scope",
+        "value": "certificate"
+      },
+      {
+        "name": "qureddy:scan.quscore_status",
+        "value": "limited"
+      },
+      {
+        "name": "qureddy:scan.quscore_subject_key_points",
+        "value": "110"
+      },
+      {
+        "name": "qureddy:scan.quscore_validity_points",
+        "value": "100"
+      },
+      {
+        "name": "qureddy:scan.readiness",
+        "value": "not_applicable"
+      },
+      {
+        "name": "qureddy:scan.reason_codes",
+        "value": "classical_certificate_signature"
+      },
+      {
+        "name": "qureddy:scan.recommended_action",
+        "value": "Review the certificate findings and plan any required reissuance. Plan a signing upgrade to reduce future quantum forgery risk."
+      },
+      {
+        "name": "qureddy:scan.scanner_name",
+        "value": "cert"
+      },
+      {
+        "name": "qureddy:scan.signature_exposure",
+        "value": "[{\"algorithm\":\"sha256WithRSAEncryption\",\"basis\":\"observed\",\"description\":\"Certificate issuer \\u00b7 sha256WithRSAEncryption \\u00b7 observed. Future quantum signature forgery risk.\",\"evidence_id\":\"evidence/0000\",\"role\":\"certificate_issuer\",\"status\":\"classical\"}]"
+      },
+      {
+        "name": "qureddy:scan.started_at",
+        "value": "2026-12-30T02:19:55.481232+00:00"
+      },
+      {
+        "name": "qureddy:scan.status",
+        "value": "completed"
+      },
+      {
+        "name": "qureddy:scan.total_attempts",
+        "value": "1"
+      },
+      {
+        "name": "qureddy:target.host",
+        "value": "/lab-reissue/A-server.pem"
+      },
+      {
+        "name": "qureddy:target.locator",
+        "value": "cert:///lab-reissue/A-server.pem"
+      },
+      {
+        "name": "qureddy:target.original_input",
+        "value": "/lab-reissue/A-server.pem"
+      },
+      {
+        "name": "qureddy:target.scheme",
+        "value": "cert"
+      }
+    ],
+    "timestamp": "2026-12-30T02:19:55.514092+00:00",
+    "tools": {
+      "components": [
+        {
+          "bom-ref": "tool/openssl",
+          "name": "openssl",
+          "properties": [
+            {
+              "name": "qureddy:collector.role",
+              "value": "local-probe-runtime"
+            },
+            {
+              "name": "qureddy:openssl.path",
+              "value": "openssl"
+            }
+          ],
+          "type": "application",
+          "version": "OpenSSL 3.5.8 25 Aug 2026 (Library: OpenSSL 3.5.8 25 Aug 2026)"
+        },
+        {
+          "bom-ref": "tool/qureddy",
+          "name": "qureddy",
+          "type": "application",
+          "version": "0.15.13"
+        }
+      ]
+    }
+  },
+  "serialNumber": "urn:uuid:5c3e6b91-d7c3-418a-8177-684088a91374",
+  "version": 1,
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "annotations": [
+    {
+      "bom-ref": "annotation/finding/a38f70de8739148ed71480436c7d057f414ead8b39679aec66934ac46490b03e",
+      "subjects": [
+        "crypto/algorithm/sha256withrsaencryption"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-30T02:19:55.513491+00:00",
+      "text": "Certificate issuer signature: sha256WithRSAEncryption (classical)\nLeaf certificate subject='CN=tunala-server' was issued using sha256WithRSAEncryption as the CA/issuer signature over the certificate. This is a classical (non-post-quantum) signature algorithm. This describes the certificate's chain-of-trust signature only \u2014 it is NOT the live TLS handshake's authentication signature (CertificateVerify), which uses the leaf's own key and can use a different algorithm (issue #226). Classical RSA and ECDSA certificate signatures face future quantum signature-forgery risk. A cryptographically relevant quantum computer could enable forged certificates and service impersonation while affected issuer keys remain trusted. Long-lived trust anchors, embedded devices and industrial controllers can extend migration timelines. NIST IR 8547 \u00a7\u00a72.2.4 and 3 describe the PKI changes and coordination required for digital signature migration. Certificate issuer \u00b7 sha256WithRSAEncryption \u00b7 observed. Future quantum signature forgery risk.\nFinding reference: a38f70de8739148ed71480436c7d057f414ead8b39679aec66934ac46490b03e\nFinding hash: a38f70de8739148ed71480436c7d057f414ead8b39679aec66934ac46490b03e\nRule ID: tls.cert.signature_algorithm\nFinding type: tls.cert.classical_signature\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/offline\nEvidence IDs: evidence/0000\nConfidence: high"
+    },
+    {
+      "bom-ref": "annotation/finding/97fb7ccbe589fd8e241c0a0702dbe614d7f382ca2dd1144fdb8944f0aeeda6d9",
+      "subjects": [
+        "crypto/certificate/leaf-11511f57ae43c9ca"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-30T02:19:55.513491+00:00",
+      "text": "Certificate role: leaf\nCertificate subject='CN=tunala-server' classified as leaf. A leaf certificate binds a public key to an end entity. Its intended purpose, identity and issuer path determine where clients can use it. A post-quantum issuer signature can coexist with a classical leaf key, so the two algorithms require independent assessment. For services with long replacement cycles, plan for future impersonation risk while classical authentication keys remain trusted.\nFinding reference: 97fb7ccbe589fd8e241c0a0702dbe614d7f382ca2dd1144fdb8944f0aeeda6d9\nFinding hash: 97fb7ccbe589fd8e241c0a0702dbe614d7f382ca2dd1144fdb8944f0aeeda6d9\nRule ID: tls.cert.role.leaf\nFinding type: tls.cert.role\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/offline\nEvidence IDs: evidence/0000\nConfidence: high"
+    }
+  ]
+}

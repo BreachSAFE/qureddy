@@ -1,0 +1,33 @@
+[
+  {
+    "name": "openssl",
+    "version": "1.0.2u",
+    "foundBy": "binary-classifier-cataloger",
+    "paths": [
+      "/opt/openssl-legacy/bin/openssl",
+      "/usr/local/lib/python3.15/site-packages/qureddy/_vendor/openssl-legacy/1.0.2u/arm64/bin/openssl",
+      "/usr/local/lib/python3.15/site-packages/qureddy/_vendor/openssl-legacy/1.0.2u/x86_64/bin/openssl"
+    ]
+  },
+  {
+    "name": "openssl",
+    "version": "3.5.10-1~deb13u1",
+    "foundBy": "dpkg-db-cataloger",
+    "paths": [
+      "/var/lib/dpkg/status",
+      "/usr/share/doc/openssl/copyright",
+      "/var/lib/dpkg/info/openssl.conffiles",
+      "/var/lib/dpkg/info/openssl.md5sums",
+      "/var/lib/dpkg/info/openssl.list",
+      "/var/lib/dpkg/info/openssl.postinst"
+    ]
+  },
+  {
+    "name": "openssl",
+    "version": "3.5.8",
+    "foundBy": "binary-classifier-cataloger",
+    "paths": [
+      "/opt/openssl/bin/openssl"
+    ]
+  }
+]

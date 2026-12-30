@@ -29,6 +29,7 @@ For a walkthrough with no installation, start with the
 | Course | Question to answer | Material |
 | --- | --- | --- |
 | [Product architecture](architecture.md) | Where did a finding's six references come from? | BadSSL screenshots, a certificate bundle and field-level comparisons |
+| [Cryptographic discovery](cryptographic-discovery.md) | Which weak certificates and old binaries ship with an application? | OpenSSL source, a container inventory and certificate reports before and after reissue |
 | [DNS security](dns-security.md) | Can the team retire a gateway that still receives mail? | DNS answers, signed routes, a certificate mismatch and a delivery investigation |
 | [Email security](email-security.md) | Can a message have a classical signature and hybrid transport? | Message, DKIM key, delivery evidence and [saved exports](../../tests/artifacts/reports/) |
 | [IKE and IPsec](ike.md) | How do three replies become one finding and no tunnel grade? | A strongSwan capture explained by mode, notification and confidence |

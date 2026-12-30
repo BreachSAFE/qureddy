@@ -424,7 +424,7 @@ individual PEM file and the system CA bundle.
 Use the recorded file locations to identify where a certificate ships.
 Compare certificate fingerprints to count distinct certificates.
 
-[Reproduce these inventories](docs/reports/sample-output.md#6-trace-certificates-in-container-images) · [Scan a container image](docs/getting-started/docker.md#scan-a-container-image)
+[Find and fix weak cryptography](docs/masterclasses/cryptographic-discovery.md) · [Reproduce these inventories](docs/reports/sample-output.md#6-trace-certificates-in-container-images) · [Scan a container image](docs/getting-started/docker.md#scan-a-container-image)
 
 ### 3.6 Post-quantum certificates
 
