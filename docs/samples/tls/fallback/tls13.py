@@ -68,7 +68,7 @@ class RecordKeys:
     def _nonce(self) -> bytes:
         seq = self.seq.to_bytes(12, "big")
         self.seq += 1
-        return bytes(a ^ b for a, b in zip(self.iv, seq))
+        return bytes(a ^ b for a, b in zip(self.iv, seq, strict=True))
 
     def open(self, header: bytes, body: bytes) -> tuple[int, bytes]:
         """Return (inner content type, plaintext). Raises InvalidTag on a wrong key."""

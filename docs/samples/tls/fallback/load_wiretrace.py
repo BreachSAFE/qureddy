@@ -6,6 +6,7 @@
 
 With a key log, editcap embeds it in the pcapng so TShark decrypts the session.
 """
+
 from __future__ import annotations
 
 import csv

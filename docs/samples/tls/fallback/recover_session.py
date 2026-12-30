@@ -54,7 +54,7 @@ def main() -> int:
 
     client_hello, server_hello = c_records[0][1], s_records[0][1]
     client_random = client_hello[6:38]
-    c_group, c_share = tls13.hello_key_share(client_hello, server=False)
+    _, c_share = tls13.hello_key_share(client_hello, server=False)
     s_group, s_share = tls13.hello_key_share(server_hello, server=True)
 
     print(f"1. Public values read from the capture (TCP stream {stream})")
@@ -98,7 +98,7 @@ def main() -> int:
     pending, finished_at = b"", None
     protected = [(i, r) for i, r in enumerate(s_records) if r[0][0] == 23]
     try:
-        for position, (index, (header, body)) in enumerate(protected):
+        for position, (_, (header, body)) in enumerate(protected):
             _, plain = s_hs.open(header, body)
             messages, pending = tls13.split_handshake(pending + plain)
             for message in messages:

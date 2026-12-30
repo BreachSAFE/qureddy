@@ -313,6 +313,22 @@ max-statements = 50
                 # standalone CLIs, not modules. Adding __init__.py to
                 # claim the namespace would be dishonest.
 ]
+# docs/samples/** holds runnable lab artifacts that a reader copies out of
+# the repository and runs on their own machine. They are documentation, not
+# shipped code: no package, no public API, and the constants a reader needs
+# to see (byte offsets, group identifiers, record types) belong inline where
+# the surrounding prose explains them.
+"docs/samples/**/*.py" = [
+    "INP001",   # a sample directory is not a package
+    "PLR2004",  # protocol constants stay inline beside the prose that explains them
+    "D",        # module docstrings carry the explanation; per-function ones repeat it
+    "S101",     # a sample asserts its own preconditions rather than raising
+    "S603",     # subprocess calls are the point: they drive tshark and openssl
+    "PTH123",   # open() keeps the samples readable for copy-out
+    "PTH101",   # same, for chmod
+    "PLR0912",  # a protocol walkthrough is linear and branchy by nature
+    "PLR0915",  # same
+]
 
 # ============================================================================
 # pylint — duplicate-code (R0801) gate ONLY (#314)
