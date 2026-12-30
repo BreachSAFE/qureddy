@@ -125,7 +125,7 @@ or open a specific piece of evidence.
 | [ServerHello byte comparison](explanation/tls-adversary-exposure.svg) | [Frames 7 and 31](../concepts/why-hybrid-pq.md#read-the-serverhello-bytes) |
 | [Protected record header](explanation/tls-record-boundary.svg) | [Where the visible handshake ends](../concepts/why-hybrid-pq.md#where-the-visible-handshake-ends) |
 | [Historical HTTPS interception measurements](explanation/tls-interception-cohorts.svg) | [How to establish the scope of exposure](../concepts/why-hybrid-pq.md#4-how-to-establish-the-scope-of-exposure) |
-| [Four handshakes and two listener policies](explanation/tls-policy-frames.svg) | [Inspect the capture with Wireshark](../concepts/why-hybrid-pq.md#5-measuring-hybrid-enforcement-with-qureddy) |
+| [Three completed handshakes and one refusal](explanation/tls-policy-frames.svg) | [QuReddy App Wire Trace](../concepts/why-hybrid-pq.md#read-the-four-connections-in-qureddy-app) · [Compare listener policies](../concepts/why-hybrid-pq.md#5-measuring-hybrid-enforcement-with-qureddy) |
 | [Origin preferences and handshake retries](explanation/tls-origin-rollout.svg) | [Continuous verification](../concepts/why-hybrid-pq.md#8-continuous-verification) |
 
 ## Reference

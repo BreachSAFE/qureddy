@@ -32,7 +32,8 @@ adversary’s hands. For financial records, health information and other
 long-lived secrets, the [harvest now, decrypt later risk](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
 lasts as long as the information remains sensitive.
 
-[Open the packet analysis](#3-when-a-quantum-adversary-can-defeat-rsa-and-x25519) ·
+[Read the Wire Trace](#read-the-four-connections-in-qureddy-app) ·
+[Compare the ServerHello fields](#read-the-serverhello-bytes) ·
 [Hybrid required · 765 A (PDF)](../samples/tls/hybrid-required.pdf) ·
 [Hybrid optional · 689 B (PDF)](../samples/tls/hybrid-optional.pdf)
 
@@ -42,6 +43,7 @@ lasts as long as the information remains sensitive.
    - [A. How hybrid TLS protects a recording](#a-how-hybrid-tls-protects-a-recording)
    - [B. When the server accepts X25519 alone](#b-when-the-server-accepts-x25519-alone)
    - [Packet evidence from both listeners](#packet-evidence-from-both-listeners)
+   - [Read the four connections in QuReddy App](#read-the-four-connections-in-qureddy-app)
    - [What forward secrecy covers](#what-forward-secrecy-covers)
 2. [Where confidentiality fails](#2-where-confidentiality-fails)
    - [Passive collection on carrier networks](#passive-collection-on-carrier-networks)
@@ -57,7 +59,7 @@ lasts as long as the information remains sensitive.
    - [What a TLS metadata archive reveals](#what-a-tls-metadata-archive-reveals)
    - [Which requests crossed an exposed connection?](#which-requests-crossed-an-exposed-connection)
 5. [Measuring hybrid enforcement with QuReddy](#5-measuring-hybrid-enforcement-with-qureddy)
-   - [Two listeners, four handshakes](#two-listeners-four-handshakes)
+   - [Three completed handshakes and one refusal](#three-completed-handshakes-and-one-refusal)
    - [Compare the saved handshakes in TShark](#compare-the-saved-handshakes-in-tshark)
    - [Reading the X25519MLKEM768 report](#reading-the-x25519mlkem768-report)
 6. [TLS termination and the origin connection](#6-tls-termination-and-the-origin-connection)
@@ -72,8 +74,11 @@ A passive observer can copy encrypted traffic while both endpoints
 report success. Which records would remain confidential if the classical
 exchange failed? The lab compared two full handshakes on the same
 listener, each without a pre-shared key.
-The packet capture records negotiation. The diagrams also illustrate
-how each connection would protect application traffic.
+The [lab capture](../samples/tls/tls-policy.pcap) contains **84 loopback
+packets** across four connection attempts. Three handshakes completed.
+The fourth ended in a fatal alert. The clients sent **zero application
+requests**. The diagrams extend those handshakes to illustrate what
+would happen to a request and a copy held by a passive observer.
 
 ### A. How hybrid TLS protects a recording
 
@@ -150,37 +155,58 @@ the X25519-only client before it could send application data.
 
 ### Packet evidence from both listeners
 
-Both listeners selected **X25519MLKEM768** for the hybrid client.
-Compare the two rows where the client offered *X25519 alone*.
+At the first listener, both clients connected. At the second, the hybrid
+client still connected and the classical client received an alert.
+The hybrid client acts as a control for availability on both ports.
 
-| Client offer | Server response | Result |
+| Listener | Hybrid client | X25519-only client |
 | --- | --- | --- |
-| Frame 5 · Hybrid | Frame 7 · Hybrid | Accepted on 4443 |
-| Frame 29 · X25519 | Frame 31 · X25519 | **Accepted on 4443** |
-| Frame 53 · Hybrid | Frame 55 · Hybrid | Accepted on 4444 |
-| Frame 77 · X25519 | Frame 79 · Fatal alert 40 | **Rejected on 4444** |
+| **4443** · hybrid preferred | 5 → 7 · accepted | 29 → 31 · **accepted** |
+| **4444** · hybrid required | 53 → 55 · accepted | 77 → 79 · **fatal alert** |
 
-<details>
-<summary>Frames 7 and 31 · Compare the ServerHello bytes</summary>
+### Read the four connections in QuReddy App
 
-[![Annotated bytes from two ServerHello records. Both select TLS 1.3 and TLS_AES_256_GCM_SHA384. At frame offset 115 the hybrid group is 11 ec and standalone X25519 is 00 1d.](../diagrams/explanation/tls-adversary-exposure.svg)](../diagrams/explanation/tls-adversary-exposure.svg)
+**Four ClientHellos, three ServerHellos.** Where did the fourth
+connection end? These screenshots follow the [saved lab capture](../samples/tls/tls-policy.pcap)
+in BreachSAFE QuReddy App’s Wire Trace viewer. We loaded a copy into
+an isolated run directory for offline review.
 
-[Read the fields and offsets](#read-the-serverhello-bytes)
+**1. Find the missing reply.** The `hello` filter shows seven of the 84
+packets. Pair each client port with the server reply in the opposite
+direction. The client on port **41194** sent frame **77** to the listener
+on **4444**. Its reply falls outside this filter.
 
-</details>
+[![QuReddy App Wire Trace filtered to seven hello packets. Frame 77 is the fourth Client Hello. Only three Server Hello rows appear.](../images/tls-wire-hellos.png)](../images/tls-wire-hellos.png)
 
-<details>
-<summary>Frames 29 → 31 and 77 → 79 · Compare acceptance and rejection</summary>
+**2. Match the return path.** The `alert` filter shows one row. Frame
+**79** travels from **4444** back to **41194**. That response rules out
+a timeout for this attempt.
 
-[![Frames 5 and 7 show hybrid success on port 4443. Frames 29 and 31 show X25519 accepted. Frames 53 and 55 show hybrid success on port 4444. Frame 79 rejects the offer in frame 77.](../diagrams/explanation/tls-policy-frames.svg)](../diagrams/explanation/tls-policy-frames.svg)
+[![Wire Trace shows frame 79 from localhost port 4444 to client port 41194. The alert is fatal and the description is Handshake Failure.](../images/tls-wire-alert.png)](../images/tls-wire-alert.png)
 
-[Review the listener policies and alert](#two-listeners-four-handshakes)
+**3. Read the alert.** The expanded entry identifies TCP stream **3**,
+fatal severity **2** and [handshake failure **40**](https://www.rfc-editor.org/rfc/rfc9846.html#section-6.2).
+The server could not agree on acceptable parameters. The alert leaves
+the specific parameter unnamed.
 
-</details>
+[![QuReddy App dissection of frame 79. The TLS record version is 0x0303. The two-byte alert reports fatal handshake failure, code 40.](../images/tls-wire-detail.png)](../images/tls-wire-detail.png)
 
-The [lab capture](../samples/tls/tls-policy.pcap) records the **offers,
-selections and alert**. The tap and application traffic in diagram B
-illustrate the threat model. The lab sent *no application requests*.
+**Why does Wire Trace say TLSv1.2?** The decoder displays the
+[record header’s legacy version](https://www.rfc-editor.org/rfc/rfc9846.html#section-5.1),
+`0x0303`. This attempt ended before a ServerHello selected a protocol
+version. Counting it as a successful TLS 1.2 connection would create
+a false finding.
+
+**4. Check what changed on the successful connections.** Frames **7**
+and **31** both show TLS 1.3, a length of **4,152 bytes** and the same
+summary. Their [selected groups differ](#read-the-serverhello-bytes).
+The words *Application Data* in those rows refer to the
+[outer record type](#where-the-visible-handshake-ends). Counting them
+as HTTP requests would also give the wrong result.
+
+The [listener comparison](#three-completed-handshakes-and-one-refusal) explains why
+the fourth connection failed. To establish who authorized the client’s group list, review
+[the client policy and change history](../masterclasses/tls-security.md#b1-the-original-offer-excludes-hybrid-groups).
 
 ### What forward secrecy covers
 
@@ -305,9 +331,9 @@ Record **key transport** and **authentication** separately in the inventory.
 ### Read the ServerHello bytes
 
 [Download the four-stream PCAP](../samples/tls/tls-policy.pcap).
-The capture contains **84 packets** from two TLS listeners on loopback,
-with SNI `localhost`. **Three handshakes completed.** The fourth ended in
-an alert. *No application requests were sent.* The file contains no key log.
+All four connections used the server name `localhost`. The
+[Wire Trace overview](#read-the-four-connections-in-qureddy-app) pairs
+each offer with its reply. The file contains no key log.
 
 In Wireshark, decode TCP ports `4443` and `4444` as TLS if needed.
 Select the two replies with this display filter.
@@ -421,12 +447,13 @@ and authentication tokens from that inventory.
 
 ## 5. Measuring hybrid enforcement with QuReddy
 
-The [lab PCAP](../samples/tls/tls-policy.pcap) records four independent
-client connections. Both listeners used the same ML-DSA-87 certificate,
-TLS 1.3 and `TLS_AES_256_GCM_SHA384`. Port 4443 allowed standalone
-X25519. Port 4444 required X25519MLKEM768. Each client offered one group.
+The server on **4444** refused one client and accepted another.
+The lab configuration explains the difference.
+Both listeners used the same ML-DSA-87 certificate and TLS 1.3 cipher
+suite, `TLS_AES_256_GCM_SHA384`. Port **4443** allowed standalone X25519.
+Port **4444** required X25519MLKEM768. Each client offered one group.
 
-### Two listeners, four handshakes
+### Three completed handshakes and one refusal
 
 [![Frames 5 and 7 show hybrid success on port 4443. Frames 29 and 31 show X25519 accepted. Frames 53 and 55 show hybrid success on port 4444. Frame 79 rejects the offer in frame 77.](../diagrams/explanation/tls-policy-frames.svg)](../diagrams/explanation/tls-policy-frames.svg)
 
