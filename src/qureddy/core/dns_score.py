@@ -80,13 +80,33 @@ class DNSScore(BaseModel):
             return None
         return rule_text(DNS_POLICY, "provisional", score=str(self.score), maximum=str(maximum))
 
+    def credit_state(self, category: str) -> str:
+        """Distinguish measured credit from missing evidence and intentional Null MX."""
+        limit = MAX_POINTS[category]
+        points = next((f.points for f in self.factors if f.category == category), None)
+        if points is None:
+            if category == "dane" and self.outcome == "null_mx":
+                return "not_applicable"
+            return "credit_open"
+        if points == 0:
+            return "credit_zero"
+        return "credit_full" if points == limit else "credit_partial"
+
+    def credit_label(self, category: str) -> str:
+        """Use the same registry label in the result table and the coverage panel."""
+        return rule_text(DNS_POLICY, self.credit_state(category))
+
     def control_label(self, category: Literal["dnssec", "dane"]) -> str:
         """A measured zero is a gap. Missing evidence has no trust verdict."""
         for factor in self.factors:
             if factor.category == category:
                 state = "verified" if factor.points else "gap"
                 return rule_text(DNS_POLICY, f"{category}_{state}")
-        return rule_text(DNS_POLICY, "unverified")
+        return self.credit_label(category)
+
+    def missing_labels(self) -> dict[str, str]:
+        """Only missing rows need a control name separate from a measured factor."""
+        return {_LABELS[key]: self.credit_label(key) for key in self.gaps}
 
     @computed_field  # type: ignore[prop-decorator]
     @property

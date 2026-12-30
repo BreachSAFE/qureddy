@@ -146,12 +146,19 @@ func (c *Component) SignedItem() string {
 
 const (
 	dnsPolicyKey = "qureddy:dns.policy_factors"
+	dnsReportKey = "qureddy:dns.report"
 	signatureKey = "qureddy:scan.signature_exposure"
 )
 
 // DNSPolicy keeps policy publication, assessment coverage and quantum scope
 // separate. The engine owns their wording even when no grade is available.
 type DNSPolicy struct {
+	Refs   map[string]string `json:"-"`
+	Report struct {
+		Detail, Action, Progress, Breakdown string
+		Credit                              map[string]struct{ State, Label string }
+		Missing                             map[string]string
+	} `json:"-"`
 	DNSSECLabel string        `json:"-"`
 	DANELabel   string        `json:"-"`
 	Units       string        `json:"-"`
@@ -198,6 +205,28 @@ func (rd *ReportData) readDetails(props map[string]string) error {
 	}
 	if err := policy.validate(props); err != nil {
 		return err
+	}
+	if raw, ok := props[dnsReportKey]; ok {
+		if err := json.Unmarshal([]byte(raw), &policy.Report); err != nil {
+			return fmt.Errorf("invalid DNS report: %w", err)
+		}
+		if policy.Report.Detail == "" || policy.Report.Breakdown == "" || len(policy.Report.Credit) != len(policy.Factors) {
+			return fmt.Errorf("incomplete DNS report")
+		}
+		for _, factor := range policy.Factors {
+			if policy.Report.Credit[factor.Category].Label == "" {
+				return fmt.Errorf("missing DNS result for %s", factor.Category)
+			}
+		}
+	}
+	// Match full factor IDs to this CBOM's references, independent of property order.
+	policy.Refs = make(map[string]string, len(rd.DNSObservations))
+	for _, row := range rd.DNSObservations {
+		id := props["qureddy:dns."+row.Reference+".id"]
+		if id != "" && policy.Refs[id] != "" {
+			return fmt.Errorf("duplicate DNS evidence ID")
+		}
+		policy.Refs[id] = row.Reference
 	}
 	rd.DNSPolicy = policy
 	return nil

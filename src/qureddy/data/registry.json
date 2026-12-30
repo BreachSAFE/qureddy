@@ -299,7 +299,11 @@
       "dnssec_gap": "Incomplete chain",
       "dane_verified": "TLSA authenticated",
       "dane_gap": "Incomplete",
-      "unverified": "Unverified",
+      "credit_full": "Full credit",
+      "credit_partial": "Partial credit",
+      "credit_zero": "No credit",
+      "credit_open": "Unresolved",
+      "not_applicable": "Not applicable",
       "outcomes": {
         "saved": {
           "headline": "Saved DNS records",
@@ -311,7 +315,8 @@
         },
         "null_mx": {
           "headline": "Null MX record published",
-          "detail": "The domain signals that it accepts no inbound mail."
+          "detail": "The domain signals that it accepts no inbound mail.",
+          "remediation": "If this is intentional, no inbound DANE check is needed."
         },
         "incomplete": {
           "headline": "DNS controls awaiting verification",
@@ -326,6 +331,7 @@
           "detail": "Senders cannot verify the MX records through DNSSEC.",
           "parent_detail": "The parent returned no DS for the advertised signing key. Senders cannot authenticate the mail routes.",
           "parent_action": "Verify the DS for {zone} with your DNS provider and ask the registrar to publish it.",
+          "parent_check": "Repeat the DNS scan after publication. Confirm that DNSSEC authenticates the MX records, then check DANE on each route.",
           "remediation": "Check zone signing and the parent DS record for {zone} with your DNS provider and registrar."
         },
         "dnssec_gap": {

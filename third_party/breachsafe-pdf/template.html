@@ -163,15 +163,22 @@
     .report-table .high, .report-table .critical { color: var(--danger); font-weight: bold; }
     .report-table .medium { color: var(--caution); font-weight: bold; }
     .report-table.policy th:last-child { width: 10%; }
-    .report-table.policy th:first-child { width: 41%; }
+    .report-table.policy th:first-child { width: 46%; }
+    .report-table.policy th:nth-child(2) { width: 24%; }
+    .report-table.policy a { color: var(--accent); text-underline-offset: 2px; }
+    .report-table.policy .credit_full { color: var(--good); background: var(--good-bg); font-weight: bold; }
+    .report-table.policy :is(.credit_zero,.credit_partial) { color: var(--caution); background: var(--caution-bg); font-weight: bold; }
+    .report-table.policy th:nth-child(3):not(:last-child) { width: 18%; }
     .report-table.policy code { overflow-wrap: anywhere; font-size: 10px; }
     .report-table .caution { color: var(--caution); background: var(--caution-bg); font-weight: bold; }
-    .report-table.policy .caution td:first-child { border-left: 3px solid var(--gold); }
     .report-table.policy code { font-weight: normal; }
-    .report-table.dns th:nth-child(3) { width: 15%; }
-    .report-table.dns th:nth-child(2) { width: 13%; }
-    .report-table.dns td:first-child { font: 11px/1.3 monospace; }
-    .report-table.dns th:last-child { width: 23%; }
+    .report-table.policy tbody td { padding: 5px 8px; }
+    .report-table.dns tr:target { background: var(--action-bg); }
+    .report-table.dns th:nth-child(3) { width: 12%; }
+    .report-table.dns th:nth-child(2) { width: 38%; }
+    .report-table.dns th:nth-child(4) { width: 14%; }
+    .report-table.dns td:nth-child(-n+2) { font: 10.5px/1.3 monospace; }
+    .report-table.dns th:last-child { width: 19%; }
     .report-hero .scope { display: block; font-size: 12px; margin: 0 0 6px; }
     .report-hero .grade-note { margin-top: 5px; font-size: 12px; }
     .report-path .report-label { color: inherit; }
@@ -264,7 +271,8 @@
         {{else if .DNSPolicy}}
         <span class="report-label">DNS policy</span>
         <h2>{{or .Scan.Headline .DNSPolicy.Coverage}}</h2>
-        <p>{{.Scan.QuScoreReason}}</p>
+        <p>{{or .DNSPolicy.Report.Detail .Scan.QuScoreReason}}</p>
+        {{with .DNSPolicy.Report.Action}}{{$action = .}}{{end}}
         {{else}}
         <span class="report-label">{{if $mail}}EMAIL SECURITY{{else}}{{upper .Scan.ScannerName}} assessment{{end}}</span>
         <h2>{{or .Scan.Headline .Scan.DisplayEvaluationProtection .Scan.QuScoreReason "Assessment unavailable"}}</h2>
@@ -339,7 +347,8 @@
         <strong>{{.DNSPolicy.DNSSECLabel}}</strong></div>
       <div class="{{$dane}}"><span class="report-label">SMTP DANE</span>
         <strong>{{.DNSPolicy.DANELabel}}</strong></div>
-      <div><span class="report-label">Coverage</span><strong>{{.DNSPolicy.Coverage}}</strong></div>
+      <div><span class="report-label">Coverage</span><strong>{{.DNSPolicy.Coverage}}</strong>
+        {{with .DNSPolicy.Report.Breakdown}}<span>{{.}}</span>{{end}}</div>
       {{with .InventoryLevels}}<div><span class="report-label">NIST inventory</span><strong>{{.}}</strong></div>{{end}}
     </section>
     {{end}}
@@ -460,20 +469,23 @@
     {{with .DNSPolicy}}
     <section>
       <div class="report-line">
-        <h2 class="label font-mono">Measured DNS controls</h2>
+        <h2 class="label font-mono">DNS controls</h2>
         <p class="detail-line">{{if $.Scan.QuScore}}{{.Units}} of {{.Budget}} policy units{{else}}{{.Units}} measured units · full budget {{.Budget}}{{end}}</p>
       </div>
-      {{with .Factors}}
       <table class="report-table policy">
-        <thead><tr><th>DNS control</th><th>Source ID</th><th>Units</th></tr></thead>
+        <thead><tr><th>DNS control</th><th>Source ID</th>{{if .Report.Breakdown}}<th>Result</th>{{end}}<th>Units</th></tr></thead>
         <tbody>
-        {{range .}}
-          <tr{{if eq .Category "dnssec" "dane"}} class="{{$.DNSPolicy.Control .Category}}"{{end}}><td>{{.Label}}</td><td><code>{{.Source}}</code></td><td class="font-mono">{{.Points}}</td></tr>
+        {{range .Factors}}
+          <tr><td>{{.Label}}</td><td><code>{{with index $.DNSPolicy.Refs .Source}}<a href="#{{.}}">{{.}}</a>{{else}}{{.Source}}{{end}}</code></td>
+            {{if $.DNSPolicy.Report.Breakdown}}{{$credit := index $.DNSPolicy.Report.Credit .Category}}<td class="{{$credit.State}}">{{$credit.Label}}</td>{{end}}
+            <td class="font-mono">{{.Points}}</td></tr>
+        {{end}}
+        {{range $control, $status := .Report.Missing}}
+          <tr><td>{{$control}}</td><td>—</td><td>{{$status}}</td><td>—</td></tr>
         {{end}}
         </tbody>
       </table>
-      {{end}}
-
+      {{with .Report.Progress}}<p class="detail-line">{{.}}</p>{{end}}
     </section>
     {{end}}
 
@@ -481,11 +493,11 @@
     <section class="dns-observations">
       <h2>DNS observations</h2>
       <table class="report-table dns">
-        <thead><tr><th>Owner</th><th>Type</th><th>Response</th><th>Reported DNSSEC</th></tr></thead>
+        <thead><tr><th>Source ID</th><th>Owner</th><th>Type</th><th>Response</th><th>Reported DNSSEC</th></tr></thead>
         <tbody>
           {{$live := $.LiveDNS}}
           {{range .}}
-          <tr><td class="font-mono">{{.Name}}</td><td>{{.RRType}}</td><td>{{.Status}}</td>
+          <tr id="{{.Reference}}"><td>{{.Reference}}</td><td class="font-mono">{{.Name}}</td><td>{{.RRType}}</td><td>{{.Status}}</td>
             <td{{if and $live (ne .Status "error")}}{{if eq .DNSSEC "secure"}} class="positive"{{else if eq .DNSSEC "insecure"}} class="caution"{{else if eq .DNSSEC "bogus"}} class="high"{{end}}{{end}}>{{.DNSSEC}}</td></tr>
           {{end}}
         </tbody>
