@@ -19,6 +19,7 @@ selection below before running the command on a networked host.
 2. [Live domain checks](#live-domain-checks)
 3. [Use a trusted DNS validator](#use-a-trusted-dns-validator)
 4. [Collect an original from a test inbox](#collect-an-original-from-a-test-inbox)
+   - [Configure a loopback mail zone](#configure-a-loopback-mail-zone)
 5. [Try the sample profiles](#try-the-sample-profiles)
 6. [Select a domain or message](#select-a-domain-or-message)
 7. [Interpret combined receipts](#interpret-combined-receipts)
@@ -66,7 +67,7 @@ A DNS error leaves the affected policy unassessed. If every mail policy
 and route lookup fails, a domain check still writes a report and exits 2,
 even if BIMI was available. Plain DNS establishes no DNSSEC trust. A domain
 check leaves the sending IP, SMTP session and mail server certificate
-unassessed. The [policy QuScore](../quscore-methods.md#4-email) grades the
+unassessed. The [policy QuScore](../reports/quscore-methods.md#4-email) grades the
 published controls. A combined inbox scan keeps this grade separate from
 the message QuScore.
 
@@ -149,7 +150,7 @@ The [lab setup](#configure-a-loopback-mail-zone) uses a separate
 
 Check **Validating resolver** in coverage. The resolver validates the chain,
 so **Local chain validation** stays `not_run`. See
-[DNS evidence](../explanation/smtp-dane.md#reading-smtp-dane-coverage)
+[DNS evidence](../concepts/smtp-dane.md#reading-smtp-dane-coverage)
 for the difference between a lookup result and a trusted mail route.
 
 ## Collect an original from a test inbox
@@ -219,7 +220,7 @@ For a signed zone, replace that number with an object containing `port`
 and `dnskey`. Set `dnskey` to the public signing key's DNSKEY record data
 (flags, protocol, algorithm and base64 key) from the zone administrator.
 Only direct positive answers signed by that key can earn `secure`.
-Check [coverage](../explanation/smtp-dane.md#reading-smtp-dane-coverage)
+Check [coverage](../concepts/smtp-dane.md#reading-smtp-dane-coverage)
 separately for delegation, negative answers and peer validation.
 
 For delegated validation, use `validator_name` with the TLS port of a
@@ -239,7 +240,7 @@ Both [validator configurations](#use-a-trusted-dns-validator) reject failed
 TLS checks and incomplete replies without a plaintext retry. TXT, CAA and
 TLSA answers may include a complete chain of aliases within the selected
 resolver's scope. The original policy or SMTP service name stays in evidence.
-See [SMTP DANE coverage](../explanation/smtp-dane.md#reading-smtp-dane-coverage).
+See [SMTP DANE coverage](../concepts/smtp-dane.md#reading-smtp-dane-coverage).
 
 To check a running local HTTPS policy service, add the optional `sts_port`
 to the same object. For example, a DNS server on port 15553 and a policy
@@ -286,7 +287,7 @@ unset QUREDDY_EMAIL_DIR
 | [sender.test](../../tests/fixtures/email/profiles/sender.test.json) | `provider` | **400 (F)** | A Microsoft receiver reported a DKIM pass (+100) and a DMARC failure. Its composite authentication result is separate. |
 | [exchange.test](../../tests/fixtures/email/profiles/exchange.test.json) | `transport` | **Ungraded** | The server advertised STARTTLS. The saved log lacks a negotiated cipher, so the status is `insufficient`. |
 
-The [policy breakdown](../how-to/scan/masterclass/email-security.md#4-check-published-policy)
+The [policy breakdown](../masterclasses/email-security.md#4-check-published-policy)
 shows why the MTA-STS indicator earned 25 points. The saved document
 cannot establish its HTTPS origin. The SMTP TLSA records describe
 publication. A certificate match requires a connection to the server.
@@ -333,33 +334,13 @@ uv run --locked qureddy scan email tests/fixtures/email/delivery.eml \
   --offline --dkim-key tests/fixtures/email/delivery-key.txt
 ```
 
-An explicit DKIM key takes precedence over automatic key selection.
+This fixture exits `0` and reports a DKIM verdict of `pass`. The command
+checks the saved message with the matching public key. An explicit DKIM
+key takes precedence over automatic key selection.
 If no supported signature matches the explicit key, QuReddy exits 4.
 With no explicit key, a missing saved key leaves the signature unchecked.
 
 [![For one supported signature, an unmatched explicit key causes exit 4. Automatic lookup needs an enabled profile and a matching key. Otherwise the signature stays unchecked.](../diagrams/scanners/offline-dkim-key.svg)](../diagrams/scanners/offline-dkim-key.svg)
-
-<details>
-<summary>How a saved DKIM key affects an offline message check</summary>
-
-```mermaid
-flowchart TD
-    accTitle: How a saved DKIM key affects an offline message check
-    accDescr: For one supported signature, an unmatched explicit key causes exit 4. Automatic lookup needs an enabled profile and a matching key. Otherwise the signature stays unchecked.
-    Signature["One supported DKIM signature"]:::focus --> Key{"Explicit key?"}
-    Key -->|Yes| Supplied{"Owner matches?"}
-    Supplied -->|Yes| Verify["Verify the signature"]:::result
-    Supplied -->|No| Error["Exit 4"]
-    Key -->|No| Profile{"Profile enabled?"}
-    Profile -->|Yes| Saved{"Matching saved key?"}
-    Profile -->|No| Unknown["Signature unchecked"]
-    Saved -->|Yes| Verify
-    Saved -->|No| Unknown
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 For each ARC set, `evidence[].email.arc.signatures` lists the message signature
 (`ams`) and seal (`seal`) with their instance, signing owner and declared

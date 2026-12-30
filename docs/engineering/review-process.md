@@ -38,29 +38,6 @@ describe the checks to confirm before merge.
 
 [![The author submits a focused change and its checks. A reviewer assesses the evidence. The author addresses open findings before a maintainer checks approval and merge requirements.](../diagrams/engineering/pull-request-review.svg)](../diagrams/engineering/pull-request-review.svg)
 
-<details>
-<summary>Review one pull request against its evidence</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Review one pull request against its evidence
-    accDescr: The author submits a focused change and its checks. A reviewer assesses the evidence. The author addresses open findings before a maintainer checks approval and merge requirements.
-    Branch["Branch from current main"] --> PR["Open a pull request"]:::focus
-    PR --> Review["Review the diff"]
-    PR --> Verify["Check the evidence"]
-    Review --> Decision{"Open findings?"}
-    Verify --> Decision
-    Decision -->|Yes| Author["Address feedback and repeat affected checks"]
-    Author --> PR
-    Decision -->|No| Ready{"Approvals and required checks satisfied?"}
-    Ready -->|No| Hold["Hold the merge"]
-    Ready -->|Yes| Merge["Merge and verify main"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
 ## 2. Check the evidence
 
 | Change | What the reviewer checks |

@@ -96,4 +96,4 @@ empty filter. Use one value per domain, day, metric and filter. Check
 coverage for failed, incomplete or empty responses. An absent report
 has coverage `not_run`.
 
-[Input priority](email.md#email-input-priority) · [Policy and signatures](../../explanation/email-policy.md)
+[Input priority](email.md#email-input-priority) · [Policy and signatures](../../concepts/email-policy.md)

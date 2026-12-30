@@ -14,7 +14,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](README.md)
 
-A finding explains a rule decision. The assessment summarizes a defined subject. A scan can record useful observations even when the available evidence leaves that subject ungraded.
+The [saved Cloudflare PQ test report](../samples/tls/pq.cloudflareresearch.com.json)
+shows hybrid readiness, critical findings and a grade of **600 (C)**.
+To decide which connections still need attention, trace each finding to
+the probe that produced it.
 
 ## Contents
 
@@ -35,6 +38,24 @@ A native result preserves three kinds of information that often change independe
   concern a different asset from the one that supplied the evidence.
 - **The summary** records the assessment for its scope. Readiness, highest
   severity and QuScore have [separate evaluation rules](#evaluation-and-policy).
+
+Two TLS 1.3 connections in that report used different key exchanges.
+Match each finding’s `evidence_ids` to `evidence[].id` and read the
+observation’s `probe_role` and `negotiated_group`.
+
+[![The hybrid readiness probe negotiated X25519MLKEM768. The classical control probe negotiated X25519 alone on another connection.](../diagrams/reporting/tls-control-probes.svg)](../diagrams/reporting/tls-control-probes.svg)
+
+The `hybrid_readiness` probe established that the server accepted
+X25519MLKEM768. The `classical_control` probe established that it also
+accepted X25519 alone. The latter observation supports both a low-severity
+finding and a 30-point deduction in `summary.quscore.factors`. The
+critical findings came from separate TLS 1.0 checks that recorded
+`DES-CBC3-SHA`. The [score breakdown](../reports/quscore.md#4-what-do-the-reports-show)
+shows how these exposures affected the grade.
+
+After changing the server policy, check that the hybrid probe still
+negotiates and the control records a rejection. A timeout leaves the
+fallback question open.
 
 ## Canonical identifiers
 

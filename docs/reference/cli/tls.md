@@ -68,7 +68,7 @@ The [profile catalog](../starttls-profiles.md#3-profile-catalog) covers
 | Option | Default | Effect |
 | --- | --- | --- |
 | `--openssl PATH` | [Automatic](environment.md#openssl-selection) | Select the primary OpenSSL executable |
-| `--skip-legacy-openssl` | Off | Skip the [optional helper](../../explanation/legacy-openssl.md). The primary runtime still runs its own probes. |
+| `--skip-legacy-openssl` | Off | Skip the [optional helper](../../concepts/legacy-openssl.md). The primary runtime still runs its own probes. |
 | `--timeout SECONDS` | `30` | Allow 1 to 300 seconds for **each** capability check, handshake, legacy probe or certificate operation |
 
 Total runtime can exceed the timeout. Use [coverage](../json-schema.md#51-coverage-receipts)
@@ -91,8 +91,8 @@ qureddy scan tls www.example.org --retry-on target_connect_failed --retries 1 --
 Read `summary.quscore.scope` for the selected session, probe or offer.
 A measured protocol and accepted cipher suite support a transport subtotal.
 An ambiguous or missing endpoint leaf can leave that subtotal provisional.
-Follow [the factors](../../quscore-methods.md#scoring-pillars) to their evidence
+Follow [the factors](../../reports/quscore-methods.md#scoring-pillars) to their evidence
 IDs. Highest severity covers all findings, including accepted alternatives
 outside the selected session.
 
-[Shared options](../cli.md#shared-scan-options) · [TLS walkthrough](../../how-to/scan-tls.md) · [STARTTLS profiles](../starttls-profiles.md) · [Output formats](output.md)
+[Shared options](../cli.md#shared-scan-options) · [TLS walkthrough](../../scans/tls.md) · [STARTTLS profiles](../starttls-profiles.md) · [Output formats](output.md)

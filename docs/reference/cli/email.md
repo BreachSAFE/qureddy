@@ -20,7 +20,7 @@ qureddy scan email [OPTIONS] TARGET [FILE]
 
 The default report is `rich4`. See [email input flags](#dns-and-email-options)
 and [shared scan options](../cli.md#shared-scan-options). The subject determines
-which [email assessment](../../quscore-methods.md#4-email) applies.
+which [email assessment](../../reports/quscore-methods.md#4-email) applies.
 
 ## Contents
 
@@ -103,4 +103,4 @@ qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 -vvv
 Inbox collection adds message, signing key and live policy checks.
 Combining `--inbox` with a file, pipe, `--offline` or `--dkim-key` exits `4`.
 
-[Policy and signatures](../../explanation/email-policy.md) · [Mail profiles](../email-profiles.md)
+[Policy and signatures](../../concepts/email-policy.md) · [Mail profiles](../email-profiles.md)

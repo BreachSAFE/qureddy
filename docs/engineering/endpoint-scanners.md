@@ -14,7 +14,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Engineering](README.md)
 
-Trace how TLS handshakes, SSH offers and IKE replies reach a native report. Each scanner needs different evidence to justify a conclusion.
+A TLS server can negotiate a hybrid exchange on one connection and
+accept a classical fallback on another. SSH stops at the server’s list of offers.
+An IKE rejection identifies the outcome of one proposal. Check what
+each scanner collected before attributing a choice to a client.
 
 ## Contents
 
@@ -67,12 +70,26 @@ shows why a finding and an inventory component can cite different evidence.
 
 ## TLS assessment
 
-To explain a TLS score, start with `summary.quscore.factors`. Resolve each
-nonempty `source` against `evidence[].id`. The source build checks these references
-and points when reloading the result. For an aggregate penalty, use
-`protocols_offered` and `weak_ciphers_found` to identify the affected
-versions and families. The [BadSSL breakdown](../quscore.md#badssl-398-f)
-shows how the factors add up to **398 (F)**.
+Resolve each `summary.quscore.factors[].source` against `evidence[].id`.
+The [replay validator](../../src/qureddy/core/score_policy.py) recalculates
+the score from the observations. To see why two negotiations have opposite
+effects on one score, run this query from the repository root with `jq`.
+
+```sh
+jq -r '
+  INDEX(.evidence[]; .id) as $records
+  | .summary.quscore.factors[]
+  | $records[.source] as $row
+  | select($row.probe_role != null)
+  | [$row.probe_role, .factor, .points] | @tsv
+' docs/samples/tls/pq.cloudflareresearch.com.json
+```
+
+The `hybrid_readiness` probe supplied `X25519MLKEM768` (+125), TLS 1.3
+(+140) and AES-256-GCM (+110). The `classical_control` probe succeeded
+with `X25519` alone (−30). The filter omits the issuer signature and
+legacy exposures. Include those to reproduce the
+[600 (C) session score](../reports/quscore.md#cloudflare-pq-test-600-c).
 
 ## SSH and IKE pipelines
 
@@ -100,12 +117,12 @@ the socket to the terminal.
 [`read_kexinit_offer`](../../src/qureddy/scanners/ssh/probe.py) parses the
 banner and KEXINIT lists before login. An [`offered` score](../../src/qureddy/core/ssh_score.py)
 requires successful, classified key exchange and host key offers from one
-server. The source build excludes failed and inferred records.
+server. The scorer excludes failed and inferred records.
 At least one `ssh.kex` record must have a value for
 `nist_quantum_security_level`. Zero means classified with no NIST
 category. An absent value cannot establish that baseline. A recognized
 hybrid without a level can still earn credit alongside a classified
-exchange. The [SSH point table](../quscore-methods.md#3-ssh-offers)
+exchange. The [SSH point table](../reports/quscore-methods.md#3-ssh-offers)
 shows how the best exchange and the weakest fallback affect the grade.
 
 ## IKE
@@ -119,4 +136,4 @@ IKEv1 support scores 300 (F) for protocol exposure.
 Compare [SSH offers with IKE replies](../masterclasses/architecture.md#ssh-offers-and-ike-replies)
 or [trace three rejections to one finding](../masterclasses/ike.md#2-reconstruct-a-rejection).
 
-[Scanner contract](../reference/scan-contract.md) · [OpenSSL runtimes](../explanation/legacy-openssl.md) · [Assessment](../architecture/assessment.md)
+[Scanner contract](../reference/scan-contract.md) · [OpenSSL runtimes](../concepts/legacy-openssl.md) · [Assessment](../architecture/assessment.md)

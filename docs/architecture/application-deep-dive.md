@@ -14,7 +14,9 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](README.md)
 
-Start at the command handler to trace a scan. The handler selects the implementation and decides what happens to its return value.
+Both `scan tls` and `scan image` can produce a CycloneDX inventory.
+Only the TLS command in this pair builds a native assessment. Start at the
+handler to see where the inventory comes from and which reports are available.
 
 ## Contents
 
@@ -47,6 +49,16 @@ the commands on Typer's `scan_app`. Follow each handler to the code that collect
 shortcuts before Typer dispatches to a handler. The [CLI reference](../reference/cli.md)
 lists the accepted inputs.
 
+The [system diagram](architecture.md#components-and-data-flow) shows
+where the CLI hands a native result to its writers. For TLS, SSH and IKE
+the registry first selects a collector using a source descriptor.
+
+[![The registry uses the source to select a collector. The CLI passes the parsed target and timeout to scan and renders the returned ScanResult.](../diagrams/reference/endpoint-dispatch.svg)](../diagrams/reference/endpoint-dispatch.svg)
+
+The separate
+[MCP entry point](../../src/qureddy/mcp/_server.py) calls the TLS or SSH
+scanner directly and returns the result as structured data.
+
 TLS, IKE and wallet use [`_execute_scan`](../../src/qureddy/cli/_execute.py).
 It calls `scanner.scan` and returns a result and exit code. For TLS,
 [`NativeTLSCollector`](../../src/qureddy/collectors/native.py) forwards the
@@ -54,38 +66,14 @@ parsed target and timeout to [`TLSScanner.scan`](../../src/qureddy/scanners/tls/
 SSH handles exceptions in [`_run_ssh_probe`](../../src/qureddy/cli/ssh.py).
 Certificate, DNS and email handlers call their own report builders.
 All seven handlers pass the result to [`_render`](../../src/qureddy/cli/_render.py).
+For a native CBOM the [writer](../../src/qureddy/output/cbom.py) uses that
+result to link [findings to observations](../reference/cbom.md#7-findings-evidence-and-verdicts).
 
 For `dir` and `image`, [`_scan_artifact`](../../src/qureddy/cli/artifact.py)
 calls [`CbomkitTheiaAdapter.run`](../../src/qureddy/scanners/artifact/adapter.py).
 The adapter checks the returned JSON for a CycloneDX document. `--output`
 writes `CollectionResult.artifact_cbom` byte for byte. Standard output adds
 a trailing newline if needed. These commands bypass scoring and bundling.
-
-<details>
-<summary>Trace the calls between packages in Mermaid</summary>
-
-```mermaid
-flowchart TD
-    accTitle: QuReddy packages and the two report paths
-    accDescr: The CLI routes native scans to scanners. Shared core code supplies identities and registry guidance. Scanners return a ScanResult to the CLI for rendering. Directory and image commands write Theia's CBOM directly.
-    CLI["cli/main.py<br/>Route the command"]:::focus
-    CLI -->|Native scan| Scan["scanners/<br/>Collect and assess evidence"]
-    Data["data/registry.json"] --> Rules["core/rules.py<br/>Merge guidance"]
-    Rules -->|Rule metadata| Result["core/models.py<br/>ScanResult"]:::focus
-    IDs["core/ids.py"] -->|Assign IDs and link evidence| Result
-    Scan -->|Assemble| Result
-    Result -->|Return to CLI| Render["cli/_render.py<br/>Dispatch requested formats"]
-    Render -->|Same result| Reports["output/<br/>Render each report"]:::result
-    CLI --> Dir["scan dir"]
-    CLI --> Image["scan image"]
-    Dir --> Adapter["scanners/artifact/adapter.py<br/>Run Theia"]
-    Image --> Adapter
-    Adapter -->|artifact_cbom| Inventory["cli/artifact.py<br/>Write the CBOM"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 ## Collection contracts and registry
 

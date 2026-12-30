@@ -51,10 +51,10 @@ qureddy scan cert tests/fixtures/certs/self_signed.pem --openssl "$openssl_path"
 The sample's key usage leaves its assessment `insufficient`.
 Inspect `summary.quscore_reason` for the reason.
 
-[One certificate](../../quscore-methods.md#5-offline-certificates) can earn a grade
+[One certificate](../../reports/quscore-methods.md#5-offline-certificates) can earn a grade
 for its subject key, issuer signature, usage and validity. Directories and
 multi-certificate files yield inventories. Trust-path validation falls
 outside this check. A missing path exits `4`, an unusable OpenSSL exits
 `3` and a scan with zero readable certificates exits `2`.
 
-[Shared options](../cli.md#shared-scan-options) · [Certificate and TLS results](../../how-to/sample-output.md#5-compare-certificate-and-tls-results) · [Output formats](output.md)
+[Shared options](../cli.md#shared-scan-options) · [Certificate and TLS results](../../reports/sample-output.md#5-compare-certificate-and-tls-results) · [Output formats](output.md)

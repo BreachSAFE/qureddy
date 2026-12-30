@@ -41,29 +41,6 @@ if the evidence is incomplete or authorization is missing.
 
 [![Check the candidate artifacts, release notes and CI results. A maintainer authorizes publication. Verify the resulting files separately.](../../diagrams/engineering/publication-review.svg)](../../diagrams/engineering/publication-review.svg)
 
-<details>
-<summary>Review release readiness and publication authority</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Review release readiness and publication authority
-    accDescr: Check the candidate artifacts, release notes and CI results. A maintainer authorizes publication. Verify the resulting files separately.
-    Candidate["Release candidate"]:::focus
-    Candidate --> Gate["Verify the package artifacts"]
-    Candidate --> Notes["Check the changelog and notes"]
-    Candidate --> CI["Review CI results"]
-    Gate --> Review{"Ready and authorized?"}
-    Notes --> Review
-    CI --> Review
-    Review -->|No| Hold["Hold publication"]
-    Review -->|Yes| Publish["Publish the GitHub release"]
-    Publish --> Verify["Verify the published files"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
 The [package workflow](../../../.github/workflows/release.yml) builds new
 archives. A manual dispatch exercises the build and attestation steps.
 Only a published GitHub release triggers signing, signature verification

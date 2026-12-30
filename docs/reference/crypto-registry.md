@@ -14,8 +14,6 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
 
-[![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
-
 Use a finding’s `rule_id` to look up guidance and its `evidence_ids` to
 check what QuReddy observed. The [finding registry](../../src/qureddy/data/registry.json)
 supplies text, citations and weakness mappings. Separate code selects
@@ -37,31 +35,13 @@ collectors, resolves algorithm names and calculates scores.
 | Which algorithm properties are known? | `oid`, `classical_security_level`, `nist_quantum_security_level` | [Cryptographic metadata](../../src/qureddy/core/crypto_metadata.py) |
 | What triggered the finding? | `findings[].rule_id` and `evidence_ids` | Scanner rules such as [TLS readiness policy](../../src/qureddy/core/policy.py), [SSH algorithm classification](../../src/qureddy/core/ssh_algorithms.py) and [IKE findings](../../src/qureddy/scanners/ike/classify.py) |
 | Where did the recommendation and CWE come from? | `references`, `remediation`, `cwe_ids` | [Rule lookup](../../src/qureddy/core/rules.py) and [finding registry mappings](json-schema.md#finding-registry) |
-| What earned points? | `summary.quscore.method`, `scope` and `factors` | [Eligible assessments](../../src/qureddy/core/score_policy.py) and the [QuScore methods](../quscore-methods.md) |
+| What earned points? | `summary.quscore.method`, `scope` and `factors` | [Eligible assessments](../../src/qureddy/core/score_policy.py) and the [QuScore methods](../reports/quscore-methods.md) |
 
 A single observation can support a finding and contribute to a score.
 Follow the evidence links for each separately. A rule can have a
 recommendation without a CWE or a score.
 
 [![A finding cites evidence by ID and links to guidance by rule ID. A score factor can cite an observation independently. The observation carries protocol identifiers and algorithm properties.](../diagrams/reference/registry-lookup.svg)](../diagrams/reference/registry-lookup.svg)
-
-<details>
-<summary>Tracing a finding and a score to evidence</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Tracing a finding and a score to evidence
-    accDescr: A finding cites evidence by ID and links to guidance by rule ID. A score factor can cite an observation independently. The observation carries protocol identifiers and algorithm properties.
-    Finding["Finding"]:::focus -->|rule_id| Guidance["Registry guidance"]
-    Finding -->|evidence_ids| Evidence["Observation"]:::result
-    Factor["Score factor"] -->|when source is an evidence ID| Evidence
-    Evidence --> Names["Protocol identifiers"]
-    Evidence --> Facts["Algorithm properties"]
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 ## 2. Read a protocol identifier
 

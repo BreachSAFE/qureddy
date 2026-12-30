@@ -30,12 +30,16 @@ and `jq`. Choose a fresh output file.
 
 ```sh
 qureddy scan dns tests/fixtures/dns/snapshot.json --offline --format json -o dns-report.json
-jq '.summary.quscore | {coverage, units, gaps, score}' dns-report.json
+jq '.summary.quscore | {coverage, units, gaps, status, score, rating, completion_max}' dns-report.json
 ```
 
-Expect `1/7 controls assessed`, zero units, six gaps and a null score.
-[Trace the SPF factor](../../how-to/read-dns-report.md#trace-a-score-factor)
-to see why zero counts as a measurement.
+Expect exit `0` and `1/7 controls assessed`. The
+[missing SPF policy](../../scans/dns.md#trace-a-score-factor)
+earns zero units. With six gaps, `status` is `provisional`, `score` is
+`300` and `rating` is null. The `completion_max` of `758` shows what
+full credit on those six controls would yield. A report with no measured
+controls has an [insufficient assessment](../json-schema.md#10-summary)
+and a null score.
 
 ## Snapshot envelope
 
@@ -68,4 +72,4 @@ rule also applies to TLSA owners for hosted mail.
 | `unsigned_delegation` or `optout_span` | One enclosing normalized name for an insecure path. An Opt-Out interval leaves child existence unknown. |
 | `ds_queries`, `dnskey_queries` | Up to eight combined attempts per row. Each DNSKEY query requires its own listed DS question for a direct child. |
 
-[DNS exit codes](dns.md#dns-report-and-exits) · [Response fields](../dns-observations.md#public-observation-fields) · [Read a report](../../how-to/read-dns-report.md)
+[DNS exit codes](dns.md#dns-report-and-exits) · [Response fields](../dns-observations.md#public-observation-fields) · [Read a report](../../scans/dns.md)

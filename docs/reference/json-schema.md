@@ -9,8 +9,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
 
-[![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
-
 TLS, SSH, IKE, certificate, wallet, DNS and email scans use
 `--format json` for the `qureddy.scan.v2` document. Each scanner supplies
 its own evidence and coverage. See the [finding registry](#finding-registry)
@@ -71,22 +69,11 @@ separate rows in the [JSONL projection](#13-jsonl-projection).
 
 [![Match each evidence ID in a finding to an evidence record. Resolve asset IDs on the finding and each observation independently. Use the finding hash to compare conclusions across runs.](../diagrams/reference/json-links.svg)](../diagrams/reference/json-links.svg)
 
-<details>
-<summary>Tracing a finding in scan.json</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Tracing a finding in scan.json
-    accDescr: Match each evidence ID in a finding to an evidence record. Resolve asset IDs on the finding and each observation independently. Use the finding hash to compare conclusions across runs.
-    Finding["findings[]"]:::focus -->|evidence_ids| Evidence["evidence[].id"]
-    Finding -->|asset_id| Asset["assets[].id for the finding"]
-    Evidence -->|asset_id| Observed["assets[].id for the observation"]
-    Finding -->|finding_hash| Compare["Compare across runs"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
+In the [saved Cloudflare PQ test report](../samples/tls/pq.cloudflareresearch.com.json),
+find the rule `tls.classical.negotiated_x25519`. Follow its `evidence_ids`
+to the observation with `probe_role` set to `classical_control`. The
+same evidence ID appears in `summary.quscore.factors[].source` for
+`Standalone X25519 accepted`. Both records describe one connection.
 
 ## 3. Scan metadata
 
@@ -143,7 +130,7 @@ and `starttls_mode: smtp`. For `smtps://host:465`, both use
 the requested mode, even when a connection fails. Check the SMTP coverage
 and negotiated evidence to establish whether the session succeeded.
 
-The [DNS report model](../explanation/dns-evidence.md) uses an internal
+The [DNS report model](../concepts/dns-evidence.md) uses an internal
 identifier such as `qureddy:dns:qureddy.test` for both a
 [live domain](cli/dns.md#mail-domain-dns) and a [saved snapshot](cli/dns-snapshots.md#saved-dns-snapshots).
 For `scan cert`, `original_input` and `host` carry the resolved source path.
@@ -237,6 +224,9 @@ It is not a favorable or unfavorable result.
 | `dns` | optional object | Owner, record type, response state, reported DNSSEC status, observation time, source and optional TTL. Positive answers include `rrset_sha256`. Failed lookups may include numeric `ede_codes`. Raw record values and resolver error text are excluded. |
 | `dns.source` | string | Observation source. Live validation uses `loopback-pinned-dnskey` or `loopback-validating-resolver`. A [saved snapshot](cli/dns-snapshots.md#saved-dns-snapshots) cannot establish live trust. |
 | `dns.ds_queries`, `dns.dnskey_queries` | optional arrays | Names queried for DS and DNSKEY records during validation |
+| `dns.keys[]`, `dns.delegations[]` | optional arrays | [Public key fingerprints and delegation digests](dns-observations.md#public-observation-fields) published in the answer |
+| `dns.delete_signal` | optional boolean | Present and true for a recognized CDS or CDNSKEY deletion request. Such an answer omits both inventory arrays. |
+| `dns.details[]` | optional array | RRSIG metadata for the signed records, including the [validity window at capture time](dns-observations.md#signature-replay) |
 | `dns.unsigned_delegation`, `dns.optout_span` | optional strings | Name covered by proof of an unsigned delegation or an Opt-Out span. Only one can appear. |
 | `dns.publication` | optional object | Direct TXT or MX decision with `control` and `state`. For selected routes, `route_digests` contains the sorted SHA-256 digests of expected SMTP TLSA owner names. |
 | `dns.caa` | optional object | Direct issuer names in `issue` and `issuewild`, reporting schemes in `iodef_schemes`, and flags for malformed or unknown critical properties. An empty issuer array denies all issuers for that property. Omission means the property was absent. |
@@ -499,7 +489,7 @@ vulnerability requires independent evidence.
 | `readiness` | enum | Rolled-up readiness |
 | `transport_mode`, `starttls_mode` | optional strings | Same TLS transport fields as `scan`, independent of the port |
 | `nist_levels` | optional object | Key exchange categories by measurement basis |
-| `nist_quantum_security_levels` | array of integers `0..5` or null | Sorted, distinct [levels](../quscore-methods.md#nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `null` if none is known |
+| `nist_quantum_security_levels` | array of integers `0..5` or null | Sorted, distinct [levels](../reports/quscore-methods.md#nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `null` if none is known |
 | `nist_quantum_security_level_max` | integer `0..5` or null | Largest entry in the list, or `null` for an unknown list. It can come from any included algorithm |
 | `failure_category` | string or null | Canonical top-level failure reason |
 | `interpretation` | object or null | Evidence-derived posture interpretation |
@@ -530,14 +520,14 @@ negotiation or `tls_offer` for a legacy suite observation.
 Read `raw_score` before applying `ceiling` and `score` after it.
 Read signed point contributions from `factors[]`. Each transport factor
 cites a single common evidence ID. The endpoint leaf has its own source.
-Each [confirmed exposure category](../quscore-methods.md#what-costs-points)
+Each [confirmed exposure category](../reports/quscore-methods.md#what-costs-points)
 contributes at most one deduction. An existing negative factor for that
 category carries the deduction. Otherwise an `exposure` factor cites the
 supporting observation. Read every `exposure` entry in `factors[]`.
 For a scored hybrid or post-quantum path, a successful separate classical
 TLS 1.3 negotiation contributes one −30 exposure with that observation's
 ID. A graded result has a ceiling of 689 when this exposure is confirmed.
-The [TLS grade bands](../quscore.md#2-how-do-i-read-my-grade) include B+.
+The [TLS grade bands](../reports/quscore.md#2-how-do-i-read-my-grade) include B+.
 An unresolved leaf leaves `rating` null with a numeric transport subtotal
 and `status: provisional`. A cap that reduces a graded score sets
 `status: limited`. Other graded TLS paths use `status: assessed`.
@@ -546,7 +536,7 @@ transport evidence that earned it.
 The JSONL `scan_summary` record carries the same `quscore` object, including
 the rating and the factors that contributed to the score.
 
-For [SSH](../how-to/scan-ssh.md#4-read-the-verdict), method `ssh-offers-v1`
+For [SSH](../scans/ssh.md#4-read-the-verdict), method `ssh-offers-v1`
 and scope `offered` describe the algorithms advertised by one server.
 Use each factor’s `source`, when present, to find its `evidence[].id`.
 A hybrid offer can earn points while readiness stays `unknown`.
@@ -573,7 +563,7 @@ following outcomes apply in order.
 
 The Medium finding `dns.spf.broad_pass` cites the domain TXT evidence ID.
 It also appears when another outcome takes priority, including in a
-[saved snapshot](../how-to/read-dns-report.md#reproduce-a-catch-all-spf-finding).
+[saved snapshot](../scans/dns.md#reproduce-a-catch-all-spf-finding).
 
 | JSON field | CycloneDX metadata property | Nuclei event metadata |
 | --- | --- | --- |
@@ -594,10 +584,10 @@ With at least one measured control and one gap, `status` is `provisional`,
 `score` and `raw_score` contain the earned score, and `rating` is null.
 When applicable, `completion_max` shows the result if all open controls earn
 full credit. CycloneDX carries it in `qureddy:scan.quscore_completion_max`.
-With zero measured controls, `status` is `insufficient` and the score is null. See [standalone DNS scoring](../quscore-methods.md#6-standalone-dns) for
+With zero measured controls, `status` is `insufficient` and the score is null. See [standalone DNS scoring](../reports/quscore-methods.md#6-standalone-dns) for
 the effect of live and imported evidence on the grade.
 
-For [offline certificates](../quscore-methods.md#5-offline-certificates),
+For [offline certificates](../reports/quscore-methods.md#5-offline-certificates),
 `summary.quscore.method` is `certificate-v2` and `scope` is `certificate`.
 `purpose` describes the subject key. The four factor categories are
 `subject_key`, `issuer_signature`, `key_usage` and `validity`. Each measured
@@ -640,7 +630,7 @@ single measured session earns the primary grade, the publisher assessment
 moves to `policy_score`. Neither subject borrows points from the other.
 
 An unresolved policy check appears in `policy_gaps` on the corresponding
-[assessment](../quscore-methods.md#4-email). When a numeric policy subtotal has any
+[assessment](../reports/quscore-methods.md#4-email). When a numeric policy subtotal has any
 unresolved control, `rating` is `null` and `status` is `provisional`.
 The limitation explains the possible range, even within one rating band. For domain checks, look up the gap in
 `findings[].finding_type` and follow `evidence_ids` to the affected observations.
@@ -775,7 +765,7 @@ Failure values are listed in the
 Follow `ev-example` from the advertised key exchange to the finding.
 This example uses fixed IDs and timestamps. The hybrid has no assigned
 NIST category, and there is no host key offer. The
-[SSH grading requirements](../quscore-methods.md#3-ssh-offers) remain unmet.
+[SSH grading requirements](../reports/quscore-methods.md#3-ssh-offers) remain unmet.
 
 ```json
 {
@@ -931,4 +921,4 @@ occurrence when a hash repeats.
 - [Failure categories](failure-categories.md)
 - [Exit codes](exit-codes.md)
 - [CBOM output](cbom.md)
-- [Machine output in CI](../how-to/json-output-for-ci.md)
+- [Machine output in CI](../reports/ci.md)

@@ -57,6 +57,6 @@ a file, pipe, `--evidence`, `--inbox`, `--offline` or `--dkim-key` exits `4`.
 The transport grade covers one connection. Both `adverse` and
 `insufficient` leave its score and rating null. An unavailable OpenSSL
 parser can leave the issuer signature `unreported` even after successful
-[peer verification](../../how-to/scan/masterclass/email-security.md#check-a-live-smtp-connection).
+[peer verification](../../masterclasses/email-security.md#check-a-live-smtp-connection).
 
-[Email input selection](email.md) · [MX routes and DANE](../../explanation/smtp-dane.md)
+[Email input selection](email.md) · [MX routes and DANE](../../concepts/smtp-dane.md)

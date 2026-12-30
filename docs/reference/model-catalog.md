@@ -14,7 +14,9 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
 
-Look up enum members, serialized values and class relationships in [`src/qureddy`](../../src/qureddy/). The [generator](../../scripts/gen_data_model.py) reads Python declarations from this checkout.
+Use the [enum table](#enum-values) to translate a saved JSON value into
+its Python name. The [class index](#classes-and-annotated-fields) links
+each type to its source and lists the other types its fields reference.
 
 ## Contents
 
@@ -78,469 +80,280 @@ example, a reported `"not_testable"` maps to `AxisStatus.NOT_TESTABLE`.
 
 ## Classes and annotated fields
 
-The generator reads names in class-level type annotations. A diamond
-(`*--`) marks a field that contains a model. An arrow (`-->`) marks an
-enum reference. A star marks a collection. The generator skips function
-calls, imports and inheritance. It also leaves type aliases unexpanded,
-so the [result tree](../architecture/data-model.md#2-the-result-tree) shows target types that have no
-direct edge from `ScanResult` in the generated graph.
+In a [native report](json-schema.md#2-top-level-fields), both the observation
+and the finding can have `confidence: "high"`. The first describes the
+observation. The second describes the conclusion drawn from it. Only the
+finding carries a severity.
 
 [![ScanResult contains Evidence and Finding records. Both reference Confidence. Evidence also uses ObservationType and Finding uses Severity.](../diagrams/architecture/model-relationships.svg)](../diagrams/architecture/model-relationships.svg)
 
-<details>
-<summary>View the ownership and enum relationships in Mermaid</summary>
+The [generator](../../scripts/gen_data_model.py) reads class-level field
+annotations. `Evidence[]` means a collection of `Evidence` records. A dash
+means no direct reference in that column. The index excludes method calls,
+imports and inherited fields. It leaves aliases such as
+[`ReportTarget`](../architecture/data-model.md#1-report-subjects-and-assessments)
+unexpanded.
 
-```mermaid
-flowchart TD
-    accTitle: Reading ownership and enum references in the class graph
-    accDescr: ScanResult owns evidence and findings. Both use Confidence. Evidence also references ObservationType and findings reference Severity.
-    ScanResult:::focus -->|owns| Evidence
-    ScanResult -->|owns| Finding
-    Evidence -->|references| ObservationType
-    Evidence -->|references| Confidence:::result
-    Finding -->|references| Confidence
-    Finding -->|references| Severity
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
+For example, [`DNSObservation`](../../src/qureddy/core/dns.py) inherits
+`keys`, `delegations` and `details` from
+[`DNSInventory`](../../src/qureddy/core/dns_inventory.py). Look up the
+base class to find all three record types.
 
 <details>
-<summary>Expand the full generated graph of class relationships and enum references</summary>
+<summary>Look up a class, its source file and its field types</summary>
 
 <!-- BEGIN GENERATED: class-graph -->
-```mermaid
-classDiagram
-accTitle: QuReddy classes and field relationships
-accDescr: Diamonds indicate ownership. Arrows identify enum references. A star marks a collection.
-direction LR
-class ARCObservation
-class ARCSignature
-class AccountDecoded
-class AccountFacts
-class AddressProfile
-class AlgorithmFacts
-class AlgorithmProfile
-class AlgorithmSpec
-class AlgorithmUse
-class Asset
-class AxisStatus { <<enum>> }
-class Builder
-class CAAProjection
-class CWEInfo
-class Capability { <<enum>> }
-class CapabilityFormat { <<enum>> }
-class CatalogCompileError
-class CatalogDefinition
-class CatalogModel
-class CatalogReceipt
-class CbomError
-class CbomkitTheiaAdapter
-class CertSignature
-class CertificateDetails
-class CertificateObservation
-class CertificateParseError
-class CertificateScanner
-class CertificateScore
-class ChainFacts
-class ChainPosition
-class CipherSuiteParts
-class Classification
-class CollectionFailure
-class CollectionFailureKind { <<enum>> }
-class CollectionResult
-class Collector
-class CollectorRegistry
-class CollectorSelectionError
-class ComponentRole { <<enum>> }
-class Confidence { <<enum>> }
-class CoverageReceipt
-class CoverageState { <<enum>> }
-class CryptoCatalogSnapshot
-class CryptoClassificationStatus { <<enum>> }
-class CryptoMetadata
-class CryptoPrimitive { <<enum>> }
-class DKIMAssessment
-class DKIMSignature
-class DNSDomainTarget
-class DNSObservation
-class DNSPublication
-class DNSRecord
-class DNSResponse
-class DNSScore
-class DailyRate
-class DecodedAddress
-class DeliveryContext
-class DigestScope { <<enum>> }
-class EmailDomainTarget
-class EmailProfile
-class EmailReceipt
-class EmailScore
-class EntryKind { <<enum>> }
-class Evidence
-class ExternalToolDependency
-class FailureCategory { <<enum>> }
-class Finding
-class HndlExposure { <<enum>> }
-class HttpExchange
-class HygieneStatus { <<enum>> }
-class IKEMode { <<enum>> }
-class IKEParseStatus { <<enum>> }
-class IKEScanner
-class Identifier
-class IkeExchangeMode { <<enum>> }
-class IkeProbeResult
-class IkeProbeState { <<enum>> }
-class IkeScanAdapter
-class IkeTransport { <<enum>> }
-class InterpretationDisplay
-class InvalidEsploraResponse
-class LaunchStatus { <<enum>> }
-class LegacyProtocolResult
-class LocalOpenSSLBroken
-class LocalOpenSSLIsLibreSSL
-class LocalOpenSSLLacksGroup
-class LocalOpenSSLMissing
-class LocalOpenSSLTooOld
-class LocalOpenSSLVersionMismatch
-class LocalOpenSSLVersionUnreadable
-class LoopbackResolver
-class MailDelivery
-class MailPolicy
-class MailRecord
-class MailRoute
-class MailSession
-class MatchStatus { <<enum>> }
-class NativeSSHCollector
-class NativeSuite
-class NativeTLSCollector
-class NistIr8547Transition
-class NistLevels
-class NucleiClassification
-class NucleiEvent
-class NucleiInfo
-class ObservationType { <<enum>> }
-class OpenSSLDependency
-class OpenSSLInventories
-class OpenSSLOutcome
-class OutputFormat { <<enum>> }
-class ParsedIKEResponse
-class ParsedNegotiation
-class PolicyHTTPSConnection
-class PolicyRule
-class PostmasterAssessment
-class PostmasterExport
-class PostmasterReport
-class PostmasterVerdict
-class PostureAxes
-class PostureEvaluation
-class PostureFacts
-class PostureSignals
-class PqcSupport { <<enum>> }
-class ProbeAttempt
-class ProbeBackend { <<enum>> }
-class ProbeCandidate
-class ProbeCommand
-class ProbeCoverageEntry
-class ProbeLimits
-class ProbeOutcome { <<enum>> }
-class ProbePlan
-class ProbeReceipt
-class ProbeResult
-class ProbeRole { <<enum>> }
-class ProcessOutput
-class Protocol { <<enum>> }
-class ProtocolEntry
-class ProtocolScore
-class PublicKeyAsset
-class QuRating { <<enum>> }
-class QuScoreResult
-class QureddyError
-class RRSIGDetail
-class RateDefinition
-class RateQuery
-class Rating
-class RatingAxis { <<enum>> }
-class RatingVerdict { <<enum>> }
-class Readiness { <<enum>> }
-class RegistryIdentifier
-class RenderIndex
-class ReportDestinations
-class RetryConfig
-class RetryConfigError
-class RuleCondition
-class RuleField { <<enum>> }
-class SSHOffer
-class SSHProbeError
-class SSHScanner
-class SSHServerIdentity
-class STSObservation
-class SavedKey
-class ScanCollector
-class ScanInterpretation
-class ScanMetadata
-class ScanProvenance
-class ScanResult
-class ScanSource
-class ScanSummary
-class ScanTarget
-class Scanner
-class ScoreCategory { <<enum>> }
-class ScoreFactor
-class SelectedFiles
-class SemanticSignal { <<enum>> }
-class Severity { <<enum>> }
-class Signature
-class SignatureExposure
-class SigningDNS
-class SigningKey
-class SourceKind { <<enum>> }
-class SourceRecord
-class SourceRef
-class StartTLSMode { <<enum>> }
-class TLSAAssociation
-class TLSScanner
-class TargetParseError
-class Tls12KeyExchangePolicy
-class ToolAdapter
-class ToolPolicy { <<enum>> }
-class WalletScanner
-class _AlgorithmFields
-class _BoundedCapture
-class _Compliance
-class _ComplianceData
-class _Date
-class _Deliverability
-class _Export
-class _FindingEvidence
-class _Identified
-class _IkeProbeFields
-class _Inbox
-class _InvalidSVGError
-class _KexFindingFields
-class _LocalOpenSSLProblem
-class _Metric
-class _NativeEndpointCollector
-class _Offer
-class _OptionalAxisContext
-class _Page
-class _PortlessTarget
-class _Range
-class _Receiver
-class _ReportBuffer
-class _Request
-class _RootGroup
-class _Row
-class _Server
-class _Stat
-class _StaticProfile
-class _Status
-class _TimeQuery
-class _UnsupportedSVGError
-class _Verdict
-class _VisibleText
-class _Wire
-ARCObservation *-- "*" ARCSignature
-AccountFacts *-- "*" HttpExchange
-AlgorithmFacts --> CryptoPrimitive
-AlgorithmSpec *-- AlgorithmFacts
-AlgorithmSpec *-- "*" Identifier
-AlgorithmSpec *-- "*" Rating
-AlgorithmSpec *-- "*" SourceRef
-AlgorithmUse --> ComponentRole
-Asset *-- "*" RegistryIdentifier
-CatalogDefinition *-- "*" AlgorithmSpec
-CatalogDefinition *-- "*" ProtocolEntry
-CatalogDefinition *-- "*" SourceRecord
-CatalogReceipt --> DigestScope
-CertificateDetails *-- ChainPosition
-CertificateObservation *-- ChainPosition
-CertificateScore *-- "*" ScoreFactor
-ChainFacts *-- "*" HttpExchange
-ChainFacts *-- "*" Signature
-Classification *-- CatalogReceipt
-Classification *-- "*" Rating
-Classification --> MatchStatus
-Classification --> Protocol
-CollectionFailure --> CollectionFailureKind
-CollectionResult *-- CollectionFailure
-CollectionResult *-- ScanResult
-Collector --> "*" Capability
-CollectorRegistry *-- "*" Collector
-CoverageReceipt --> CoverageState
-CoverageReceipt --> FailureCategory
-CryptoCatalogSnapshot *-- "*" AlgorithmSpec
-CryptoCatalogSnapshot *-- CatalogReceipt
-CryptoCatalogSnapshot *-- "*" ProtocolEntry
-CryptoMetadata --> CryptoClassificationStatus
-DKIMSignature *-- SigningKey
-DNSObservation *-- CAAProjection
-DNSObservation *-- DNSPublication
-DNSObservation *-- "*" RRSIGDetail
-DNSObservation *-- "*" TLSAAssociation
-DNSScore *-- "*" ScoreFactor
-DeliveryContext *-- ARCObservation
-DeliveryContext *-- MailPolicy
-DeliveryContext *-- MailRoute
-DeliveryContext *-- MailSession
-DeliveryContext *-- ReportDestinations
-EmailReceipt *-- "*" DNSRecord
-EmailReceipt *-- MailDelivery
-EmailReceipt *-- "*" MailDelivery
-EmailReceipt *-- PostmasterReport
-EmailScore *-- "*" ScoreFactor
-Evidence *-- CertificateDetails
-Evidence *-- DNSObservation
-Evidence *-- ProbeResult
-Evidence *-- "*" RegistryIdentifier
-Evidence --> Confidence
-Evidence --> CryptoClassificationStatus
-Evidence --> FailureCategory
-Evidence --> IkeExchangeMode
-Evidence --> IkeProbeState
-Evidence --> IkeTransport
-Evidence --> ObservationType
-Evidence --> ProbeRole
-ExternalToolDependency --> FailureCategory
-Finding *-- DKIMAssessment
-Finding *-- PostmasterAssessment
-Finding *-- "*" RegistryIdentifier
-Finding --> Confidence
-Finding --> CryptoClassificationStatus
-Finding --> IkeExchangeMode
-Finding --> "*" IkeExchangeMode
-Finding --> IkeProbeState
-Finding --> IkeTransport
-Finding --> Readiness
-Finding --> Severity
-IkeProbeResult *-- CollectionFailure
-IkeProbeResult *-- "*" Evidence
-InterpretationDisplay *-- PostureEvaluation
-MailDelivery *-- "*" DKIMSignature
-NucleiEvent *-- NucleiInfo
-NucleiInfo *-- NucleiClassification
-OpenSSLDependency --> FailureCategory
-OpenSSLOutcome --> LaunchStatus
-ParsedIKEResponse --> IKEMode
-ParsedIKEResponse --> IKEParseStatus
-ParsedNegotiation --> FailureCategory
-PolicyRule *-- "*" RuleCondition
-PolicyRule --> Confidence
-PolicyRule --> Readiness
-PolicyRule --> Severity
-PostmasterAssessment *-- PostmasterVerdict
-PostmasterExport *-- _Compliance
-PostmasterExport *-- "*" _Page
-PostmasterExport *-- _Request
-PostmasterReport *-- "*" DailyRate
-PostmasterReport *-- RateQuery
-PostureAxes --> AxisStatus
-PostureAxes --> PqcSupport
-PostureFacts --> AxisStatus
-PostureFacts --> HndlExposure
-PostureFacts --> HygieneStatus
-PostureFacts --> PqcSupport
-PostureSignals --> AxisStatus
-PostureSignals --> "*" SemanticSignal
-ProbeAttempt --> ProbeBackend
-ProbeAttempt --> ProbeOutcome
-ProbeCandidate --> ProbeBackend
-ProbeCoverageEntry *-- "*" ProbeAttempt
-ProbeCoverageEntry --> ProbeOutcome
-ProbePlan *-- CatalogReceipt
-ProbePlan *-- "*" ProbeCandidate
-ProbePlan *-- ProbeLimits
-ProbeReceipt *-- "*" ProbeCoverageEntry
-ProbeReceipt *-- ProbePlan
-ProbeResult *-- ProbeCommand
-ProbeResult --> FailureCategory
-ProtocolEntry *-- "*" AlgorithmUse
-ProtocolEntry *-- "*" Identifier
-ProtocolEntry *-- "*" Rating
-ProtocolEntry --> EntryKind
-ProtocolEntry --> Protocol
-ProtocolScore *-- "*" ScoreFactor
-QuScoreResult *-- "*" ScoreFactor
-RateQuery *-- RateDefinition
-Rating *-- "*" SourceRef
-Rating --> RatingAxis
-Rating --> RatingVerdict
-RenderIndex *-- Asset
-RenderIndex *-- Evidence
-RenderIndex *-- Finding
-RenderIndex *-- ScanResult
-RetryConfig --> "*" FailureCategory
-RuleCondition --> FailureCategory
-RuleCondition --> "*" FailureCategory
-RuleCondition --> ObservationType
-RuleCondition --> ProbeRole
-RuleCondition --> RuleField
-SSHOffer *-- SSHServerIdentity
-SavedKey *-- SigningKey
-ScanInterpretation *-- InterpretationDisplay
-ScanInterpretation *-- PostureAxes
-ScanInterpretation --> HndlExposure
-ScanInterpretation --> HygieneStatus
-ScanInterpretation --> Readiness
-ScanMetadata *-- ScanProvenance
-ScanResult *-- "*" Asset
-ScanResult *-- "*" CoverageReceipt
-ScanResult *-- "*" Evidence
-ScanResult *-- "*" Finding
-ScanResult *-- ScanMetadata
-ScanResult *-- ScanSummary
-ScanSource --> SourceKind
-ScanSummary *-- EmailScore
-ScanSummary *-- NistLevels
-ScanSummary *-- ScanInterpretation
-ScanSummary *-- "*" SignatureExposure
-ScanSummary --> FailureCategory
-ScanSummary --> Readiness
-ScanSummary --> Severity
-ScanTarget --> StartTLSMode
-ScoreFactor --> ScoreCategory
-SelectedFiles --> "*" OutputFormat
-SignatureExposure *-- _Status
-ToolAdapter --> "*" Capability
-_Compliance *-- _ComplianceData
-_ComplianceData *-- _Deliverability
-_ComplianceData *-- "*" _Row
-_ComplianceData *-- _Verdict
-_Deliverability *-- _Status
-_FindingEvidence --> Confidence
-_IkeProbeFields --> IkeExchangeMode
-_IkeProbeFields --> IkeProbeState
-_IkeProbeFields --> IkeTransport
-_KexFindingFields --> Confidence
-_OptionalAxisContext *-- Asset
-_OptionalAxisContext *-- ScanTarget
-_OptionalAxisContext *-- TLSScanner
-_Page *-- "*" _Stat
-_Range *-- _Date
-_Request *-- "*" _Metric
-_Request *-- _TimeQuery
-_Row *-- _Status
-_Stat *-- _Date
-_TimeQuery *-- "*" _Date
-_TimeQuery *-- "*" _Range
-_Verdict *-- _Status
-```
+| Class and source | Class references | Enum references |
+| --- | --- | --- |
+| [`ARCObservation`](../../src/qureddy/core/email_arc.py) | `ARCSignature[]` | — |
+| [`ARCSignature`](../../src/qureddy/core/email_arc.py) | — | — |
+| [`AccountDecoded`](../../src/qureddy/scanners/wallet/ethereum.py) | — | — |
+| [`AccountFacts`](../../src/qureddy/scanners/wallet/ethereum.py) | `HttpExchange[]` | — |
+| [`AddressProfile`](../../src/qureddy/scanners/wallet/profiles.py) | — | — |
+| [`AlgorithmFacts`](../../src/qureddy/core/crypto_catalog/models.py) | — | `CryptoPrimitive` |
+| [`AlgorithmProfile`](../../src/qureddy/core/algorithm_profile.py) | — | — |
+| [`AlgorithmSpec`](../../src/qureddy/core/crypto_catalog/models.py) | `AlgorithmFacts`, `Identifier[]`, `Rating[]`, `SourceRef[]` | — |
+| [`AlgorithmUse`](../../src/qureddy/core/crypto_catalog/models.py) | — | `ComponentRole` |
+| [`Asset`](../../src/qureddy/core/models.py) | `RegistryIdentifier[]` | — |
+| [`AxisStatus`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`Builder`](../../src/qureddy/scanners/wallet/record.py) | — | — |
+| [`CAAProjection`](../../src/qureddy/core/dns_caa.py) | — | — |
+| [`CWEInfo`](../../src/qureddy/core/cwe.py) | — | — |
+| [`Capability`](../../src/qureddy/core/contracts.py) (enum) | — | — |
+| [`CapabilityFormat`](../../src/qureddy/cli/capabilities.py) (enum) | — | — |
+| [`CatalogCompileError`](../../src/qureddy/core/crypto_catalog/compiler.py) | — | — |
+| [`CatalogDefinition`](../../src/qureddy/core/crypto_catalog/models.py) | `AlgorithmSpec[]`, `ProtocolEntry[]`, `SourceRecord[]` | — |
+| [`CatalogModel`](../../src/qureddy/core/crypto_catalog/models.py) | — | — |
+| [`CatalogReceipt`](../../src/qureddy/core/crypto_catalog/models.py) | — | `DigestScope` |
+| [`CbomError`](../../src/qureddy/core/errors.py) | — | — |
+| [`CbomkitTheiaAdapter`](../../src/qureddy/scanners/artifact/adapter.py) | — | — |
+| [`CertSignature`](../../src/qureddy/scanners/tls/cert_sig.py) | — | — |
+| [`CertificateDetails`](../../src/qureddy/core/certificate.py) | `ChainPosition` | — |
+| [`CertificateObservation`](../../src/qureddy/core/certificate.py) | `ChainPosition` | — |
+| [`CertificateParseError`](../../src/qureddy/core/errors.py) | — | — |
+| [`CertificateScanner`](../../src/qureddy/scanners/cert/scanner.py) | — | — |
+| [`CertificateScore`](../../src/qureddy/core/certificate_score.py) | `ScoreFactor[]` | — |
+| [`ChainFacts`](../../src/qureddy/scanners/wallet/indexer.py) | `HttpExchange[]`, `Signature[]` | — |
+| [`ChainPosition`](../../src/qureddy/core/certificate.py) | — | — |
+| [`CipherSuiteParts`](../../src/qureddy/output/cbom_cipher.py) | — | — |
+| [`Classification`](../../src/qureddy/core/crypto_catalog/models.py) | `CatalogReceipt`, `Rating[]` | `MatchStatus`, `Protocol` |
+| [`CollectionFailure`](../../src/qureddy/core/contracts.py) | — | `CollectionFailureKind` |
+| [`CollectionFailureKind`](../../src/qureddy/core/contracts.py) (enum) | — | — |
+| [`CollectionResult`](../../src/qureddy/core/contracts.py) | `CollectionFailure`, `ScanResult` | — |
+| [`Collector`](../../src/qureddy/core/contracts.py) | — | `Capability[]` |
+| [`CollectorRegistry`](../../src/qureddy/core/registry.py) | `Collector[]` | — |
+| [`CollectorSelectionError`](../../src/qureddy/core/registry.py) | — | — |
+| [`ComponentRole`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
+| [`Confidence`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`CoverageReceipt`](../../src/qureddy/core/coverage.py) | — | `CoverageState`, `FailureCategory` |
+| [`CoverageState`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`CryptoCatalogSnapshot`](../../src/qureddy/core/crypto_catalog/snapshot.py) | `AlgorithmSpec[]`, `CatalogReceipt`, `ProtocolEntry[]` | — |
+| [`CryptoClassificationStatus`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`CryptoMetadata`](../../src/qureddy/core/crypto_metadata.py) | — | `CryptoClassificationStatus` |
+| [`CryptoPrimitive`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
+| [`DKIMAssessment`](../../src/qureddy/core/email.py) | — | — |
+| [`DKIMSignature`](../../src/qureddy/core/email.py) | `SigningKey` | — |
+| [`DNSDomainTarget`](../../src/qureddy/core/target_models.py) | — | — |
+| [`DNSInventory`](../../src/qureddy/core/dns_inventory.py) | `DNSKeyDetail[]`, `DelegationDetail[]`, `RRSIGDetail[]` | — |
+| [`DNSKeyDetail`](../../src/qureddy/core/dns_inventory.py) | — | — |
+| [`DNSMaterial`](../../src/qureddy/core/dns_assets.py) | — | — |
+| [`DNSObservation`](../../src/qureddy/core/dns.py) | `CAAProjection`, `DNSPublication`, `TLSAAssociation[]` | — |
+| [`DNSPublication`](../../src/qureddy/core/dns_publication.py) | — | — |
+| [`DNSRecord`](../../src/qureddy/core/dns.py) | — | — |
+| [`DNSResponse`](../../src/qureddy/core/dns.py) | — | — |
+| [`DNSScore`](../../src/qureddy/core/dns_score.py) | `ScoreFactor[]` | — |
+| [`DailyRate`](../../src/qureddy/core/email_provider.py) | — | — |
+| [`DecodedAddress`](../../src/qureddy/scanners/wallet/address.py) | — | — |
+| [`DelegationDetail`](../../src/qureddy/core/dns_inventory.py) | — | — |
+| [`DeliveryContext`](../../src/qureddy/core/email_policy.py) | `ARCObservation`, `MailPolicy`, `MailRoute`, `MailSession`, `ReportDestinations` | — |
+| [`DigestScope`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
+| [`EmailDomainTarget`](../../src/qureddy/core/target_models.py) | — | — |
+| [`EmailProfile`](../../src/qureddy/scanners/email/profile.py) | — | — |
+| [`EmailReceipt`](../../src/qureddy/core/email.py) | `DNSRecord[]`, `MailDelivery`, `MailDelivery[]`, `PostmasterReport` | — |
+| [`EmailScore`](../../src/qureddy/core/email_score.py) | `ScoreFactor[]` | — |
+| [`EntryKind`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
+| [`Evidence`](../../src/qureddy/core/models.py) | `CertificateDetails`, `DNSObservation`, `ProbeResult`, `RegistryIdentifier[]` | `Confidence`, `CryptoClassificationStatus`, `FailureCategory`, `IkeExchangeMode`, `IkeProbeState`, `IkeTransport`, `ObservationType`, `ProbeRole` |
+| [`ExternalToolDependency`](../../src/qureddy/core/probe_models.py) | — | `FailureCategory` |
+| [`FailureCategory`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`Finding`](../../src/qureddy/core/models.py) | `DKIMAssessment`, `PostmasterAssessment`, `RegistryIdentifier[]` | `Confidence`, `CryptoClassificationStatus`, `IkeExchangeMode`, `IkeExchangeMode[]`, `IkeProbeState`, `IkeTransport`, `Readiness`, `Severity` |
+| [`HndlExposure`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`HttpExchange`](../../src/qureddy/scanners/wallet/indexer.py) | — | — |
+| [`HygieneStatus`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`IKEMode`](../../src/qureddy/scanners/ike/types.py) (enum) | — | — |
+| [`IKEParseStatus`](../../src/qureddy/scanners/ike/types.py) (enum) | — | — |
+| [`IKEScanner`](../../src/qureddy/scanners/ike/scanner.py) | — | — |
+| [`Identifier`](../../src/qureddy/core/crypto_catalog/models.py) | — | — |
+| [`IkeExchangeMode`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`IkeProbeResult`](../../src/qureddy/scanners/ike/adapter.py) | `CollectionFailure`, `Evidence[]` | — |
+| [`IkeProbeState`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`IkeScanAdapter`](../../src/qureddy/scanners/ike/adapter.py) | — | — |
+| [`IkeTransport`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`InterpretationDisplay`](../../src/qureddy/core/evaluation.py) | `PostureEvaluation` | — |
+| [`InvalidEsploraResponse`](../../src/qureddy/scanners/wallet/esplora.py) | — | — |
+| [`LaunchStatus`](../../src/qureddy/scanners/tls/openssl_probe/executor.py) (enum) | — | — |
+| [`LegacyProtocolResult`](../../src/qureddy/scanners/tls/legacy_probe.py) | — | — |
+| [`LocalOpenSSLBroken`](../../src/qureddy/core/errors.py) | — | — |
+| [`LocalOpenSSLIsLibreSSL`](../../src/qureddy/core/errors.py) | — | — |
+| [`LocalOpenSSLLacksGroup`](../../src/qureddy/core/errors.py) | — | — |
+| [`LocalOpenSSLMissing`](../../src/qureddy/core/errors.py) | — | — |
+| [`LocalOpenSSLTooOld`](../../src/qureddy/core/errors.py) | — | — |
+| [`LocalOpenSSLVersionMismatch`](../../src/qureddy/core/errors.py) | — | — |
+| [`LocalOpenSSLVersionUnreadable`](../../src/qureddy/core/errors.py) | — | — |
+| [`LoopbackResolver`](../../src/qureddy/scanners/common/dns_resolver.py) | — | — |
+| [`MailDelivery`](../../src/qureddy/core/email.py) | `DKIMSignature[]` | — |
+| [`MailPolicy`](../../src/qureddy/core/email_policy.py) | — | — |
+| [`MailRecord`](../../src/qureddy/core/email_policy.py) | — | — |
+| [`MailRoute`](../../src/qureddy/core/email_policy.py) | — | — |
+| [`MailSession`](../../src/qureddy/core/email_policy.py) | — | — |
+| [`MatchStatus`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
+| [`NativeSSHCollector`](../../src/qureddy/collectors/native.py) | — | — |
+| [`NativeSuite`](../../src/qureddy/scanners/tls/native_selector.py) | — | — |
+| [`NativeTLSCollector`](../../src/qureddy/collectors/native.py) | — | — |
+| [`NistIr8547Transition`](../../src/qureddy/core/nist_ir_8547.py) | — | — |
+| [`NistLevels`](../../src/qureddy/core/nist_levels.py) | — | — |
+| [`NucleiClassification`](../../src/qureddy/output/nuclei_jsonl.py) | — | — |
+| [`NucleiEvent`](../../src/qureddy/output/nuclei_jsonl.py) | `NucleiInfo` | — |
+| [`NucleiInfo`](../../src/qureddy/output/nuclei_jsonl.py) | `NucleiClassification` | — |
+| [`ObservationType`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`OpenSSLDependency`](../../src/qureddy/core/probe_models.py) | — | `FailureCategory` |
+| [`OpenSSLInventories`](../../src/qureddy/scanners/tls/openssl_probe/capability.py) | — | — |
+| [`OpenSSLOutcome`](../../src/qureddy/scanners/tls/openssl_probe/executor.py) | — | `LaunchStatus` |
+| [`OutputFormat`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`ParsedIKEResponse`](../../src/qureddy/scanners/ike/parser.py) | — | `IKEMode`, `IKEParseStatus` |
+| [`ParsedNegotiation`](../../src/qureddy/scanners/tls/parse.py) | — | `FailureCategory` |
+| [`PolicyHTTPSConnection`](../../src/qureddy/scanners/email/policy_https.py) | — | — |
+| [`PolicyRule`](../../src/qureddy/core/policy.py) | `RuleCondition[]` | `Confidence`, `Readiness`, `Severity` |
+| [`PostmasterAssessment`](../../src/qureddy/core/email_compliance.py) | `PostmasterVerdict` | — |
+| [`PostmasterExport`](../../src/qureddy/scanners/email/postmaster.py) | `_Compliance`, `_Page[]`, `_Request` | — |
+| [`PostmasterReport`](../../src/qureddy/core/email_provider.py) | `DailyRate[]`, `RateQuery` | — |
+| [`PostmasterVerdict`](../../src/qureddy/core/email_compliance.py) | — | — |
+| [`PostureAxes`](../../src/qureddy/core/evaluation.py) | — | `AxisStatus`, `PqcSupport` |
+| [`PostureEvaluation`](../../src/qureddy/core/evaluation.py) | — | — |
+| [`PostureFacts`](../../src/qureddy/scanners/common/evaluation/facts.py) | — | `AxisStatus`, `HndlExposure`, `HygieneStatus`, `PqcSupport` |
+| [`PostureSignals`](../../src/qureddy/scanners/common/evaluation/facts.py) | — | `AxisStatus`, `SemanticSignal[]` |
+| [`PqcSupport`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`ProbeAttempt`](../../src/qureddy/core/probe_plan.py) | — | `ProbeBackend`, `ProbeOutcome` |
+| [`ProbeBackend`](../../src/qureddy/core/probe_plan.py) (enum) | — | — |
+| [`ProbeCandidate`](../../src/qureddy/core/probe_plan.py) | — | `ProbeBackend` |
+| [`ProbeCommand`](../../src/qureddy/core/probe_models.py) | — | — |
+| [`ProbeCoverageEntry`](../../src/qureddy/core/probe_plan.py) | `ProbeAttempt[]` | `ProbeOutcome` |
+| [`ProbeLimits`](../../src/qureddy/core/probe_plan.py) | — | — |
+| [`ProbeOutcome`](../../src/qureddy/core/probe_plan.py) (enum) | — | — |
+| [`ProbePlan`](../../src/qureddy/core/probe_plan.py) | `CatalogReceipt`, `ProbeCandidate[]`, `ProbeLimits` | — |
+| [`ProbeReceipt`](../../src/qureddy/core/probe_plan.py) | `ProbeCoverageEntry[]`, `ProbePlan` | — |
+| [`ProbeResult`](../../src/qureddy/core/probe_models.py) | `ProbeCommand` | `FailureCategory` |
+| [`ProbeRole`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`ProcessOutput`](../../src/qureddy/scanners/common/process.py) | — | — |
+| [`Protocol`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
+| [`ProtocolEntry`](../../src/qureddy/core/crypto_catalog/models.py) | `AlgorithmUse[]`, `Identifier[]`, `Rating[]` | `EntryKind`, `Protocol` |
+| [`ProtocolScore`](../../src/qureddy/core/protocol_score.py) | `ScoreFactor[]` | — |
+| [`PublicKeyAsset`](../../src/qureddy/output/cbom_public_key.py) | — | — |
+| [`QuRating`](../../src/qureddy/core/quscore.py) (enum) | — | — |
+| [`QuScoreResult`](../../src/qureddy/core/quscore.py) | `ScoreFactor[]` | — |
+| [`QureddyError`](../../src/qureddy/core/errors.py) | — | — |
+| [`RRSIGDetail`](../../src/qureddy/core/dnssec.py) | — | — |
+| [`RateDefinition`](../../src/qureddy/core/email_provider.py) | — | — |
+| [`RateQuery`](../../src/qureddy/core/email_provider.py) | `RateDefinition` | — |
+| [`Rating`](../../src/qureddy/core/crypto_catalog/models.py) | `SourceRef[]` | `RatingAxis`, `RatingVerdict` |
+| [`RatingAxis`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
+| [`RatingVerdict`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
+| [`Readiness`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`RegistryIdentifier`](../../src/qureddy/core/registry_identifiers.py) | — | — |
+| [`RenderIndex`](../../src/qureddy/output/index.py) | `Asset`, `Evidence`, `Finding`, `ScanResult` | — |
+| [`ReportDestinations`](../../src/qureddy/core/email_policy.py) | — | — |
+| [`RetryConfig`](../../src/qureddy/scanners/tls/scanner.py) | — | `FailureCategory[]` |
+| [`RetryConfigError`](../../src/qureddy/core/errors.py) | — | — |
+| [`RuleCondition`](../../src/qureddy/core/policy.py) | — | `FailureCategory`, `FailureCategory[]`, `ObservationType`, `ProbeRole`, `RuleField` |
+| [`RuleField`](../../src/qureddy/core/policy.py) (enum) | — | — |
+| [`SSHOffer`](../../src/qureddy/scanners/ssh/probe.py) | `SSHServerIdentity` | — |
+| [`SSHProbeError`](../../src/qureddy/core/errors.py) | — | — |
+| [`SSHScanner`](../../src/qureddy/scanners/ssh/scanner.py) | — | — |
+| [`SSHServerIdentity`](../../src/qureddy/scanners/ssh/probe.py) | — | — |
+| [`STSObservation`](../../src/qureddy/core/email_sts.py) | — | — |
+| [`SavedKey`](../../src/qureddy/scanners/email/saved_key.py) | `SigningKey` | — |
+| [`ScanCollector`](../../src/qureddy/core/contracts.py) | — | — |
+| [`ScanInterpretation`](../../src/qureddy/core/evaluation.py) | `InterpretationDisplay`, `PostureAxes` | `HndlExposure`, `HygieneStatus`, `Readiness` |
+| [`ScanMetadata`](../../src/qureddy/core/probe_models.py) | `ScanProvenance` | — |
+| [`ScanProvenance`](../../src/qureddy/core/probe_models.py) | — | — |
+| [`ScanResult`](../../src/qureddy/core/models.py) | `Asset[]`, `CoverageReceipt[]`, `Evidence[]`, `Finding[]`, `ScanMetadata`, `ScanSummary` | — |
+| [`ScanSource`](../../src/qureddy/core/contracts.py) | — | `SourceKind` |
+| [`ScanSummary`](../../src/qureddy/core/models.py) | `EmailScore`, `NistLevels`, `ScanInterpretation`, `SignatureExposure[]` | `FailureCategory`, `Readiness`, `Severity` |
+| [`ScanTarget`](../../src/qureddy/core/target_models.py) | — | `StartTLSMode` |
+| [`Scanner`](../../src/qureddy/core/contracts.py) | — | — |
+| [`ScoreCategory`](../../src/qureddy/core/quscore_factors.py) (enum) | — | — |
+| [`ScoreFactor`](../../src/qureddy/core/quscore_factors.py) | — | `ScoreCategory` |
+| [`SelectedFiles`](../../src/qureddy/cli/_options.py) | — | `OutputFormat[]` |
+| [`SemanticSignal`](../../src/qureddy/core/signals.py) (enum) | — | — |
+| [`Severity`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`Signature`](../../src/qureddy/scanners/wallet/indexer.py) | — | — |
+| [`SignatureExposure`](../../src/qureddy/core/signature_exposure.py) | `_Status` | — |
+| [`SigningDNS`](../../src/qureddy/scanners/email/signing_dns.py) | — | — |
+| [`SigningKey`](../../src/qureddy/core/email_policy.py) | — | — |
+| [`SourceKind`](../../src/qureddy/core/contracts.py) (enum) | — | — |
+| [`SourceRecord`](../../src/qureddy/core/crypto_catalog/models.py) | — | — |
+| [`SourceRef`](../../src/qureddy/core/crypto_catalog/models.py) | — | — |
+| [`StartTLSMode`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`TLSAAssociation`](../../src/qureddy/core/dns_tlsa.py) | — | — |
+| [`TLSScanner`](../../src/qureddy/scanners/tls/scanner.py) | — | — |
+| [`TargetParseError`](../../src/qureddy/core/errors.py) | — | — |
+| [`Tls12KeyExchangePolicy`](../../src/qureddy/core/tls_kex_policy.py) | — | — |
+| [`ToolAdapter`](../../src/qureddy/core/contracts.py) | — | `Capability[]` |
+| [`ToolPolicy`](../../src/qureddy/core/contracts.py) (enum) | — | — |
+| [`ValidatorRecord`](../../src/qureddy/core/dns.py) | — | — |
+| [`WalletScanner`](../../src/qureddy/scanners/wallet/scanner.py) | — | — |
+| [`_AlgorithmFields`](../../src/qureddy/scanners/tls/_evidence.py) | — | — |
+| [`_BoundedCapture`](../../src/qureddy/scanners/common/process.py) | — | — |
+| [`_Compliance`](../../src/qureddy/scanners/email/postmaster.py) | `_ComplianceData` | — |
+| [`_ComplianceData`](../../src/qureddy/scanners/email/postmaster.py) | `_Deliverability`, `_Row[]`, `_Verdict` | — |
+| [`_Date`](../../src/qureddy/scanners/email/postmaster.py) | — | — |
+| [`_Deliverability`](../../src/qureddy/scanners/email/postmaster.py) | `_Status` | — |
+| [`_Export`](../../src/qureddy/scanners/email/exchange.py) | — | — |
+| [`_FindingEvidence`](../../src/qureddy/scanners/common/metadata.py) | — | `Confidence` |
+| [`_Identified`](../../src/qureddy/output/index.py) | — | — |
+| [`_IkeProbeFields`](../../src/qureddy/scanners/ike/evidence.py) | — | `IkeExchangeMode`, `IkeProbeState`, `IkeTransport` |
+| [`_Inbox`](../../src/qureddy/scanners/email/imap_inbox.py) | — | — |
+| [`_InvalidSVGError`](../../src/qureddy/scanners/email/bimi_svg.py) | — | — |
+| [`_KexFindingFields`](../../src/qureddy/scanners/ssh/scanner.py) | — | `Confidence` |
+| [`_KeyReference`](../../src/qureddy/core/dns_inventory.py) | — | — |
+| [`_LocalOpenSSLProblem`](../../src/qureddy/core/errors.py) | — | — |
+| [`_Method`](../../src/qureddy/scanners/common/dns_crypto_findings.py) | — | — |
+| [`_Metric`](../../src/qureddy/scanners/email/postmaster.py) | — | — |
+| [`_NativeEndpointCollector`](../../src/qureddy/collectors/native.py) | — | — |
+| [`_Offer`](../../src/qureddy/core/ssh_score.py) | — | — |
+| [`_OptionalAxisContext`](../../src/qureddy/scanners/tls/_optional_axes.py) | `Asset`, `ScanTarget`, `TLSScanner` | — |
+| [`_Page`](../../src/qureddy/scanners/email/postmaster.py) | `_Stat[]` | — |
+| [`_PortlessTarget`](../../src/qureddy/core/target_models.py) | — | — |
+| [`_Range`](../../src/qureddy/scanners/email/postmaster.py) | `_Date` | — |
+| [`_Receiver`](../../src/qureddy/scanners/email/exchange.py) | — | — |
+| [`_ReportBuffer`](../../src/qureddy/cli/_render.py) | — | — |
+| [`_Request`](../../src/qureddy/scanners/email/postmaster.py) | `_Metric[]`, `_TimeQuery` | — |
+| [`_RootGroup`](../../src/qureddy/cli/main.py) | — | — |
+| [`_Row`](../../src/qureddy/scanners/email/postmaster.py) | `_Status` | — |
+| [`_Server`](../../src/qureddy/scanners/email/exchange.py) | — | — |
+| [`_Stat`](../../src/qureddy/scanners/email/postmaster.py) | `_Date` | — |
+| [`_StaticProfile`](../../src/qureddy/scanners/email/bimi_svg.py) | — | — |
+| [`_Status`](../../src/qureddy/scanners/email/postmaster.py) | — | — |
+| [`_TimeQuery`](../../src/qureddy/scanners/email/postmaster.py) | `_Date[]`, `_Range[]` | — |
+| [`_UnsupportedSVGError`](../../src/qureddy/scanners/email/bimi_svg.py) | — | — |
+| [`_Verdict`](../../src/qureddy/scanners/email/postmaster.py) | `_Status` | — |
+| [`_VisibleText`](../../src/qureddy/output/email_document.py) | — | — |
+| [`_Wire`](../../src/qureddy/scanners/email/postmaster.py) | — | — |
 <!-- END GENERATED: class-graph -->
 
 </details>
 
 ## Regenerate the catalog
 
-After changing a model, regenerate the table and graph from the repository
-root and check that the saved sections match the source.
+With the [development environment](../engineering/development.md#3-set-up-a-development-environment)
+ready, run these commands at the repository root after a model change.
 
 ```bash
 uv run --locked python scripts/gen_data_model.py --write
 uv run --locked python scripts/gen_data_model.py --check
 ```
 
-The unit suite also runs `--check`. Commit the updated table and class
-graph alongside the model changes.
+`--write` updates both tables. `--check` exits `0` when they match the
+source and `1` when they differ. The [catalog tests](../../tests/test_gen_data_model.py)
+also check that the standalone `--graph` export includes every class.
 
 [Result tree](../architecture/data-model.md#2-the-result-tree) · [JSON fields](json-schema.md)

@@ -3,8 +3,8 @@
 """Generate checked data-model reference sections from the QuReddy source AST.
 
 The generator owns two bounded sections in ``docs/reference/model-catalog.md``:
-the enum table and the annotated-field relationship graph. It declares every
-class discovered under ``src/qureddy`` and rejects duplicate class names.
+the enum table and a source-linked class index. The index and the standalone
+graph share one set of relationships extracted from field annotations.
 """
 
 from __future__ import annotations
@@ -117,7 +117,8 @@ def _enum_table(classes: Sequence[ClassInfo]) -> str:
     return "\n".join(lines)
 
 
-def _graph(classes: Sequence[ClassInfo]) -> str:
+def _relationships(classes: Sequence[ClassInfo]) -> list[tuple[str, str, str, str]]:
+    """Keep annotated types and collection markers identical in both projections."""
     names = {info.name for info in classes}
     enums = {info.name for info in classes if info.is_enum}
     edges: set[tuple[str, str, str, str]] = set()
@@ -131,6 +132,32 @@ def _graph(classes: Sequence[ClassInfo]) -> str:
                 relation = "-->" if target in enums else "*--"
                 edges.add((info.name, relation, target, "*" if is_collection else ""))
 
+    return sorted(edges)
+
+
+def _class_index(classes: Sequence[ClassInfo]) -> str:
+    """Link each declaration to its source, including classes with no outgoing edges."""
+    models: dict[str, list[str]] = {}
+    enums: dict[str, list[str]] = {}
+    for source, relation, target, many in _relationships(classes):
+        column = enums if relation == "-->" else models
+        column.setdefault(source, []).append(f"`{target}{'[]' if many else ''}`")
+
+    lines = [
+        "| Class and source | Class references | Enum references |",
+        "| --- | --- | --- |",
+    ]
+    for info in classes:
+        path = info.module.replace(".", "/")
+        link = f"[`{info.name}`](../../src/qureddy/{path}.py)"
+        label = f"{link} (enum)" if info.is_enum else link
+        model_refs = ", ".join(models.get(info.name, [])) or "—"
+        enum_refs = ", ".join(enums.get(info.name, [])) or "—"
+        lines.append(f"| {label} | {model_refs} | {enum_refs} |")
+    return "\n".join(lines)
+
+
+def _graph(classes: Sequence[ClassInfo]) -> str:
     output = [
         "```mermaid",
         "classDiagram",
@@ -142,7 +169,7 @@ def _graph(classes: Sequence[ClassInfo]) -> str:
     for info in classes:
         suffix = " { <<enum>> }" if info.is_enum else ""
         output.append(f"class {info.name}{suffix}")
-    for source, relation, target, many in sorted(edges):
+    for source, relation, target, many in _relationships(classes):
         cardinality = f' "{many}"' if many else ""
         output.append(f"{source} {relation}{cardinality} {target}")
     output.append("```")
@@ -170,7 +197,7 @@ def _render_document(classes: Sequence[ClassInfo]) -> str:
         document,
         _GRAPH_START,
         _GRAPH_END,
-        _graph(classes),
+        _class_index(classes),
     )
 
 

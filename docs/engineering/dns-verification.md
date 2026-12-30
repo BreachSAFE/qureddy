@@ -14,7 +14,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Engineering](README.md)
 
-Locate the code responsible for a disputed result, run the offline tests, then use the mail lab for questions about resolver trust.
+The [DNS snapshot](../../tests/fixtures/dns/snapshot.json) imports with
+`complete` coverage and only one of seven controls assessed. To debug
+this combination, check the imported responses first, then the scoring
+decisions. The mail lab exercises resolver trust separately.
 
 ## Contents
 
@@ -47,6 +50,22 @@ Locate the code responsible for a disputed result, run the offline tests, then u
 | Missing Rich table | [Table selection](../../src/qureddy/output/rich4/render.py) | [DNS rows](../../src/qureddy/output/rich4/domain.py) |
 
 ## Offline regressions
+
+From the repository root, use the installed CLI and `jq` to inspect the
+same [snapshot used in the report guide](../scans/dns.md#replay-a-snapshot).
+
+```sh
+qureddy scan dns tests/fixtures/dns/snapshot.json --offline --format json |
+  jq '{checks: [.coverage[] | {scope, state}],
+       policy: (.summary.quscore | {coverage, units, score, rating, status, completion_max, gaps})}'
+```
+
+Expect `DNS snapshot` to be `complete` and `Local chain validation` to be
+`not_run`. The missing SPF policy earns zero units. A score of 300 with
+`status: provisional` and `rating: null` preserves that measured zero.
+The six open controls could still raise the total to `completion_max: 758`.
+If SPF appears in `gaps`, inspect the TXT classification. If DNSSEC earns
+credit on replay, inspect how the scorer identifies the collector.
 
 Run these checks from a development checkout with the locked development
 dependencies. They exercise import, redaction, coverage, signature replay,
@@ -108,4 +127,4 @@ zone and compares both with the reports. This exercises publication under
 a private anchor. Delivery to an MX and public chain validation remain
 outside the lab's scope.
 
-[DNS evidence](../explanation/dns-evidence.md) · [Mail scanner implementation](mail-scanners.md) · [DNSSEC trust](../explanation/dnssec.md#resolver-selection)
+[DNS evidence](../concepts/dns-evidence.md) · [Mail scanner implementation](mail-scanners.md) · [DNSSEC trust](../concepts/dnssec.md#resolver-selection)

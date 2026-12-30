@@ -45,24 +45,10 @@ directly and have no QuReddy scan ID.
 
 [![Two runs of the same service have distinct scan IDs and share one logical asset ID.](../diagrams/architecture/scan-asset-identity.svg)](../diagrams/architecture/scan-asset-identity.svg)
 
-<details>
-<summary>Compare the two scan IDs with the shared asset ID</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Two scans of the same logical asset
-    accDescr: One asset ID links both scans. Each execution has its own scan ID with a target hint, UTC timestamp and random suffix.
-    target["Same logical target"] --> first["First scan"]
-    target --> repeat["Repeat scan"]
-    first --> one["First scan ID"]:::result
-    first --> asset["Same asset ID"]:::focus
-    repeat --> asset
-    repeat --> two["New scan ID"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
+If a service rotates its certificate between scans, its endpoint can keep
+the same asset identity while the certificate observation changes. Match
+the asset first, then compare its certificate fingerprints. Matching only
+the hostname can combine reports for different ports or server names.
 
 ## What makes two assets the same
 
@@ -90,7 +76,7 @@ reports describe the same asset.
 
 Follow `findings[].evidence_ids` to each observation in the run. The
 finding and its sources can refer to different assets. Filtering by asset
-alone can also return unrelated observations. The [worked example](../how-to/trace-a-finding.md#resolve-a-delivery-observation)
+alone can also return unrelated observations. The [worked example](../reports/trace-a-finding.md#resolve-a-delivery-observation)
 shows the join for two findings on the same asset.
 
 During [result assembly](data-model.md#2-the-result-tree), QuReddy replaces

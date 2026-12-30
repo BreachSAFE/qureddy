@@ -54,49 +54,18 @@ The [output index](../../src/qureddy/output/index.py) rejects duplicate
 IDs within a collection and unresolved links when it builds the lookup
 tables. A finding must cite at least one observation. For example, a
 delivery finding can cite a DNS answer about its parent domain. Resolve
-the two `asset_id` fields separately.
+the two `asset_id` fields separately. Use the paths below to investigate
+what the collector ran and which records support a conclusion.
 
-<details>
-<summary>Expand the result tree with target types, coverage and provenance</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Detailed ScanResult relationships
-    accDescr: The result holds scan metadata, the target, dependencies, coverage, assets, evidence, findings and the summary. Dotted lines trace references between records.
-    ScanResult --> ScanMetadata --> ScanProvenance
-    ScanResult --> ReportTarget
-    ReportTarget --> ScanTarget
-    ReportTarget --> CertificateTarget
-    ReportTarget --> EmailDomainTarget
-    ReportTarget --> DNSDomainTarget
-    ScanResult --> RuntimeDependency
-    ScanResult --> CoverageReceipt
-    ScanResult --> Asset
-    ScanResult --> Evidence
-    Evidence --> ProbeResult --> ProbeCommand
-    Evidence --> CertificateDetails
-    Evidence --> DNSObservation
-    Evidence -. asset_id .-> Asset
-    Finding -. asset_id .-> Asset
-    Finding -. evidence_ids .-> Evidence
-    ScanResult --> Finding
-    ScanResult --> ScanSummary --> ScanInterpretation
-    ScanInterpretation --> InterpretationDisplay --> PostureEvaluation
-    ScanInterpretation --> PostureAxes
-```
-
-</details>
-
-- `Evidence` records the source, observation type and confidence. It can
-  carry protocol details such as a [public certificate](../reference/json-schema.md#7-evidence)
-  or a DNS answer. `RegistryIdentifier` preserves a protocol identifier's
-  namespace, value and case sensitivity.
-- `Finding.evidence_ids` preserves the ordered list of sources. A flat
-  export can select one primary observation while carrying all the IDs.
-- `CoverageReceipt` records which checks ran. A check can fail or remain
-  untested without producing a finding.
-- `ScanSummary` records the finding count, readiness and applicable scores.
-  Its optional `interpretation` explains the posture assessment.
+| JSON path | What to inspect |
+| --- | --- |
+| [`scan.provenance`](../reference/json-schema.md#build-provenance) | Build information supplied by the environment, when available. |
+| [`dependencies[]`](../../src/qureddy/core/probe_models.py) | Runtime versions and local tool failures. |
+| [`coverage[]`](../../src/qureddy/core/coverage.py) | The scope and outcome of each recorded check. A failed or skipped check can produce no finding. |
+| [`evidence[].probe_result.command`](../reference/json-schema.md#8-probe-result) | The executable, arguments and timeout for a recorded subprocess probe. |
+| [`evidence[]`](../reference/json-schema.md#7-evidence) | Observation type, source, confidence and any certificate, DNS, email or protocol details. |
+| [`findings[].evidence_ids`](../reference/json-schema.md#9-findings) | All supporting observations in order, even if a flat export displays only one. |
+| [`summary.interpretation`](../../src/qureddy/core/evaluation.py) | Where present, `axes` separates the measured dimensions and `display.evaluation` explains the assessment. |
 
 ## 3. How a verdict is built
 
@@ -107,31 +76,13 @@ dimensions in `PostureAxes`. These are `pqc_support`, `key_exchange`,
 
 [![Findings and evidence supply posture signals and facts. The five axes and the policy evaluation feed ScanInterpretation and the final summary.](../diagrams/architecture/posture-evaluation.svg)](../diagrams/architecture/posture-evaluation.svg)
 
-<details>
-<summary>Trace each input to the posture calculation</summary>
-
-```mermaid
-flowchart TD
-    accTitle: How endpoint observations inform the posture assessment
-    accDescr: Observations and findings supply signals for the five posture axes. Normalized facts inform the evaluation. The interpretation carries the axes and the evaluation into the summary.
-    Inputs["Findings and evidence"]:::focus --> Signals["PostureSignals"]
-    Signals --> Axes["PostureAxes"]
-    Inputs --> Facts["PostureFacts"]
-    Axes -->|pqc_support| Facts
-    Facts --> Evaluation["PostureEvaluation"]
-    Evaluation -->|Display| Interpretation["ScanInterpretation"]
-    Axes --> Interpretation
-    Interpretation --> Summary["ScanSummary"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
-A TLS endpoint can negotiate a hybrid key exchange and still present a
-certificate with a classical signature. The interpretation keeps key
-exchange and authentication separate. It also records the policy version,
-reason codes and evidence references behind the assessment.
+In the [saved Cloudflare PQ test report](../samples/tls/pq.cloudflareresearch.com.json),
+`summary.interpretation.axes` records `key_exchange: "hybrid"`,
+`authentication: "classical"` and `downgrade_resistance: "action_needed"`.
+The hybrid exchange and the classical certificate signature describe
+different operations. A separate control connection negotiated X25519
+alone. Follow `evidence_refs` to the individual records and check
+`probe_role` before assigning a group to a connection.
 
 ## 4. From result to report
 
@@ -143,7 +94,7 @@ rendering.
 A projection can carry fewer fields than the native result. A finding-only
 stream, for example, can be empty when the result still contains observations.
 [Publication](report-publication.md) explains how the writers share that
-result. [Trace a finding](../how-to/trace-a-finding.md) follows one across
+result. [Trace a finding](../reports/trace-a-finding.md) follows one across
 files.
 
 [Identity rules](scan-identity.md) · [Assessment](assessment.md) · [Generated reference](../reference/model-catalog.md)

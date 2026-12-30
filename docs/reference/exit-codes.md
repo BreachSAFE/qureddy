@@ -9,11 +9,9 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
 
-[![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
-
 Exit `0` means the command succeeded. Readiness can still be unknown
 and findings can require action. Use the [code table](#2-the-codes)
-to diagnose failures and the [JSON report](../how-to/json-output-for-ci.md#4-read-fields-with-jq)
+to diagnose failures and the [JSON report](../reports/ci.md#4-read-fields-with-jq)
 to evaluate coverage and findings.
 
 ## Contents
@@ -22,6 +20,8 @@ to evaluate coverage and findings.
 2. [The codes](#2-the-codes)
 3. [Why these values](#3-why-these-values)
 4. [Worked examples](#4-worked-examples)
+   - [Distinguish a failed connection from a missing tool](#distinguish-a-failed-connection-from-a-missing-tool)
+   - [Recognize a missing input file](#recognize-a-missing-input-file)
 5. [Implementation note](#5-implementation-note)
 6. [Related documentation](#6-related-documentation)
 
@@ -67,26 +67,6 @@ command succeeds.
 
 [![Save the original exit code. Review findings and coverage on success. For failures, diagnose the cause and preserve the code for the caller.](../diagrams/reference/exit-codes.svg)](../diagrams/reference/exit-codes.svg)
 
-<details>
-<summary>How to handle a scan exit code</summary>
-
-```mermaid
-flowchart TD
-    accTitle: How to handle a scan exit code
-    accDescr: Save the original exit code. Review findings and coverage on success. For failures, diagnose the cause and preserve the code for the caller.
-    Status["Save the exit code"]:::focus --> Outcome{"Command succeeded?"}
-    Outcome -->|0| Review["Review coverage and findings"]:::result
-    Outcome -->|Nonzero| Failure{"Failure code"}
-    Failure -->|2| Target["Input or target"]
-    Failure -->|3 or 4| Runner["Tools or arguments"]
-    Failure -->|70| Logs["Output or internal error"]
-    Failure -->|Other| Job["Job logs"]
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
 ## 4. Worked examples
 
 Use Bash, Docker and `jq` in a fresh writable directory. Docker pulls
@@ -112,7 +92,7 @@ jq '{status: .scan.status, failure: .summary.failure_category}' failed.json
 Expect `target_connect_failed`. To exercise exit `3`, repeat in a fresh
 directory with `--openssl /no-openssl` after `--format json`. Expect
 `local_openssl_missing`. Both reports describe a failure. In CI,
-[return the original nonzero status](../how-to/json-output-for-ci.md#3-branch-on-the-exit-code).
+[return the original nonzero status](../reports/ci.md#3-branch-on-the-exit-code).
 
 <a id="bash-trap-that-distinguishes-operator-vs-target-problems"></a>
 
@@ -132,7 +112,7 @@ cat missing.log
 
 Check the path inside the container. For a working input, use
 `/tests/artifacts/certs/ml_dsa_87.pem` from the
-[CI example](../how-to/json-output-for-ci.md#2-capture-a-result).
+[CI example](../reports/ci.md#2-capture-a-result).
 
 ## 5. Implementation note
 
@@ -145,5 +125,5 @@ Code `70` corresponds to BSD `EX_SOFTWARE`.
 
 - [CLI options](cli.md)
 - [Failure categories](failure-categories.md)
-- [Capture machine-readable output for CI](../how-to/json-output-for-ci.md)
+- [Capture machine-readable output for CI](../reports/ci.md)
 - [Documentation index](../README.md)

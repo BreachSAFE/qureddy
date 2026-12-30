@@ -63,27 +63,6 @@ malformed input separately with `pytest.raises(TargetParseError)`.
 
 [![The examples cover hostname and port normalization, IP addresses with and without an explicit server name, and malformed inputs that raise TargetParseError.](../diagrams/engineering/target-parser.svg)](../diagrams/engineering/target-parser.svg)
 
-<details>
-<summary>Test the TLS target parser with specific assertions</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Test the TLS target parser with specific assertions
-    accDescr: The examples cover hostname and port normalization, IP addresses with and without an explicit server name, and malformed inputs that raise TargetParseError.
-    Input["Target parser examples"]:::focus
-    Input --> Host["Hostname"]
-    Input --> IP["IP address"]
-    Input --> Invalid["Malformed target"]
-    Host --> Defaults["Check port and SNI"]:::result
-    IP --> Default["SNI absent by default"]:::result
-    IP --> Override["Check SNI override"]:::result
-    Invalid --> Error["Expect TargetParseError"]
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
 ## 3. Subprocess calls (OpenSSL probe)
 
 Calling `subprocess.run` inside a TLS probe would bypass the

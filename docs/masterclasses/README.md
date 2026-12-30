@@ -14,8 +14,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-Start with a recorded result. Each walkthrough shows what the evidence
-establishes, how QuReddy represents it and where the interpretation ends.
+Use the [email lab](email-security.md#2-verify-a-message-and-change-one-line)
+to see a verified message score 606 and then 300 after a one-line edit.
+For a walkthrough with no installation, start with the
+[mail gateway cutover](dns-security.md).
 
 ## Contents
 
@@ -27,19 +29,20 @@ establishes, how QuReddy represents it and where the interpretation ends.
 | Course | Question to answer | Material |
 | --- | --- | --- |
 | [Product architecture](architecture.md) | Where did a finding's six references come from? | BadSSL screenshots, a certificate bundle and field-level comparisons |
-| [Email security](../how-to/scan/masterclass/email-security.md) | Can a message have a classical signature and hybrid transport? | Message, DKIM key, delivery evidence and [saved exports](../../tests/artifacts/reports/) |
+| [DNS security](dns-security.md) | Can the team retire a gateway that still receives mail? | DNS answers, signed routes, a certificate mismatch and a delivery investigation |
+| [Email security](email-security.md) | Can a message have a classical signature and hybrid transport? | Message, DKIM key, delivery evidence and [saved exports](../../tests/artifacts/reports/) |
 | [IKE and IPsec](ike.md) | How do three replies become one finding and no tunnel grade? | A strongSwan capture explained by mode, notification and confidence |
 
 ## 2. Continue by protocol
 
 | Topic | Current guide |
 | --- | --- |
-| TLS versions, ciphers and hybrid negotiation | [TLS collection](../how-to/scan-tls.md) and [harvest now, decrypt later](../explanation/hndl.md) |
-| DNSSEC, DANE and mail policy | [DNS evidence](../explanation/dns-evidence.md) and [mail input profiles](../reference/email-profiles.md) |
-| SSH key exchange and host keys | [Read server offers](../how-to/scan-ssh.md) |
-| X.509 and signature risk | [First certificate scan](../tutorials/your-first-scan.md) and [signing risk](../quscore-methods.md#how-to-read-signature-risk) |
+| TLS versions, ciphers and hybrid negotiation | [TLS collection](../scans/tls.md) and [harvest now, decrypt later](../concepts/hndl.md) |
+| DNSSEC, DANE and mail policy | [DNS evidence](../concepts/dns-evidence.md) and [mail input profiles](../reference/email-profiles.md) |
+| SSH key exchange and host keys | [Read server offers](../scans/ssh.md) |
+| X.509 and signature risk | [First certificate scan](../getting-started/first-scan.md) and [signing risk](../reports/quscore-methods.md#how-to-read-signature-risk) |
 
-Use the [standards index](../references/README.md) for the underlying
+Use the [standards index](../reference/standards.md) for the underlying
 specifications and the [CLI reference](../reference/cli.md) for supported
 commands.
 

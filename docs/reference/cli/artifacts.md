@@ -44,7 +44,7 @@ qureddy scan dir /opt/application --output application.cdx.json
 qureddy scan image [OPTIONS] REFERENCE
 ```
 
-Use an OCI reference that Theia can read. Check [daemon access](../../how-to/docker.md#5-run-an-artifact-scan)
+Use an OCI reference that Theia can read. Check [daemon access](../../getting-started/docker.md#5-run-an-artifact-scan)
 for local images. Replace the sample registry and tag before running.
 
 ```sh
@@ -78,4 +78,4 @@ and [inventory output rules](#inventory-bytes-and-errors) also apply to
 images. The CBOM describes files packaged in the image. To assess a running
 service, select an endpoint command.
 
-[Theia path](environment.md#provider-and-artifact-settings) · [Generate a CBOM](../../how-to/generate-a-cbom.md)
+[Theia path](environment.md#provider-and-artifact-settings) · [Generate a CBOM](../../reports/cbom.md)

@@ -9,8 +9,6 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
 
-[![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
-
 Read `evidence.occurrences[]` on both `metadata.component` and each
 cryptographic component in a [QuReddy CBOM](cbom.md#7-findings-evidence-and-verdicts).
 Each occurrence names the scan target in `location` and records its
@@ -55,25 +53,6 @@ def parse(context: str) -> dict[str, str]:
 ```
 
 [![Check the version before decoding. Split pairs first, separate keys and values, then percent-decode each value once. Match observations by their evidence reference in this document.](../diagrams/reference/occurrence-grammar.svg)](../diagrams/reference/occurrence-grammar.svg)
-
-<details>
-<summary>Reading version 1 occurrence provenance</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Reading version 1 occurrence provenance
-    accDescr: Check the version before decoding. Split pairs first, separate keys and values, then percent-decode each value once. Match observations by their evidence reference in this document.
-    Context["additionalContext"]:::focus --> Split["Split into pairs"]
-    Split --> Version{"Version 1 marker first?"}
-    Version -->|No| Stop["Unsupported grammar"]
-    Version -->|Yes| Keys["Separate keys and values"]
-    Keys --> Decode["Percent-decode each value once"]
-    Decode --> ID["Look up evidence_id in this CBOM"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 ## 2. Fields
 

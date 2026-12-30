@@ -206,7 +206,7 @@ flowchart TD
 
 - DNS and email lookups can use a temporary Unbound validator. DNS reports
   trace mail routes to DNSSEC keys, signatures and TLSA associations (#2095).
-- The [DNS security masterclass](docs/how-to/scan/masterclass/dns-security.md)
+- The [DNS security masterclass](docs/masterclasses/dns-security.md)
   follows a gateway change through public DNS records, a signed lab and
   the evidence behind each score.
 
@@ -255,7 +255,7 @@ flowchart TD
   and certificate bundle retain the public certificates.
 - TLS QuScore deducts 20 points for deprecated protocols, 35 for weak
   ciphers and 25 for obsolete TLS 1.2 key exchange. Each category counts
-  once per endpoint. The [score breakdown](docs/quscore-methods.md#what-costs-points)
+  once per endpoint. The [score breakdown](docs/reports/quscore-methods.md#what-costs-points)
   links each deduction to evidence. Rescan endpoints whose saved scores
   used earlier weights before strict validation.
 - A separate TLS 1.3 handshake that confirms classical fallback alongside
@@ -700,8 +700,8 @@ flowchart TD
   under `/tests/artifacts`. Try a signed message, two ARC seals, mail profiles
   and a certificate chain. Compare nine reports from one recorded delivery.
 - Run `scripts/package-examples.sh` with a local image to package the examples
-  and two fresh, validated runs. See the [Docker guide](docs/how-to/docker.md).
-- Follow the [email security masterclass](docs/how-to/scan/masterclass/email-security.md)
+  and two fresh, validated runs. See the [Docker guide](docs/getting-started/docker.md).
+- Follow the [email security masterclass](docs/masterclasses/email-security.md)
   from a verified message to its cryptographic inventory.
 
 ### Fixed
@@ -729,7 +729,7 @@ flowchart TD
   collects one matching original from a dedicated inbox, retrieves DKIM
   and ARC keys through DNS and reports the message alongside the domain
   policy. [MailHog and IMAPS setup](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox).
-- [Email QuScore v2](docs/quscore-methods.md#4-email) separates publisher controls,
+- [Email QuScore v2](docs/reports/quscore-methods.md#4-email) separates publisher controls,
   message signing, transport and provider measurements. Confirmed zero points
   now produce a numeric result. Unverified declarations remain provisional.
 - Email policy and signature checks can use a loopback DNS server for
@@ -888,7 +888,7 @@ flowchart TD
 
 ### Added
 
-- The [NIST category reference](docs/quscore-methods.md#nist-categories-and-quscore)
+- The [NIST category reference](docs/reports/quscore-methods.md#nist-categories-and-quscore)
   shows how two different TLS configurations produce the same summary.
 - Run `just test-quscore` to replay the grade controls and write a JUnit report.
 

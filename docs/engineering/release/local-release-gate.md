@@ -61,26 +61,6 @@ environment. The wheel supplies the CLI for smoke tests and
 
 [![The gate checks the source and installs both built archives. Keep the manifest with the matching artifacts on success. On failure, inspect the manifest if one was written.](../../diagrams/engineering/local-release.svg)](../../diagrams/engineering/local-release.svg)
 
-<details>
-<summary>Keep the local release decision with its evidence</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Keep the local release decision with its evidence
-    accDescr: The gate checks the source and installs both built archives. Keep the manifest with the matching artifacts on success. On failure, inspect the manifest if one was written.
-    Gate["Run just release-gate"]:::focus
-    Gate --> Work["Check sources and build packages"]
-    Work --> Install["Inspect and install the same archives"]
-    Install --> Pass{"All checks passed?"}
-    Pass -->|Yes| Archive["Keep artifacts and manifest together"]:::result
-    Pass -->|No| Failure["Inspect failure details"]
-    Gate -->|Timeout| Failure
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
 ## 3. Read the evidence
 
 On success the command exits `0`. Inspect

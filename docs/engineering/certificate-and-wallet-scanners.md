@@ -14,7 +14,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Engineering](README.md)
 
-These handlers call scanners directly. Follow the identity of the subject when a result contains several certificates or evidence from a service provider.
+The [self-signed fixture](../../tests/fixtures/certs/self_signed.pem)
+produces one certificate observation, two findings and no grade.
+Check `summary.quscore_reason` before debugging the parser. The scanner
+read the certificate, but its key usage could not be rated.
 
 ## Contents
 
@@ -34,15 +37,21 @@ derives its fingerprint and, when available, the public key digest.
 Conflicting identity fields fail validation. For a single offline certificate,
 only a verified self-signature establishes that the subject key signed it.
 
-For a TLS assessment, the source build verifies RSA and ECDSA leaf
+For a TLS assessment, QuReddy verifies RSA and ECDSA leaf
 signatures against the captured chain. An unknown issuer key size earns
-[zero TLS certificate points](../quscore-methods.md#leaf-issuer-signature-max-90). A supported
-signature with the same limitation can earn [40 points offline](../quscore-methods.md#where-the-points-come-from).
+[zero TLS certificate points](../reports/quscore-methods.md#leaf-issuer-signature-max-90). A supported
+signature with the same limitation can earn [40 points offline](../reports/quscore-methods.md#where-the-points-come-from).
 
 [`score_certificate`](../../src/qureddy/core/certificate_score.py) needs
 exactly one successful observation from a single file. It assesses subject
 key, issuer signature, usage and validity at `scan.started_at`. An unresolved
 factor, multiple observations or directory input leaves the grade empty.
+
+Run the [offline fixture example](../reference/cli/cert.md#certificate-options).
+For that file, `evidence[0].certificate.key_usage` is `null`,
+`summary.quscore.status` is `insufficient` and the reason begins with
+`Unrated key usage`. Two findings can cite the same certificate. Count
+observations when checking eligibility.
 
 ## Wallet inventory
 
@@ -55,4 +64,4 @@ remains the single asset, even after an indexer fallback. See
 [certificate and wallet identities](../masterclasses/architecture.md#certificate-and-wallet-identities).
 Wallet scans are ungraded.
 
-[Certificate input](../reference/cli/cert.md#offline-certificates) · [Wallet provider evidence](../explanation/wallet-evidence.md) · [Scan identity](../architecture/scan-identity.md)
+[Certificate input](../reference/cli/cert.md#offline-certificates) · [Wallet provider evidence](../concepts/wallet-evidence.md) · [Scan identity](../architecture/scan-identity.md)

@@ -390,7 +390,7 @@ values. Test reproducibility against the
 **Rule 12.1 — Preserve TLS verification in trusted connections.**
 Keep observations about a scanned endpoint separate from claims that
 a peer's identity is verified. Follow the
-[threat model](../explanation/threat-model.md).
+[threat model](../concepts/threat-model.md).
 
 **Rule 12.2 — Validate paths at the boundary.** Resolve user-supplied
 paths, enforce any permitted root and protect input files from replacement
@@ -430,8 +430,8 @@ compatibility.
 
 Use stable Python matching [`requires-python`](../../pyproject.toml).
 For reproducible checks, use the CPython interpreter specified in
-[`just release-gate`](../../justfile). Follow the [installation guide](../how-to/install.md) for
-runtime dependencies and the [Docker guide](../how-to/docker.md) for
+[`just release-gate`](../../justfile). Follow the [installation guide](../getting-started/install.md) for
+runtime dependencies and the [Docker guide](../getting-started/docker.md) for
 the image. Use `pathlib.Path` and the appropriate tool resolver for each
 command. Avoid hardcoded host paths.
 
@@ -565,7 +565,7 @@ and recheck release notes before tagging.
 ## Section 26 — Security Bar (Hard Merge Blockers)
 
 Apply the following rules in review. The
-[threat model](../explanation/threat-model.md) identifies the trust
+[threat model](../concepts/threat-model.md) identifies the trust
 boundaries for each scanner.
 
 | Rule | Block the change if it introduces |

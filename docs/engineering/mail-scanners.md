@@ -14,7 +14,11 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Engineering](README.md)
 
-Trace the input through the handler and report builder. The selected source determines which observations are available to the scorer.
+The [saved delivery](../../tests/artifacts/reports/delivery.json) earns
+375 points for SMTP transport and 50 for the signed message. To explain
+why both count, follow the two observations through
+[delivery scoring](#delivery-and-policy-scores). For a domain with no
+message, start with [source selection](#email-routing-and-score-scopes).
 
 ## Contents
 
@@ -64,38 +68,19 @@ records at `_25._tcp.<mx>` for every selected route. Missing routes leave a
 gap. Null MX makes SMTP DANE inapplicable. Publication alone cannot establish
 a certificate match with an SMTP peer.
 
-A [snapshot import](../explanation/dns-evidence.md) can succeed even if
+A [snapshot import](../concepts/dns-evidence.md) can succeed even if
 every saved lookup failed. Saved claims cannot earn DNSSEC or DANE credit.
 
 ## Email routing and score scopes
 
 [`_import_input`](../../src/qureddy/cli/email.py) selects a source for the
 [email report builder](../../src/qureddy/scanners/email/report.py). For a bare domain with live checks
-enabled, QuReddy uses the first configured source in the order below.
+enabled, QuReddy checks an explicit inbox first, then the configured local
+directory, then the configured inbox. With no source it checks publisher policy.
 If a local profile is configured, [a missing or ambiguous domain file](../../src/qureddy/scanners/email/profile.py)
 stops the scan before it contacts an inbox or checks publisher policy.
 
 [![Bare domain source order. An explicit inbox takes priority, then a local directory, then a configured inbox. Without a configured source QuReddy checks publisher policy.](../diagrams/scanners/email-source-selection.svg)](../diagrams/scanners/email-source-selection.svg)
-
-<details>
-<summary>Follow each branch of the email source decision</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Source selection for a bare email domain
-    accDescr: With no message file or pipe, an explicit inbox takes priority. Otherwise QuReddy checks the configured local directory, then the configured inbox, then live publisher policy.
-    domain["Bare domain"]:::focus --> explicit{"Explicit inbox?"}
-    explicit -->|Yes| inbox["Read inbox"]:::result
-    explicit -->|No| local{"Local profile?"}
-    local -->|Yes| saved["Read domain file"]:::result
-    local -->|No| configured{"Configured inbox?"}
-    configured -->|Yes| inbox
-    configured -->|No| policy["Check publisher"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 `--inbox` selects [MailHog or IMAPS](../../src/qureddy/scanners/email/inbox.py).
 `QUREDDY_EMAIL_DIR` and `QUREDDY_EMAIL_INBOX` supply the [configured sources](../reference/email-profiles.md).
@@ -115,8 +100,11 @@ allows local signature verification.
 [`connect_smtp`](../../src/qureddy/scanners/email/submission.py) uses
 implicit TLS for `HOST:465` and STARTTLS for other bare ports. An explicit
 `smtp://` (STARTTLS) or `smtps://` (implicit TLS) overrides the port rule.
-The client verifies the peer, sends EHLO after TLS and records the session
-and leaf from one connection. It never logs in, sends mail or retries in plaintext.
+The client verifies the peer and sends EHLO after TLS. It collects the
+session and leaf from that connection. If leaf parsing fails, the peer
+check can still pass. Inspect [SMTP peer certificate coverage](../reference/cli/smtp.md#smtp-outcomes)
+before reporting an issuer algorithm. The client never logs in, sends
+mail or retries in plaintext.
 
 ## Delivery and policy scores
 
@@ -127,6 +115,28 @@ asset, digest and author domain. Receiver or Postmaster evidence can support
 a `provider` score. Published DNS controls have `policy` scope.
 [`email_scores`](../../src/qureddy/core/email_score.py) keeps companion
 publisher and delivery scores when needed.
+
+For the saved delivery, use `jq` from the repository root to group the six
+score factors by the observations that support them.
+
+```sh
+jq -r '
+  INDEX(.evidence[]; .id) as $records
+  | .summary.quscore.factors | group_by(.source)[]
+  | [$records[.[0].source].evidence_type, length, (map(.points) | add)]
+  | @tsv' tests/artifacts/reports/delivery.json
+```
+
+| Observation | Factors | Points |
+| --- | --- | ---: |
+| `email.dkim.signature` | Signing algorithm, author match and body coverage | 50 |
+| `tls.negotiation` | Key exchange, protocol and cipher | 375 |
+
+The 300 base points bring the total to **725 (B)**. To investigate
+missing signature credit, compare `asset_id` and `email.message_sha256`
+on both records. The signature’s `email.from_domain` must match the
+delivery’s `email.author_domain`. A digest alone cannot transfer a
+signature result between delivery assets.
 
 ## Finding rows
 
@@ -146,4 +156,4 @@ keeps the `email.delivery` identity. For [Postmaster reports](../../tests/test_e
 a changed compliance outcome or reason code changes the hash. Daily rate
 samples and measurement dates alone leave that conclusion unchanged.
 
-[DNS checks](dns-verification.md) · [Domain evidence](../explanation/dns-evidence.md) · [Email profile reference](../reference/email-profiles.md)
+[DNS checks](dns-verification.md) · [Domain evidence](../concepts/dns-evidence.md) · [Email profile reference](../reference/email-profiles.md)

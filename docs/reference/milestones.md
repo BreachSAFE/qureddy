@@ -25,27 +25,13 @@ Compare it with the [changelog](../../CHANGELOG.md) and the [CLI reference](cli.
 For Docker, include the image digest in a bug report. The `latest` tag
 can point to a different build on a later run.
 
-[![Check the input and coverage before the saved JSON. A missing observation goes to the scanner. A wrong grade with the right evidence belongs to scoring. A difference confined to one output belongs to that format.](../diagrams/reference/locate-a-regression.svg)](../diagrams/reference/locate-a-regression.svg)
-
-<details>
-<summary>Find the first place a result differs</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Find the first place a result differs
-    accDescr: Check the input and coverage before the saved JSON. A missing observation goes to the scanner. A wrong grade with the right evidence belongs to scoring. A difference confined to one output belongs to that format.
-    Start["Unexpected result"]:::focus --> E{"Expected evidence in scan.json?"}
-    E -->|No| Scanner["Check collection and coverage"]:::result
-    E -->|Yes| G{"Wrong in the summary?"}
-    G -->|Yes| Grade["Check scoring and scope"]:::result
-    G -->|No| Report["Check the affected format"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
 ## 2. Find the affected component
+
+Check `coverage[]` in the [native JSON](json-schema.md#51-coverage-receipts)
+before reporting a missing observation. If the observation is present,
+compare the assessment in `summary` with the format that showed the problem.
+
+[![Check the input and coverage before the saved JSON. A missing observation goes to the scanner. A wrong grade with the right evidence belongs to scoring. A difference confined to one output belongs to that format.](../diagrams/reference/locate-a-regression.svg)](../diagrams/reference/locate-a-regression.svg)
 
 Use reports from one [bundle](cli/output.md) for comparison.
 Include the command, scope, expected result and the first field that differs.
