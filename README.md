@@ -243,7 +243,7 @@ assets, identity infrastructure and software distribution.
 
 [![Nine scan commands, the QuScore assessment paths and the available reports](docs/diagrams/architecture/scanner-service-map.svg)](docs/diagrams/architecture/scanner-service-map.svg)
 
-[Explore the system architecture](docs/architecture/README.md) · [Application deep dive](docs/architecture/application-deep-dive.md)
+[Explore the system architecture](docs/architecture/README.md) · [Dispatch and collection](docs/architecture/application-deep-dive.md)
 
 ### 3.1 TLS and legacy cryptography
 
@@ -391,7 +391,7 @@ The [delivery assessment](docs/quscore-methods.md#4-email) covers one SMTP hop
 using `X25519MLKEM768`. The saved receipt lacks a peer certificate check,
 so QuReddy marks the result `limited`.
 
-[Email security masterclass](docs/how-to/scan/masterclass/email-security.md) · [DNS architecture](docs/architecture/dns-evidence.md)
+[Email security masterclass](docs/how-to/scan/masterclass/email-security.md) · [DNS evidence](docs/explanation/dns-evidence.md)
 
 ### 3.5 Directories and container images
 
@@ -630,7 +630,7 @@ These formats apply to **TLS**, **SSH**, **IKE**, **certificate**, **wallet**,
 **DNS** and **email** scans. **Directory** and **container image** scans
 produce a CycloneDX inventory through Theia.
 
-[Compare output formats and filenames](docs/reference/cli.md#10-output-formats)
+[Compare output formats and filenames](docs/reference/cli/output.md)
 
 ### 6.2 Run a BadSSL assessment
 

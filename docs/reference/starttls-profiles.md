@@ -64,7 +64,7 @@ inventory alone cannot establish trust or a hostname match.
 
 ## 3. Profile catalog
 
-[See all 14 upgrades on the architecture map](../architecture/README.md#scanner-and-service-map)
+[See all 14 upgrades on the architecture map](scan-scope.md#scanner-and-service-map)
 or [find the mode and typical port](../../README.md#32-all-14-starttls-modes).
 
 Use the [`StartTLSMode`](../../src/qureddy/core/vocabulary.py) value
@@ -234,7 +234,7 @@ jq '{
 ```
 
 For a verified SMTP connection with a certificate and hostname check,
-use [`scan email HOST:PORT`](cli.md#smtp-server-targets). The
+use [`scan email HOST:PORT`](cli/smtp.md#smtp-server-targets). The
 [recorded SMTP handshake](#33-smtp-handshake) above shows the independent
 OpenSSL identity check.
 
@@ -259,7 +259,7 @@ with `state = not_run`.
 | `tls.legacy_cipher_sweep` | `starttls_unsupported_by_runtime` | The helper cannot perform the requested upgrade. |
 | `tls.legacy_cipher_sweep` | `xmpphost_unsupported_by_runtime` | The XMPP request needs `-xmpphost`, which the helper lacks. |
 
-QuReddy permits the optional [legacy OpenSSL helper](../architecture/legacy-openssl.md#coverage-and-limits)
+QuReddy permits the optional [legacy OpenSSL helper](../explanation/legacy-openssl.md#coverage-and-limits)
 for `smtp`, `pop3`, `imap` and `ftp`. It also permits `xmpp` when SNI
 is absent. When the primary probes reach the service, the primary runtime
 can continue even if QuReddy skips the helper. For a missing, disabled

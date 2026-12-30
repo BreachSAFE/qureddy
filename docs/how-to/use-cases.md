@@ -27,16 +27,16 @@ only against targets you are authorized to test.
 | --- | --- | --- |
 | Can a web service negotiate hybrid key exchange? | [Scan TLS](scan-tls.md#2-scan-a-direct-tls-endpoint), optionally [by IP with SNI](scan-ip-with-sni.md) | Inspect the negotiated group and the separate classical control. |
 | Does the service support an upgrade to TLS? | [Check STARTTLS](scan-tls.md#3-scan-a-starttls-endpoint) | A direct TLS listener on another port cannot answer this. |
-| What does a mail domain publish? | [Check DNS](../reference/cli.md#mail-domain-dns) or [mail policy](scan/masterclass/email-security.md#4-check-published-policy) | Published records cannot establish the session a particular delivery used. |
+| What does a mail domain publish? | [Check DNS](../reference/cli/dns.md#mail-domain-dns) or [mail policy](scan/masterclass/email-security.md#4-check-published-policy) | Published records cannot establish the session a particular delivery used. |
 | What protected a delivery? | [Read the recorded SMTP session](scan/masterclass/email-security.md#3-read-the-smtp-session) or [verify the original message](scan/masterclass/email-security.md#2-verify-a-message-and-change-one-line) | Check transport and signature evidence separately. |
 | Which algorithms can an SFTP client choose? | [Read the SSH offer](scan-ssh.md#4-read-the-verdict) | Evidence ends before login and session negotiation. |
 | Did a VPN gateway respond? | [Interpret the IKE probes](scan-ike.md#5-interpret-the-result) | Rejection indicates a response. Silence leaves support unknown. |
-| Has a public wallet key been observed? | [Choose a provider](../reference/cli.md#6-qureddy-scan-wallet) and [check account evidence](../explanation/wallet-evidence.md#2-account-evidence-and-coverage) | Online lookups disclose the address. Inferred publication differs from observed key bytes. |
-| Which certificates or algorithms are present? | [Inspect certificates](../reference/cli.md#offline-certificates), [a directory](../reference/cli.md#7-qureddy-scan-dir) or [an image](../reference/cli.md#8-qureddy-scan-image) | Files alone cannot establish live use. Theia returns an inventory for directories and images. |
+| Has a public wallet key been observed? | [Choose a provider](../reference/cli/wallet.md) and [check account evidence](../explanation/wallet-evidence.md#2-account-evidence-and-coverage) | Online lookups disclose the address. Inferred publication differs from observed key bytes. |
+| Which certificates or algorithms are present? | [Inspect certificates](../reference/cli/cert.md#offline-certificates), [a directory](../reference/cli/artifacts.md#directory-input) or [an image](../reference/cli/artifacts.md#image-reference-and-access) | Files alone cannot establish live use. Theia returns an inventory for directories and images. |
 
 ## 2. Read the result
 
-For a native scan, [save a bundle](../reference/cli.md#10-output-formats)
+For a native scan, [save a bundle](../reference/cli/output.md)
 with `--output-dir` and a fresh directory. Keep the original
 [exit code](../reference/exit-codes.md). Use these fields in `scan.json`
 to decide what to investigate.

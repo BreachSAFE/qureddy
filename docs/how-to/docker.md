@@ -260,7 +260,7 @@ docker run --rm --pull=always -v "$PWD/reports:/reports" docker.io/breachsafe/qu
 ```
 
 Check `reports/bundle/manifest.json` for both report names and SHA-256
-digests. See the [CLI reference](../reference/cli.md#10-output-formats)
+digests. See the [CLI reference](../reference/cli/output.md)
 for native installation requirements.
 
 ## 7. Record the image digest

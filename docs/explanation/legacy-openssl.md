@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+
 # How QuReddy combines two OpenSSL runtimes
 
 <a href="https://breachsafe.io/qureddy">
@@ -7,7 +12,7 @@
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](README.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
 
 A server can negotiate TLS 1.3 and still accept 3DES from an older client.
 The Docker image bundles two OpenSSL runtimes. The primary runtime checks
@@ -25,7 +30,7 @@ cipher suites.
 [![QuReddy checks one TLS endpoint through two paths. Teal shows the primary OpenSSL runtime and amber shows the isolated legacy helper.](../diagrams/scanners/dual-openssl.svg)](../diagrams/scanners/dual-openssl.svg)
 
 The [Docker build](../../README.md#31-tls-and-legacy-cryptography) provides **179 candidate
-suites** across TLS 1.0–1.2 (176) and TLS 1.3 (3). The number a given
+suites** across TLS 1.0 to 1.2 (176) and TLS 1.3 (3). The number a given
 server accepts depends on the listener and the client it sees.
 
 1. **Collect in parallel.** After the primary probes reach the service,
@@ -38,7 +43,7 @@ server accepts depends on the listener and the client it sees.
 3. **Merge in a fixed order.** `_merge_results` appends primary sweep
    results, compatibility results, certificate evidence and TLS 1.3 suite
    evidence in that order, regardless of which task finished first.
-   The [report writers](architecture.md#choose-a-report-format) share the result.
+   The [report writers](../reference/cli/output.md#format-names-and-files) share the result.
 
 <details>
 <summary>Trace the scan when the legacy helper is unavailable</summary>
@@ -65,7 +70,7 @@ flowchart TD
 ## Coverage and limits
 
 Both OpenSSL runtimes completed the
-[BadSSL TLS 1.0 sweep](architecture.md#from-a-badssl-handshake-to-defectdojo).
+[BadSSL TLS 1.0 sweep](../how-to/trace-a-finding.md#from-a-badssl-handshake-to-defectdojo).
 If a sweep times out after accepting a suite, the finding still identifies
 that suite. **Partial** means the collector did not finish trying the others.
 
@@ -84,7 +89,7 @@ jq -r '.coverage[] | select(.collector == "tls.legacy_cipher_sweep") |
   `coverage[]`. For STARTTLS, either gap prevents an
   [A+ grade](../quscore-methods.md#what-qualifies-a-tls-path-for-a-higher-grade). Direct TLS
   requires three conclusive rejections even when the helper is absent.
-- **Legacy ciphers.** The helper recognizes SSLv3 and TLS 1.0–1.2 cipher
+- **Legacy ciphers.** The helper recognizes SSLv3 and TLS 1.0 to 1.2 cipher
   names from the RC4, DES, 3DES, export, NULL, IDEA, SEED, GOST and SRP families.
 - **STARTTLS.** The helper supports SMTP, POP3, IMAP and FTP. XMPP works
   without SNI. When XMPP needs `-xmpphost`, QuReddy records

@@ -135,7 +135,7 @@ A mail domain uses `email://qureddy.test`. An unbound message uses
 `email:message:<run-id>`. Both exclude mailbox names and input paths.
 A saved SMTP session belongs to evidence.
 
-An [explicit SMTP server](cli.md#smtp-server-targets) keeps `target.scheme`
+An [explicit SMTP server](cli/smtp.md#smtp-server-targets) keeps `target.scheme`
 equal to `email` and records the requested endpoint in `target.locator`.
 For `smtp://host:587`, both `scan` and `summary` use `transport_mode: smtp`
 and `starttls_mode: smtp`. For `smtps://host:465`, both use
@@ -143,9 +143,9 @@ and `starttls_mode: smtp`. For `smtps://host:465`, both use
 the requested mode, even when a connection fails. Check the SMTP coverage
 and negotiated evidence to establish whether the session succeeded.
 
-The [DNS report model](../architecture/dns-evidence.md) uses an internal
+The [DNS report model](../explanation/dns-evidence.md) uses an internal
 identifier such as `qureddy:dns:qureddy.test` for both a
-[live domain](cli.md#mail-domain-dns) and a [saved snapshot](cli.md#saved-dns-snapshots).
+[live domain](cli/dns.md#mail-domain-dns) and a [saved snapshot](cli/dns-snapshots.md#saved-dns-snapshots).
 For `scan cert`, `original_input` and `host` carry the resolved source path.
 The locator identifies the file or directory with `cert://`. Port and SNI
 are null. The endpoint defaults below apply only to connection targets.
@@ -235,7 +235,7 @@ It is not a favorable or unfavorable result.
 | `evidence_type` | string | Producer-defined evidence class |
 | `email` | optional object | DKIM signature, delivery context, MTA-STS retrieval or saved Postmaster report |
 | `dns` | optional object | Owner, record type, response state, reported DNSSEC status, observation time, source and optional TTL. Positive answers include `rrset_sha256`. Failed lookups may include numeric `ede_codes`. Raw record values and resolver error text are excluded. |
-| `dns.source` | string | Observation source. Live validation uses `loopback-pinned-dnskey` or `loopback-validating-resolver`. A [saved snapshot](cli.md#saved-dns-snapshots) cannot establish live trust. |
+| `dns.source` | string | Observation source. Live validation uses `loopback-pinned-dnskey` or `loopback-validating-resolver`. A [saved snapshot](cli/dns-snapshots.md#saved-dns-snapshots) cannot establish live trust. |
 | `dns.ds_queries`, `dns.dnskey_queries` | optional arrays | Names queried for DS and DNSKEY records during validation |
 | `dns.unsigned_delegation`, `dns.optout_span` | optional strings | Name covered by proof of an unsigned delegation or an Opt-Out span. Only one can appear. |
 | `dns.publication` | optional object | Direct TXT or MX decision with `control` and `state`. For selected routes, `route_digests` contains the sorted SHA-256 digests of expected SMTP TLSA owner names. |

@@ -84,7 +84,7 @@ flowchart TD
 
 For an authorized endpoint, follow the [TLS](../how-to/scan-tls.md) or
 [SSH](../how-to/scan-ssh.md) guide. For a mail service, compare
-[published domain policy](../reference/cli.md#mail-domain-dns) with
-[one SMTP session](../reference/cli.md#smtp-server-targets).
+[published domain policy](../reference/cli/dns.md#mail-domain-dns) with
+[one SMTP session](../reference/cli/smtp.md#smtp-server-targets).
 See the [Docker guide](../how-to/docker.md) for networking options or
 [install the CLI](../how-to/install.md) to run the commands directly.

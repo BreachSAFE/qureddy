@@ -1,0 +1,65 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+
+# `qureddy scan ike`
+
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../../images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../../README.md) › [Documentation](../../README.md) › [Reference](../README.md) › [CLI](../cli.md)
+
+```text
+qureddy scan ike [OPTIONS] TARGET
+```
+
+## Contents
+
+1. [Target syntax](#target-syntax)
+2. [IKE options](#ike-options)
+3. [Destination port selection](#destination-port-selection)
+4. [Discovery outcomes](#discovery-outcomes)
+
+## Target syntax
+
+Use brackets around IPv6 addresses with a port. Omit credentials, paths, query strings and fragments.
+
+| Accepted forms | Examples |
+| --- | --- |
+| Host or IP, UDP 500 by default | `vpn.example.org`, `vpn.example.org:4500` |
+| `ike://` | `ike://vpn.example.org`, `ike://[2001:db8::1]:500` |
+
+## IKE options
+
+Use an [IKE target](#target-syntax) with an optional UDP port (default 500).
+The [shared options](../cli.md#shared-scan-options) apply.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `--ike-scan PATH` | `ike-scan` | Select the stock executable by name or path |
+| `--timeout SECONDS` | `8` | Allow 1 to 300 seconds per probe |
+| `--source-port PORT` | `0` | Pass a value from 0 to 65535 to `ike-scan --sport`. Zero requests an ephemeral port. |
+| `--nat-t` | Off | Try NAT traversal on UDP 4500 first |
+
+## Destination port selection
+
+With `--nat-t`, each mode that gets no reply on 4500 tries the target port
+if it differs from 4500. The source port is a separate option.
+
+```sh
+qureddy scan ike vpn.example.org --nat-t --format json
+```
+
+## Discovery outcomes
+
+Check each reply's confidence. [Silence or rejection](../failure-categories.md#1-category-table)
+can exit `0` with `unknown` readiness. Only confirmed IKEv1 support earns
+[300 (F)](../../how-to/scan-ike.md#5-interpret-the-result). A discovery reply
+leaves authenticated tunnel and Child SA protection unassessed.
+
+[Shared options](../cli.md#shared-scan-options) · [IKE walkthrough](../../how-to/scan-ike.md) · [Output formats](output.md)

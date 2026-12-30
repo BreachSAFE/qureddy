@@ -42,7 +42,7 @@ to their evidence. For Docker, [generate the same bundle with HTML](run-with-a-g
 ## 2. Compare DNS and certificate inventories
 
 Run these offline examples from the same checkout. The certificate
-example assumes a [supported OpenSSL](../reference/cli.md#offline-certificates)
+example assumes a [supported OpenSSL](../reference/cli/cert.md#offline-certificates)
 on `PATH`. It passes the executable path explicitly.
 
 ```sh

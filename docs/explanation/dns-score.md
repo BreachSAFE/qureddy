@@ -1,0 +1,124 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+
+# DNS policy score
+
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
+
+A measured failure contributes zero units. A gap leaves the final score and grade open. Compare [two results with 550 units](#a-zero-and-a-gap) to see why.
+
+## Contents
+
+1. [Standalone DNS scoring budget](#standalone-dns-scoring-budget)
+2. [SPF](#spf)
+3. [DMARC](#dmarc)
+4. [MTA-STS](#mta-sts)
+5. [TLS-RPT](#tls-rpt)
+6. [CAA](#caa)
+7. [DNSSEC control](#dnssec-control)
+8. [A zero and a gap](#a-zero-and-a-gap)
+9. [Normalize a complete assessment](#normalize-a-complete-assessment)
+10. [Quantum readiness](#quantum-readiness)
+
+## Standalone DNS scoring budget
+
+`dns-policy-v1` has seven controls worth **600 units**. `summary.quscore.publication`
+reports the five direct controls (375 units). `summary.quscore.coverage`
+counts measured decisions across all seven, including zeros. DANE and
+DNSSEC account for the other 225 units.
+
+| Control | Question or evidence | Maximum units |
+| --- | --- | ---: |
+| [SPF](#spf) | TXT at the domain | 100 |
+| [DMARC](#dmarc) | TXT at `_dmarc.<domain>` | 150 |
+| [MTA-STS](#mta-sts) | TXT at `_mta-sts.<domain>` | 25 |
+| [TLS-RPT](#tls-rpt) | TXT at `_smtp._tls.<domain>` | 50 |
+| [CAA](#caa) | CAA at the domain | 50 |
+| [DANE](smtp-dane.md#decide-the-dane-contribution) | MX selection and SMTP TLSA for every route | 125 |
+| [DNSSEC](#dnssec-control) | Live trust for the four TXT owners, MX and CAA | 100 |
+
+## SPF
+
+A hard-fail fallback earns 100 units. An unresolved redirect leaves a gap.
+The [example TXT answer](../how-to/read-dns-report.md#trace-a-score-factor) lacks SPF and earns a
+measured zero. Sender IP evaluation falls outside this check.
+
+## DMARC
+
+The direct effective request earns 150 for rejection, 100 for quarantine
+or zero for monitoring. The DNS assessment reads the direct owner.
+[Email policy selection](email-policy.md#inherited-dmarc) also considers ancestor policies.
+
+## MTA-STS
+
+A valid indicator earns 25 units. For this control, the DNS assessment stops at TXT.
+[Email policy retrieval](email-policy.md#mta-sts-over-https) can check the published
+document and match it to the mail routes.
+
+## TLS-RPT
+
+A supported reporting destination earns 50 units. The report keeps the
+classification and removes the destination URI.
+
+## CAA
+
+An ordinary issuance restriction in `issue` earns 50 units, including
+explicit denial. A record with only `issuewild` or `iodef` earns zero.
+A direct NODATA reply also earns zero. The
+[ancestor policy](https://www.rfc-editor.org/rfc/rfc8659.html#section-3)
+remains unknown. A malformed answer, an unknown critical tag or an
+unusable response leaves a gap.
+
+## DNSSEC control
+
+The six required questions each need a live trust decision. All six secure
+earn 100 units. A proven insecure path earns zero once all six decisions are
+available. One unresolved decision leaves a gap. TLSA trust is evaluated
+under [DANE](smtp-dane.md#decide-the-dane-contribution).
+
+## A zero and a gap
+
+Suppose the other six controls earned their full 550 units.
+Only the CAA observation changes.
+
+| CAA evidence | Earned | Assessed | `gaps` | `score` | `rating` |
+| --- | ---: | ---: | --- | ---: | --- |
+| Authenticated answer with only `issuewild` | 550 | 7/7 | `[]` | 804 | A+ |
+| Authenticated answer with an unknown critical tag | 550 | 6/7 | `["caa"]` | `null` | `null` |
+
+Both answers can satisfy the **DNSSEC** check. Only the first lets
+QuReddy decide whether ordinary issuance is restricted. A timeout would
+also affect DNSSEC. It would change two controls.
+
+[![Seven assessed controls produce a numeric grade. A gap preserves earned units and leaves the grade open.](../diagrams/architecture/dns-score.svg)](../diagrams/architecture/dns-score.svg)
+
+## Normalize a complete assessment
+
+QuReddy checks each contribution against its limit, sums the units and
+rounds once, with ties rounded up.
+
+```text
+score = 300 + round_half_up(550 × earned / 600)
+  804 = 300 + round_half_up(550 × 550 / 600)
+```
+
+Seven measured zeros yield 300 (F). Full credit yields 850 (A+).
+An omitted, unresolved or inapplicable control leaves `score` and
+`rating` null. A saved snapshot always leaves the two live controls open.
+
+## Quantum readiness
+
+`summary.readiness` is `not_applicable` for DNS, even with a full policy
+grade. Use a [TLS assessment](../how-to/scan-tls.md) to examine the
+exchange negotiated by a particular service.
+
+[DNS evidence](dns-evidence.md) · [Check a report](../how-to/read-dns-report.md#replay-a-snapshot) · [DANE contribution](smtp-dane.md#decide-the-dane-contribution)

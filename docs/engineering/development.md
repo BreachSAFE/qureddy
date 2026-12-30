@@ -37,14 +37,14 @@ see [Contributing to QuReddy](../../CONTRIBUTING.md).
 
 ## 1. Before you contribute
 
-1. Read the [product overview](../../README.md) and [architecture](../explanation/architecture.md).
+1. Read the [product overview](../../README.md) and [architecture](../architecture/README.md).
 2. Review the [engineering standards](coding-rules.md) before changing code.
 3. Check the [code examples](examples.md) before starting a new module.
 4. Confirm [review and release authority](../../MAINTAINERS.md).
 
 ## 2. Project state
 
-The [scan reference](../reference/cli.md#2-qureddy-scan) covers the nine
+The [scan reference](../reference/cli.md) covers the nine
 commands. TLS, SSH, IKE, certificate, wallet, DNS and email scans produce
 a shared [scan result](../architecture/data-model.md). Directory and
 image scans return a CycloneDX inventory from Theia.

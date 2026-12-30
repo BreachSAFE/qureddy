@@ -20,11 +20,13 @@
 
 | Task | Guide |
 | --- | --- |
-| Audit a mail domain | [Check DNS policy](../reference/cli.md#mail-domain-dns), [configure DNSSEC validation](../reference/email-profiles.md#use-a-trusted-dns-validator) and [interpret TLSA](../architecture/dns-evidence.md#reading-smtp-dane-coverage) |
+| Explain a successful scan with a missing grade | [Read a DNS report](read-dns-report.md) |
+| Match a finding across exports | [Trace a finding from JSON to a downstream tool](trace-a-finding.md) |
+| Audit a mail domain | [Check DNS policy](../reference/cli/dns.md#mail-domain-dns), [configure DNSSEC validation](../reference/email-profiles.md#use-a-trusted-dns-validator) and [interpret TLSA](../explanation/smtp-dane.md#reading-smtp-dane-coverage) |
 | Investigate a delivery | [Read the original message](scan/masterclass/email-security.md#2-verify-a-message-and-change-one-line), [collect mail from an inbox](scan/masterclass/email-security.md#5-collect-an-original-from-an-inbox) or [check one SMTP connection](scan/masterclass/email-security.md#check-a-live-smtp-connection) |
 | Examine a service | [TLS and STARTTLS](scan-tls.md), [IP with a custom SNI](scan-ip-with-sni.md), [SSH and SFTP](scan-ssh.md) or [IKE](scan-ike.md) |
-| Inventory files | [Certificate examples](sample-output.md#5-compare-certificate-and-tls-results), [directories](../reference/cli.md#7-qureddy-scan-dir) and [container images](../reference/cli.md#8-qureddy-scan-image) |
-| Check a public wallet | [Choose an address and an indexer](../reference/cli.md#6-qureddy-scan-wallet) |
+| Inventory files | [Certificate examples](sample-output.md#5-compare-certificate-and-tls-results), [directories](../reference/cli/artifacts.md#directory-input) and [container images](../reference/cli/artifacts.md#image-reference-and-access) |
+| Check a public wallet | [Choose an address and an indexer](../reference/cli/wallet.md) |
 | Automate a scan | [Read JSON in CI](json-output-for-ci.md) or [generate a CBOM](generate-a-cbom.md) |
 | Review and share results | [Read sample output](sample-output.md), [use a GUI](run-with-a-gui.md) or [compare examples](use-cases.md) |
 
@@ -43,4 +45,4 @@ follows a signed message through verification, reporting and import.
 
 Request multiple formats in one scan to keep the results comparable.
 [See where each report gets its data](../images/report-outputs.svg)
-or [compare filenames and CLI options](../reference/cli.md#10-output-formats).
+or [compare filenames and CLI options](../reference/cli/output.md).

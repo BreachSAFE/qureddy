@@ -57,7 +57,7 @@ The same directory contains the underlying `scan.json` and
 `scan.cdx.json`. Check [exit codes](../reference/exit-codes.md) if
 generation fails. Use a fresh output path before retrying.
 
-For a native installation, see the [HTML converter requirements](../reference/cli.md#10-output-formats).
+For a native installation, see the [HTML converter requirements](../reference/cli/output.md).
 For an application that launches scans, use the
 [host integration reference](../reference/host-integration.md).
 

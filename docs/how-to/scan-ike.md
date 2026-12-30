@@ -91,7 +91,7 @@ qureddy scan ike free-nl.hide.me --nat-t --format pdf --format json -o evidence/
 In `evidence/vpn-review/`, open the PDF named for the gateway, port and
 UTC completion time. Use `scan.json` to check each proposal. For a PDF
 alone, use `--format pdf -o gateway.pdf`.
-See [PDF requirements](../reference/cli.md#10-output-formats).
+See [PDF requirements](../reference/cli/output.md).
 
 ## 5. Interpret the result
 

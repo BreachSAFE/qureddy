@@ -376,7 +376,7 @@ show the range. An inactive policy or a confirmed mismatch earns zero.
 With no retrieval attempt the indicator earns 25 without opening a gap.
 
 **DANE.** QuReddy checks the MX selection and each applicable route.
-The [supported TLSA associations](architecture/dns-evidence.md#reading-smtp-dane-coverage)
+The [supported TLSA associations](explanation/smtp-dane.md#reading-smtp-dane-coverage)
 use usage 2 or 3, selector 0 or 1, and a SHA-256 or SHA-512 digest.
 A published association alone cannot establish a peer certificate match.
 
@@ -397,7 +397,7 @@ The [recorded delivery](../tests/artifacts/reports/delivery.json) earned
 | Recorded peer validation | No check supplied | 0 |
 
 A recorded peer pass adds 30. A failed peer check in a saved transport
-or delivery caps the score at 599. A [live SMTP check](reference/cli.md#smtp-server-targets)
+or delivery caps the score at 599. A [live SMTP check](reference/cli/smtp.md#smtp-server-targets)
 that cannot verify the peer or establish required STARTTLS has no transport
 grade. The outcome distinguishes a missing upgrade, a failed negotiation
 and a connection failure.
@@ -497,7 +497,7 @@ docker run --rm --network none -v "$PWD/certificate.pem:/cert.pem:ro" \
 **Why can two domains earn 550 units and only one receive a grade?**
 One has a measured zero. The other has an unresolved control.
 
-[![With all seven controls measured, 550 of 600 units earns 804 A+. With CAA unresolved, the same 550 units leave the grade open.](diagrams/architecture/dns-score.svg)](architecture/dns-evidence.md#standalone-dns-scoring-budget)
+[![With all seven controls measured, 550 of 600 units earns 804 A+. With CAA unresolved, the same 550 units leave the grade open.](diagrams/architecture/dns-score.svg)](explanation/dns-score.md#standalone-dns-scoring-budget)
 
 | Publication control | Maximum units |
 | --- | ---: |
@@ -510,7 +510,7 @@ One has a measured zero. The other has an unresolved control.
 | DANE | 125 |
 | **Total** | **600** |
 
-[Saved snapshots](reference/cli.md#saved-dns-snapshots) can establish
+[Saved snapshots](reference/cli/dns-snapshots.md#saved-dns-snapshots) can establish
 up to **375 publication units**. The remaining 225 require live evidence.
 A proven unsigned delegation can establish a zero. A missing authenticated
 data flag alone leaves trust unresolved.
@@ -528,7 +528,7 @@ With only five controls assessed, the same 375 units leave both
 `score` and `rating` null. Check `publication`, `coverage` and `gaps`
 before comparing results.
 
-[Diagnose an ungraded DNS report](diagrams/reference/ungraded-dns.svg) · [Configure a validating resolver](reference/email-profiles.md#use-a-trusted-dns-validator) · [Check an SMTP peer](reference/cli.md#smtp-server-targets)
+[Diagnose an ungraded DNS report](diagrams/reference/ungraded-dns.svg) · [Configure a validating resolver](reference/email-profiles.md#use-a-trusted-dns-validator) · [Check an SMTP peer](reference/cli/smtp.md#smtp-server-targets)
 
 ## 7. IKEv1 exposure
 

@@ -27,7 +27,7 @@ selection below before running the command on a networked host.
 ## Choose the input
 
 For a domain, `qureddy scan DOMAIN` is shorthand for `qureddy scan email DOMAIN`.
-An [explicit SMTP endpoint](cli.md#smtp-server-targets) checks only the
+An [explicit SMTP endpoint](cli/smtp.md#smtp-server-targets) checks only the
 named server and port. It bypasses the configured inbox and profile.
 
 | Input after `scan email` | What QuReddy reads | Network access |
@@ -123,7 +123,7 @@ The [lab setup](#configure-a-loopback-mail-zone) uses a separate
 
 Check **Validating resolver** in coverage. The resolver validates the chain,
 so **Local chain validation** stays `not_run`. See
-[DNS evidence](../architecture/dns-evidence.md#reading-smtp-dane-coverage)
+[DNS evidence](../explanation/smtp-dane.md#reading-smtp-dane-coverage)
 for the difference between a lookup result and a trusted mail route.
 
 ## Collect an original from a test inbox
@@ -193,7 +193,7 @@ For a signed zone, replace that number with an object containing `port`
 and `dnskey`. Set `dnskey` to the public signing key's DNSKEY record data
 (flags, protocol, algorithm and base64 key) from the zone administrator.
 Only direct positive answers signed by that key can earn `secure`.
-Check [coverage](../architecture/dns-evidence.md#reading-smtp-dane-coverage)
+Check [coverage](../explanation/smtp-dane.md#reading-smtp-dane-coverage)
 separately for delegation, negative answers and peer validation.
 
 For delegated validation, use `validator_name` with the TLS port of a
@@ -213,7 +213,7 @@ Both [validator configurations](#use-a-trusted-dns-validator) reject failed
 TLS checks and incomplete replies without a plaintext retry. TXT, CAA and
 TLSA answers may include a complete chain of aliases within the selected
 resolver's scope. The original policy or SMTP service name stays in evidence.
-See [SMTP DANE coverage](../architecture/dns-evidence.md#reading-smtp-dane-coverage).
+See [SMTP DANE coverage](../explanation/smtp-dane.md#reading-smtp-dane-coverage).
 
 To check a running local HTTPS policy service, add the optional `sts_port`
 to the same object. For example, a DNS server on port 15553 and a policy

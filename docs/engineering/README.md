@@ -23,8 +23,11 @@ For bug reports and feedback, see [Contributing to QuReddy](../../CONTRIBUTING.m
 | Task | Read first |
 | --- | --- |
 | Follow a finding through the product | [Architecture masterclass](../masterclasses/architecture.md) and [architecture map](../architecture/README.md) |
-| Trace a command | [Application deep dive](../architecture/application-deep-dive.md) and [scanner contract](../reference/scan-contract.md) |
-| Follow a DNS or email finding | [Domain evidence](../architecture/dns-evidence.md), [mail routing](../architecture/application-deep-dive.md#email-routing-and-score-scopes) and [scoring](../quscore-methods.md) |
+| Trace a command | [Dispatch and collection](../architecture/application-deep-dive.md) and [scanner contract](../reference/scan-contract.md) |
+| Identify a catalog snapshot | [TLS probe plans and receipts](tls-probe-plans.md) |
+| Trace scanner internals | [TLS, SSH and IKE](endpoint-scanners.md), [certificates and wallets](certificate-and-wallet-scanners.md) or [DNS and email](mail-scanners.md) |
+| Reproduce a DNS decision | [Offline regressions and mail lab checks](dns-verification.md) |
+| Follow a DNS or email finding | [Domain evidence](../explanation/dns-evidence.md), [mail routing](mail-scanners.md#email-routing-and-score-scopes) and [scoring](../quscore-methods.md) |
 | Change an interface | [CLI design](cli-design-rules.md) and [data model](../architecture/data-model.md) |
 | Prepare a change | [Setup](development.md#3-set-up-a-development-environment), [coding rules](coding-rules.md) and [examples](examples.md) |
 | Verify a change | [Testing](development.md#6-testing), [review process](review-process.md) and [CycloneDX conformance](cbom-conformance.md) |

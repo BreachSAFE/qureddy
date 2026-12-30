@@ -35,7 +35,7 @@ establishes, how QuReddy represents it and where the interpretation ends.
 | Topic | Current guide |
 | --- | --- |
 | TLS versions, ciphers and hybrid negotiation | [TLS collection](../how-to/scan-tls.md) and [harvest now, decrypt later](../explanation/hndl.md) |
-| DNSSEC, DANE and mail policy | [DNS evidence](../architecture/dns-evidence.md) and [mail input profiles](../reference/email-profiles.md) |
+| DNSSEC, DANE and mail policy | [DNS evidence](../explanation/dns-evidence.md) and [mail input profiles](../reference/email-profiles.md) |
 | SSH key exchange and host keys | [Read server offers](../how-to/scan-ssh.md) |
 | X.509 and signature risk | [First certificate scan](../tutorials/your-first-scan.md) and [signing risk](../quscore-methods.md#how-to-read-signature-risk) |
 

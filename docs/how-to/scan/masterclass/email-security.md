@@ -253,7 +253,7 @@ The TLS handshake signature remained `unreported`.
 If the peer passed but no certificate appears, check **SMTP peer certificate**
 under coverage. The local OpenSSL parser can fail after the client verified
 the connection. For an ungraded report, check the
-[SMTP outcome](../../../reference/cli.md#smtp-server-targets) before acting.
+[SMTP outcome](../../../reference/cli/smtp.md#smtp-server-targets) before acting.
 
 ## 4. Check published policy
 
@@ -407,7 +407,7 @@ results such as `Receiver DMARC` with state `not_run`.
 The bundle includes a hash manifest. Read `scan.md` for the summary and
 `scan.cdx.json` for the cryptographic inventory. The Nuclei export
 `scan.nuclei.jsonl` contains two informational findings. The [native JSONL](../../sample-output.md#2-compare-jsonl-formats)
-adds a final summary. See the [CLI reference](../../../reference/cli.md#saved-email-evidence)
+adds a final summary. See the [CLI reference](../../../reference/cli/saved-email.md#saved-email-evidence)
 for SARIF, OCSF, CSV and optional HTML and PDF exports.
 
 Review identifiers, addresses, IPs and fingerprints before sharing reports.

@@ -5,27 +5,32 @@
 The check is intentionally dependency-free so contributors can run it before
 opening a pull request. Markdown style is checked separately with
 markdownlint; this script verifies the QuReddy-specific promises that generic
-linters cannot: a numbered contents list and working in-document anchors.
+linters cannot: a numbered contents list and working links within and across pages.
 """
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
 import sys
 from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
+from urllib.parse import unquote
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 EXCLUDED_PREFIXES = (".github/", "tests/conformance/schemas/")
 ANCHOR_LINK = re.compile(r"\]\(#([^)\s]+)\)")
+PAGE_LINK = re.compile(r"\]\(((?!/)[^\s:#?)]+\.md)(?:#([^)\s]*))?\)")
+FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 ORDERED_ITEM = re.compile(r"^\d+\.\s+\[[^]]+\]\(#[-\w.]+\)$")
 
 
 def tracked_markdown_files() -> list[Path]:
-    """Return first-party Markdown files tracked by Git."""
+    """Return tracked Markdown files present in the working tree, including link targets."""
     git = shutil.which("git")
     if git is None:
         raise RuntimeError("git is required to enumerate tracked documentation")
@@ -42,7 +47,7 @@ def tracked_markdown_files() -> list[Path]:
     return [
         REPOSITORY_ROOT / filename
         for filename in result.stdout.splitlines()
-        if not filename.startswith(EXCLUDED_PREFIXES)
+        if (REPOSITORY_ROOT / filename).is_file()
     ]
 
 
@@ -58,16 +63,24 @@ def github_anchor(text: str) -> str:
     return re.sub(r"\s", "-", text).strip("-")
 
 
+def prose_lines(lines: list[str]) -> Iterator[tuple[int, str]]:
+    """Keep source line numbers while excluding fenced examples from link checks."""
+    fence = ""
+    for number, line in enumerate(lines, start=1):
+        match = FENCE.match(line)
+        if fence:
+            if match and match[1].startswith(fence) and not line[match.end() :].strip():
+                fence = ""
+        elif match:
+            fence = match[1]
+        else:
+            yield number, line
+
+
 def headings(lines: list[str]) -> set[str]:
     """Collect rendered anchors, ignoring Markdown inside fenced code blocks."""
     anchors: list[str] = []
-    inside_fence = False
-    for line in lines:
-        if line.lstrip().startswith(("```", "~~~")):
-            inside_fence = not inside_fence
-            continue
-        if inside_fence:
-            continue
+    for _, line in prose_lines(lines):
         match = HEADING.match(line)
         if match:
             anchors.append(github_anchor(match.group(2)))
@@ -81,10 +94,8 @@ def headings(lines: list[str]) -> set[str]:
     return rendered
 
 
-def validate_document(path: Path) -> list[str]:
-    """Return every documentation-contract error for one Markdown document."""
-    relative = path.relative_to(REPOSITORY_ROOT)
-    lines = path.read_text(encoding="utf-8").splitlines()
+def validate_contents(relative: Path, lines: list[str]) -> list[str]:
+    """Check the first numbered list under Contents."""
     errors: list[str] = []
 
     try:
@@ -109,22 +120,47 @@ def validate_document(path: Path) -> list[str]:
     elif [int(item.split(".", 1)[0]) for item in toc_items] != list(range(1, len(toc_items) + 1)):
         errors.append(f"{relative}: Contents numbering must be consecutive, starting at 1")
 
-    rendered_anchors = headings(lines)
-    for line_number, line in enumerate(lines, start=1):
-        for anchor in ANCHOR_LINK.findall(line):
-            if anchor not in rendered_anchors:
-                errors.append(f"{relative}:{line_number}: unresolved local anchor '#{anchor}'")
+    return errors
+
+
+def validate_documents(root: Path, paths: list[Path]) -> list[str]:
+    """Resolve relative Markdown links only against the tracked document set.
+
+    A section can move to another page while both contents lists remain valid.
+    Check references from other files using the same heading IDs as local links.
+    """
+    documents = {path: path.read_text(encoding="utf-8").splitlines() for path in paths}
+    anchors = {path: headings(lines) for path, lines in documents.items()}
+    errors: list[str] = []
+    for path, lines in documents.items():
+        relative = path.relative_to(root)
+        # Templates and vendored material can be destinations without following our page format.
+        if relative.as_posix().startswith(EXCLUDED_PREFIXES):
+            continue
+        errors.extend(validate_contents(relative, lines))
+        for number, line in prose_lines(lines):
+            for anchor in ANCHOR_LINK.findall(line):
+                if anchor not in anchors[path]:
+                    errors.append(f"{relative}:{number}: unresolved local anchor '#{anchor}'")
+            for filename, fragment in PAGE_LINK.findall(line):
+                target = Path(os.path.normpath(path.parent / unquote(filename)))
+                if target not in anchors:
+                    errors.append(f"{relative}:{number}: missing page '{filename}'")
+                elif fragment and unquote(fragment) not in anchors[target]:
+                    errors.append(
+                        f"{relative}:{number}: unresolved section '{filename}#{fragment}'"
+                    )
     return errors
 
 
 def main() -> int:
     """Run the documentation contract check."""
-    errors = [error for path in tracked_markdown_files() for error in validate_document(path)]
+    errors = validate_documents(REPOSITORY_ROOT, tracked_markdown_files())
     if errors:
         print("Documentation contract failed:", file=sys.stderr)
         print("\n".join(f"- {error}" for error in errors), file=sys.stderr)
         return 1
-    print("Documentation contract passed: numbered contents and local anchors are valid.")
+    print("Documentation contract passed: numbered contents and Markdown links are valid.")
     return 0
 
 

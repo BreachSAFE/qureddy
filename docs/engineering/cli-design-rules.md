@@ -71,7 +71,7 @@ for diagnostic events. Respect `NO_COLOR` for terminal output.
 For native scans, pass one result to the [renderer](../../src/qureddy/cli/_render.py).
 For [directories and images](../../src/qureddy/cli/artifact.py), preserve
 Theia's CycloneDX inventory. Check the command's
-[output contract](../reference/cli.md#10-output-formats) before adding
+[output contract](../reference/cli/output.md) before adding
 a format.
 
 Every output change needs a test that captures stdout, stderr and exit

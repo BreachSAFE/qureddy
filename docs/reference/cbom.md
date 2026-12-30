@@ -13,7 +13,7 @@
 
 `--format cbom` emits one CycloneDX 1.7 JSON Cryptography Bill of Materials
 (CBOM). This reference covers QuReddy’s [projection of a scan result](../explanation/cbom-design.md).
-Directory and image scans return [Theia’s CBOM](cli.md#7-qureddy-scan-dir) directly.
+Directory and image scans return [Theia’s CBOM](cli/artifacts.md#directory-input) directly.
 
 ## Contents
 
@@ -163,7 +163,7 @@ share a signing algorithm and retain [distinct delivery grades](../explanation/c
 | DNS or email policy only | TXT policy findings can refer to `endpoint`. Look for the RRset digest in collector metadata. |
 | Published TLSA association | A SHA-256 or SHA-512 component for the matching method, even without a finding. The publication alone establishes neither DNSSEC trust nor a certificate match. |
 | Saved SMTP session | An observed TLS version and cipher together can produce TLS components. With no recorded group, look for the negotiation occurrence on the protocol. A STARTTLS advertisement alone leaves only context. |
-| [Verified live SMTP connection](cli.md#smtp-server-targets) | When available, `qureddy:email.smtp.negotiated_group` names the measured group. A corroborating leaf can supply `qureddy:email.smtp.issuer_algorithm` and `qureddy:email.smtp.issuer_level`. Check certificate coverage separately. |
+| [Verified live SMTP connection](cli/smtp.md#smtp-server-targets) | When available, `qureddy:email.smtp.negotiated_group` names the measured group. A corroborating leaf can supply `qureddy:email.smtp.issuer_algorithm` and `qureddy:email.smtp.issuer_level`. Check certificate coverage separately. |
 | Empty Postmaster page | The document can have neither `components` nor `annotations`. Check the root and coverage before interpreting the result. |
 
 ## 4. Endpoint root
@@ -354,7 +354,7 @@ protocol components use `ikev2TransformTypes`.
 ### Certificate
 
 For a parsed leaf from a TLS probe or a
-[verified SMTP connection](cli.md#smtp-server-targets), look for this component.
+[verified SMTP connection](cli/smtp.md#smtp-server-targets), look for this component.
 
 ```text
 bom-ref: crypto/certificate/leaf

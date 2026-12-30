@@ -115,7 +115,7 @@ omits the traffic interpretation altogether.
 1. **Rank the data.** Record how long each class of traffic must remain
    confidential. Account for the time needed to update clients, proxies and
    partner gateways. A hardware forecast cannot supply that business deadline.
-2. **Measure each path.** [Check one SMTP connection](../reference/cli.md#smtp-server-targets)
+2. **Measure each path.** [Check one SMTP connection](../reference/cli/smtp.md#smtp-server-targets)
    for peer verification. [Check TLS after STARTTLS](../how-to/scan-tls.md)
    to look for fallback paths. An SSH offer alone cannot establish what a
    particular client selected.
