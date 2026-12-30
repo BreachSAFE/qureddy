@@ -18,6 +18,8 @@ start and the exercise needs no website, private key or registry account.
 3. [Inspect the two images](#3-inspect-the-two-images)
 4. [Compare the certificates](#4-compare-the-certificates)
 5. [Trace the original file to GitHub](#5-trace-the-original-file-to-github)
+   - [5.1 Generate a report for one file](#51-generate-a-report-for-one-file)
+   - [5.2 Could the next renewal repeat the mistake?](#52-could-the-next-renewal-repeat-the-mistake)
 6. [Check for old software in a larger image](#6-check-for-old-software-in-a-larger-image)
 
 ## 1. Build image A with the original certificate
@@ -35,13 +37,20 @@ Check that each program is available.
 
 ```bash
 docker version
-command -v jq openssl qureddy cbomkit-theia
+command -v jq qureddy cbomkit-theia
 qureddy --version
+openssl_path=$(qureddy capabilities --format json | jq -er '.openssl.path')
+"$openssl_path" version
 ```
 
-Look for a Docker server version and all four executable paths. If
-Docker reports a connection error, start the engine and retry. The
-recorded exercise used QuReddy 0.15.13 and Theia 1.3.0.
+Check for a Docker server version, three executable paths and an OpenSSL
+version. If Docker cannot connect, start the engine and retry. If the
+last command fails, [select a supported OpenSSL](../getting-started/install.md#7-select-openssl-for-tls)
+and repeat the checks. The [certificate command](../reference/cli/cert.md#certificate-options)
+needs `--openssl` when the executable lives outside `/opt/openssl/bin/openssl`.
+
+The saved reports used QuReddy 0.15.13. The recorded inventories used
+Theia 1.3.0.
 
 Create an empty build folder. The first `jq` command reads just the
 public certificate from a saved report. The Dockerfile starts from an
@@ -121,8 +130,8 @@ each file. OpenSSL separates the fingerprint bytes with colons.
 ```bash
 for cert in context/A-server.pem a.pem b.pem; do
   echo "$cert"
-  openssl x509 -in "$cert" -noout -fingerprint -sha256
-  qureddy scan cert "$cert" --format json | jq '.summary.quscore | {score, rating}'
+  "$openssl_path" x509 -in "$cert" -noout -fingerprint -sha256
+  qureddy scan cert "$cert" --openssl "$openssl_path" --format json | jq '.summary.quscore | {score, rating}'
 done
 ```
 
@@ -177,16 +186,28 @@ folder contained 22 items and three certificates. The query follows the
 references in CycloneDX 1.7 to show their signatures and keys. All three
 had MD5 signatures and 1,024-bit RSA keys.
 
-### Generate a report for one file
+### 5.1 Generate a report for one file
 
-Use OpenSSL to extract the public certificate. The second command needs
-the [PDF converter](../getting-started/docker.md#save-html-and-pdf-together). Open
-`server-review/report.pdf` and find the three rows marked Critical or High.
+PDF export requires WeasyPrint on `PATH` and QuReddy’s
+[private report converter](../../third_party/breachsafe-pdf/README.md).
+For a checkout, run `just report-tools` at its root with Go, `just`
+and `uv` installed. Run the scan in that same Python environment.
+A standalone `breachsafe-pdf` on `PATH` cannot supply this converter.
+
+The following commands select OpenSSL, extract the public certificate
+and export three reports. To continue without a PDF renderer, omit
+`--format pdf` and use the saved PDF below.
 
 ```bash
-openssl x509 -in openssl-github/demos/tunala/A-server.pem -out public-server.pem
-qureddy scan cert public-server.pem --format json --format pdf --format nuclei -o server-review
+openssl_path=$(qureddy capabilities --format json | jq -er '.openssl.path')
+"$openssl_path" x509 -in openssl-github/demos/tunala/A-server.pem -out public-server.pem
+qureddy scan cert public-server.pem --openssl "$openssl_path" \
+  --format json --format pdf --format nuclei -o server-review
 ```
+
+Open `server-review/report.pdf`. The original has one Critical finding
+and two High findings. If rendering fails, check `weasyprint --version`
+and that you built the converter for the same QuReddy installation.
 
 | Export | Original | Replacement |
 | --- | --- | --- |
@@ -195,7 +216,7 @@ qureddy scan cert public-server.pem --format json --format pdf --format nuclei -
 | Inventory | [CycloneDX](../samples/cryptographic-discovery/before.cdx.json) | [CycloneDX](../samples/cryptographic-discovery/after.cdx.json) |
 | DefectDojo import | [Nuclei JSONL](../samples/cryptographic-discovery/before.nuclei.jsonl) | [Nuclei JSONL](../samples/cryptographic-discovery/after.nuclei.jsonl) |
 
-### Could the next renewal repeat the mistake?
+### 5.2 Could the next renewal repeat the mistake?
 
 If an automated renewal job still selects MD5, replacing today's file
 by hand leaves the cause in place. Find out which code issues the next

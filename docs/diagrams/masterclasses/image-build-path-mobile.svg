@@ -1,0 +1,37 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="504" viewBox="0 0 400 504" role="img" aria-labelledby="title desc" stroke-linejoin="round" stroke-linecap="round">
+<title id="title">What did the build inherit?</title><desc id="desc">The project contributes website files. The base image supplies an old library that ships with both containers.</desc>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}.mono{font-family:Menlo,Consolas,monospace}</style>
+<rect width="400" height="504" rx="12" fill="#0b1016"/>
+<text x="18" y="30" text-anchor="start" font-size="16" font-weight="600" fill="#78dacc" class="mono">01 / BUILD AND DEPLOY</text>
+<text x="18" y="64" text-anchor="start" font-size="23" font-weight="700" fill="#f0f6fc">What did the build inherit?</text>
+<path d="M18 81H382" fill="none" stroke="#354857" stroke-width="1.5"/>
+<rect x="17" y="103" width="175" height="71" rx="8" stroke="#87caff" fill="#142331" stroke-width="1.4"/>
+<rect x="208" y="103" width="175" height="71" rx="8" stroke="#ffca74" fill="#142331" stroke-width="1.4"/>
+<text x="104" y="131" text-anchor="middle" font-size="18" font-weight="650" fill="#f0f6fc">Project folder</text>
+<text x="104" y="156" text-anchor="middle" font-size="17" font-weight="500" fill="#87caff">Website files</text>
+<text x="295" y="131" text-anchor="middle" font-size="18" font-weight="650" fill="#f0f6fc">Base image</text>
+<text x="295" y="156" text-anchor="middle" font-size="17" font-weight="500" fill="#ffca74">Old library</text>
+<path d="M104 175V204m-6 -7 6 7 6 -7" fill="none" stroke="#87caff" stroke-width="2"/>
+<path d="M295 175V204m-6 -7 6 7 6 -7" fill="none" stroke="#ffca74" stroke-width="2"/>
+<rect x="17" y="209" width="366" height="68" rx="8" stroke="#78dacc" fill="#142331" stroke-width="1.4"/>
+<text x="200" y="236" text-anchor="middle" font-size="18" font-weight="700" fill="#f0f6fc">One image</text>
+<text x="200" y="261" text-anchor="middle" font-size="17" font-weight="500" fill="#c3d1de">Website files + old library</text>
+<path d="M200 278V313m-6 -7 6 7 6 -7" fill="none" stroke="#78dacc" stroke-width="2"/>
+<text x="220" y="302" text-anchor="start" font-size="16" font-weight="600" fill="#78dacc" class="mono">push</text>
+<rect x="84" y="318" width="232" height="43" rx="8" stroke="#78dacc" fill="#142331" stroke-width="1.4"/>
+<text x="200" y="346" text-anchor="middle" font-size="18" font-weight="700" fill="#f0f6fc">Registry</text>
+<path d="M200 361V381H104M200 381H295" fill="none" stroke="#78dacc" stroke-width="2"/>
+<path d="M104 381V405m-6 -7 6 7 6 -7" fill="none" stroke="#78dacc" stroke-width="2"/>
+<path d="M295 381V405m-6 -7 6 7 6 -7" fill="none" stroke="#78dacc" stroke-width="2"/>
+<text x="200" y="406" text-anchor="middle" font-size="16" font-weight="600" fill="#78dacc" class="mono">pull</text>
+<rect x="17" y="411" width="174" height="72" rx="8" stroke="#ffca74" fill="#142331" stroke-width="1.4"/>
+<text x="104" y="440" text-anchor="middle" font-size="18" font-weight="650" fill="#f0f6fc">Container 1</text>
+<text x="104" y="465" text-anchor="middle" font-size="17" font-weight="500" fill="#ffca74">Old library</text>
+<rect x="208" y="411" width="174" height="72" rx="8" stroke="#ffca74" fill="#142331" stroke-width="1.4"/>
+<text x="295" y="440" text-anchor="middle" font-size="18" font-weight="650" fill="#f0f6fc">Container 2</text>
+<text x="295" y="465" text-anchor="middle" font-size="17" font-weight="500" fill="#ffca74">Old library</text>
+</svg>

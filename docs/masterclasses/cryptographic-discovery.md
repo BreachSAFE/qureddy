@@ -5,34 +5,39 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 # Container image security for beginners
 
-Imagine a customer tries to sign in to your website. Their browser stops
-them with a warning that the site's certificate has expired. Your
-developer opens a file on their laptop and shows you a replacement that
-is valid for another three months.
+A customer calls support. They need to submit payroll today, but their
+browser stops them at an expired certificate warning. The developer
+shows you a replacement valid for another three months.
 
-**How can both be right?**
+You own the release. Can you tell the customer it’s safe to try again?
 
 A **server certificate** helps a browser check the identity of a website.
 It has an [expiry date](https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1.3).
 The browser checks the copy it receives from the site. The developer
 checked the copy on the laptop.
 
-Follow the file from the laptop to the customer. You'll learn what
-ships in a container image, how to spot weak cryptography and when you
-have enough evidence to close the ticket.
+QuReddy helps release teams locate weak cryptography. Use its saved
+reports to check which build contains the replacement. Then decide
+what evidence you still need from the website. You can complete the
+lesson in your browser.
 
-**No installation needed.** The sign-in problem is a practice scenario.
-The image builds and certificate reports come from a real lab.
+The support call is a practice scenario. The two builds and certificate
+reports are recorded lab results. No customer system was tested.
 
 ## Contents
 
 1. [What goes into a container image?](#1-what-goes-into-a-container-image)
+   - [1.1 What makes an image risky?](#11-what-makes-an-image-risky)
 2. [Will a restart pick up the fix?](#2-will-a-restart-pick-up-the-fix)
 3. [Find the copy that contains the fix](#3-find-the-copy-that-contains-the-fix)
+   - [3.1 Why did one file produce six records?](#31-why-did-one-file-produce-six-records)
 4. [Read your first certificate report](#4-read-your-first-certificate-report)
+   - [4.1 Who should fix it?](#41-who-should-fix-it)
 5. [How does the browser check the website?](#5-how-does-the-browser-check-the-website)
 6. [Decide when to close the ticket](#6-decide-when-to-close-the-ticket)
+   - [6.1 What evidence would let you close the ticket?](#61-what-evidence-would-let-you-close-the-ticket)
 7. [Apply the same method to an old program](#7-apply-the-same-method-to-an-old-program)
+   - [7.1 Choose your next check](#71-choose-your-next-check)
 
 ## 1. What goes into a container image?
 
@@ -57,12 +62,17 @@ that stores images. Servers download (**pull**) the same build to start
 their containers. Follow the old library in the diagram. Which input
 would you have to update to fix it at its source?
 
-[![A project folder supplies website files. A base image supplies an old library that reaches both containers through the registry.](../diagrams/masterclasses/image-build-path.svg)](../diagrams/masterclasses/image-build-path.svg)
+<a href="../diagrams/masterclasses/image-build-path.svg">
+  <picture>
+    <source media="(max-width: 700px)" srcset="../diagrams/masterclasses/image-build-path-mobile.svg">
+    <img alt="A project folder supplies website files. A base image supplies an old library that reaches both containers through the registry." src="../diagrams/masterclasses/image-build-path.svg">
+  </picture>
+</a>
 
 In this example, start with the base image. A search through the
 website's source files alone would miss the library.
 
-### What makes an image risky?
+### 1.1 What makes an image risky?
 
 Before shipping an image, ask three questions.
 
@@ -142,21 +152,27 @@ An **image ID** identifies the whole local build.
 We copied the certificates out of both images. Match the fingerprint
 in the first row to one of the two below it. **Which image contains the developer's replacement?**
 
-| Copy we checked | Local image ID | Certificate fingerprint | Inventory items |
-| --- | --- | --- | --- |
-| Replacement on the laptop | — | `e336d623984d` | — |
-| Image A | `47f5eeb48286` | `0d78a3134df7` | 6 |
-| Image B | `ad1fbe16b02f` | `e336d623984d` | 6 |
+| Copy | Local image ID | Certificate fingerprint |
+| --- | --- | --- |
+| Laptop | — | `e336d623984d` |
+| Image A | `47f5eeb48286` | `0d78a3134df7` |
+| Image B | `ad1fbe16b02f` | `e336d623984d` |
 
-**Image B matches.** We shortened the identifiers for reading. Use the
-[full fingerprints](../samples/cryptographic-discovery/release-check.json)
-when checking a release.
+Image B matches the replacement. We shortened the identifiers above.
+In the [saved build comparison](../samples/cryptographic-discovery/release-check.json),
+the full `sha256_fingerprint` under `rebuilt_image.extracted_certificate`
+equals the one under `working_directory_after_replacement`. The value
+under `original_image.extracted_certificate` differs.
 
-### Why did one file produce six records?
+Hold A. B passes the packaging check. We still need to find out which
+certificate a customer receives.
 
-We used QuReddy, a tool for finding and assessing cryptography.
-Its image scan creates a list called a **cryptographic bill of materials**
-(CBOM). A record can describe a whole certificate, a key or an algorithm,
+### 3.1 Why did one file produce six records?
+
+QuReddy’s `scan image` command uses a file scanner called Theia to
+create a **cryptographic bill of materials**
+(CBOM). Each lab image produced six records for one certificate file.
+A record can describe a whole certificate, a key or an algorithm,
 the method used to perform an operation.
 
 The **issuer** is the organization that signs the certificate. Its
@@ -164,24 +180,32 @@ signature associates the server's identity with its public key. In
 image A the issuer used RSA to sign and MD5 to make a short summary
 of data called a **digest**.
 
-Follow the top branch to see the issuer's signature. The bottom branch
-describes the server's public key. In `RSA-1024`, the number is the
-size of the key in bits.
+In `RSA-1024`, the number is the size of the key in bits. Which branch
+explains why renewing the certificate with the same key could leave a
+weakness in place?
 
-[![The certificate points to an issuer signature made with RSA and MD5 and a public key described by an RSA-1024 record. All six records describe one file.](../diagrams/masterclasses/image-certificate-records.svg)](../diagrams/masterclasses/image-certificate-records.svg)
+<a href="../diagrams/masterclasses/image-certificate-records.svg">
+  <picture>
+    <source media="(max-width: 700px)" srcset="../diagrams/masterclasses/image-certificate-records-mobile.svg">
+    <img alt="The certificate points to an issuer signature made with RSA and MD5 and a public key described by an RSA-1024 record. All six records describe one file." src="../diagrams/masterclasses/image-certificate-records.svg">
+  </picture>
+</a>
 
-The two `RSA-1024` entries describe one key. One record represents the
-key itself. The other describes its type and size. Counting either rows
-or filenames can overstate how many certificates you have to replace.
+Follow the public key branch. Both `RSA-1024` records describe the
+same server key. Changing the issuer’s signing method leaves that key
+unchanged.
 
-A viewer may show **Unknown** for an image's grade. The inventory answers
+A viewer may show **Unknown** for an image's grade. The inventory lists
 what the scanner found. To assess the certificate, we checked the public
 file we extracted from each image.
 
 ## 4. Read your first certificate report
 
-Open the [original report](../samples/cryptographic-discovery/before.pdf)
-and find **Findings** near the bottom. Each row records one observation.
+The saved QuReddy 0.15.13 reports cover the same two public certificates
+we extracted from the builds. We used `scan cert` to assess each file.
+
+In the [original PDF](../samples/cryptographic-discovery/before.pdf),
+find **Findings** near the bottom. Each row records one observation.
 **Severity** tells you how urgently to review it. Start with the three
 rows marked Critical or High.
 
@@ -194,12 +218,19 @@ rows marked Critical or High.
 | High · Weak public key | The 1,024-bit RSA key falls below the [2,048-bit minimum for a web server using RSA](https://www.rfc-editor.org/rfc/rfc9325.html#section-4.5). | We generated a new 3,072-bit RSA key pair. |
 
 Changing the date alone would leave the weak signature and key.
-Now check the **Findings** in the replacement report. Only two
-informational observations remain.
+In the two reports below, find **Subject key** under **QuScore breakdown**.
+Which value shows the team actually changed the key?
 
 | [Original PDF · 400 F](../samples/cryptographic-discovery/before.pdf) | [Replacement PDF · 650 C](../samples/cryptographic-discovery/after.pdf) |
 | --- | --- |
 | [![Original report with one Critical and two High findings](../images/tunala-before.png)](../samples/cryptographic-discovery/before.pdf) | [![Replacement report with two informational observations](../images/tunala-after.png)](../samples/cryptographic-discovery/after.pdf) |
+
+The Subject key row changes from 1,024 to 3,072 bits. Both PDFs label
+that row `evidence/0000`. The label is local to each report. To verify it,
+read `evidence[0].certificate.public_key_bits` in the
+[original JSON](../samples/cryptographic-discovery/before.json) and
+[replacement JSON](../samples/cryptographic-discovery/after.json).
+Only two informational observations remain in the replacement report.
 
 **Why did the replacement earn a C?** QuScore is QuReddy's rating of
 [quantum threat exposure](../reports/quscore-methods.md#5-offline-certificates).
@@ -209,7 +240,7 @@ because of the threat from future quantum computers.
 We supplied only the server certificate, so QuReddy also lacked the
 issuer's key size. These grades apply to the files at the time of the scan.
 
-### Who should fix it?
+### 4.1 Who should fix it?
 
 OpenSSL is a collection of cryptography tools and libraries. We downloaded
 the source for an old release, 1.0.2u, from GitHub and found 82 certificates. Which server used `A-server.pem`?
@@ -240,13 +271,19 @@ There are **two different signatures** to keep track of.
   with its private key. The browser checks that signature with the
   public key in the certificate. The private key stays on the server.
 
-Read the arrows from top to bottom. This is a successful
+Which message proves the server controls the private key? Read the
+arrows from top to bottom. This example illustrates a successful
 [full TLS 1.3 handshake](https://www.rfc-editor.org/rfc/rfc9846.html#figure-1)
 where the server authenticates with a certificate. The two sides agree
 on encryption settings, then use temporary keys to protect the rest of
 the exchange. Each `Finished` message checks the exchange so far.
 
-[![The browser sends ClientHello. After ServerHello, the encrypted server messages include the certificate, a live signature and Finished. The browser sends Finished and requests a page after verification.](../diagrams/masterclasses/image-tls-handshake.svg)](../diagrams/masterclasses/image-tls-handshake.svg)
+<a href="../diagrams/masterclasses/image-tls-handshake.svg">
+  <picture>
+    <source media="(max-width: 700px)" srcset="../diagrams/masterclasses/image-tls-handshake-mobile.svg">
+    <img alt="The browser sends ClientHello. After ServerHello, the encrypted server messages include the certificate, a live signature and Finished. The browser sends Finished and requests a page after verification." src="../diagrams/masterclasses/image-tls-handshake.svg">
+  </picture>
+</a>
 
 **Find steps 4 and 5.** Step 4 carries the certificate. Step 5,
 [`CertificateVerify`](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.5.2),
@@ -258,17 +295,23 @@ step 5 for this customer.
 
 Back to the customer who can't sign in. You verified the replacement in
 image B. Imagine the team deploys B, but a check of the website still
-returns the fingerprint from image A.
+returns the fingerprint from image A. The customer still sees the warning.
 
 Some sites put a **proxy** in front of the application. It accepts the
 browser's connection and forwards requests to the application over a
 separate connection. If the proxy handles TLS, it presents its own
-certificate.
+certificate. Which machine sends the certificate in each design below?
 
-[![In a direct connection the application presents its replacement certificate. In the second example the proxy still presents an expired certificate to the browser.](../diagrams/masterclasses/image-tls-proxy.svg)](../diagrams/masterclasses/image-tls-proxy.svg)
+<a href="../diagrams/masterclasses/image-tls-proxy.svg">
+  <picture>
+    <source media="(max-width: 700px)" srcset="../diagrams/masterclasses/image-tls-proxy-mobile.svg">
+    <img alt="In a direct connection the application presents its replacement certificate. In the second example the proxy still presents an expired certificate to the browser." src="../diagrams/masterclasses/image-tls-proxy.svg">
+  </picture>
+</a>
 
-**Your turn.** In the second design, would rebuilding the application
-again fix the warning? Which machine would you check first?
+In the direct connection, the application presents the replacement.
+In the second design, would rebuilding the application again fix the
+warning?
 
 <details>
 <summary>Compare your answer with the investigation</summary>
@@ -289,10 +332,20 @@ client can connect successfully before closing the ticket.
 
 </details>
 
-**What can you report with confidence?** In this lab, we proved that
-image B contained the replacement. Neither image ran a website. For a
-real incident, record the build you deployed, the certificate customers
-received and the result of a fresh connection attempt.
+### 6.1 What evidence would let you close the ticket?
+
+The lab established that B contained the replacement. Neither image ran
+a website. For the customer’s hostname, check the deployed service with
+`scan tls` and repeat the connection in a browser.
+
+| What the new connection shows | What to do |
+| --- | --- |
+| Expected certificate and the browser accepts it | Confirm the customer can reach sign-in. Record the hostname, build, fingerprint and check time. |
+| Old certificate | Keep the ticket open. Check the proxy and each server still taking traffic. |
+| Timeout or no certificate | The deployed certificate is unknown. Check connectivity and repeat the test. |
+
+The developer can confirm the packaging fix now. Support still needs
+a successful connection through the customer’s route.
 
 ## 7. Apply the same method to an old program
 
@@ -319,7 +372,7 @@ Updating that one program would have left all three older copies in place.
 An inventory tells you where to look. To learn which copy runs, check
 how the application selects the program it starts.
 
-### Choose your next check
+### 7.1 Choose your next check
 
 | Your question | What to inspect | QuReddy command |
 | --- | --- | --- |
@@ -328,7 +381,7 @@ how the application selects the program it starts.
 | What's wrong with this certificate? | The public certificate extracted from that image | `scan cert` |
 | Which certificate does a client receive? | The running website's TLS connection | `scan tls` |
 
-**Ready to try it?** [Build the two images and inspect them step by step](../scans/check-image-contents.md).
+[Build the two images and inspect them step by step](../scans/check-image-contents.md).
 The optional lab also shows how to trace the file through GitHub and
 check whether the code that issues the next certificate could repeat the mistake.
 

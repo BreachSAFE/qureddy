@@ -1,0 +1,34 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="612" viewBox="0 0 400 612" role="img" aria-labelledby="title desc" stroke-linejoin="round" stroke-linecap="round">
+<title id="title">The browser checks the site</title><desc id="desc">A full TLS 1.3 handshake. Server messages after ServerHello are encrypted. The server presents a certificate and proves it holds the private key.</desc>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}.mono{font-family:Menlo,Consolas,monospace}</style>
+<rect width="400" height="612" rx="12" fill="#0b1016"/>
+<text x="18" y="30" text-anchor="start" font-size="16" font-weight="600" fill="#78dacc" class="mono">03 / TLS 1.3  •  EXAMPLE</text>
+<text x="18" y="64" text-anchor="start" font-size="23" font-weight="700" fill="#f0f6fc">The browser checks the site</text>
+<path d="M18 81H382" fill="none" stroke="#354857" stroke-width="1.5"/>
+<text x="25" y="113" text-anchor="start" font-size="18" font-weight="700" fill="#87caff">Browser</text>
+<text x="375" y="113" text-anchor="end" font-size="18" font-weight="700" fill="#78dacc">Server</text>
+<path d="M30 128V568 M370 128V568" fill="none" stroke="#455f73" stroke-width="2"/>
+<text x="200" y="156" text-anchor="middle" font-size="17" font-weight="600" fill="#87caff" class="mono">01  ClientHello</text>
+<path d="M30 168H370m-9 -6 9 6 -9 6" fill="none" stroke="#87caff" stroke-width="2"/>
+<text x="200" y="209" text-anchor="middle" font-size="17" font-weight="600" fill="#78dacc" class="mono">02  ServerHello</text>
+<path d="M370 221H30m9 -6 -9 6 9 6" fill="none" stroke="#78dacc" stroke-width="2"/>
+<text x="200" y="298" text-anchor="middle" font-size="17" font-weight="600" fill="#78dacc" class="mono">03  EncryptedExtensions</text>
+<path d="M370 310H30m9 -6 -9 6 9 6" fill="none" stroke="#78dacc" stroke-width="2"/>
+<text x="200" y="349" text-anchor="middle" font-size="17" font-weight="600" fill="#ffca74" class="mono">04  Certificate</text>
+<path d="M370 361H30m9 -6 -9 6 9 6" fill="none" stroke="#ffca74" stroke-width="2"/>
+<text x="200" y="400" text-anchor="middle" font-size="17" font-weight="600" fill="#ffca74" class="mono">05  CertificateVerify</text>
+<path d="M370 412H30m9 -6 -9 6 9 6" fill="none" stroke="#ffca74" stroke-width="2"/>
+<text x="200" y="451" text-anchor="middle" font-size="17" font-weight="600" fill="#78dacc" class="mono">06  Finished</text>
+<path d="M370 463H30m9 -6 -9 6 9 6" fill="none" stroke="#78dacc" stroke-width="2"/>
+<text x="200" y="502" text-anchor="middle" font-size="17" font-weight="600" fill="#87caff" class="mono">07  Finished</text>
+<path d="M30 514H370m-9 -6 9 6 -9 6" fill="none" stroke="#87caff" stroke-width="2"/>
+<text x="200" y="553" text-anchor="middle" font-size="17" font-weight="600" fill="#87caff" class="mono">08  Page request</text>
+<path d="M30 565H370m-9 -6 9 6 -9 6" fill="none" stroke="#87caff" stroke-width="2"/>
+<rect x="13" y="239" width="374" height="34" rx="8" stroke="#1e3c4d" fill="#152e39" stroke-width="1.4"/>
+<text x="200" y="262" text-anchor="middle" font-size="17" font-weight="600" fill="#f0f6fc">Messages below are encrypted</text>
+<text x="200" y="596" text-anchor="middle" font-size="16" font-weight="500" fill="#c3d1de">04 gives the certificate. 05 proves key control.</text>
+</svg>
