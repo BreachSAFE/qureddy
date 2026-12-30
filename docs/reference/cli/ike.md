@@ -51,11 +51,14 @@ The [shared options](../cli.md#shared-scan-options) apply.
 
 ## Destination port selection
 
+Specifying `:4500` sets the destination port. Add `--nat-t` to send NAT
+traversal framing. [Compare the same listener with both formats](../../scans/ike.md#7-verify-against-a-local-responder).
+
 With `--nat-t`, each mode that gets no reply on 4500 tries the target port
 if it differs from 4500. The source port is a separate option.
 
 ```sh
-qureddy scan ike vpn.example.org --nat-t --format json
+qureddy scan ike vpn.example.org:4500 --nat-t --format json
 ```
 
 ## Discovery outcomes
@@ -64,7 +67,7 @@ qureddy scan ike vpn.example.org --nat-t --format json
 valid reply **600 C**, a weak IKEv2 transform **450 D** and confirmed
 IKEv1 support **300 F**. Silence alone leaves the score absent.
 [Silence or rejection](../failure-categories.md#1-category-table) can exit
-`0` with `unknown` readiness because the scan completed without establishing
-which algorithms protect traffic.
+`0` with `unknown` readiness. Exit status records whether the scan completed.
+Readiness describes the cryptography that the evidence establishes.
 
 [Shared options](../cli.md#shared-scan-options) · [IKE walkthrough](../../scans/ike.md) · [Output formats](output.md)

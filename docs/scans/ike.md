@@ -12,9 +12,10 @@
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Scans](README.md)
 
 Check whether a VPN gateway responds to Internet Key Exchange (IKE)
-probes and whether it accepts IKEv1. Replace `vpn.example.org` with
+probes, whether it accepts IKEv1 and which algorithms it reports.
+Replace `vpn.example.org` with
 a gateway you are authorized to test. To review the evidence offline,
-[compare two responses from the same lab gateway](#7-verify-against-a-local-responder).
+[compare responses from the same lab gateway](#4-write-machine-output).
 
 ## Contents
 
@@ -124,13 +125,21 @@ Open the files in `evidence/vpn/` to trace a result from reply to finding.
 | `scan.cdx.json` | Cryptographic inventory for a CBOM viewer |
 | `scan.nuclei.jsonl` | Findings for [DefectDojo](#9-import-findings-into-defectdojo) |
 
-In two runs against the same lab gateway, only the Main Mode proposal changed.
-Both runs used discovery replies alone.
+These [exposure reports](../reports/quscore-methods.md#7-ike-exposure)
+replay four sets of recorded lab replies. A notification can carry the score
+even when the gateway selected zero algorithms. In the two strongSwan runs,
+only the client's Main Mode proposal changed.
 
-| Replies | CBOM components | Findings |
-| --- | ---: | ---: |
-| [Three rejections](../samples/ike/strongswan-rejected.cdx.json) | 0 | [1 informational](../samples/ike/strongswan-rejected.nuclei.jsonl) |
-| [Main Mode handshake and two rejections](../samples/ike/strongswan-confirmed.cdx.json) | 4 | [3 across High, Low and Info](../samples/ike/strongswan-confirmed.nuclei.jsonl) |
+| Report | Score | CBOM components | Nuclei findings | Scored evidence |
+| --- | ---: | ---: | ---: | --- |
+| [strongSwan rejected all three proposals](../samples/ike/strongswan-default-replay.pdf) | **600 C** | [0](../samples/ike/strongswan-default-replay.cdx.json) | [1](../samples/ike/strongswan-default-replay.nuclei.jsonl) | `evidence/0001` |
+| [strongSwan accepted IKEv1 Main Mode](../samples/ike/strongswan-main-replay.pdf) | **300 F** | [4](../samples/ike/strongswan-main-replay.cdx.json) | [3](../samples/ike/strongswan-main-replay.nuclei.jsonl) | `evidence/0000` |
+| [Libreswan rejected IKEv2 setup](../samples/ike/libreswan-reply.pdf) | **600 C** | [0](../samples/ike/libreswan-reply.cdx.json) | [1](../samples/ike/libreswan-reply.nuclei.jsonl) | `evidence/0003` |
+| [OpenIKED reported group 2](../samples/ike/openiked-weak.pdf) | **450 D** | [5](../samples/ike/openiked-weak.cdx.json) | [3](../samples/ike/openiked-weak.nuclei.jsonl) | `evidence/0006` |
+
+Find the same report-local ID in the PDF and the CBOM's
+`qureddy:scan.quscore_factors` property. In `scan.json`, follow
+`summary.quscore.factors[0].source` to the matching `evidence[].id`.
 
 To write a PDF and its supporting JSON, run the following command.
 
@@ -235,16 +244,27 @@ the failed policy check.
 
 ## 7. Verify against a local responder
 
-In our strongSwan lab the gateway listened on UDP 500, published on
-loopback as UDP 1500. With that port mapping in place, run the native CLI
-from the host and choose a fresh output directory.
+The lab maps loopback UDP 1500 to strongSwan UDP 500 and loopback UDP 4500
+to its NAT traversal listener. With those listeners running, compare discovery
+from the same client. `--no-local-sessions` isolates the replies.
 
 ```bash
-qureddy scan ike 127.0.0.1:1500 --format pdf --format nuclei --output-dir reports/strongswan
+qureddy scan ike 127.0.0.1:1500 --no-local-sessions
+qureddy scan ike 127.0.0.1:4500 --nat-t --no-local-sessions
 ```
 
-[Open the lab report](../samples/ike/strongswan-matrix.pdf). Page 1 compares
-the two experiments. Pages 2 through 6 reproduce the five scanner reports.
+| Listener | Framing | Lab result |
+| --- | --- | --- |
+| UDP 1500 | Direct | Three proposal rejections, **600 C** |
+| UDP 4500 | NAT-T | Three proposal rejections, **600 C** |
+| UDP 4500 | Direct | Three unanswered attempts, unscored |
+
+The port selects the destination. `--nat-t` selects the framing. The last
+two rows show why a silent probe can miss a working gateway.
+
+[Open the earlier lab report](../samples/ike/strongswan-matrix.pdf).
+Page 1 compares the two experiments. Pages 2 through 6 preserve the five
+original scanner reports under the earlier IKEv1-only scoring method.
 Each report has a matching inventory and finding export below.
 
 | Page | Path | Main Mode proposal | IKEv2 reply | Inventory | Findings |

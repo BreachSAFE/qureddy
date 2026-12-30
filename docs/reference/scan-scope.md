@@ -33,7 +33,7 @@ accepts legacy TLS versions.
 | --- | --- | --- |
 | [`scan tls`](cli/tls.md) | Negotiated and accepted groups, versions, cipher suites and certificate chain | [TLS path](../reports/quscore-methods.md#what-did-qureddy-grade) with a measured protocol, accepted suite and identifiable endpoint leaf |
 | [`scan ssh`](cli/ssh.md) | Pre-login key exchanges, host keys, ciphers and MACs for SSH and SFTP | [Server offers](../reports/quscore-methods.md#3-ssh-offers) with a classified host key and at least one exchange with a recorded level |
-| [`scan ike`](cli/ike.md) | IKEv1 Main, IKEv1 Aggressive and IKEv2 discovery or [offline strongSwan review](../scans/ike.md#81-review-strongswan-sessions-offline) | [Gateway replies and findings](../masterclasses/architecture.md#ssh-offers-and-ike-replies), 300 (F) only for confirmed IKEv1 support |
+| [`scan ike`](cli/ike.md) | IKEv1 Main, IKEv1 Aggressive and IKEv2 discovery or [offline strongSwan review](../scans/ike.md#81-review-strongswan-sessions-offline) | [IKE exposure](../reports/quscore-methods.md#7-ike-exposure), reported transforms and session evidence |
 | [`scan cert`](cli/cert.md) | Keys, issuer signatures, usage and validity in PEM chains, DER files or directories | [One certificate](../reports/quscore-methods.md#5-offline-certificates) per grade. Bundles and directories yield inventories. |
 | [`scan wallet`](cli/wallet.md) | Public account and signing evidence, plus the provider’s TLS connection | [Account and provider findings](../masterclasses/architecture.md#certificate-and-wallet-identities), ungraded |
 | [`scan dns`](cli/dns.md) | Live DNS answers or a [saved snapshot](cli/dns-snapshots.md#saved-dns-snapshots) | [Domain policy](../reports/quscore-methods.md#6-standalone-dns). One to six measured controls give a provisional score. All seven are required for a grade. |
@@ -85,11 +85,10 @@ both recorded `AES128-GCM-SHA256` on TLS 1.2.
 one. The [offer grade](../scans/ssh.md#4-read-the-verdict) can appear while
 readiness remains `unknown`.
 
-**IKE.** A rejection applies to one proposal. The [first strongSwan scan](../samples/ike/strongswan-rejected.pdf)
-recorded only rejections. The [current policy](../reports/quscore-methods.md#7-ike-exposure) scores those replies **600 C**. In the [second scan](../samples/ike/strongswan-confirmed.pdf),
-the gateway rejected two proposals and accepted an IKEv1 Main Mode proposal.
-That acceptance confirmed [IKEv1 support](../scans/ike.md#5-interpret-the-result)
-and set QuScore to **300 (F)**.
+**IKE.** The same gateway [rejected all three default proposals](../samples/ike/strongswan-default-replay.pdf)
+(**600 C**) and [accepted a matching Main Mode proposal](../samples/ike/strongswan-main-replay.pdf)
+(**300 F**). The [exposure score](../reports/quscore-methods.md#7-ike-exposure)
+uses the lowest applicable result once.
 
 ### DNS and mail
 

@@ -14,11 +14,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Masterclasses](README.md)
 
-**The same strongSwan gateway rejected all three default proposals, then
-accepted a matching IKEv1 Main Mode proposal.** Compare the
-[three rejected proposals](../samples/ike/strongswan-rejected.pdf) with the
-[300 (F) report](../samples/ike/strongswan-confirmed.pdf). The walkthrough
-below reconstructs the first run. The [lab report](../samples/ike/strongswan-matrix.pdf)
+**Can a VPN gateway reject all three probes and still accept IKEv1?**
+Our strongSwan gateway did. Compare the [three rejections, 600 C](../samples/ike/strongswan-default-replay.pdf)
+with the [Main Mode reply, 300 F](../samples/ike/strongswan-main-replay.pdf).
+These reports replay the recorded replies. The earlier [lab report](../samples/ike/strongswan-matrix.pdf)
 also shows an IKEv2 cookie challenge and six authenticated tunnel tests.
 
 ## Contents
@@ -73,7 +72,7 @@ keeps the notification out of the algorithm inventory.
 
 ### 2.1 Why did strongSwan reject IKEv1?
 
-The same gateway [rejected the default proposals](../samples/ike/strongswan-rejected.pdf)
+The same gateway [rejected the default proposals](../samples/ike/strongswan-default-replay.pdf)
 and [selected a Main Mode policy](../samples/ike/strongswan-verified.pdf)
 when the lab client changed its offer. The gateway configuration stayed
 the same. The strongSwan log explains why the results differ.
@@ -130,9 +129,10 @@ the peer, completed key exchanges and negotiated Child SA for the traffic
 in question. Keep the authentication algorithm separate from the key
 exchange. A signing certificate alone cannot describe the traffic keys.
 
-The saved reports use the original IKEv1-only method. Today, the three
-rejections earn **600 C** for exposure while `summary.readiness` stays
-`unknown`. In the second run the matching proposal produced
-`ike.mode.responded`. Follow `evidence/0000` in the [PDF](../samples/ike/strongswan-confirmed.pdf)
-from the protocol factor to the **CWE-327** finding. That response meets
+In the [first replay](../samples/ike/strongswan-default-replay.pdf),
+`evidence/0001` carries **600 C** for the reply. The two other
+notifications add zero points. `summary.readiness` stays `unknown`
+because the responder selected no algorithms. In the [second replay](../samples/ike/strongswan-main-replay.pdf),
+follow `evidence/0000` from the protocol factor to **CWE-327**. This
+Main Mode reply confirms IKEv1 support and triggers
 the [IKEv1 exposure rule](../reports/quscore-methods.md#7-ike-exposure).

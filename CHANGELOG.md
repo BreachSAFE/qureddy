@@ -38,86 +38,87 @@ flowchart TD
 ## Contents
 
 1. [Unreleased](#unreleased)
-2. [0.15.14](#01514---2026-12-30)
-3. [0.15.13](#01513---2026-12-29)
-4. [0.15.12](#01512---2026-12-29)
-5. [0.15.11](#01511---2026-12-28)
-6. [0.15.10](#01510---2026-12-28)
-7. [0.15.9](#0159---2026-12-28)
-8. [0.15.8](#0158---2026-12-27)
-9. [0.15.7](#0157---2026-12-27)
-10. [0.15.6](#0156---2026-12-26)
-11. [0.15.5](#0155---2026-12-26)
-12. [0.15.4](#0154---2026-12-26)
-13. [0.15.3](#0153---2026-12-26)
-14. [0.15.2](#0152---2026-12-26)
-15. [0.15.1](#0151---2026-12-26)
-16. [0.15.0](#0150---2026-12-26)
-17. [0.14.1](#0141---2026-12-26)
-18. [0.14.0](#0140---2026-12-26)
-19. [0.13.5](#0135---2026-12-25)
-20. [0.13.4](#0134---2026-12-25)
-21. [0.13.3](#0133---2026-12-25)
-22. [0.13.2](#0132---2026-12-25)
-23. [0.13.1](#0131---2026-12-25)
-24. [0.13.0](#0130---2026-12-25)
-25. [0.12.1](#0121---2026-12-25)
-26. [0.12.0](#0120---2026-12-25)
-27. [0.11.7](#0117---2026-12-24)
-28. [0.11.6](#0116---2026-12-24)
-29. [0.11.5](#0115---2026-12-24)
-30. [0.11.4](#0114---2026-12-24)
-31. [0.11.3](#0113---2026-12-24)
-32. [0.11.2](#0112---2026-12-23)
-33. [0.11.1](#0111---2026-12-22)
-34. [0.11.0](#0110---2026-12-21)
-35. [0.10.3](#0103---2026-12-20)
-36. [0.10.2](#0102---2026-12-20)
-37. [0.10.1](#0101---2026-12-20)
-38. [0.9.39](#0939---2026-12-20)
-39. [0.9.38](#0938---2026-12-20)
-40. [0.9.37](#0937---2026-12-19)
-41. [0.9.36](#0936---2026-12-19)
-42. [0.9.35](#0935---2026-12-12)
-43. [0.9.34](#0934---2026-12-12)
-44. [0.9.33](#0933---2026-12-08)
-45. [0.9.32](#0932---2026-10-24)
-46. [0.9.31](#0931---2026-09-13)
-47. [0.9.30](#0930---2026-09-12)
-48. [0.9.24](#0924---2026-09-10)
-49. [0.9.23](#0923---2026-09-09)
-50. [0.9.22](#0922---2026-09-08)
-51. [0.9.21](#0921---2026-09-08)
-52. [0.9.20](#0920---2026-09-07)
-53. [0.9.19](#0919---2026-09-07)
-54. [0.9.18](#0918---2026-09-07)
-55. [0.9.17](#0917---2026-09-07)
-56. [0.9.16](#0916---2026-09-07)
-57. [0.9.15](#0915---2026-09-07)
-58. [0.9.13](#0913---2026-09-06)
-59. [0.9.12](#0912---2026-09-06)
-60. [0.9.11](#0911---2026-09-06)
-61. [0.9.10](#0910---2026-09-06)
-62. [0.9.9](#099---2026-09-04)
-63. [0.9.8](#098---2026-09-02)
-64. [0.9.7](#097---2026-09-02)
-65. [0.9.6](#096---2026-09-02)
-66. [0.9.5](#095---2026-09-02)
-67. [0.9.4](#094---2026-09-02)
-68. [0.9.3](#093---2026-09-01)
-69. [0.9.2](#092---2026-09-01)
-70. [0.9.1](#091---2026-08-31)
-71. [0.9.0.10](#09010---2026-08-30)
-72. [0.9.0.9](#0909---2026-08-26)
-73. [0.9.0.8](#0908---2026-08-26)
-74. [0.9.0.7](#0907---2026-08-26)
-75. [0.9.0.6](#0906---2026-08-26)
-76. [0.9.0.5](#0905---2026-08-26)
-77. [0.9.0.4](#0904---2026-08-26)
-78. [0.9.0.3](#0903---2026-08-25)
-79. [0.9.0.2](#0902---2026-08-25)
-80. [0.9.0.1](#0901---2026-08-24)
-81. [0.9.0.0](#0900---2026-08-24)
+2. [0.15.15](#01515---2026-12-30)
+3. [0.15.14](#01514---2026-12-30)
+4. [0.15.13](#01513---2026-12-29)
+5. [0.15.12](#01512---2026-12-29)
+6. [0.15.11](#01511---2026-12-28)
+7. [0.15.10](#01510---2026-12-28)
+8. [0.15.9](#0159---2026-12-28)
+9. [0.15.8](#0158---2026-12-27)
+10. [0.15.7](#0157---2026-12-27)
+11. [0.15.6](#0156---2026-12-26)
+12. [0.15.5](#0155---2026-12-26)
+13. [0.15.4](#0154---2026-12-26)
+14. [0.15.3](#0153---2026-12-26)
+15. [0.15.2](#0152---2026-12-26)
+16. [0.15.1](#0151---2026-12-26)
+17. [0.15.0](#0150---2026-12-26)
+18. [0.14.1](#0141---2026-12-26)
+19. [0.14.0](#0140---2026-12-26)
+20. [0.13.5](#0135---2026-12-25)
+21. [0.13.4](#0134---2026-12-25)
+22. [0.13.3](#0133---2026-12-25)
+23. [0.13.2](#0132---2026-12-25)
+24. [0.13.1](#0131---2026-12-25)
+25. [0.13.0](#0130---2026-12-25)
+26. [0.12.1](#0121---2026-12-25)
+27. [0.12.0](#0120---2026-12-25)
+28. [0.11.7](#0117---2026-12-24)
+29. [0.11.6](#0116---2026-12-24)
+30. [0.11.5](#0115---2026-12-24)
+31. [0.11.4](#0114---2026-12-24)
+32. [0.11.3](#0113---2026-12-24)
+33. [0.11.2](#0112---2026-12-23)
+34. [0.11.1](#0111---2026-12-22)
+35. [0.11.0](#0110---2026-12-21)
+36. [0.10.3](#0103---2026-12-20)
+37. [0.10.2](#0102---2026-12-20)
+38. [0.10.1](#0101---2026-12-20)
+39. [0.9.39](#0939---2026-12-20)
+40. [0.9.38](#0938---2026-12-20)
+41. [0.9.37](#0937---2026-12-19)
+42. [0.9.36](#0936---2026-12-19)
+43. [0.9.35](#0935---2026-12-12)
+44. [0.9.34](#0934---2026-12-12)
+45. [0.9.33](#0933---2026-12-08)
+46. [0.9.32](#0932---2026-10-24)
+47. [0.9.31](#0931---2026-09-13)
+48. [0.9.30](#0930---2026-09-12)
+49. [0.9.24](#0924---2026-09-10)
+50. [0.9.23](#0923---2026-09-09)
+51. [0.9.22](#0922---2026-09-08)
+52. [0.9.21](#0921---2026-09-08)
+53. [0.9.20](#0920---2026-09-07)
+54. [0.9.19](#0919---2026-09-07)
+55. [0.9.18](#0918---2026-09-07)
+56. [0.9.17](#0917---2026-09-07)
+57. [0.9.16](#0916---2026-09-07)
+58. [0.9.15](#0915---2026-09-07)
+59. [0.9.13](#0913---2026-09-06)
+60. [0.9.12](#0912---2026-09-06)
+61. [0.9.11](#0911---2026-09-06)
+62. [0.9.10](#0910---2026-09-06)
+63. [0.9.9](#099---2026-09-04)
+64. [0.9.8](#098---2026-09-02)
+65. [0.9.7](#097---2026-09-02)
+66. [0.9.6](#096---2026-09-02)
+67. [0.9.5](#095---2026-09-02)
+68. [0.9.4](#094---2026-09-02)
+69. [0.9.3](#093---2026-09-01)
+70. [0.9.2](#092---2026-09-01)
+71. [0.9.1](#091---2026-08-31)
+72. [0.9.0.10](#09010---2026-08-30)
+73. [0.9.0.9](#0909---2026-08-26)
+74. [0.9.0.8](#0908---2026-08-26)
+75. [0.9.0.7](#0907---2026-08-26)
+76. [0.9.0.6](#0906---2026-08-26)
+77. [0.9.0.5](#0905---2026-08-26)
+78. [0.9.0.4](#0904---2026-08-26)
+79. [0.9.0.3](#0903---2026-08-25)
+80. [0.9.0.2](#0902---2026-08-25)
+81. [0.9.0.1](#0901---2026-08-24)
+82. [0.9.0.0](#0900---2026-08-24)
 
 ## Unreleased
 
@@ -134,18 +135,6 @@ flowchart TD
 
 ### Changed
 
-- `qureddy scan ike` now reports [matching strongSwan sessions](docs/scans/ike.md#21-read-an-installed-session)
-  on the scanning client alongside the gateway’s replies. The scan preserves
-  each probe’s outcome. Use `--no-local-sessions` to skip this lookup.
-- `qureddy scan ike --strongswan-log` reads completed IKEv1 Main Mode,
-  Aggressive Mode and IKEv2 sessions offline. Reports separate the IKE and
-  ESP policies. Mixed results retain IKEv2 alongside the IKEv1 finding.
-- IKE reports show the response, path and evidence reference for each exchange.
-  `--verify-main` checks a local IKEv1 Main Mode selection against the sender’s
-  proposals on loopback. The PDF identifies a verified Phase 1 selection.
-  The new `notified` status covers replies such as an IKEv2 cookie challenge.
-  The CBOM now uses `qureddy:ike.<mode>.<transport>.<attempt>.*` so each
-  attempt has its own record. Nuclei descriptions include the evidence IDs.
 - DNS reports distinguish direct publication units, assessment coverage
   and the full DNS grade. Quantum readiness is outside DNS policy scope.
   CBOMs identify the DNS scoring policy and Markdown includes collector coverage.
@@ -172,12 +161,6 @@ flowchart TD
 
 ### Fixed
 
-- QuReddy now accepts completed strongSwan sessions with a pre-shared key
-  and certificate requests that precede the opening exchange. [Compare
-  the two lab reports](docs/scans/ike.md#82-compare-two-tunnels-in-kryptonite).
-- IKE reports name all three failed modes only when each attempt has its own
-  proposal rejection. Main Mode transforms require a matching sender record
-  for `negotiated` status. The IKEv1 exposure grade still uses the handshake.
 - TLS JSON reloads directly into `ScanResult`. The renderer no longer adds
   the undeclared `tls13_ciphersuites` array. Rich and JSONL still report
   each suite from its recorded evidence (#2055).
@@ -217,6 +200,37 @@ flowchart TD
 - Nuclei exports use the finding hash as `matcher-name` so DefectDojo can
   distinguish findings across runtimes, ports and certificate files. Algorithm,
   protocol and group values remain in `extracted-results`.
+
+## [0.15.15] - 2026-12-30
+
+### Added
+
+- [IKE reports](docs/scans/ike.md) show the reply, transport and evidence ID
+  for each IKEv1 Main Mode, IKEv1 Aggressive Mode and IKEv2 attempt.
+  `--verify-main` checks the selected Main Mode policy against a local sender capture.
+- QuReddy can read matching strongSwan sessions on the scanning client.
+  Use `--no-local-sessions` for discovery alone or [review saved sessions](docs/scans/ike.md#81-review-strongswan-sessions-offline)
+  with `--strongswan-log`. Reports separate IKE setup from ESP traffic protection.
+
+### Changed
+
+- [IKE exposure](docs/reports/quscore-methods.md#7-ike-exposure) uses
+  `ike-exposure-v2` and scope `ike_exposure`. A valid reply scores **600 C**,
+  a weak IKEv2 transform **450 D** and confirmed IKEv1 **300 F**.
+  The lowest applicable score counts once. Silence alone stays unscored.
+- The CBOM keys attempts by mode, transport and attempt number. Nuclei
+  findings carry evidence IDs. Only the finding cited by the score carries
+  that grade into the export.
+
+### Fixed
+
+- An IKEv2 cookie challenge or key exchange mismatch now produces
+  `notified`. A three-mode rejection requires a rejection for each mode.
+  A Main Mode transform requires a matching sender proposal to count as selected.
+- Offline review accepts completed strongSwan sessions with a pre-shared
+  key and certificate requests that precede the opening exchange. Reports
+  keep [both versions](docs/scans/ike.md#82-compare-two-tunnels-in-kryptonite)
+  when a scan includes IKEv1 and IKEv2.
 
 ## [0.15.14] - 2026-12-30
 

@@ -57,6 +57,9 @@ observations that earned them.
    - [3.1 TLS and legacy cryptography](#31-tls-and-legacy-cryptography)
    - [3.2 All 14 STARTTLS modes](#32-all-14-starttls-modes)
    - [3.3 SSH, IKE and public wallets](#33-ssh-ike-and-public-wallets)
+     - [3.3.1 SSH and SFTP](#331-ssh-and-sftp)
+     - [3.3.2 IKE and VPN gateways](#332-ike-and-vpn-gateways)
+     - [3.3.3 Public wallets](#333-public-wallets)
    - [3.4 DNS and email security](#34-dns-and-email-security)
    - [3.5 Directories and container images](#35-directories-and-container-images)
    - [3.6 Post-quantum certificates](#36-post-quantum-certificates)
@@ -229,8 +232,8 @@ assets, identity infrastructure and software distribution.
   across 14 database, messaging and directory-service modes.
 - **SSH and SFTP** — Evaluate advertised key exchanges, host keys, encryption
   algorithms and message authentication codes.
-- **IKE and VPN gateways** — Identify observed IKE versions, exchange modes
-  and supported transforms.
+- **[IKE and VPN gateways](#332-ike-and-vpn-gateways)** show how each reply
+  affects the exposure score and which algorithms the gateway reported.
 - **DNS** — Assess seven publication controls, including DNSSEC, DANE and CAA.
   Docker includes a [DNSSEC validator](docs/reference/email-profiles.md#use-a-trusted-dns-validator).
   Set `QUREDDY_DNS_MODE=forward` for private DNS in Docker.
@@ -308,7 +311,7 @@ links to all 14 lab CBOMs, including the PostgreSQL, MySQL and GreenMail results
 
 ### 3.3 SSH, IKE and public wallets
 
-#### SSH and SFTP
+#### 3.3.1 SSH and SFTP
 
 QuReddy grades the server’s offers before login. The client selects no
 algorithm during this check, so negotiated readiness stays unknown.
@@ -324,37 +327,41 @@ includes classical and hybrid key exchange offers.
 
 [SSH assessment guide](docs/scans/ssh.md)
 
-#### IKE and VPN gateways
+#### 3.3.2 IKE and VPN gateways
 
-**The same strongSwan gateway produced two different results.** It rejected
-the default proposals with `NO_PROPOSAL_CHOSEN`. A proposal matching its
-IKEv1 Main Mode policy confirmed support and triggered **CWE-327**.
+**The VPN gateway rejected all three proposals. It still supported IKEv1.**
+Internet Key Exchange (IKE) negotiates how VPN peers protect a connection.
+When our lab client changed only its Main Mode proposal, the gateway
+accepted it. That handshake confirmed support for deprecated IKEv1.
+The exposure score fell from **600 C** to **300 F**.
 
-| [Default proposals · 3 of 3 rejected](docs/samples/ike/strongswan-rejected.pdf) | [Matching IKEv1 proposal · 300 (F)](docs/samples/ike/strongswan-confirmed.pdf) |
+Run `qureddy scan ike vpn.example.org` with your gateway’s hostname.
+QuReddy uses `ike-scan` to check IKEv1 Main Mode, IKEv1 Aggressive Mode
+and IKEv2. Add `--nat-t` for NAT traversal on UDP 4500.
+
+| [Default proposals · 600 C](docs/samples/ike/strongswan-default-replay.pdf) | [Matching Main Mode proposal · 300 F](docs/samples/ike/strongswan-main-replay.pdf) |
 | :---: | :---: |
-| [![The gateway rejected all three proposals.](docs/images/strongswan-rejected.png)](docs/samples/ike/strongswan-rejected.pdf) | [![The gateway accepted IKEv1 Main Mode. The PDF identifies evidence/0000 and CWE-327.](docs/images/strongswan-confirmed.png)](docs/samples/ike/strongswan-confirmed.pdf) |
+| [![All three proposals returned notification 14. The score cites one reply.](docs/images/strongswan-rejected.png)](docs/samples/ike/strongswan-default-replay.pdf) | [![The IKEv1 Main Mode response at evidence/0000 confirms deprecated IKEv1 support.](docs/images/strongswan-confirmed.png)](docs/samples/ike/strongswan-main-replay.pdf) |
 
-**Which modes carried traffic?** In a separate test, two strongSwan peers
-authenticated and exchanged traffic over IKEv1 Main Mode, IKEv1 Aggressive
-Mode and IKEv2. The [six-page lab report](docs/samples/ike/strongswan-matrix.pdf)
-compares those six tunnel tests with five QuReddy scans under the earlier
-IKEv1-only method. The peers supply the traffic counters.
+**What did the gateway reveal?** These reports replay recorded lab replies.
+The [IKE exposure score](docs/reports/quscore-methods.md#7-ike-exposure)
+counts the lowest applicable result once. Silence alone leaves the score empty.
 
-**What does a reply reveal?** The [current exposure score](docs/reports/quscore-methods.md#7-ike-exposure)
-uses one observation per gateway. In two lab replays, [Libreswan rejected
-the proposal](docs/samples/ike/libreswan-reply.pdf) (**600 C**) and
-[OpenIKED reported group 2](docs/samples/ike/openiked-weak.pdf) (**450 D**).
-Confirmed IKEv1 support sets **300 F**. Silence leaves the score open.
+| Gateway | Decisive evidence | QuScore | Inventory | DefectDojo |
+| --- | --- | ---: | --- | --- |
+| Libreswan | [IKEv2 rejected the proposal](docs/samples/ike/libreswan-reply.pdf) | **600 C** | [0 components](docs/samples/ike/libreswan-reply.cdx.json) | [1 finding](docs/samples/ike/libreswan-reply.nuclei.jsonl) |
+| OpenIKED | [IKEv2 reported 1024-bit MODP, group 2](docs/samples/ike/openiked-weak.pdf) | **450 D** | [5 components](docs/samples/ike/openiked-weak.cdx.json) | [3 findings](docs/samples/ike/openiked-weak.nuclei.jsonl) |
+| strongSwan | [IKEv1 Main Mode answered](docs/samples/ike/strongswan-main-replay.pdf) | **300 F** | [4 components](docs/samples/ike/strongswan-main-replay.cdx.json) | [3 findings](docs/samples/ike/strongswan-main-replay.nuclei.jsonl) |
 
-**Already have strongSwan logs?** [Review all three modes offline](docs/scans/ike.md#81-review-strongswan-sessions-offline)
-with `--strongswan-log`. The [one-page report](docs/samples/ike/strongswan-sessions.pdf)
-pairs each authenticated IKE exchange with its ESP Child SA.
+**Did traffic cross the VPN?** A reply alone leaves that question open.
+[Read an installed session](docs/scans/ike.md#21-read-an-installed-session)
+to check packet counters, or [review saved strongSwan logs](docs/scans/ike.md#81-review-strongswan-sessions-offline)
+to compare the IKE setup with the ESP policy that protects traffic.
+The [earlier lab report](docs/samples/ike/strongswan-matrix.pdf) records six tunnel tests.
 
-[Explore all five scans](docs/scans/ike.md#7-verify-against-a-local-responder) ·
-[Inspect the CBOM](docs/samples/ike/strongswan-confirmed.cdx.json) ·
-[Import findings into DefectDojo](docs/samples/ike/strongswan-confirmed.nuclei.jsonl)
+[Run a scan](docs/scans/ike.md) · [Trace the rejection](docs/masterclasses/ike.md#2-reconstruct-a-rejection) · [Import findings](docs/scans/ike.md#9-import-findings-into-defectdojo)
 
-#### Public wallets
+#### 3.3.3 Public wallets
 
 Inspect publicly observable account and cryptographic evidence across
 supported blockchains.

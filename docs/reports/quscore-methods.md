@@ -540,7 +540,7 @@ score as one reply.
 | --- | ---: | ---: | --- |
 | [Libreswan rejected the IKEv2 proposal](../samples/ike/libreswan-reply.pdf) | +300 | **600 C** | `ike.proposal.rejected` |
 | [OpenIKED reported MODP 1024, group 2](../samples/ike/openiked-weak.pdf) | +150 | **450 D** | `ike.dh.weak` |
-| [strongSwan accepted IKEv1 Main Mode](../samples/ike/strongswan-confirmed.pdf) | +0 | **300 F** | `ike.v1.present` |
+| [strongSwan accepted IKEv1 Main Mode](../samples/ike/strongswan-main-replay.pdf) | +0 | **300 F** | `ike.v1.present` |
 | Silence or collection failure alone | | Unscored | |
 
 The [registry](../../src/qureddy/data/registry.json) assigns **600 C** to a

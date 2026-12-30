@@ -210,9 +210,9 @@ For IKE, read `ike_exchange_mode`, `transport` and `probe_state` together.
 A [confirmed Main Mode selection](../../src/qureddy/scanners/ike/parser.py)
 applies to one Phase 1 proposal. A rejection can produce both
 `ike.mode.rejected` and `ike.notify`. In the [recorded gateway exchange](ike.md#2-reconstruct-a-rejection),
-three replies support one conclusion. Neither a selection nor a rejection
-establishes an authenticated tunnel. Only confirmed IKEv1 support
-receives a protocol exposure score of 300 (F).
+three replies support one finding. The [exposure score](../reports/quscore-methods.md#7-ike-exposure)
+cites one reply. Peer authentication and traffic protection require
+[session evidence](../scans/ike.md#8-check-the-tunnels).
 
 ### Certificate and wallet identities
 

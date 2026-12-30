@@ -24,7 +24,7 @@ have permission to assess. Offline examples use files from the repository root.
 | Local PEM, DER or certificate directory | [`scan cert`](cli/cert.md) | Certificate inventory or a grade for a single certificate |
 | SSH or SFTP endpoint | [`scan ssh`](cli/ssh.md) | Algorithms offered before login |
 | TLS or STARTTLS listener | [`scan tls`](cli/tls.md) | Negotiated parameters, accepted alternatives and certificates |
-| IKE gateway | [`scan ike`](cli/ike.md) | Discovery replies and confirmed IKEv1 exposure |
+| IKE gateway | [`scan ike`](cli/ike.md) | [IKE exposure](../reports/quscore-methods.md#7-ike-exposure), replies and recorded sessions |
 | Public wallet address | [`scan wallet`](cli/wallet.md) | Account evidence and provider connections |
 | Local directory | [`scan dir`](cli/artifacts.md#directory-input) | CycloneDX inventory of files |
 | OCI image | [`scan image`](cli/artifacts.md#image-reference-and-access) | CycloneDX inventory of packaged files |
