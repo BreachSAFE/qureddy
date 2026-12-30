@@ -48,7 +48,7 @@ protected connection the service will accept**. Then measure how often
 requests use that connection and how long the information must stay
 confidential.
 
-[QuReddy App · Wire Trace](#qureddy-app-wire-trace) ·
+[QuReddy App · Wire Trace](../concepts/tls-threat-modern-and-future.md#24-read-the-four-connections-in-qureddy-app) ·
 [PQC lab PDF · 820 A+](../samples/tls/pqc-lab.pdf) ·
 [Cloudflare Research PDF · 600 C](../samples/tls/pq.cloudflareresearch.com.pdf) ·
 [BadSSL PDF · 398 F](../samples/tls/badssl.com.pdf) ·
@@ -97,7 +97,6 @@ confidential.
   - [B6. Enforce the policy on the server](#b6-enforce-the-policy-on-the-server)
 - [Did a downgrade occur?](#did-a-downgrade-occur)
 - [Wire evidence](#wire-evidence)
-- [QuReddy App Wire Trace](#qureddy-app-wire-trace)
 - [When a proxy stalls during negotiation](#when-a-proxy-stalls-during-negotiation)
 - [Resumption and early data](#resumption-and-early-data)
 - [Cloudflare Research and classical fallback](#cloudflare-research-and-classical-fallback)
@@ -590,7 +589,7 @@ whether the same service requires it.
 
 **The second client connected on its first attempt.** It verified
 the same ML-DSA-87 identity as the first client. Both connections
-used TLS 1.3 and AES-256-GCM. In the [Wire Trace packet list](#qureddy-app-wire-trace),
+used TLS 1.3 and AES-256-GCM. In the [Wire Trace packet list](../concepts/tls-threat-modern-and-future.md#24-read-the-four-connections-in-qureddy-app),
 even the two server replies have the same length, **4,152 bytes**.
 
 The difference is in the server’s selection. **Frame 7** includes
@@ -734,36 +733,6 @@ TLS 1.3 retains `0x0303` in
 The suite `TLS_AES_256_GCM_SHA384` specifies record protection and
 the hash used by the TLS key schedule. Read the group separately in
 the [IANA TLS registries](https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml).
-
-### QuReddy App Wire Trace
-
-**Four ClientHellos. Three ServerHellos.** The fourth
-connection ends in an alert. In QuReddy App, the `hello` filter shows
-seven packets from the [saved loopback capture](../samples/tls/fallback/tls-fallback.pcapng).
-Frame **83** is the last ClientHello, from port **54281** to **4444**.
-
-[![Wire Trace shows four ClientHellos and three ServerHellos. The last client uses port 54281.](../images/tls-wire-hellos.png)](../images/tls-wire-hellos.png)
-
-<details>
-<summary>Follow the reply to port 54281 and read the alert</summary>
-
-The `alert` filter shows the return path. In frame **85**, the listener
-on **4444** replied to **54281** on the same TCP stream.
-
-[![Wire Trace shows a single alert from port 4444 to port 54281 in frame 85.](../images/tls-wire-alert.png)](../images/tls-wire-alert.png)
-
-The decoder shows **fatal** severity and [handshake failure, code 40](https://www.rfc-editor.org/rfc/rfc9846.html#section-6.2).
-The peers failed to agree on security parameters. The alert leaves the
-specific parameter unnamed. The controlled [listener comparison](../concepts/tls-threat-modern-and-future.md#21-the-lab)
-supplies that context.
-
-[![Frame 85 on TCP stream 3 shows a two-byte alert with severity 2 and description 40.](../images/tls-wire-detail.png)](../images/tls-wire-detail.png)
-
-The record header contains the [legacy version](https://www.rfc-editor.org/rfc/rfc9846.html#section-5.1)
-`0x0303`. This stream ended before the server selected a protocol version.
-Exclude it from counts of successful TLS 1.2 connections.
-
-</details>
 
 ### When a proxy stalls during negotiation
 
