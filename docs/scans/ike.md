@@ -25,6 +25,7 @@ a gateway you are authorized to test. To review the evidence offline,
 5. [Interpret the result](#5-interpret-the-result)
 6. [Troubleshoot](#6-troubleshoot)
 7. [Verify against a local responder](#7-verify-against-a-local-responder)
+   1. [Trace the selection in KRYPTONITE](#71-trace-the-selection-in-kryptonite)
 8. [Check the tunnels](#8-check-the-tunnels)
 9. [Import findings into DefectDojo](#9-import-findings-into-defectdojo)
 10. [Related documentation](#10-related-documentation)
@@ -219,6 +220,18 @@ Main Mode. The [Nuclei export](../samples/ike/strongswan-verified.nuclei.jsonl)
 keeps the same three findings. The score stays **300 F** because both runs
 confirm IKEv1 support.
 
+### 7.1 Trace the selection in KRYPTONITE
+
+[Save the verified CBOM in CRYPT](../reports/sample-output.md#4-save-a-cbom-in-crypt).
+Open its revision in **Reporting** and choose **Explore in KRYPTONITE**.
+The saved lab revision retained the four components, three findings and
+**300 F**. The downloaded CBOM matched the original JSON after parsing.
+
+Follow the IKEv1 node to `AES_256`, `SHA2-256` and `modp2048`. The graph
+links the High finding **Deprecated IKEv1 supported** to CWE-327. To see
+why the other exchanges failed, [compare the responder log with the client
+results](../masterclasses/ike.md#21-why-did-strongswan-reject-ikev1).
+
 ## 8. Check the tunnels
 
 Two isolated strongSwan 5.9.12 peers used RSA certificates to authenticate
@@ -239,8 +252,11 @@ per test so each finding stays with its scan. Match the evidence IDs in the
 description to the original `scan.json` from your bundle. The report uses
 short references such as `evidence/0005` for the sixth evidence record.
 
-The installed DefectDojo 3.6.201 parsers read all 12 Nuclei findings across
-the five samples in a read-only check. The CycloneDX parser returned zero
+The [verified Nuclei file](../samples/ike/strongswan-verified.nuclei.jsonl)
+contains one High finding for IKEv1, one Low finding for classical key
+exchange and one Info finding for the two rejected proposals. A read-only
+check with DefectDojo 3.6.201 parsed all three and the twelve findings
+from the five earlier samples. The CycloneDX parser returned zero
 vulnerability findings. QuReddy records cryptographic assets, exchange
 properties and finding annotations in its CBOM. Keep that file for inventory.
 [Read the export guide](../reference/cli/finding-exports.md#nuclei-and-email-exports).
