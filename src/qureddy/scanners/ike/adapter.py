@@ -7,7 +7,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from dataclasses import dataclass
-from functools import cached_property
+from functools import cached_property, partial
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -28,6 +28,7 @@ from qureddy.core.models import (
 )
 from qureddy.scanners.common.process import ProcessOutput, run_bounded
 from qureddy.scanners.ike.evidence import response_evidence as _response_evidence
+from qureddy.scanners.ike.main_capture import observe_local_main
 from qureddy.scanners.ike.parser import ParsedIKEResponse, parse_ike_scan_output
 from qureddy.scanners.ike.psk import is_pskcrack_artifact, temporary_pskcrack_path
 from qureddy.scanners.ike.types import IKEMode, IKEParseStatus
@@ -66,6 +67,7 @@ class IkeScanAdapter:
         binary_name: str = "ike-scan",
         *,
         source_port: int = 0,
+        verify_main: bool = False,
         retry: int = 2,
         output_limit: int = _DEFAULT_OUTPUT_LIMIT,
     ) -> None:
@@ -78,6 +80,7 @@ class IkeScanAdapter:
             raise ValueError("output_limit must be at least 1")
         self._binary_name = binary_name
         self._source_port = source_port
+        self._verify_main = verify_main
         self._retry = retry
         self._output_limit = output_limit
 
@@ -132,14 +135,16 @@ class IkeScanAdapter:
             parsed = urlparse(source.locator)
             host = parsed.hostname
             port = parsed.port
+            if host is None or port is None:
+                raise ValueError("IKE source has no endpoint")
         except (KeyError, ValueError):  # fmt: skip  # retain parentheses for the pylint parser
             return self._failure(CollectionFailureKind.MALFORMED, "invalid IKE source metadata")
-        if host is None or port is None:
-            return self._failure(CollectionFailureKind.MALFORMED, "IKE source has no endpoint")
         try:
             response, probe_result, output, psk_hash_exposed = self._invoke(
                 mode, host=host, port=port, nat_t=nat_t, timeout=timeout_seconds
             )
+        except ValueError as exc:
+            return self._failure(CollectionFailureKind.MALFORMED, str(exc))
         except OSError as exc:
             return self._failure(CollectionFailureKind.EXECUTION, str(exc))
         evidence = tuple(
@@ -168,7 +173,16 @@ class IkeScanAdapter:
             argv = self._argv(
                 mode, host=host, port=port, nat_t=nat_t, timeout=timeout, psk_path=psk_path
             )
-            output = run_bounded(argv, timeout_seconds=timeout + 2, output_limit=self._output_limit)
+            send = partial(
+                run_bounded, argv, timeout_seconds=timeout + 2, output_limit=self._output_limit
+            )
+            offers: tuple[str, ...] = ()
+            if self._verify_main and mode is IKEMode.IKEV1_MAIN:
+                output, offers = observe_local_main(
+                    send, host=host, port=port, source=self._source_port, nat_t=nat_t
+                )
+            else:
+                output = send()
             psk_hash_exposed = psk_path is not None and is_pskcrack_artifact(psk_path)
         text = _decode(output.stdout)
         command_args = tuple(
@@ -189,24 +203,14 @@ class IkeScanAdapter:
             return_code=output.return_code,
             stdout_sha256=_digest(output.stdout),
             stderr_sha256=_digest(output.stderr),
+            ike_main_offers=offers,
             parser_input=text,
             stdout_excerpt=text[:_EXCERPT_LIMIT],
             stderr_excerpt=_decode(output.stderr)[:_EXCERPT_LIMIT],
             duration_ms=output.duration_ms,
             failure_category=category,
         )
-        _LOG.debug(
-            "ike_scan.completed",
-            mode=mode.value,
-            port=port,
-            nat_t=nat_t,
-            return_code=output.return_code,
-            status=response.status.value,
-            notify_code=response.notify_code,
-            stdout_bytes=len(output.stdout),
-            stderr_bytes=len(output.stderr),
-            psk_hash_exposed=psk_hash_exposed,
-        )
+        _log_attempt(response, output, port=port, nat_t=nat_t, psk_hash_exposed=psk_hash_exposed)
         return response, probe_result, output, psk_hash_exposed
 
     def _argv(
@@ -256,6 +260,29 @@ class IkeScanAdapter:
     def _failure(self, kind: CollectionFailureKind, message: str) -> IkeProbeResult:
         """Return one typed probe failure without exposing unbounded tool output."""
         return IkeProbeResult(failure=CollectionFailure(kind=kind, message=message))
+
+
+def _log_attempt(
+    response: ParsedIKEResponse,
+    output: ProcessOutput,
+    *,
+    port: int,
+    nat_t: bool,
+    psk_hash_exposed: bool,
+) -> None:
+    """Pair the exit status and the responder's notification without logging packet data."""
+    _LOG.debug(
+        "ike_scan.completed",
+        mode=response.mode.value,
+        port=port,
+        nat_t=nat_t,
+        return_code=output.return_code,
+        status=response.status.value,
+        notify_code=response.notify_code,
+        stdout_bytes=len(output.stdout),
+        stderr_bytes=len(output.stderr),
+        psk_hash_exposed=psk_hash_exposed,
+    )
 
 
 def _output_failure_category(

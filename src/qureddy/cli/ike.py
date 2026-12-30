@@ -8,7 +8,7 @@ import typer
 
 from qureddy._branding import PROJECT_URL
 from qureddy.cli._environment import parse_target_or_fail
-from qureddy.cli._errors import EXIT_OK
+from qureddy.cli._errors import EXIT_LOCAL_DEPENDENCY, EXIT_OK, EXIT_USAGE, _fail
 from qureddy.cli._execute import _execute_scan
 from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _OUTPUT_HELP_SECTION, _colorize_help_text
 from qureddy.cli._options import (
@@ -28,6 +28,7 @@ from qureddy.cli._options import (
     ThemeOpt,
     TimeoutOpt,
     VerboseOpt,
+    VerifyMainOpt,
     configure_output_logging,
     select_output,
 )
@@ -38,6 +39,7 @@ from qureddy.core.models import ScanTarget
 from qureddy.core.registry import CollectorRegistry
 from qureddy.core.targets import parse_ike_target
 from qureddy.scanners.ike import IkeScanAdapter, IKEScanner
+from qureddy.scanners.ike.main_capture import check_local_main
 
 _SCAN_IKE_EPILOG = _colorize_help_text(f"""\
 EXAMPLES:
@@ -76,11 +78,23 @@ def _parse_ike_scan_target(target: str) -> ScanTarget:
 
 
 def _select_ike_scanner(
-    target: ScanTarget, *, binary_name: str, source_port: int, nat_t: bool
+    target: ScanTarget,
+    *,
+    binary_name: str,
+    source_port: int,
+    nat_t: bool,
+    verify_main: bool = False,
 ) -> IKEScanner:
     """Select the configured IKE scanner through the canonical registry."""
+    if verify_main:
+        try:
+            check_local_main(target.host, target.port, source_port, nat_t=nat_t)
+        except ValueError as exc:
+            _fail(str(exc), EXIT_USAGE)
+        except OSError as exc:
+            _fail(str(exc), EXIT_LOCAL_DEPENDENCY)
     scanner = IKEScanner(
-        IkeScanAdapter(binary_name, source_port=source_port),
+        IkeScanAdapter(binary_name, source_port=source_port, verify_main=verify_main),
         nat_t=nat_t,
     )
     selected = CollectorRegistry([scanner]).select_scanner(
@@ -104,6 +118,7 @@ def scan_ike_cmd(
     ike_scan: IkeScanOpt = "ike-scan",
     nat_t: NatTOpt = False,
     source_port: SourcePortOpt = 0,
+    verify_main: VerifyMainOpt = False,
     verbose: VerboseOpt = 0,
     json_logs: JsonLogsOpt = False,
     quiet: QuietOpt = False,
@@ -116,7 +131,11 @@ def scan_ike_cmd(
     scan_target = _parse_ike_scan_target(target)
     with managed_output(output_dir, output) as output_stream:
         scanner = _select_ike_scanner(
-            scan_target, binary_name=ike_scan, source_port=source_port, nat_t=nat_t
+            scan_target,
+            binary_name=ike_scan,
+            source_port=source_port,
+            nat_t=nat_t,
+            verify_main=verify_main,
         )
         result, exit_code = _execute_scan(
             scanner, scan_target, timeout, machine_format=machine_format

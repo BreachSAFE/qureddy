@@ -18,8 +18,8 @@ from qureddy.scanners.ike.adapter import (
     _output_failure_category,
     _process_failure,
     _process_response,
-    _response_evidence,
 )
+from qureddy.scanners.ike.evidence import response_evidence
 from qureddy.scanners.ike.execution import ProcessOutput
 from qureddy.scanners.ike.parser import ParsedIKEResponse
 from qureddy.scanners.ike.psk import is_pskcrack_artifact, temporary_pskcrack_path
@@ -115,7 +115,7 @@ def test_rejection_does_not_assert_the_attempted_protocol_version() -> None:
         responder_notify="NO_PROPOSAL_CHOSEN",
     )
 
-    records = _response_evidence(
+    records = response_evidence(
         rejected, asset_id="asset-1", source="fixture", probe_result=_probe(), nat_t=False
     )
 
@@ -230,17 +230,17 @@ print({reflected!r})""",
 
 
 @pytest.mark.parametrize(
-    ("kwargs", "message"),
+    ("port", "retry", "limit", "message"),
     [
-        ({"source_port": -1}, "source_port"),
-        ({"source_port": 65536}, "source_port"),
-        ({"retry": 0}, "retry"),
-        ({"output_limit": 0}, "output_limit"),
+        (-1, 1, 64, "source_port"),
+        (65536, 1, 64, "source_port"),
+        (0, 0, 64, "retry"),
+        (0, 1, 0, "output_limit"),
     ],
 )
-def test_adapter_rejects_invalid_limits(kwargs: dict[str, int], message: str) -> None:
+def test_adapter_rejects_invalid_limits(port: int, retry: int, limit: int, message: str) -> None:
     with pytest.raises(ValueError, match=message):
-        IkeScanAdapter(**kwargs)
+        IkeScanAdapter(source_port=port, retry=retry, output_limit=limit)
 
 
 def test_missing_adapter_reports_dependency_and_typed_failures() -> None:
@@ -250,10 +250,12 @@ def test_missing_adapter_reports_dependency_and_typed_failures() -> None:
     assert not adapter.available()
     assert adapter.version == "unknown"
     assert adapter.dependency().failure_category is FailureCategory.LOCAL_IKE_SCAN_MISSING
-    assert adapter.run(wrong, timeout_seconds=1).failure.kind is CollectionFailureKind.UNSUPPORTED
-    assert (
-        adapter.run(_source(), timeout_seconds=1).failure.kind is CollectionFailureKind.UNAVAILABLE
-    )
+    unsupported = adapter.run(wrong, timeout_seconds=1).failure
+    unavailable = adapter.run(_source(), timeout_seconds=1).failure
+    assert unsupported is not None
+    assert unsupported.kind is CollectionFailureKind.UNSUPPORTED
+    assert unavailable is not None
+    assert unavailable.kind is CollectionFailureKind.UNAVAILABLE
     with pytest.raises(FileNotFoundError):
         adapter._require_binary()  # noqa: SLF001
 
@@ -269,6 +271,7 @@ def test_missing_adapter_reports_dependency_and_typed_failures() -> None:
 def test_adapter_rejects_malformed_sources(tmp_path: Path, source: ScanSource) -> None:
     adapter = IkeScanAdapter(_tool(tmp_path, "raise SystemExit(0)"))
     result = adapter.run(source, timeout_seconds=1)
+    assert result.failure is not None
     assert result.failure.kind is CollectionFailureKind.MALFORMED
 
 
@@ -285,6 +288,7 @@ def test_adapter_maps_real_process_failures(
 ) -> None:
     adapter = IkeScanAdapter(_tool(tmp_path, body), output_limit=64)
     result = adapter.run(_source(), timeout_seconds=1)
+    assert result.failure is not None
     assert result.failure.kind is expected
     assert result.evidence[0].observation_type is ObservationType.NOT_TESTABLE
 
@@ -295,6 +299,7 @@ def test_adapter_maps_exec_format_error(tmp_path: Path) -> None:
     binary.write_text("not an executable format")
     binary.chmod(binary.stat().st_mode | stat.S_IXUSR)
     result = IkeScanAdapter(str(binary)).run(_source(), timeout_seconds=1)
+    assert result.failure is not None
     assert result.failure.kind is CollectionFailureKind.EXECUTION
 
 
@@ -351,9 +356,8 @@ def test_process_state_helpers_cover_each_typed_outcome() -> None:
         FailureCategory.TARGET_SCAN_FAILED,
         None,
     ]
-    assert [
-        _process_failure(item).kind if _process_failure(item) else None for item in outputs
-    ] == [
+    failures = [_process_failure(item) for item in outputs]
+    assert [failure.kind if failure else None for failure in failures] == [
         CollectionFailureKind.TIMEOUT,
         CollectionFailureKind.MALFORMED,
         CollectionFailureKind.EXECUTION,
@@ -375,7 +379,7 @@ def test_response_evidence_covers_rejection_silence_and_identity() -> None:
         status=IKEParseStatus.REJECTED,
         responder_notify="NO_PROPOSAL_CHOSEN",
     )
-    rejected_records = _response_evidence(
+    rejected_records = response_evidence(
         rejected, asset_id="asset-1", source="fixture", probe_result=_probe(), nat_t=True
     )
     assert [record.evidence_type for record in rejected_records] == [
@@ -383,7 +387,7 @@ def test_response_evidence_covers_rejection_silence_and_identity() -> None:
         "ike.notify",
     ]
     silent = ParsedIKEResponse(mode=IKEMode.IKEV1_MAIN, status=IKEParseStatus.NO_RESPONSE)
-    silent_records = _response_evidence(
+    silent_records = response_evidence(
         silent,
         asset_id="asset-1",
         source="fixture",
@@ -398,7 +402,7 @@ def test_response_evidence_covers_rejection_silence_and_identity() -> None:
         status=IKEParseStatus.RESPONDED,
         identity_exposed=True,
     )
-    records = _response_evidence(
+    records = response_evidence(
         identity, asset_id="asset-1", source="fixture", probe_result=_probe(), nat_t=False
     )
     assert records[-1].evidence_type == "ike.identity_exposed"

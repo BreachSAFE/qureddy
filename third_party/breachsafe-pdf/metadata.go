@@ -51,6 +51,9 @@ func ikeExchanges(props map[string]string) []ikeExchange {
 		}
 		key := strings.TrimSuffix(name, "outcome")
 		row := ikeExchange{modes[parts[1]], transports[parts[2]], outcomes[outcome], props[key+"evidence_id"]}
+		if parts[1] == "ikev1_main" && outcome == "responded" && props[key+"probe_state"] == "negotiated" {
+			row.Response = "Phase 1 policy selected"
+		}
 		if notification := props[key+"notification"]; notification != "" && (outcome == "rejected" || outcome == "notified") {
 			row.Response = notification
 			row.Evidence = props[key+"notification_id"]

@@ -349,7 +349,7 @@ stock `ike-scan` probes.
 | `return_code` | integer | Local process exit code |
 | `stdout_sha256` | string | Digest of complete standard output |
 | `stderr_sha256` | string | Digest of complete standard error |
-| `ike_main_offers` | array of strings or absent | Complete sender proposals for offline IKEv1 Main Mode replay, one alternative per entry |
+| `ike_main_offers` | array of strings or absent | Complete sender proposals for an independently verified IKEv1 Main Mode exchange, one alternative per entry |
 | `stdout_excerpt` | string | Bounded diagnostic excerpt |
 | `stderr_excerpt` | string | Bounded diagnostic excerpt |
 | `duration_ms` | integer | Observed process duration |

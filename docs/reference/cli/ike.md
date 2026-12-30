@@ -45,6 +45,7 @@ The [shared options](../cli.md#shared-scan-options) apply.
 | `--timeout SECONDS` | `8` | Allow 1 to 300 seconds per probe |
 | `--source-port PORT` | `0` | Pass a value from 0 to 65535 to `ike-scan --sport`. Zero requests an ephemeral port. |
 | `--nat-t` | Off | Try NAT traversal on UDP 4500 first |
+| `--verify-main` | Off | [Verify the Main Mode selection](../../scans/ike.md#5-interpret-the-result) on `127.0.0.1`. Requires a distinct nonzero source port, `dumpcap` and `tshark`. |
 
 ## Destination port selection
 

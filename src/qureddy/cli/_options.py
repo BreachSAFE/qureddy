@@ -303,13 +303,20 @@ NatTOpt = Annotated[
         ),
     ),
 ]
+VerifyMainOpt = Annotated[
+    bool,
+    typer.Option(
+        "--verify-main",
+        help="Verify the local Main Mode selection using dumpcap and tshark. Requires 127.0.0.1 and a distinct --source-port.",
+    ),
+]
 SourcePortOpt = Annotated[
     int,
     typer.Option(
         "--source-port",
         help=(
-            "UDP source port override. Default 0 selects 500 direct or 4500 with NAT-T; "
-            "binding 500 may require privilege."
+            "UDP source port override. Default 0 requests an ephemeral port. "
+            "Binding 500 may require privilege."
         ),
         min=0,
         max=65535,

@@ -135,6 +135,8 @@ flowchart TD
 ### Changed
 
 - IKE reports show the response, path and evidence reference for each exchange.
+  `--verify-main` checks a local IKEv1 Main Mode selection against the sender’s
+  proposals on loopback. The PDF identifies a verified Phase 1 selection.
   The new `notified` status covers replies such as an IKEv2 cookie challenge.
   The CBOM now uses `qureddy:ike.<mode>.<transport>.<attempt>.*` so each
   attempt has its own record. Nuclei descriptions include the evidence IDs.

@@ -130,15 +130,31 @@ Follow [three strongSwan rejections](../masterclasses/ike.md#2-reconstruct-a-rej
 from six evidence records to one finding. The saved report explains
 why `summary.quscore` is absent in `summary.quscore_reason`.
 
-**Did the gateway select this policy?** QuReddy labels a Main Mode policy
-`negotiated` only when the complete reply matches one full proposal recorded
-by the sender for that attempt. Stock `ike-scan` omits that sender record.
-Its transform rows stay `offered`, even when the handshake confirms IKEv1.
-The protocol finding and its score come from the handshake.
+**Did the gateway select this policy?** The handshake confirms IKEv1 support
+and sets the score. Stock `ike-scan` prints the reply and omits the sender’s
+alternatives. By default the algorithms stay `offered`.
 
-The backend does not prove a bound accepted proposal, peer authentication, IKE_AUTH, Child-SA,
-ESP/AH, tunnel establishment, RFC 9370 additional key exchange completion, favorable post-quantum
-readiness, or HNDL protection. Overall IPsec HNDL exposure remains unknown.
+For a responder on your own machine, verify the selection during the same run.
+The example assumes the responder listens on loopback UDP 1500.
+
+```bash
+qureddy scan ike 127.0.0.1:1500 --source-port 34567 --verify-main --format json -o scan.json
+```
+
+On macOS and Linux, `--verify-main` requires `dumpcap` with loopback capture
+permission and `tshark` on `PATH`. Use `127.0.0.1` and a free, distinct source
+port. The option also works with `--nat-t`. QuReddy observes up to two initial
+Main Mode messages on that port pair for up to three seconds, then removes
+the temporary capture. The client sends the same proposals as before.
+
+| What the evidence shows | What the report says |
+| --- | --- |
+| One complete sender alternative matches the reply, transform number and tool output for this exchange | `probe_state=negotiated`. The PDF says **Phase 1 policy selected**. Inspect `probe_result.ike_main_offers` for the alternatives. |
+| The tool returns a handshake but the capture is incomplete, unsupported or inconsistent | The algorithms stay `offered`. The PDF says **Handshake returned**. |
+| The responder rejects the proposal | Read the notification and compare the client proposal with the gateway policy. |
+
+Peer authentication, tunnel establishment, additional key exchanges and HNDL
+protection require separate [tunnel evidence](#8-check-the-tunnels).
 
 ## 6. Troubleshoot
 
@@ -194,6 +210,14 @@ to loopback. For the matched runs it supplied the gateway's Main Mode profile
 (AES-256-CBC, SHA-256, MODP 2048 and RSA signatures). The command above uses
 the default proposals. On page 6, the target shows the fallback port 1500.
 All three replies arrived over NAT-T on UDP 4500.
+
+**Compare the same client profile with verification enabled.** In the
+[verified report](../samples/ike/strongswan-verified.pdf), the response changes
+from **Handshake returned** on page 3 to **Phase 1 policy selected**. The
+[CBOM](../samples/ike/strongswan-verified.cdx.json) records `negotiated` for
+Main Mode. The [Nuclei export](../samples/ike/strongswan-verified.nuclei.jsonl)
+keeps the same three findings. The score stays **300 F** because both runs
+confirm IKEv1 support.
 
 ## 8. Check the tunnels
 

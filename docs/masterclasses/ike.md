@@ -89,9 +89,16 @@ A result on one transport cannot describe all other routes.
 The [evidence builder](../../src/qureddy/scanners/ike/evidence.py) keeps
 the exchange mode, transport and attempt together. Inspect those fields
 before combining answers. One mode can return an explicit rejection
-while another produces a usable response. Stock `ike-scan` omits the sender
-alternatives. Its transform rows stay `offered`. The Main Mode handshake
-alone confirms IKEv1 support.
+while another produces a usable response. The Main Mode handshake alone
+confirms IKEv1 support. Stock `ike-scan` omits the sender alternatives,
+so the transform rows default to `offered`.
+
+In the [loopback check](../scans/ike.md#5-interpret-the-result), the client
+encoded a 28,800-second lifetime in four bytes. The responder used two bytes
+and reordered the attributes. [IANA permits either lifetime encoding](https://www.iana.org/assignments/ipsec-registry/ipsec-registry.xhtml).
+QuReddy compares decoded values within a single numbered transform and
+checks the exchange cookies against the reply. A match establishes which
+Phase 1 policy the responder selected. Peer authentication comes later.
 
 ## 4. Assess a quantum protection claim
 

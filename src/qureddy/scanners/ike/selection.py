@@ -29,14 +29,19 @@ def _single_reply(text: str) -> bool:
     )
 
 
-def main_reply(text: str) -> str | None:
-    """Extract the reported policy, without treating an algorithm or banner as proof."""
+def _main_block(text: str) -> tuple[bytes, str] | None:
     if not _single_reply(text):
         return None
     match = _BLOCK.search(text)
     if not match or int(match[1], 16) == 0:
         return None
-    return match[2]
+    return bytes.fromhex(match[1]), match[2]
+
+
+def main_reply(text: str) -> str | None:
+    """Extract the reported policy, without treating an algorithm or banner as proof."""
+    block = _main_block(text)
+    return block[1] if block else None
 
 
 def _group_number(value: str) -> str | None:
@@ -62,6 +67,15 @@ def _attributes(body: str) -> dict[str, str] | None:
         return None
     fields["Group"] = number
     return fields
+
+
+def matches_main_reply(text: str, cookie: bytes, policy: str) -> bool:
+    """Bind the decoded selection to the tool's complete reply on this attempt."""
+    block = _main_block(text)
+    if block is None or block[0] != cookie:
+        return False
+    fields = _attributes(policy)
+    return fields is not None and fields == _attributes(block[1])
 
 
 def _original_reply(probe: ProbeResult) -> str | None:
