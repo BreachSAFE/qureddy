@@ -48,6 +48,7 @@ protected connection the service will accept**. Then measure how often
 requests use that connection and how long the information must stay
 confidential.
 
+[QuReddy App · Wire Trace](../concepts/why-hybrid-pq.md#read-the-four-connections-in-qureddy-app) ·
 [PQC lab PDF · 820 A+](../samples/tls/pqc-lab.pdf) ·
 [Cloudflare Research PDF · 600 C](../samples/tls/pq.cloudflareresearch.com.pdf) ·
 [BadSSL PDF · 398 F](../samples/tls/badssl.com.pdf) ·
@@ -60,7 +61,7 @@ confidential.
 3. [How TLS protects confidentiality and integrity](#3-how-tls-protects-confidentiality-and-integrity)
    - [A. Hybrid key exchange](#a-hybrid-key-exchange-protects-the-recording)
 4. [When TLS 1.3 and AES-256 are insufficient for long-term confidentiality](#4-when-tls-13-and-aes-256-are-insufficient-for-long-term-confidentiality)
-   - [B. Classical acceptance](#b1-the-original-offer-excludes-hybrid-groups) · [Wire evidence](#wire-evidence) · [Resumption](#resumption-and-early-data)
+   - [B. Classical acceptance](#b1-the-original-offer-excludes-hybrid-groups) · [Downgrade review](#did-a-downgrade-occur) · [Wire evidence](#wire-evidence) · [Resumption](#resumption-and-early-data)
 5. [Measuring cryptographic exposure in real deployments](#5-measuring-cryptographic-exposure-in-real-deployments)
 6. [From post-quantum support to enforcement](#6-from-post-quantum-support-to-enforcement)
 7. [Establishing assurance across the infrastructure](#7-establishing-assurance-across-the-infrastructure)
@@ -93,6 +94,7 @@ confidential.
   - [B4. The observer collects encrypted traffic](#b4-the-observer-collects-encrypted-traffic)
   - [B5. Forward secrecy has a specific guarantee](#b5-forward-secrecy-has-a-specific-guarantee)
   - [B6. Enforce the policy on the server](#b6-enforce-the-policy-on-the-server)
+- [Did a downgrade occur?](#did-a-downgrade-occur)
 - [Wire evidence](#wire-evidence)
 - [When a proxy stalls during negotiation](#when-a-proxy-stalls-during-negotiation)
 - [Resumption and early data](#resumption-and-early-data)
@@ -493,9 +495,10 @@ same ML-DSA-87 identity, negotiated the same cipher suite and completed
 a full handshake without a pre-shared key. **We changed the key
 exchange group the client offered.**
 
-The [packet capture](../samples/tls/tls-policy.pcap) records both
-handshakes. The diagrams follow each connection into the same threat
-model, in which an observer retains a copy of the encrypted traffic.
+The [packet capture](../samples/tls/tls-policy.pcap) records the offers
+and selections. The clients supplied the certificate verification
+results. **The lab sent no application requests.** The diagrams extend
+each handshake to show how TLS would protect a request on a monitored link.
 
 ### A. Hybrid key exchange protects the recording
 
@@ -530,7 +533,7 @@ public share.
 
 Each endpoint places the ML-KEM secret first and the X25519 secret
 second. This 64-byte value enters the [TLS key schedule](https://www.rfc-editor.org/rfc/rfc9846.html#section-7.1)
-locally. The [share sizes on the wire](#wire-evidence) describe public
+locally. The [share sizes on the wire](#when-a-proxy-stalls-during-negotiation) describe public
 material and ciphertext. The shared secret itself never crosses the link.
 
 #### A3. The client authenticates the server
@@ -574,28 +577,27 @@ can read the encrypted handshake.
 
 </details>
 
-The first client offered the hybrid group. What happens when a second
-client reaches the same listener and offers only X25519?
+The first connection establishes hybrid support. The second tests
+whether the same service requires it.
 
 ## 4. When TLS 1.3 and AES-256 are insufficient for long-term confidentiality
 
-**The most consequential result in our lab was the second successful
-handshake.** In frame 31, the server accepts X25519 alone on the first
-attempt. The client verifies the server’s ML-DSA-87 signature and
-establishes a TLS 1.3 session protected by AES-256-GCM. Every
-verification step succeeds.
+**The second client connected on its first attempt.** It verified
+the same ML-DSA-87 identity as the first client. Both connections
+used TLS 1.3 and AES-256-GCM. In the [Wire Trace packet list](../concepts/why-hybrid-pq.md#read-the-four-connections-in-qureddy-app),
+even the two server replies have the same length, **4,152 bytes**.
 
-A review limited to the certificate, protocol and cipher suite would
-give both sessions the same assessment. The selected group changes
-the conclusion. Only the first connection has the independent ML-KEM
-contribution that protects the recording under the hybrid security
-assumptions.
+The difference is in the server’s selection. **Frame 7** includes
+ML-KEM in the exchange. **Frame 31** selects X25519 alone. A dashboard
+tracking TLS versions, certificate validity and record ciphers would
+report the same protection for both connections.
 
-**When a quantum adversary has the capability to defeat X25519, the
-X25519-only recording loses confidentiality even if AES-256 remains
-secure.** This assessment assumes a complete recording of the full
-handshake and encrypted records, with no pre-shared key or separate
-application-layer encryption.
+**An adversary that can later defeat X25519 will be able to read a
+complete recording of a session like B even while AES-256 remains
+secure.** This threat model assumes a full handshake without a
+pre-shared key, retention of the encrypted records and no additional
+application-layer encryption. The lab establishes that the listener
+permits this exposure. The observer in the diagram is part of the model.
 
 [![The client offers only X25519. The service accepts. In the threat model a passive fiber tap copies the hello messages and encrypted records. The two endpoints establish one X25519 secret and authenticate the same transcript.](../diagrams/masterclasses/tls-handshake-exposure.svg)](../diagrams/masterclasses/tls-handshake-exposure.svg)
 
@@ -608,20 +610,14 @@ application-layer encryption.
 
 ### B1. The original offer excludes hybrid groups
 
-The client’s original offer in frame 29 already excludes hybrid groups.
-Here, *fallback* means the listener accepts a classical alternative
-within TLS 1.3.
+The lab operator deliberately restricted client B. Its first
+`ClientHello` in frame **29** offered only X25519. The server selected it
+in frame **31**. Here *fallback* describes a choice the server allows
+within TLS 1.3. The client made a single attempt.
 
-- **What we measured.** We restricted the [lab client](../concepts/why-hybrid-pq.md#5-measuring-hybrid-enforcement-with-qureddy)
-  deliberately. The trace establishes that the listener accepted it.
-- **What the threat model assumes.** An adversary influences the
-  client’s group policy before it connects and independently obtains
-  a copy of the traffic. The application and its private keys remain
-  outside the adversary’s control.
-- **What distinguishes interference from compatibility.** Compare
-  the client’s effective policy, approved build and change history.
-  An older client and an unauthorized policy change can produce the
-  same offer.
+An older client, an approved compatibility exception and an unauthorized
+configuration change can all produce that offer. The [downgrade
+review](#did-a-downgrade-occur) shows which records distinguish them.
 
 ### B2. One secret carries the risk
 
@@ -642,10 +638,16 @@ A valid transcript can reflect an unauthorized client configuration.
 
 ### B4. The observer collects encrypted traffic
 
-In the [illustrated scenario](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails), a passive tap copies the handshake and encrypted
-records as the endpoints communicate. The collector sees ciphertext.
-In the Kazakhstan case, the trusted intermediary terminated TLS and
-had access to plaintext during the session.
+In the [threat model](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails),
+an adversary influences client policy before the connection and
+independently obtains a copy of the traffic. The observer sees
+ciphertext. The client’s private keys and application memory stay
+outside the observer’s control.
+
+In the [Kazakhstan measurements](../concepts/why-hybrid-pq.md#what-each-peer-observed),
+the intermediary became a TLS peer with access to plaintext. That
+incident left evidence at both endpoints. A passive copy can leave
+both handshake transcripts unchanged.
 
 ### B5. Forward secrecy has a specific guarantee
 
@@ -674,6 +676,37 @@ port 4444 accepts the hybrid client and refuses the X25519-only client.
 Clients limited to X25519 lose connectivity on that listener.
 Identify them in connection logs before enforcement and assign an
 owner to each client upgrade.
+
+### Did a downgrade occur?
+
+**The lab established a policy gap.** Client A and client B made
+independent connections. A downgrade investigation starts with a
+different comparison. What was *this client* authorized to offer at
+the time it connected, and what did it actually offer?
+
+[![A and B connect to port 4443 with different client policies. Compare the installed build and effective settings with the approved policy to distinguish a permitted exception from an unexplained change.](../diagrams/masterclasses/tls-downgrade-review.svg)](../diagrams/masterclasses/tls-downgrade-review.svg)
+
+1. **Establish the baseline.** Match the client build, configuration
+   revision and deployment time to the affected connection. Recover
+   the policy that applied then. A current configuration can hide an
+   earlier change.
+2. **Locate the decision.** Compare the client’s permitted groups,
+   its original offer and the server’s selection. In B, the hybrid
+   option was already absent in the offer. If both options were present,
+   inspect the listener’s effective policy and selection instead.
+3. **Account for the change.** Check the policy deployment event,
+   approving identity, affected devices and exception expiry. Preserve
+   unexplained changes for incident review. An approved exception still
+   leaves the affected sessions dependent on classical exchange.
+4. **Bound the exposure.** Correlate completed connections with
+   [requests at each TLS termination point](#72-link-requests-to-connections).
+   Record the first and last affected requests, the data classes they
+   carried and any gaps in coverage. An alert before a request belongs
+   in the compatibility assessment.
+5. **Verify the repair.** In the [second listener test](../concepts/why-hybrid-pq.md#three-completed-handshakes-and-one-refusal),
+   client A connected and B received alert 40. That closes the tested
+   X25519-only path. Check [other permitted classical groups](#a-rejected-x25519-connection-still-leaves-a-question)
+   before approving the listener.
 
 ### Wire evidence
 

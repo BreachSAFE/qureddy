@@ -206,7 +206,7 @@ as HTTP requests would also give the wrong result.
 
 The [listener comparison](#three-completed-handshakes-and-one-refusal) explains why
 the fourth connection failed. To establish who authorized the client’s group list, review
-[the client policy and change history](../masterclasses/tls-security.md#b1-the-original-offer-excludes-hybrid-groups).
+[the client policy and change history](../masterclasses/tls-security.md#did-a-downgrade-occur).
 
 ### What forward secrecy covers
 
