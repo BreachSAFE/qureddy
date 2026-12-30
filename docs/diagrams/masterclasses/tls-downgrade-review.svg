@@ -1,0 +1,83 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1152" width="1080" height="1152" role="img" aria-labelledby="title desc">
+<title id="title">Was the client downgraded?</title>
+<desc id="desc">The same TLS listener accepted two different offers in independent connections. Both clients verified the server. The lab deliberately restricted client B. In production, compare effective policy with the approved client build and change records. Separate the decision to enforce an exchange from the investigation into why it was missing.</desc>
+<defs>
+  <linearGradient id="night" x2=".8" y2="1"><stop stop-color="#182636"/><stop offset="1" stop-color="#0c1219"/></linearGradient>
+  <pattern id="mesh" width="104" height="60" patternUnits="userSpaceOnUse">
+    <path d="M0 0 104 60 M0 60 104 0" stroke="#99bdd6" stroke-opacity=".065"/>
+    <circle cx="52" cy="30" r="1.5" fill="#82b1cf" fill-opacity=".18"/>
+  </pattern>
+  <g id="client" stroke="currentColor" stroke-width="3" stroke-linejoin="round" fill="none">
+    <path d="M1 57 40 35l57 31-40 24z" fill="#0c151f"/>
+    <path d="M40 35V0l57 30v36z" fill="#192e3b"/>
+    <path d="m49 16 9 10-9 1m14 5 15 8M26 53l38 20m-27-26 38 20" stroke-width="2.5"/>
+    <path d="M1 57v6l56 34 40-24v-7M57 90v7"/>
+  </g>
+  <g id="server" stroke="#9bcbff" stroke-width="2.5" stroke-linejoin="round">
+    <path d="m0 25 47-24 47 24v19L47 69 0 44z" fill="#18334b"/>
+    <path d="m0 25 47 24 47-24M47 49v20" fill="none"/>
+    <path d="m10 39 12 6m5 2 5 3" stroke="#8de0cf" stroke-linecap="round"/>
+  </g>
+</defs>
+<style>
+  text{font:26px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#d8e4ef}
+  .hero{font-size:45px;font-weight:750;fill:#fafcff}
+  .head{font-size:31px;font-weight:700;fill:#f6faff}
+  .tag,.field{font:700 22px Menlo,Consolas,monospace;letter-spacing:.35px}
+  .field{font-size:27px}
+  .mint{fill:#8ce3d2}.blue{fill:#a6d1ff}.gold{fill:#ffd085}.coral{fill:#ffa690}.muted{fill:#b5c5d7}
+  .line{fill:none;stroke:#496077;stroke-width:2}
+</style>
+<rect width="1080" height="1152" rx="22" fill="url(#night)"/>
+<rect width="1080" height="1152" rx="22" fill="url(#mesh)"/>
+<text x="36" y="48" class="tag mint">BREACHSAFE / QUREDDY</text>
+<text x="1044" y="48" class="tag blue" text-anchor="end">TLS 1.3  /  INCIDENT REVIEW</text>
+<text x="36" y="114" class="hero">Was the client downgraded?</text>
+<text x="36" y="162">Two connections to the same listener. Both clients verified the server.</text>
+<path class="line" d="M36 193H1044"/>
+<text x="36" y="241" class="tag blue">01  /  LAB CAPTURE</text>
+<text x="1044" y="241" class="tag muted" text-anchor="end">tls-policy.pcap  ·  localhost</text>
+<use href="#client" x="100" y="286" color="#8ce3d2"/>
+<use href="#client" x="883" y="286" color="#ffd085"/>
+<use href="#server" x="493" y="315"/>
+<use href="#server" x="493" y="282"/>
+<g fill="none" stroke-width="3" stroke-linejoin="round">
+  <path stroke="#8ce3d2" d="M222 327H464l-14-10m14 10-14 10M464 350H222l14-10m-14 10 14 10"/>
+  <path stroke="#ffd085" d="M858 327H616l14-10m-14 10 14 10M616 350H858l-14-10m14 10-14 10"/>
+</g>
+<g text-anchor="middle">
+  <text x="343" y="302" class="tag mint">FRAMES 5 / 7</text>
+  <text x="737" y="302" class="tag gold">FRAMES 29 / 31</text>
+  <text x="149" y="426" class="tag mint">CLIENT A</text>
+  <text x="540" y="426" class="tag blue">PORT 4443</text>
+  <text x="931" y="426" class="tag gold">CLIENT B</text>
+</g>
+<rect x="36" y="456" width="492" height="108" rx="12" fill="#173538"/>
+<rect x="552" y="456" width="492" height="108" rx="12" fill="#372d21"/>
+<text x="60" y="500" class="field mint">X25519MLKEM768</text>
+<text x="60" y="540">Hybrid exchange accepted</text>
+<text x="576" y="500" class="field gold">X25519</text>
+<text x="576" y="540">Classical exchange accepted</text>
+<text x="36" y="613" class="head">Client B offered X25519 alone from the start.</text>
+<text x="36" y="656">The lab operator set that policy. Both connections used AES-256-GCM.</text>
+<path class="line" d="M36 692H1044"/>
+<text x="36" y="740" class="tag blue">02  /  PRODUCTION REVIEW</text>
+<text x="36" y="790" class="head">Compare the running client with its approved policy.</text>
+<path class="line" d="M540 813v21H282v24m258-24h258v24"/>
+<circle cx="282" cy="854" r="5" fill="#ffd085"/>
+<circle cx="798" cy="854" r="5" fill="#ffa690"/>
+<rect x="36" y="860" width="492" height="174" rx="12" fill="#1b2938"/>
+<rect x="552" y="860" width="492" height="174" rx="12" fill="#322329"/>
+<text x="60" y="904" class="tag gold">APPROVED EXCEPTION</text>
+<text x="60" y="949">Identify the dependent clients.</text>
+<text x="60" y="988">Set an owner and retirement date.</text>
+<text x="576" y="904" class="tag coral">UNEXPLAINED CHANGE</text>
+<text x="576" y="949">Preserve the policy and build ID.</text>
+<text x="576" y="988">Check who changed them and when.</text>
+<text x="36" y="1086" class="mint tag">ENFORCEMENT  /  PORT 4444</text>
+<text x="36" y="1127">Client A connected. Client B received a fatal alert before any request.</text>
+</svg>
