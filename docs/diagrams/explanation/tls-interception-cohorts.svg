@@ -1,0 +1,108 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="666" viewBox="0 0 1200 666" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Historical estimates of HTTPS interception by observation point</title>
+<desc id="desc">In three historical samples researchers estimated interception for 4.0 percent of Firefox updates, 6.2 percent of e-commerce connections and 10.9 percent of US Cloudflare sessions. Each estimate has a separate denominator.</desc>
+<defs>
+<linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
+<stop stop-color="#3e5060"/>
+<stop offset=".52" stop-color="#31404f"/>
+<stop offset="1" stop-color="#25313d"/>
+</linearGradient>
+<linearGradient id="l" x2="0" y2="1">
+<stop stop-color="#24313e"/>
+<stop offset="1" stop-color="#17202a"/>
+</linearGradient>
+<linearGradient id="r" x2="0" y2="1">
+<stop stop-color="#1c2631"/>
+<stop offset="1" stop-color="#10161e"/>
+</linearGradient>
+<linearGradient id="screen" x2="0" y2="1">
+<stop stop-color="#0b151c"/>
+<stop offset="1" stop-color="#101e27"/>
+</linearGradient>
+<radialGradient id="glow">
+<stop stop-color="#78dacc" stop-opacity="0.26"/>
+<stop offset="1" stop-color="#78dacc" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="vign">
+<stop stop-color="#162531" stop-opacity="0.64"/>
+<stop offset="1" stop-color="#162531" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="shade">
+<stop stop-color="#000000" stop-opacity="0.92"/>
+<stop offset="1" stop-color="#000000" stop-opacity="0"/>
+</radialGradient>
+<pattern id="grid" width="104" height="60" patternUnits="userSpaceOnUse">
+<path d="M0 0 104 60M0 60 104 0" stroke="#647787" stroke-opacity=".115" stroke-width="1"/>
+<circle cx="52" cy="30" r="1.45" fill="#546b79" fill-opacity=".24"/>
+</pattern>
+<radialGradient id="fade">
+<stop stop-color="#fff"/>
+<stop offset=".7" stop-color="#fff" stop-opacity=".72"/>
+<stop offset="1" stop-color="#fff" stop-opacity="0"/>
+</radialGradient>
+<mask id="gridMask">
+<rect width="1200" height="666" fill="url(#fade)"/>
+</mask>
+</defs>
+<style>
+  text {font: 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill:#e9f0f7}
+  .title {font-size:42px;font-weight:700}
+  .cap,.group {font-family:Menlo,Consolas,monospace;font-weight:700}
+  .cap {font-size:20px;letter-spacing:1px}
+  .group {font-size:26px}
+  .name {font-size:27px;font-weight:700}
+  .sub {font-size:23px;fill:#c2d1dd}
+  .blue {fill:#a1cefd}
+  .green {fill:#78dacc}
+  .gold {fill:#ffc069}
+  .red {fill:#ff9184}
+  .bytes, .code {font-family:Menlo,Consolas,monospace;font-weight:600}
+  .bytes {font-size:26px}
+  .code {font-size:23px}
+  .muted {fill:#a6bed0}
+  .hair {fill:none;stroke:#3b5162;stroke-width:1.8}
+</style>
+<rect width="1200" height="666" rx="20" fill="#0b1016"/>
+<ellipse cx="600" cy="333" rx="786" ry="492" fill="url(#vign)"/>
+<rect width="1200" height="666" fill="url(#grid)" mask="url(#gridMask)"/>
+<text x="38" y="48" class="cap green">BREACHSAFE / QUREDDY</text>
+<text x="1162" y="48" class="cap blue" text-anchor="end">NDSS   /   HISTORICAL MEASUREMENTS</text>
+<text x="36" y="107" class="title">How often did a different TLS client appear?</text>
+<path d="M38 138H1162" stroke="#394857" stroke-width="2"/>
+<text x="38" y="190" class="cap blue">OBSERVATION POINT</text>
+<text x="456" y="190" class="cap blue">ESTIMATED HTTPS INTERCEPTION RATE</text>
+<g class="hair" stroke-dasharray="5 7"><path d="M456 216V499M606 216V499M756 216V499M906 216V499M1056 216V499"/></g>
+<g transform="translate(0 260)">
+  <text x="38" y="-4" class="name">Firefox updates</text>
+  <text x="38" y="28" class="sub">February 2016</text>
+  <path d="M456 4h200" fill="none" stroke="#43837f" stroke-width="8"/>
+  <circle cx="656" cy="4" r="11" fill="#78dacc" stroke="#122e32" stroke-width="3"/>
+  <text x="678" y="14" class="group green">4.0%</text>
+</g>
+<g transform="translate(0 355)">
+  <text x="38" y="-4" class="name">E-commerce sites</text>
+  <text x="38" y="28" class="sub">August–September 2015</text>
+  <path d="M456 4h310" fill="none" stroke="#43837f" stroke-width="8"/>
+  <circle cx="766" cy="4" r="11" fill="#78dacc" stroke="#122e32" stroke-width="3"/>
+  <text x="788" y="14" class="group green">6.2%</text>
+</g>
+<g transform="translate(0 450)">
+  <text x="38" y="-4" class="name">Cloudflare · US sessions</text>
+  <text x="38" y="28" class="sub">May 2016</text>
+  <path d="M456 4h545" fill="none" stroke="#43837f" stroke-width="8"/>
+  <circle cx="1001" cy="4" r="11" fill="#78dacc" stroke="#122e32" stroke-width="3"/>
+  <text x="1023" y="14" class="group green">10.9%</text>
+</g>
+<text x="456" y="533" class="sub" text-anchor="middle">0%</text>
+<text x="606" y="533" class="sub" text-anchor="middle">3%</text>
+<text x="756" y="533" class="sub" text-anchor="middle">6%</text>
+<text x="906" y="533" class="sub" text-anchor="middle">9%</text>
+<text x="1056" y="533" class="sub" text-anchor="middle">12%</text>
+<path d="M38 559H1162" class="hair"/>
+<text x="38" y="604" class="name">Different samples, client populations and observation periods</text>
+<text x="38" y="641" class="sub">Durumeric et al., The Security Impact of HTTPS Interception, Figure 2 and §V.</text>
+</svg>

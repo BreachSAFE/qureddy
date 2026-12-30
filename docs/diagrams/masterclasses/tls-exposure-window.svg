@@ -1,0 +1,59 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="810" viewBox="0 0 1200 810" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">From years to months</title>
+<desc id="desc">On December 2, 2026 the NSA urged immediate action for US national security systems. NIST prioritized high-risk systems on December 3. On December 5 Anthropic and OpenAI announced that they had moved their own migration target to the first half of 2027, with critical systems earlier. These dates describe deployment plans.</desc>
+<defs>
+  <linearGradient id="bg" x2=".9" y2="1"><stop stop-color="#162431"/><stop offset=".56" stop-color="#0d151e"/><stop offset="1" stop-color="#0a1016"/></linearGradient>
+  <pattern id="grid" width="104" height="60" patternUnits="userSpaceOnUse">
+    <path d="M0 0 104 60M0 60 104 0" stroke="#99bdd6" stroke-opacity=".055" stroke-width="1"/>
+    <circle cx="52" cy="30" r="1.5" fill="#82b1cf" fill-opacity=".19"/>
+  </pattern>
+</defs>
+<style>
+  text {font: 24px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#d2e2ec}
+  .tag,.year {font-family:Menlo,Consolas,monospace;font-weight:700;fill:currentColor}
+  .tag {font-size:20px;letter-spacing:.65px}
+  .year {font-size:30px}
+  .event,.title {font-size:32px;font-weight:700;fill:#f4f8fb}
+  .title {font-size:42px}
+  .mono {font:700 28px Menlo,Consolas,monospace;fill:#edf6ff}
+  .result {font-weight:650;font-size:27px;fill:currentColor}
+</style>
+<rect x="0" y="0" width="1200" height="810" rx="20" fill="url(#bg)" opacity="1"/>
+<rect x="0" y="0" width="1200" height="810" rx="20" fill="url(#grid)" opacity="1"/>
+<text x="40" y="52" text-anchor="start" class="tag" style="font-size:20px;fill:#7ae0ce">BREACHSAFE / QUREDDY</text>
+<text x="1160" y="52" text-anchor="end" class="tag" style="font-size:20px;fill:#a1cefd">QUANTUM EXPOSURE  /  DECEMBER 2026</text>
+<text x="40" y="119" text-anchor="start" class="title" style="font-size:42px;fill:#f4f8fb">From years to months</text>
+<text x="40" y="166" text-anchor="start" class="" style="font-size:24px;fill:#d6e6ee">How two AI labs accelerated their own post-quantum migrations.</text>
+<path d="M40 199H1160" fill="none" stroke="#405569" stroke-width="2" />
+<path d="M186 253V537" fill="none" stroke="#617991" stroke-width="3" />
+<text x="40" y="257" text-anchor="start" class="year" style="font-size:25px;fill:#ffa488">02 DEC</text>
+<circle cx="186" cy="250" r="12" stroke="#ffa488" stroke-width="3" fill="#101a23"/>
+<circle cx="186" cy="250" r="4" stroke="#ffa488" stroke-width="3" fill="#ffa488"/>
+<text x="227" y="258" text-anchor="start" class="event" style="font-size:29px;fill:#ffa488">NSA  /  National security systems</text>
+<text x="227" y="298" text-anchor="start" class="" style="font-size:24px;fill:#d6e6ee">Adversaries are already collecting encrypted information.</text>
+<text x="227" y="332" text-anchor="start" class="" style="font-size:24px;fill:#d6e6ee">NSA urged owners, operators and vendors to accelerate immediately.</text>
+<path d="M227 359H1155" fill="none" stroke="#344459" stroke-width="1.5" />
+<text x="40" y="396" text-anchor="start" class="year" style="font-size:25px;fill:#ffc268">03 DEC</text>
+<circle cx="186" cy="389" r="12" stroke="#ffc268" stroke-width="3" fill="#101a23"/>
+<circle cx="186" cy="389" r="4" stroke="#ffc268" stroke-width="3" fill="#ffc268"/>
+<text x="227" y="397" text-anchor="start" class="event" style="font-size:29px;fill:#ffc268">NIST  /  High-risk systems first</text>
+<text x="227" y="437" text-anchor="start" class="" style="font-size:24px;fill:#d6e6ee">NIST called for faster deployment and a reassessment of how long</text>
+<text x="227" y="471" text-anchor="start" class="" style="font-size:24px;fill:#d6e6ee">existing cryptography will protect sensitive data.</text>
+<path d="M227 498H1155" fill="none" stroke="#344459" stroke-width="1.5" />
+<text x="40" y="535" text-anchor="start" class="year" style="font-size:25px;fill:#7ae0ce">05 DEC</text>
+<circle cx="186" cy="528" r="12" stroke="#7ae0ce" stroke-width="3" fill="#101a23"/>
+<circle cx="186" cy="528" r="4" stroke="#7ae0ce" stroke-width="3" fill="#7ae0ce"/>
+<text x="227" y="536" text-anchor="start" class="event" style="font-size:29px;fill:#7ae0ce">Anthropic and OpenAI  /  Deployment decision</text>
+<text x="227" y="576" text-anchor="start" class="" style="font-size:24px;fill:#d6e6ee">Both labs disclosed findings from tests of unreleased AI models.</text>
+<text x="227" y="610" text-anchor="start" class="" style="font-size:24px;fill:#d6e6ee">They advanced their migration targets, with critical systems first.</text>
+<rect x="40" y="650" width="1120" height="124" rx="11" fill="#18313a" opacity="1"/>
+<text x="72" y="691" text-anchor="start" class="tag" style="font-size:21px;fill:#a7bfd1">PREVIOUS PLAN</text>
+<text x="72" y="744" text-anchor="start" class="event" style="font-size:35px;fill:#f4f8ff">Several years out</text>
+<path d="M456 715H625M607 700 625 715 607 730" fill="none" stroke="#7ae0ce" stroke-width="4" />
+<text x="676" y="691" text-anchor="start" class="tag" style="font-size:21px;fill:#7ae0ce">REVISED TARGET</text>
+<text x="676" y="744" text-anchor="start" class="event" style="font-size:36px;fill:#7ae0ce">First half of 2027</text>
+</svg>

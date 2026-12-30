@@ -1,0 +1,129 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="864" viewBox="0 0 1200 864" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Four handshakes isolate the policy change</title>
+<desc id="desc">The mixed listener on port 4443 accepted hybrid and X25519 clients. The hybrid-only listener on port 4444 accepted the hybrid client and returned fatal alert 40 in frame 79 to the X25519 client. Independent QuReddy assessments gave 689 B and 765 A respectively.</desc>
+<defs>
+<linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
+<stop stop-color="#3e5060"/>
+<stop offset=".52" stop-color="#31404f"/>
+<stop offset="1" stop-color="#25313d"/>
+</linearGradient>
+<linearGradient id="l" x2="0" y2="1">
+<stop stop-color="#24313e"/>
+<stop offset="1" stop-color="#17202a"/>
+</linearGradient>
+<linearGradient id="r" x2="0" y2="1">
+<stop stop-color="#1c2631"/>
+<stop offset="1" stop-color="#10161e"/>
+</linearGradient>
+<linearGradient id="screen" x2="0" y2="1">
+<stop stop-color="#0b151c"/>
+<stop offset="1" stop-color="#101e27"/>
+</linearGradient>
+<radialGradient id="glow">
+<stop stop-color="#78dacc" stop-opacity="0.26"/>
+<stop offset="1" stop-color="#78dacc" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="vign">
+<stop stop-color="#162531" stop-opacity="0.64"/>
+<stop offset="1" stop-color="#162531" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="shade">
+<stop stop-color="#000000" stop-opacity="0.92"/>
+<stop offset="1" stop-color="#000000" stop-opacity="0"/>
+</radialGradient>
+<pattern id="grid" width="104" height="60" patternUnits="userSpaceOnUse">
+<path d="M0 0 104 60M0 60 104 0" stroke="#647787" stroke-opacity=".115" stroke-width="1"/>
+<circle cx="52" cy="30" r="1.45" fill="#546b79" fill-opacity=".24"/>
+</pattern>
+<radialGradient id="fade">
+<stop stop-color="#fff"/>
+<stop offset=".7" stop-color="#fff" stop-opacity=".72"/>
+<stop offset="1" stop-color="#fff" stop-opacity="0"/>
+</radialGradient>
+<mask id="gridMask">
+<rect width="1200" height="864" fill="url(#fade)"/>
+</mask>
+<g id="right" fill="none" stroke="#a1cefd" stroke-width="3">
+  <path d="M-4 0H362M350 -8l12 8 -12 8"/>
+</g>
+<g id="left" fill="none" stroke="currentColor" stroke-width="3">
+  <path d="M-4 0H362M8 -8l-12 8 12 8"/>
+</g>
+</defs>
+<style>
+  text {font: 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill:#e9f0f7}
+  .title {font-size:42px;font-weight:700}
+  .cap,.group {font-family:Menlo,Consolas,monospace;font-weight:700}
+  .cap {font-size:20px;letter-spacing:1px}
+  .group {font-size:26px}
+  .name {font-size:27px;font-weight:700}
+  .sub {font-size:23px;fill:#c2d1dd}
+  .blue {fill:#a1cefd}
+  .green {fill:#78dacc}
+  .gold {fill:#ffc069}
+  .red {fill:#ff9184}
+  .bytes, .code {font-family:Menlo,Consolas,monospace;font-weight:600}
+  .bytes {font-size:26px}
+  .code {font-size:23px}
+  .muted {fill:#a6bed0}
+  .hair {fill:none;stroke:#3b5162;stroke-width:1.8}
+</style>
+<rect width="1200" height="864" rx="20" fill="#0b1016"/>
+<ellipse cx="600" cy="432" rx="786" ry="639" fill="url(#vign)"/>
+<rect width="1200" height="864" fill="url(#grid)" mask="url(#gridMask)"/>
+<text x="38" y="48" class="cap green">BREACHSAFE / QUREDDY</text>
+<text x="1162" y="48" class="cap blue" text-anchor="end">TLS-POLICY.PCAP   /   STREAMS 0–3</text>
+<text x="36" y="107" class="title">Four handshakes isolate the policy change</text>
+<path d="M38 138H1162" stroke="#394857" stroke-width="2"/>
+<text x="38" y="185" class="cap blue">LISTENER</text>
+<text x="278" y="185" class="cap blue">CLIENTHELLO →</text>
+<text x="742" y="185" class="cap blue">← SERVER RESPONSE</text>
+<path d="M38 208H1162M38 465H1162M38 732H1162" class="hair"/>
+<path d="M238 221V449M238 481V718" class="hair"/>
+<text x="38" y="283" class="group">:4443</text>
+<text x="38" y="325" class="sub">Hybrid</text>
+<text x="38" y="357" class="sub">optional</text>
+<text x="38" y="407" class="name gold">689 B</text>
+<text x="38" y="549" class="group">:4444</text>
+<text x="38" y="591" class="sub">Hybrid</text>
+<text x="38" y="623" class="sub">required</text>
+<text x="38" y="673" class="name green">765 A</text>
+<g transform="translate(0 276)">
+  <text x="279" y="0" class="bytes blue">#5</text>
+  <text x="356" y="0" class="code">X25519MLKEM768</text>
+  <use href="#right" x="282" y="31"/>
+  <text x="743" y="0" class="bytes green">#7</text>
+  <text x="823" y="0" class="code green">X25519MLKEM768</text>
+  <use href="#left" x="745" y="31" color="#78dacc"/>
+</g>
+<g transform="translate(0 397)">
+  <text x="279" y="0" class="bytes blue">#29</text>
+  <text x="356" y="0" class="code">X25519</text>
+  <use href="#right" x="282" y="31"/>
+  <text x="743" y="0" class="bytes gold">#31</text>
+  <text x="823" y="0" class="code gold">X25519</text>
+  <use href="#left" x="745" y="31" color="#ffc069"/>
+</g>
+<g transform="translate(0 539)">
+  <text x="279" y="0" class="bytes blue">#53</text>
+  <text x="356" y="0" class="code">X25519MLKEM768</text>
+  <use href="#right" x="282" y="31"/>
+  <text x="743" y="0" class="bytes green">#55</text>
+  <text x="823" y="0" class="code green">X25519MLKEM768</text>
+  <use href="#left" x="745" y="31" color="#78dacc"/>
+</g>
+<g transform="translate(0 660)">
+  <text x="279" y="0" class="bytes blue">#77</text>
+  <text x="356" y="0" class="code">X25519</text>
+  <use href="#right" x="282" y="31"/>
+  <text x="743" y="0" class="bytes red">#79</text>
+  <text x="823" y="0" class="code red">Alert 40</text>
+  <use href="#left" x="745" y="31" color="#ff9184"/>
+</g>
+<text x="38" y="787" class="name">Frame 79  ·  15 03 03 00 02 02 28  ·  fatal handshake_failure</text>
+<text x="38" y="831" class="sub">Frame numbers come from the PCAP. QuReddy scored separate connections to each listener.</text>
+</svg>

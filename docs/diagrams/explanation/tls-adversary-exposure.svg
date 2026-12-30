@@ -1,0 +1,135 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1070" viewBox="0 0 1200 1070" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">TLS ServerHello frames 7 and 31, byte by byte</title>
+<desc id="desc">Two ServerHello records select TLS 1.3 and TLS_AES_256_GCM_SHA384. At decimal frame offset 115, frame 7 carries 11 ec for X25519MLKEM768 and frame 31 carries 00 1d for X25519. Public share lengths are 1,120 and 32 bytes. A compatibility record and an encrypted record follow each hello.</desc>
+<defs>
+<linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
+<stop stop-color="#3e5060"/>
+<stop offset=".52" stop-color="#31404f"/>
+<stop offset="1" stop-color="#25313d"/>
+</linearGradient>
+<linearGradient id="l" x2="0" y2="1">
+<stop stop-color="#24313e"/>
+<stop offset="1" stop-color="#17202a"/>
+</linearGradient>
+<linearGradient id="r" x2="0" y2="1">
+<stop stop-color="#1c2631"/>
+<stop offset="1" stop-color="#10161e"/>
+</linearGradient>
+<linearGradient id="screen" x2="0" y2="1">
+<stop stop-color="#0b151c"/>
+<stop offset="1" stop-color="#101e27"/>
+</linearGradient>
+<radialGradient id="glow">
+<stop stop-color="#78dacc" stop-opacity="0.26"/>
+<stop offset="1" stop-color="#78dacc" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="vign">
+<stop stop-color="#162531" stop-opacity="0.64"/>
+<stop offset="1" stop-color="#162531" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="shade">
+<stop stop-color="#000000" stop-opacity="0.92"/>
+<stop offset="1" stop-color="#000000" stop-opacity="0"/>
+</radialGradient>
+<pattern id="grid" width="104" height="60" patternUnits="userSpaceOnUse">
+<path d="M0 0 104 60M0 60 104 0" stroke="#647787" stroke-opacity=".115" stroke-width="1"/>
+<circle cx="52" cy="30" r="1.45" fill="#546b79" fill-opacity=".24"/>
+</pattern>
+<radialGradient id="fade">
+<stop stop-color="#fff"/>
+<stop offset=".7" stop-color="#fff" stop-opacity=".72"/>
+<stop offset="1" stop-color="#fff" stop-opacity="0"/>
+</radialGradient>
+<mask id="gridMask">
+<rect width="1200" height="1070" fill="url(#fade)"/>
+</mask>
+</defs>
+<style>
+  text {font: 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill:#e9f0f7}
+  .title {font-size:42px;font-weight:700}
+  .cap,.group {font-family:Menlo,Consolas,monospace;font-weight:700}
+  .cap {font-size:20px;letter-spacing:1px}
+  .group {font-size:26px}
+  .name {font-size:27px;font-weight:700}
+  .sub {font-size:23px;fill:#c2d1dd}
+  .blue {fill:#a1cefd}
+  .green {fill:#78dacc}
+  .gold {fill:#ffc069}
+  .red {fill:#ff9184}
+  .bytes, .code {font-family:Menlo,Consolas,monospace;font-weight:600}
+  .bytes {font-size:26px}
+  .code {font-size:23px}
+  .muted {fill:#a6bed0}
+  .hair {fill:none;stroke:#3b5162;stroke-width:1.8}
+</style>
+<rect width="1200" height="1070" rx="20" fill="#0b1016"/>
+<ellipse cx="600" cy="535" rx="786" ry="791" fill="url(#vign)"/>
+<rect width="1200" height="1070" fill="url(#grid)" mask="url(#gridMask)"/>
+<text x="38" y="48" class="cap green">BREACHSAFE / QUREDDY</text>
+<text x="1162" y="48" class="cap blue" text-anchor="end">TLS-POLICY.PCAP   /   SERVERHELLO</text>
+<text x="36" y="107" class="title">The same cipher suite, two different key shares</text>
+<path d="M38 138H1162" stroke="#394857" stroke-width="2"/>
+<text x="38" y="186" class="cap blue">FRAME OFFSET</text>
+<text x="327" y="186" class="cap green">FRAME 7   /   STREAM 0</text>
+<text x="776" y="186" class="cap gold">FRAME 31   /   STREAM 1</text>
+<path d="M38 206H1162M38 522H1162" class="hair"/>
+<path d="M289 221V505M734 221V505" class="hair"/>
+<text x="40" y="241" class="code muted">+056</text>
+<text x="137" y="241" class="sub">TLS record</text>
+<text x="327" y="241" class="bytes ">16 03 03 04 9a</text>
+<text x="776" y="241" class="bytes ">16 03 03 00 5a</text>
+<text x="40" y="283" class="code muted">+061</text>
+<text x="137" y="283" class="sub">Hello</text>
+<text x="327" y="283" class="bytes ">02 00 04 96</text>
+<text x="776" y="283" class="bytes ">02 00 00 56</text>
+<text x="40" y="325" class="code muted">+065</text>
+<text x="137" y="325" class="sub">Legacy</text>
+<text x="327" y="325" class="bytes ">03 03</text>
+<text x="776" y="325" class="bytes ">03 03</text>
+<text x="40" y="367" class="code muted">+100</text>
+<text x="137" y="367" class="sub">Cipher</text>
+<text x="327" y="367" class="bytes blue">13 02</text>
+<text x="776" y="367" class="bytes blue">13 02</text>
+<text x="40" y="409" class="code muted">+109</text>
+<text x="137" y="409" class="sub">Version</text>
+<text x="327" y="409" class="bytes blue">03 04</text>
+<text x="776" y="409" class="bytes blue">03 04</text>
+<rect x="32" y="422" width="1132" height="41" rx="6" fill="#1b3040"/>
+<text x="40" y="451" class="code muted">+115</text>
+<text x="137" y="451" class="sub">Group</text>
+<text x="327" y="451" class="bytes green">11 ec</text>
+<text x="776" y="451" class="bytes gold">00 1d</text>
+<text x="40" y="493" class="code muted">+117</text>
+<text x="137" y="493" class="sub">Length</text>
+<text x="327" y="493" class="bytes green">04 60   ·   1,120 B</text>
+<text x="776" y="493" class="bytes gold">00 20   ·   32 B</text>
+<text x="38" y="569" class="cap blue">EXTENSION 51  /  KEY_SHARE  /  START OF PUBLIC SHARE AT OFFSET 119</text>
+<text x="38" y="618" class="name green">7</text>
+<text x="105" y="618" class="group green">X25519MLKEM768</text>
+<rect x="380" y="583" width="728" height="50" rx="5" fill="#153d3b" stroke="#78dacc" stroke-width="2"/>
+<rect x="1111" y="583" width="21" height="50" rx="3" fill="#ffc069"/>
+<text x="744" y="616" class="code green" text-anchor="middle">ML-KEM ciphertext  ·  1,088 B</text>
+<text x="38" y="684" class="name gold">31</text>
+<text x="105" y="684" class="group gold">X25519</text>
+<rect x="380" y="650" width="21" height="50" rx="3" fill="#ffc069"/>
+<text x="425" y="683" class="code gold">X25519 share  ·  32 B</text>
+<path d="M1122 640V674H782" fill="none" stroke="#ffc069" stroke-width="2"/>
+<circle cx="782" cy="674" r="4" fill="#ffc069"/>
+<path d="M38 738H1162" class="hair"/>
+<text x="38" y="789" class="cap blue">NEXT RECORDS  /  SAME TCP SEGMENT</text>
+<text x="38" y="842" class="code green">7</text>
+<text x="105" y="842" class="code">+1239  14 03 03 00 01 01</text>
+<text x="609" y="842" class="code">+1245  17 03 03 00 17</text>
+<text x="38" y="887" class="code gold">31</text>
+<text x="105" y="887" class="code">+0151  14 03 03 00 01 01</text>
+<text x="609" y="887" class="code">+0157  17 03 03 00 21</text>
+<text x="105" y="930" class="sub">Compatibility ChangeCipherSpec</text>
+<text x="609" y="930" class="sub">Protected record · outer type 23</text>
+<path d="M38 963H1162" class="hair"/>
+<text x="38" y="1007" class="name">Both sessions select TLS 1.3 (03 04) and TLS_AES_256_GCM_SHA384 (13 02).</text>
+<text x="38" y="1046" class="sub">Offsets are decimal from frame start. Hex values show selected fields in this capture only.</text>
+</svg>

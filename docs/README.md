@@ -22,7 +22,7 @@ Start with [your first scan](getting-started/first-scan.md) or open the [BadSSL 
 | [Getting started](getting-started/README.md) | Install with Docker or a signed package and verify your first result |
 | [Scans](scans/README.md) | Choose the right input for each of the nine commands |
 | [Reports](reports/README.md) | Check a QuScore, compare configurations and export evidence |
-| [Masterclasses](masterclasses/README.md) | Work through DNS, email, IPsec and product architecture with recorded evidence |
+| [Masterclasses](masterclasses/README.md) | Work through TLS, DNS, email, IPsec and product architecture with recorded evidence |
 | [Architecture](architecture/README.md) | Follow the path from input to collector, assessment and report |
 | [Concepts](concepts/README.md) | Understand hybrid key exchange, signatures, DNSSEC and threat models |
 | [Reference](reference/README.md) | Look up [CLI flags](reference/cli.md), fields, exit codes and [standards](reference/standards.md) |
@@ -84,8 +84,11 @@ Explore the [certificate and algorithm graph](images/badssl-kryptonite-graph.png
   [import findings into DefectDojo](reports/sample-output.md) or
   [generate a CycloneDX CBOM](reports/cbom.md) and [open it in CRYPT](reports/sample-output.md#4-save-a-cbom-in-crypt).
 
-The [masterclasses](masterclasses/README.md) follow a BadSSL finding, a signed mail
-delivery and three IKE replies from observation to report.
+The [TLS security architecture paper](masterclasses/tls-security.md)
+examines nation-state interception, exposure to future quantum decryption
+and the evidence needed to enforce hybrid TLS at the edge and origin.
+The [other masterclasses](masterclasses/README.md) trace a BadSSL finding,
+a signed mail delivery and three IKE replies.
 
 ## 3. How QuReddy works
 
