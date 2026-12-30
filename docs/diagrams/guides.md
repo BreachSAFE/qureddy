@@ -58,6 +58,7 @@ follows a connection from the carrier network to the origin.
 | TLS security | Diagram | Analysis |
 | --- | --- | --- |
 | Passive collection | [Harvest now, decrypt later](../images/harvest-now-decrypt-later.svg) | [Nation-state collection](../masterclasses/tls-security.md#1-nation-state-collection-and-the-exposure-window) |
+| Exposure window | [Ten years of confidentiality during a two-year migration](masterclasses/tls-exposure-window.svg) | [How long the exposure lasts](../masterclasses/tls-security.md#how-long-the-exposure-lasts) |
 | Protocol history | [Attacks on SSL and TLS · 1995–2014](masterclasses/tls-failure-history.svg) | [Protocols, side channels and process memory](../masterclasses/tls-security.md#protocols-side-channels-and-process-memory) |
 | TLS implementations | [TLS security across services · 2014–2026](masterclasses/tls-modern-history.svg) | [The same service through a different client](../masterclasses/tls-security.md#the-same-service-through-a-different-client) |
 | Trust history | [Certificate and signing incidents · 2001–2023](masterclasses/tls-trust-history.svg) | [Certificate trust, client software and signed updates](../masterclasses/tls-security.md#certificate-trust-client-software-and-signed-updates) |
@@ -66,6 +67,7 @@ follows a connection from the carrier network to the origin.
 | Threat model | [B. X25519 fallback under passive surveillance](masterclasses/tls-handshake-exposure.svg) | [The risk to recorded TLS traffic](../masterclasses/tls-security.md#4-when-tls-13-and-aes-256-are-insufficient-for-long-term-confidentiality) · [Companion analysis](../concepts/why-hybrid-pq.md#b-when-the-server-accepts-x25519-alone) |
 | Classical fallback | [Hybrid and classical probes](reporting/tls-control-probes.svg) | [Cloudflare Research measurements](../masterclasses/tls-security.md#cloudflare-research-and-classical-fallback) |
 | Group policy | [Three clients and two Azure Front Door policies](masterclasses/tls-group-policy.svg) | [Testing beyond X25519](../masterclasses/tls-security.md#a-rejected-x25519-connection-still-leaves-a-question) |
+| Migration | [Seven steps to verify a TLS migration](masterclasses/tls-migration-lifecycle.svg) | [Establishing assurance across the infrastructure](../masterclasses/tls-security.md#7-establishing-assurance-across-the-infrastructure) |
 
 The [DNS security masterclass](../masterclasses/dns-security.md)
 starts with a mail gateway change. Follow the protocol diagrams in order

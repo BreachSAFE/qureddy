@@ -1,0 +1,88 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="882" viewBox="0 0 1200 882" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">A two-year migration, a twelve-year exposure window</title>
+<desc id="desc">A two-year migration and a ten-year confidentiality requirement span twelve years. Data sent at the start needs protection until year ten. Data sent just before classical retirement needs it until nearly year twelve. The date of quantum capability remains unknown.</desc>
+<defs>
+  <linearGradient id="bg" x2=".9" y2="1"><stop stop-color="#162431"/><stop offset=".56" stop-color="#0d151e"/><stop offset="1" stop-color="#0a1016"/></linearGradient>
+  <pattern id="grid" width="104" height="60" patternUnits="userSpaceOnUse">
+    <path d="M0 0 104 60M0 60 104 0" stroke="#99bdd6" stroke-opacity=".055" stroke-width="1"/>
+    <circle cx="52" cy="30" r="1.5" fill="#82b1cf" fill-opacity=".19"/>
+  </pattern>
+</defs>
+<style>
+  text {font: 24px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#d2e2ec}
+  .tag,.year {font-family:Menlo,Consolas,monospace;font-weight:700;fill:currentColor}
+  .tag {font-size:20px;letter-spacing:.65px}
+  .year {font-size:30px}
+  .event,.title {font-size:32px;font-weight:700;fill:#f4f8fb}
+  .title {font-size:42px}
+  .mono {font:700 28px Menlo,Consolas,monospace;fill:#edf6ff}
+  .result {font-weight:650;font-size:27px;fill:currentColor}
+</style>
+<rect x="0" y="0" width="1200" height="882" rx="20" fill="url(#bg)" opacity="1"/>
+<rect x="0" y="0" width="1200" height="882" rx="20" fill="url(#grid)" opacity="1"/>
+<text x="40" y="52" text-anchor="start" class="tag" style="font-size:20px;fill:#7ae0ce">BREACHSAFE / QUREDDY</text>
+<text x="1160" y="52" text-anchor="end" class="tag" style="font-size:20px;fill:#a1cefd">EXPOSURE WINDOW  /  RFC 9958 §7</text>
+<text x="40" y="119" text-anchor="start" class="title" style="font-size:42px;fill:#f4f8fb">A two-year migration, a twelve-year exposure window</text>
+<text x="40" y="166" text-anchor="start" class="" style="font-size:24px;fill:#d6e6ee">Example · Two years to retire classical key exchange · Ten years of confidentiality per record</text>
+<path d="M40 199H1160" fill="none" stroke="#405569" stroke-width="2" />
+<rect x="96" y="229" width="168" height="371" rx="6" fill="#ffc268" opacity="0.075"/>
+<rect x="264" y="229" width="840" height="371" rx="6" fill="#7ae0ce" opacity="0.025"/>
+<text x="96" y="261" text-anchor="start" class="tag" style="font-size:20px;fill:#ffc268">MIGRATION</text>
+<text x="285" y="261" text-anchor="start" class="tag" style="font-size:20px;fill:#7ae0ce">CLASSICAL KEY EXCHANGE RETIRED</text>
+<path d="M96 288H1104" fill="none" stroke="#63788b" stroke-width="2" />
+<path d="M96 283v11" fill="none" stroke="#a7bfd1" stroke-width="2" />
+<path d="M96 289V593" fill="none" stroke="#425262" stroke-width="1.5" stroke-dasharray="5 7"/>
+<text x="96" y="641" text-anchor="middle" class="tag" style="font-size:22px;fill:#d6e6ee">Today</text>
+<path d="M180 283v11" fill="none" stroke="#a7bfd1" stroke-width="2" />
+<path d="M264 283v11" fill="none" stroke="#a7bfd1" stroke-width="2" />
+<path d="M264 289V593" fill="none" stroke="#7ae0ce" stroke-width="3" />
+<text x="264" y="641" text-anchor="middle" class="tag" style="font-size:22px;fill:#7ae0ce">Year 2</text>
+<path d="M348 283v11" fill="none" stroke="#a7bfd1" stroke-width="2" />
+<path d="M432 283v11" fill="none" stroke="#a7bfd1" stroke-width="2" />
+<path d="M432 289V593" fill="none" stroke="#425262" stroke-width="1.5" stroke-dasharray="5 7"/>
+<text x="432" y="641" text-anchor="middle" class="tag" style="font-size:22px;fill:#d6e6ee">Year 4</text>
+<path d="M516 283v11" fill="none" stroke="#a7bfd1" stroke-width="2" />
+<path d="M600 283v11" fill="none" stroke="#a7bfd1" stroke-width="2" />
+<path d="M600 289V593" fill="none" stroke="#425262" stroke-width="1.5" stroke-dasharray="5 7"/>
+<text x="600" y="641" text-anchor="middle" class="tag" style="font-size:22px;fill:#d6e6ee">Year 6</text>
+<path d="M684 283v11" fill="none" stroke="#a7bfd1" stroke-width="2" />
+<path d="M768 283v11" fill="none" stroke="#a7bfd1" stroke-width="2" />
+<path d="M768 289V593" fill="none" stroke="#425262" stroke-width="1.5" stroke-dasharray="5 7"/>
+<text x="768" y="641" text-anchor="middle" class="tag" style="font-size:22px;fill:#d6e6ee">Year 8</text>
+<path d="M852 283v11" fill="none" stroke="#a7bfd1" stroke-width="2" />
+<path d="M936 283v11" fill="none" stroke="#a7bfd1" stroke-width="2" />
+<path d="M936 289V593" fill="none" stroke="#425262" stroke-width="1.5" stroke-dasharray="5 7"/>
+<text x="936" y="641" text-anchor="middle" class="tag" style="font-size:22px;fill:#d6e6ee">Year 10</text>
+<path d="M1020 283v11" fill="none" stroke="#a7bfd1" stroke-width="2" />
+<path d="M1104 283v11" fill="none" stroke="#a7bfd1" stroke-width="2" />
+<path d="M1104 289V593" fill="none" stroke="#425262" stroke-width="1.5" stroke-dasharray="5 7"/>
+<text x="1104" y="641" text-anchor="middle" class="tag" style="font-size:22px;fill:#d6e6ee">Year 12</text>
+<circle cx="264" cy="288" r="8" stroke="#7ae0ce" stroke-width="3" fill="#7ae0ce"/>
+<path d="M96 290H252" fill="none" stroke="#ffc268" stroke-width="5" />
+<text x="105" y="343" text-anchor="start" class="event" style="font-size:25px;fill:#a1cefd">Sent today</text>
+<text x="936" y="343" text-anchor="end" class="event" style="font-size:24px;fill:#a1cefd">Through year 10</text>
+<rect x="96" y="362" width="840" height="60" rx="7" fill="#203d58" opacity="1"/>
+<path d="M96 362v60M936 362v60" fill="none" stroke="#a1cefd" stroke-width="4" />
+<text x="516" y="401" text-anchor="middle" class="event" style="font-size:25px;fill:#dfedff">10 years of confidentiality</text>
+<text x="274" y="478" text-anchor="start" class="event" style="font-size:25px;fill:#ffc268">Sent just before retirement</text>
+<text x="1104" y="478" text-anchor="end" class="event" style="font-size:24px;fill:#ffc268">Until nearly year 12</text>
+<rect x="264" y="497" width="840" height="60" rx="7" fill="#493724" opacity="1"/>
+<path d="M264 497v60M1104 497v60" fill="none" stroke="#ffc268" stroke-width="4" />
+<text x="684" y="536" text-anchor="middle" class="event" style="font-size:25px;fill:#ffddab">10 years of confidentiality</text>
+<path d="M96 577v16h1008v-16" fill="none" stroke="#a7bfd1" stroke-width="2.5" />
+<path d="M40 679H1160" fill="none" stroke="#405569" stroke-width="2" />
+<text x="40" y="731" text-anchor="start" class="tag" style="font-size:20px;fill:#7ae0ce">MOSCA RISK TEST</text>
+<text x="40" y="790" text-anchor="start" class="mono" style="font-size:37px;fill:#ffffff">x + y > z</text>
+<text x="40" y="837" text-anchor="start" class="tag" style="font-size:21px;fill:#a7bfd1">10 + 2 = 12 years</text>
+<path d="M324 713V847" fill="none" stroke="#45586b" stroke-width="2" />
+<text x="364" y="735" text-anchor="start" class="event" style="font-size:24px;fill:#d6e6ee">x  ·  Confidentiality lifetime</text>
+<text x="1150" y="735" text-anchor="end" class="mono" style="font-size:24px;fill:#a1cefd">10 years</text>
+<text x="364" y="788" text-anchor="start" class="event" style="font-size:24px;fill:#d6e6ee">y  ·  Time to migrate the last route</text>
+<text x="1150" y="788" text-anchor="end" class="mono" style="font-size:24px;fill:#ffc268">2 years</text>
+<text x="364" y="841" text-anchor="start" class="event" style="font-size:24px;fill:#d6e6ee">z  ·  Time to a relevant quantum computer</text>
+<text x="1150" y="841" text-anchor="end" class="mono" style="font-size:24px;fill:#a7bfd1">Unknown</text>
+</svg>
