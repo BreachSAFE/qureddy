@@ -1,0 +1,4 @@
+{"request": "client-name", "role": "client", "code": 62, "reason": "Hostname mismatch, certificate is not valid for 'other.invalid'."}
+{"request": "client-trust", "role": "client", "code": 18, "reason": "self-signed certificate"}
+{"request": "expired", "role": "client", "code": 10, "reason": "certificate has expired"}
+{"request": "upstream-name", "role": "gateway-out", "code": 62, "reason": "Hostname mismatch, certificate is not valid for 'other.invalid'."}

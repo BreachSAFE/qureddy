@@ -19,6 +19,8 @@ a request, follow its ID across both connections.
 
 [![A resumed client connection and a new origin connection carry the same request. A second request stops at the gateway when the origin name fails verification.](../diagrams/masterclasses/tls-delivery.svg)](../diagrams/masterclasses/tls-delivery.svg)
 
+**Inspect this run** · [Gateway PDF](../samples/tls/delivery/gateway.pdf) · [Origin PDF](../samples/tls/delivery/origin.pdf) · [HTTP receipts](../samples/tls/delivery/receipts.jsonl) · [Certificate rejections](../samples/tls/delivery/rejections.jsonl)
+
 ## Contents
 
 1. [Run the isolated lab](#1-run-the-isolated-lab)
@@ -53,8 +55,8 @@ The reports contain public certificates. The host trust store stays unchanged.
 
 ## 2. Match four observations to one request
 
-Open `receipts.jsonl` in the evidence directory. Each line records one side
-of an HTTP exchange. The **request** field joins the two connections.
+Open the [ten HTTP observations](../samples/tls/delivery/receipts.jsonl) or
+your own `receipts.jsonl`. Each line records one side of an HTTP exchange. The **request** field joins the two connections.
 The **source** and **destination** ports pair the two ends of each connection.
 Ports change on every run.
 
@@ -77,8 +79,9 @@ also matter here. A resumed connection uses state from an earlier session.
 The lab checks the reported group and resumption flag at both peers.
 It sends the request after the handshake and leaves early data disabled.
 
-To inspect your own four observations, run this optional `jq` command
-inside the evidence directory.
+To see the four observations for `resume`, run this optional `jq` command in
+your evidence directory or in [the saved sample directory](../samples/tls/delivery/).
+The application logs each response as it returns, so the **origin** appears first.
 
 ```bash
 jq -r 'select(.request == "resume") |
@@ -103,8 +106,17 @@ failed at the gateway.
 2. The **client and gateway** recorded HTTP 502 on port 38545.
 3. The **origin** received a TLS connection attempt. Its HTTP handler received no request.
 
-Compare all four failures in `rejections.jsonl`. The codes below come
-from the lab's OpenSSL verifier.
+To see the failure from both ends, join the [rejections](../samples/tls/delivery/rejections.jsonl)
+and [receipts](../samples/tls/delivery/receipts.jsonl) on the request ID.
+The first row identifies the verifier. The next two identify the peers that saw the HTTP response.
+
+```bash
+jq -r 'select(.request == "upstream-name") |
+  [.request, .role, (.code // .status), (.reason // .group)] |
+  @tsv' rejections.jsonl receipts.jsonl
+```
+
+The codes below come from the lab's OpenSSL verifier.
 
 | Request ID | Peer check that failed | Last HTTP observation |
 | --- | --- | --- |
@@ -126,8 +138,8 @@ Both rejected the scanner's **X25519-only** control.
 
 | Measured listener | Scope in `scan.json` | Key exchange points | QuScore in this run |
 | --- | --- | ---: | ---: |
-| Gateway | `session` | X25519MLKEM768 · +125 | **765 A** |
-| Origin | `tls_probe` | MLKEM1024 · +180 | **820 A+** |
+| [Gateway PDF](../samples/tls/delivery/gateway.pdf) | `session` | X25519MLKEM768 · +125 | **765 A** |
+| [Origin PDF](../samples/tls/delivery/origin.pdf) | `tls_probe` | MLKEM1024 · +180 | **820 A+** |
 
 The [55-point difference](../reports/quscore-methods.md#2-tls-and-starttls)
 came entirely from the key exchange. Both assessments earned 300 base
@@ -135,7 +147,13 @@ points, 140 for the protocol, 110 for the cipher and 90 for the leaf issuer.
 QuReddy observed the origin's group in its *alternate probe*. Each score
 belongs to its own listener.
 
-Start with `summary.json`, written after both scans pass the lab checks.
+**Read the evidence IDs within each PDF.** The gateway selected its group
+at `evidence/0000`. The origin declined that probe and negotiated MLKEM1024
+at `evidence/0005`. Each report records the X25519-only rejection at
+`evidence/0006` and the verified leaf at `evidence/0013`. Match the port
+and scan ID before following an evidence reference across files.
+
+For a fresh run, start with `summary.json`, written after both scans pass the lab checks.
 In `gateway/` and `origin/`, compare the **PDF** and `scan.rich.txt` with
 the observations in `scan.json`. The driver compares each certificate
 fingerprint with that listener's public certificate and checks that
