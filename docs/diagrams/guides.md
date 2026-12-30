@@ -52,6 +52,23 @@ examples and the detailed flow.
 
 ## Masterclasses
 
+The [DNS security masterclass](../how-to/scan/masterclass/dns-security.md)
+starts with a mail gateway change. Follow the protocol diagrams in order
+or open a specific piece of evidence.
+
+| DNS and mail security | Diagram | Lesson |
+| --- | --- | --- |
+| Resolution | [Root, parent and authoritative servers](masterclasses/dns-lookup.svg) | [Follow a lookup](../how-to/scan/masterclass/dns-security.md#1-follow-a-dns-lookup) |
+| Architecture | [Who can change the answer?](masterclasses/dns-security-boundaries.svg) | [Trust boundaries](../how-to/scan/masterclass/dns-security.md#locate-the-trust-boundaries) |
+| DNSSEC | [Cold-cache message sequence](masterclasses/dnssec-wire.svg) | [Read the flags](../how-to/scan/masterclass/dns-security.md#dnssec-on-the-wire) |
+| SMTP | [STARTTLS and the TLS handshake](masterclasses/smtp-starttls.svg) | [Follow the connection](../how-to/scan/masterclass/dns-security.md#follow-a-tls-handshake) |
+| Sender identity | [Two domains, one aligned pass](masterclasses/sender-alignment.svg) | [Billing provider example](../how-to/scan/masterclass/dns-security.md#work-through-a-third-party-sender) |
+| QuReddy | [Unbound, evidence and reports](masterclasses/dns-evidence-flow.svg) | [Trace a scan](../how-to/scan/masterclass/dns-security.md#how-the-resolver-feeds-the-report) |
+| Cloudflare | [Captured query and reply](masterclasses/dnssec-message.svg) | [Decode the wire bytes](../how-to/scan/masterclass/dns-security.md#decode-the-dns-messages) |
+| Cloudflare | [DS, DNSKEY and MX signatures](masterclasses/dnssec-signatures.svg) | [Match the keys](../how-to/scan/masterclass/dns-security.md#match-each-signature-to-a-key) |
+| DANE | [Published and live keys](masterclasses/dane-key-match.svg) | [Investigate a stale association](../how-to/scan/masterclass/dns-security.md#when-an-a-mail-route-fails-authentication) |
+| BadSSL | [Exact denial, Opt-Out and missing proof](masterclasses/dnssec-denial.svg) | [Follow the delegation](../how-to/scan/masterclass/dns-security.md#8-find-the-gap-in-the-badssl-mail-route) |
+
 | Illustration | Guide |
 | --- | --- |
 | [One accepted suite, two evidence records](masterclasses/cipher-records.svg) | [QuReddy architecture masterclass](../masterclasses/architecture.md#one-sweep-two-kinds-of-evidence) |

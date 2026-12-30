@@ -1,0 +1,69 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="926" viewBox="0 0 1200 926" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Does the gateway hold an authorized key?</title>
+  <desc id="desc">Two inputs to a DANE-EE comparison. The DNSSEC-validated TLSA record supplies the expected digest. The live certificate supplies DER-encoded SubjectPublicKeyInfo. Compare SHA-256 against the usable 3 1 1 association and check the TLS proof of key possession. Both published policies scored 850, but only one key matched.</desc>
+  <defs>
+    <linearGradient id="ground" x2="1" y2="1"><stop stop-color="#172c40"/><stop offset="1" stop-color="#0e1e2e"/></linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#7bacbd" opacity=".18"/></pattern>
+    <style>.mono{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}</style>
+  </defs>
+  <rect width="1200" height="926" rx="22" fill="url(#ground)"/><rect width="1200" height="926" rx="22" fill="url(#dots)"/>
+  <text x="41" y="46" font-size="20" fill="#91efda" font-weight="700" class="mono">BREACHSAFE   /   DNS SECURITY</text>
+  <text x="1159" y="46" font-size="20" fill="#91efda" font-weight="700" text-anchor="end" class="mono">DANE   /   SIGNED LAB</text>
+  <text x="39" y="104" font-size="42" fill="#f4f9ff" font-weight="700">Does the gateway hold an authorized key?</text>
+  <path d="M42 131L1158 131" fill="none" stroke="#476073" stroke-width="1.6" />
+  <rect x="31" y="155" width="1138" height="44" rx="8" fill="#21394e" stroke="#324f65"/>
+  <text x="49" y="184" font-size="20" fill="#91efda" font-weight="700" class="mono">TLSA   /   3 1 1</text>
+  <text x="1149" y="184" font-size="20" fill="#c8d8e8" text-anchor="end">One usable record per lab run   ·   mx.provider.example</text>
+  <rect x="40" y="226" width="532" height="174" rx="14" fill="#172f43" stroke="#3e5c71"/>
+  <g transform="translate(103 290)"><path d="M-42 3 0-18 42 3V16L0 38-42 16Z" fill="#102234" stroke="#417585" stroke-width="2"/><path d="M-42 3 0-18 42 3 0 25Z" fill="#225164" stroke="#5893a4" stroke-width="1.6"/><g fill="#132d40" stroke="#91efda" stroke-width="3"><path d="M-21-17v-12l21-8 21 8v12Q21 2 0 13-21 2-21-17Z"/><path d="M-10-13 -2-5 11-19"/></g></g>
+  <text x="165" y="271" font-size="26" fill="#f4f9ff" font-weight="700">Validated DNS</text>
+  <text x="165" y="307" font-size="22" fill="#91efda" font-weight="600">Secure MX for sender.example</text>
+  <text x="305" y="350" font-size="21" fill="#c8d8e8" font-weight="500" text-anchor="middle" class="mono">_25._tcp.mx.provider.example</text>
+  <text x="305" y="380" font-size="21" fill="#c8d8e8" font-weight="500" text-anchor="middle" class="mono">TLSA  3  1  1  &lt;digest&gt;</text>
+  <path d="M306 401L306 441" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(306 441) rotate(90)"/>
+  <rect x="40" y="443" width="532" height="89" rx="12" fill="#1b374b" stroke="#3d596e"/>
+  <text x="306" y="480" font-size="24" fill="#91efda" font-weight="700" text-anchor="middle">Published SHA-256 digest</text>
+  <text x="306" y="512" font-size="21" fill="#c8d8e8" text-anchor="middle">from the signed record</text>
+  <rect x="629" y="226" width="532" height="174" rx="14" fill="#172f43" stroke="#3e5c71"/>
+  <g transform="translate(692 290)"><path d="M-42 3 0-18 42 3V16L0 38-42 16Z" fill="#102234" stroke="#417585" stroke-width="2"/><path d="M-42 3 0-18 42 3 0 25Z" fill="#225164" stroke="#5893a4" stroke-width="1.6"/><g fill="#132d40" stroke="#9bcaff" stroke-width="3"><rect x="-25" y="-32" width="50" height="34" rx="3"/><path d="M-16-22H8M-16-12H-6"/><circle cx="12" cy="-5" r="8"/><path d="M6 1v13l6-4 6 4V1"/></g></g>
+  <text x="754" y="271" font-size="26" fill="#f4f9ff" font-weight="700">Live SMTP connection</text>
+  <text x="754" y="307" font-size="22" fill="#9bcaff" font-weight="600">STARTTLS on port 25</text>
+  <text x="894" y="350" font-size="21" fill="#c8d8e8" font-weight="500" text-anchor="middle" class="mono">Leaf certificate → public key info</text>
+  <text x="894" y="380" font-size="21" fill="#c8d8e8" font-weight="500" text-anchor="middle" class="mono">SHA-256 over DER-encoded SPKI</text>
+  <path d="M895 401L895 441" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(895 441) rotate(90)"/>
+  <rect x="629" y="443" width="532" height="89" rx="12" fill="#1b374b" stroke="#3d596e"/>
+  <text x="895" y="480" font-size="24" fill="#9bcaff" font-weight="700" text-anchor="middle">Observed SHA-256 digest</text>
+  <text x="895" y="512" font-size="21" fill="#c8d8e8" text-anchor="middle">from the presented certificate</text>
+  <path d="M306 533L306 559" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M306 559L471 559" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M471 559L471 587" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(471 587) rotate(90)"/>
+  <path d="M895 533L895 559" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M895 559L729 559" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M729 559L729 587" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(729 587) rotate(90)"/>
+  <rect x="302" y="589" width="596" height="58" rx="12" fill="#1e3c52" stroke="#5e8098"/>
+  <text x="600" y="626" font-size="23" fill="#f4f9ff" font-weight="700" text-anchor="middle">Compare all 32 bytes · prefixes shown below</text>
+  <text x="50" y="692" font-size="19" fill="#a6bdd3" font-weight="700" class="mono">DNS SCORE</text>
+  <text x="245" y="692" font-size="19" fill="#a6bdd3" font-weight="700" class="mono">TLSA</text>
+  <text x="515" y="692" font-size="19" fill="#a6bdd3" font-weight="700" class="mono">GATEWAY</text>
+  <text x="784" y="692" font-size="19" fill="#a6bdd3" font-weight="700" class="mono">DANE DECISION</text>
+  <rect x="37" y="707" width="1126" height="53" rx="9" fill="#153c3e" stroke="#357169"/>
+  <text x="50" y="742" font-size="24" fill="#f4f9ff" font-weight="700">850 A+</text>
+  <text x="245" y="742" font-size="23" fill="#a5ecc2" font-weight="700" class="mono">4ac532de57d4</text>
+  <text x="515" y="742" font-size="23" fill="#a5ecc2" font-weight="700" class="mono">4ac532de57d4</text>
+  <text x="784" y="742" font-size="23" fill="#a5ecc2" font-weight="700">Match · key authorized</text>
+  <rect x="37" y="769" width="1126" height="53" rx="9" fill="#392f28" stroke="#825a3d"/>
+  <text x="50" y="804" font-size="24" fill="#f4f9ff" font-weight="700">850 A+</text>
+  <text x="245" y="804" font-size="23" fill="#ffcb84" font-weight="700" class="mono">d5480a702fe3</text>
+  <text x="515" y="804" font-size="23" fill="#ffcb84" font-weight="700" class="mono">8f75ad1d341b</text>
+  <text x="784" y="804" font-size="23" fill="#ffcb84" font-weight="700">Mismatch · skip host</text>
+  <text x="41" y="869" font-size="22" fill="#c8d8e8">A matching association authorizes the public key. The TLS handshake proves that the gateway</text>
+  <text x="41" y="897" font-size="22" fill="#c8d8e8">controls the corresponding private key. The DNS score measures publication in both runs.</text>
+</svg>

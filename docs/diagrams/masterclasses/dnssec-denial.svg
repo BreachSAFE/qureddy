@@ -1,0 +1,66 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="870" viewBox="0 0 1200 870" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">When the resolver leaves AD clear</title>
+  <desc id="desc">For a usable MX answer returned by a trusted validator with AD clear, QuReddy checks the parent DS denial. An exact unsigned delegation and a covering NSEC3 Opt-Out are both insecure paths with different evidence. An inconclusive check is indeterminate. BadSSL followed the Opt-Out branch.</desc>
+  <defs>
+    <linearGradient id="ground" x2="1" y2="1"><stop stop-color="#172c40"/><stop offset="1" stop-color="#0e1e2e"/></linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#7bacbd" opacity=".18"/></pattern>
+    <style>.mono{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}</style>
+  </defs>
+  <rect width="1200" height="870" rx="22" fill="url(#ground)"/><rect width="1200" height="870" rx="22" fill="url(#dots)"/>
+  <text x="41" y="46" font-size="20" fill="#91efda" font-weight="700" class="mono">BREACHSAFE   /   DNS SECURITY</text>
+  <text x="1159" y="46" font-size="20" fill="#91efda" font-weight="700" text-anchor="end" class="mono">TRUST DECISION   /   BADSSL.COM</text>
+  <text x="39" y="104" font-size="42" fill="#f4f9ff" font-weight="700">When the resolver leaves AD clear</text>
+  <path d="M42 131L1158 131" fill="none" stroke="#476073" stroke-width="1.6" />
+  <rect x="39" y="158" width="1122" height="101" rx="14" fill="#19364b" stroke="#47697e"/>
+  <g transform="translate(107 209)"><path d="M-42 3 0-18 42 3V16L0 38-42 16Z" fill="#102234" stroke="#417585" stroke-width="2"/><path d="M-42 3 0-18 42 3 0 25Z" fill="#225164" stroke="#5893a4" stroke-width="1.6"/><g fill="#132d40" stroke="#91efda" stroke-width="3"><rect x="-25" y="-29" width="50" height="35" rx="3"/><path d="M-24-26 0-9 24-26M-24 4-8-14M24 4 8-14"/></g></g>
+  <text x="182" y="199" font-size="26" fill="#f4f9ff" font-weight="700">Usable MX answer  ·  AD = 0</text>
+  <text x="182" y="234" font-size="22" fill="#c8d8e8">The resolver supplied no authenticated-data assertion for the MX records.</text>
+  <path d="M600 260L600 303" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(600 303) rotate(90)"/>
+  <rect x="198" y="306" width="804" height="75" rx="12" fill="#1c3d51" stroke="#4d788c"/>
+  <text x="600" y="354" font-size="26" fill="#f4f9ff" font-weight="700" text-anchor="middle">Check the parent’s proof for the DS lookup</text>
+  <path d="M600 381L600 413" fill="none" stroke="#9bcaff" stroke-width="2.5" />
+  <path d="M216 413L985 413" fill="none" stroke="#9bcaff" stroke-width="2.5" />
+  <path d="M216 414L216 455" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(216 455) rotate(90)"/>
+  <rect x="38" y="457" width="356" height="273" rx="12" fill="#163146" stroke="#9bcaff"/>
+  <text x="216" y="499" font-size="21" fill="#9bcaff" font-weight="700" text-anchor="middle" class="mono">EXACT DENIAL</text>
+  <text x="216" y="541" font-size="21" fill="#f4f9ff" text-anchor="middle">Signed proof at the child</text>
+  <text x="216" y="568" font-size="21" fill="#f4f9ff" text-anchor="middle">delegation lists NS and</text>
+  <text x="216" y="595" font-size="21" fill="#f4f9ff" text-anchor="middle">omits DS. The validator</text>
+  <text x="216" y="622" font-size="21" fill="#f4f9ff" text-anchor="middle">authenticates the denial.</text>
+  <path d="M62 643L370 643" fill="none" stroke="#617887" stroke-width="1.5" />
+  <text x="216" y="678" font-size="25" fill="#9bcaff" font-weight="700" text-anchor="middle">insecure</text>
+  <text x="216" y="710" font-size="19" fill="#c8d8e8" font-weight="500" text-anchor="middle" class="mono">unsigned_delegation</text>
+  <path d="M600 414L600 455" fill="none" stroke="#ffcb84" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#ffcb84" transform="translate(600 455) rotate(90)"/>
+  <rect x="422" y="457" width="356" height="273" rx="12" fill="#382e26" stroke="#ffcb84"/>
+  <text x="600" y="499" font-size="21" fill="#ffcb84" font-weight="700" text-anchor="middle" class="mono">NSEC3 OPT-OUT</text>
+  <text x="600" y="541" font-size="21" fill="#f4f9ff" text-anchor="middle">A signed interval covers</text>
+  <text x="600" y="568" font-size="21" fill="#f4f9ff" text-anchor="middle">the child’s hash. Check the</text>
+  <text x="600" y="595" font-size="21" fill="#f4f9ff" text-anchor="middle">parent keys, SOA and</text>
+  <text x="600" y="622" font-size="21" fill="#f4f9ff" text-anchor="middle">NSEC3 signatures.</text>
+  <path d="M446 643L754 643" fill="none" stroke="#617887" stroke-width="1.5" />
+  <text x="600" y="678" font-size="25" fill="#ffcb84" font-weight="700" text-anchor="middle">insecure</text>
+  <text x="600" y="710" font-size="19" fill="#c8d8e8" font-weight="500" text-anchor="middle" class="mono">optout_span</text>
+  <path d="M984 414L984 455" fill="none" stroke="#a6bdd3" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#a6bdd3" transform="translate(984 455) rotate(90)"/>
+  <rect x="806" y="457" width="356" height="273" rx="12" fill="#1d3041" stroke="#a6bdd3"/>
+  <text x="984" y="499" font-size="21" fill="#a6bdd3" font-weight="700" text-anchor="middle" class="mono">NO USABLE PROOF</text>
+  <text x="984" y="541" font-size="21" fill="#f4f9ff" text-anchor="middle">Missing proof, timeout or</text>
+  <text x="984" y="568" font-size="21" fill="#f4f9ff" text-anchor="middle">an exhausted query budget</text>
+  <text x="984" y="595" font-size="21" fill="#f4f9ff" text-anchor="middle">leaves the reason for the</text>
+  <text x="984" y="622" font-size="21" fill="#f4f9ff" text-anchor="middle">clear AD bit unresolved.</text>
+  <path d="M830 643L1138 643" fill="none" stroke="#617887" stroke-width="1.5" />
+  <text x="984" y="678" font-size="25" fill="#a6bdd3" font-weight="700" text-anchor="middle">indeterminate</text>
+  <text x="984" y="710" font-size="19" fill="#c8d8e8" font-weight="500" text-anchor="middle" class="mono">Trust decision open</text>
+  <path d="M600 732L600 762" fill="none" stroke="#ffcb84" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#ffcb84" transform="translate(600 762) rotate(90)"/>
+  <rect x="40" y="766" width="1120" height="75" rx="12" fill="#392f27" stroke="#926640"/>
+  <text x="61" y="813" font-size="20" fill="#ffcb84" font-weight="700" class="mono">OBSERVED</text>
+  <text x="211" y="813" font-size="23" fill="#f4f9ff" font-weight="600">badssl.com   ·   Opt-Out interval verified   ·   5 MX hosts   ·   DANE 0 / 125</text>
+</svg>

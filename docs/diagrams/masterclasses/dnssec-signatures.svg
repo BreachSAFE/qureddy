@@ -1,0 +1,89 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1025" viewBox="0 0 1200 1025" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Three signatures bind the mail route</title>
+  <desc id="desc">The .com key 65344 signs the child DS set, which references key 2371. That child key signs a DNSKEY set containing both 2371 and 34505. Key 34505 authenticates the MX set. The lower panel decodes the RRSIG fields from the observed answer.</desc>
+  <defs>
+    <linearGradient id="ground" x2="1" y2="1"><stop stop-color="#172c40"/><stop offset="1" stop-color="#0e1e2e"/></linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#7bacbd" opacity=".18"/></pattern>
+    <style>.mono{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}</style>
+  </defs>
+  <rect width="1200" height="1025" rx="22" fill="url(#ground)"/><rect width="1200" height="1025" rx="22" fill="url(#dots)"/>
+  <text x="41" y="46" font-size="20" fill="#91efda" font-weight="700" class="mono">BREACHSAFE   /   DNS SECURITY</text>
+  <text x="1159" y="46" font-size="20" fill="#91efda" font-weight="700" text-anchor="end" class="mono">SIGNATURES   /   CLOUDFLARE.COM</text>
+  <text x="39" y="104" font-size="42" fill="#f4f9ff" font-weight="700">Three signatures bind the mail route</text>
+  <path d="M42 131L1158 131" fill="none" stroke="#476073" stroke-width="1.6" />
+  <rect x="39" y="169" width="345" height="142" rx="13" fill="#183347" stroke="#40617a"/>
+  <text x="56" y="201" font-size="18" fill="#9bcaff" font-weight="700" class="mono">PARENT   /   .com</text>
+  <g transform="translate(108 255)"><path d="M-42 3 0-18 42 3V16L0 38-42 16Z" fill="#102234" stroke="#417585" stroke-width="2"/><path d="M-42 3 0-18 42 3 0 25Z" fill="#225164" stroke="#5893a4" stroke-width="1.6"/><g fill="#132d40" stroke="#9bcaff" stroke-width="3"><circle cy="-12" r="22"/><ellipse cy="-12" rx="10" ry="22"/><path d="M-22-12H22M-18-22H18M-18-2H18"/></g></g>
+  <text x="167" y="260" font-size="26" fill="#f4f9ff" font-weight="700">Key 65344</text>
+  <path d="M385 256L593 256" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(593 256) rotate(0)"/>
+  <text x="489" y="222" font-size="20" fill="#9bcaff" font-weight="700" text-anchor="middle" class="mono">RRSIG (DS)</text>
+  <text x="489" y="286" font-size="21" fill="#c8d8e8" text-anchor="middle">verifies</text>
+  <rect x="596" y="169" width="566" height="142" rx="13" fill="#162e42" stroke="#3c586e"/>
+  <text x="617" y="209" font-size="27" fill="#9bcaff" font-weight="700">DS for cloudflare.com</text>
+  <text x="617" y="250" font-size="22" fill="#f4f9ff">Child key 2371   ·   algorithm 13   ·   digest type 2</text>
+  <text x="617" y="284" font-size="21" fill="#c8d8e8">SHA-256   32996839a6d8…3826f2b9</text>
+  <rect x="39" y="392" width="345" height="142" rx="13" fill="#183347" stroke="#40617a"/>
+  <text x="56" y="424" font-size="18" fill="#91efda" font-weight="700" class="mono">CHILD   /   cloudflare.com</text>
+  <g transform="translate(108 478)"><path d="M-42 3 0-18 42 3V16L0 38-42 16Z" fill="#102234" stroke="#417585" stroke-width="2"/><path d="M-42 3 0-18 42 3 0 25Z" fill="#225164" stroke="#5893a4" stroke-width="1.6"/><g fill="#132d40" stroke="#91efda" stroke-width="3"><g transform="rotate(-32)"><circle cx="-10" cy="-11" r="13"/><path d="M3-11H35m-3 0v9m-10-9v6"/></g></g></g>
+  <text x="167" y="483" font-size="26" fill="#f4f9ff" font-weight="700">Key 2371</text>
+  <path d="M385 479L593 479" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(593 479) rotate(0)"/>
+  <text x="489" y="445" font-size="20" fill="#91efda" font-weight="700" text-anchor="middle" class="mono">RRSIG (DNSKEY)</text>
+  <text x="489" y="509" font-size="21" fill="#c8d8e8" text-anchor="middle">verifies</text>
+  <rect x="596" y="392" width="566" height="142" rx="13" fill="#162e42" stroke="#3c586e"/>
+  <text x="617" y="432" font-size="27" fill="#91efda" font-weight="700">DNSKEY set</text>
+  <text x="617" y="473" font-size="22" fill="#f4f9ff">Key 2371    ·   flags 257     ·   signs the key set</text>
+  <text x="617" y="507" font-size="21" fill="#c8d8e8">Key 34505  ·   flags 256     ·   signs the MX set</text>
+  <rect x="39" y="615" width="345" height="142" rx="13" fill="#183347" stroke="#40617a"/>
+  <text x="56" y="647" font-size="18" fill="#a5ecc2" font-weight="700" class="mono">CHILD   /   cloudflare.com</text>
+  <g transform="translate(108 701)"><path d="M-42 3 0-18 42 3V16L0 38-42 16Z" fill="#102234" stroke="#417585" stroke-width="2"/><path d="M-42 3 0-18 42 3 0 25Z" fill="#225164" stroke="#5893a4" stroke-width="1.6"/><g fill="#132d40" stroke="#a5ecc2" stroke-width="3"><rect x="-25" y="-29" width="50" height="35" rx="3"/><path d="M-24-26 0-9 24-26M-24 4-8-14M24 4 8-14"/></g></g>
+  <text x="167" y="706" font-size="26" fill="#f4f9ff" font-weight="700">Key 34505</text>
+  <path d="M385 702L593 702" fill="none" stroke="#a5ecc2" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#a5ecc2" transform="translate(593 702) rotate(0)"/>
+  <text x="489" y="668" font-size="20" fill="#a5ecc2" font-weight="700" text-anchor="middle" class="mono">RRSIG (MX)</text>
+  <text x="489" y="732" font-size="21" fill="#c8d8e8" text-anchor="middle">verifies</text>
+  <rect x="596" y="615" width="566" height="142" rx="13" fill="#162e42" stroke="#3c586e"/>
+  <text x="617" y="655" font-size="27" fill="#a5ecc2" font-weight="700">MX set</text>
+  <text x="617" y="696" font-size="22" fill="#f4f9ff">Four published mail exchangers</text>
+  <text x="617" y="730" font-size="21" fill="#c8d8e8">Two hosts at preference 5 and two at 10</text>
+  <path d="M876 311L876 351" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M876 351L211 351" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M211 351L211 391" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(211 391) rotate(90)"/>
+  <rect x="318" y="331" width="457" height="39" rx="16" fill="#133d44" stroke="#32645f"/>
+  <text x="546" y="358" font-size="22" fill="#91efda" font-weight="600" text-anchor="middle">DS digest matches the child’s key</text>
+  <path d="M876 534L876 574" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M876 574L211 574" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M211 574L211 614" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(211 614) rotate(90)"/>
+  <rect x="318" y="554" width="457" height="39" rx="16" fill="#133d44" stroke="#32645f"/>
+  <text x="546" y="581" font-size="22" fill="#91efda" font-weight="600" text-anchor="middle">The verified set authorizes key 34505</text>
+  <rect x="31" y="793" width="1138" height="44" rx="8" fill="#21394e" stroke="#324f65"/>
+  <text x="49" y="822" font-size="20" fill="#91efda" font-weight="700" class="mono">MX SIGNATURE   /   BYTES 173–190</text>
+  <text x="1149" y="822" font-size="20" fill="#c8d8e8" text-anchor="end">First 18 bytes of RRSIG data · hexadecimal</text>
+  <rect x="39" y="851" width="154" height="82" rx="9" fill="#183347" stroke="#34546c"/>
+  <text x="116" y="883" font-size="22" fill="#ffcb84" font-weight="700" text-anchor="middle" class="mono">00 0F</text>
+  <text x="116" y="915" font-size="20" fill="#c8d8e8" text-anchor="middle">MX · 15</text>
+  <rect x="197" y="851" width="129" height="82" rx="9" fill="#183347" stroke="#34546c"/>
+  <text x="261.5" y="883" font-size="22" fill="#ffcb84" font-weight="700" text-anchor="middle" class="mono">0D</text>
+  <text x="261.5" y="915" font-size="20" fill="#c8d8e8" text-anchor="middle">Alg. 13</text>
+  <rect x="330" y="851" width="128" height="82" rx="9" fill="#183347" stroke="#34546c"/>
+  <text x="394" y="883" font-size="22" fill="#ffcb84" font-weight="700" text-anchor="middle" class="mono">02</text>
+  <text x="394" y="915" font-size="20" fill="#c8d8e8" text-anchor="middle">2 labels</text>
+  <rect x="462" y="851" width="199" height="82" rx="9" fill="#183347" stroke="#34546c"/>
+  <text x="561.5" y="883" font-size="22" fill="#ffcb84" font-weight="700" text-anchor="middle" class="mono">00 00 07 08</text>
+  <text x="561.5" y="915" font-size="20" fill="#c8d8e8" text-anchor="middle">TTL 1800</text>
+  <rect x="665" y="851" width="248" height="82" rx="9" fill="#183347" stroke="#34546c"/>
+  <text x="789" y="883" font-size="22" fill="#ffcb84" font-weight="700" text-anchor="middle" class="mono">6B 35 D5 0A</text>
+  <text x="789" y="915" font-size="20" fill="#c8d8e8" text-anchor="middle">Expires</text>
+  <rect x="917" y="851" width="244" height="82" rx="9" fill="#183347" stroke="#34546c"/>
+  <text x="1039" y="883" font-size="22" fill="#ffcb84" font-weight="700" text-anchor="middle" class="mono">6B 33 15 EA</text>
+  <text x="1039" y="915" font-size="20" fill="#c8d8e8" text-anchor="middle">Inception</text>
+  <text x="42" y="979" font-size="21" fill="#91efda" font-weight="700" class="mono">KEY TAG    86 C9 = 34505</text>
+  <text x="1158" y="979" font-size="22" fill="#c8d8e8" text-anchor="end">Then the signer name and 64 signature bytes.</text>
+</svg>

@@ -1,0 +1,101 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1130" viewBox="0 0 1200 1130" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">DNSSEC on the wire</title>
+  <desc id="desc">Illustrative sequence for example.org. A recursive resolver with a root trust anchor authenticates the .org and example.org key sets, then validates the MX answer. It returns authenticated data to the client.</desc>
+  <defs>
+    <linearGradient id="ground" x2="1" y2="1"><stop stop-color="#172c40"/><stop offset="1" stop-color="#0e1e2e"/></linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#7bacbd" opacity=".18"/></pattern>
+    <style>.mono{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}</style>
+  </defs>
+  <rect width="1200" height="1130" rx="22" fill="url(#ground)"/><rect width="1200" height="1130" rx="22" fill="url(#dots)"/>
+  <text x="41" y="46" font-size="20" fill="#91efda" font-weight="700" class="mono">BREACHSAFE   /   DNS SECURITY</text>
+  <text x="1159" y="46" font-size="20" fill="#91efda" font-weight="700" text-anchor="end" class="mono">PROTOCOL   /   COLD CACHE</text>
+  <text x="39" y="104" font-size="42" fill="#f4f9ff" font-weight="700">DNSSEC on the wire</text>
+  <path d="M42 131L1158 131" fill="none" stroke="#476073" stroke-width="1.6" />
+  <path d="M119 219L119 1027" fill="none" stroke="#466177" stroke-width="1.9" stroke-dasharray="7 8"/>
+  <path d="M399 219L399 1027" fill="none" stroke="#466177" stroke-width="1.9" stroke-dasharray="7 8"/>
+  <path d="M655 219L655 1027" fill="none" stroke="#466177" stroke-width="1.9" stroke-dasharray="7 8"/>
+  <path d="M869 219L869 1027" fill="none" stroke="#466177" stroke-width="1.9" stroke-dasharray="7 8"/>
+  <path d="M1081 219L1081 1027" fill="none" stroke="#466177" stroke-width="1.9" stroke-dasharray="7 8"/>
+  <rect x="28" y="160" width="182" height="76" rx="11" fill="#1b354a" stroke="#47637a"/>
+  <text x="119" y="191" font-size="24" fill="#f4f9ff" font-weight="700" text-anchor="middle">Client</text>
+  <text x="119" y="219" font-size="19" fill="#91efda" font-weight="600" text-anchor="middle" class="mono">stub</text>
+  <rect x="290" y="160" width="218" height="76" rx="11" fill="#1b354a" stroke="#47637a"/>
+  <text x="399" y="191" font-size="24" fill="#f4f9ff" font-weight="700" text-anchor="middle">Validator</text>
+  <text x="399" y="219" font-size="19" fill="#91efda" font-weight="600" text-anchor="middle" class="mono">recursive</text>
+  <rect x="569" y="160" width="172" height="76" rx="11" fill="#1b354a" stroke="#47637a"/>
+  <text x="655" y="191" font-size="24" fill="#f4f9ff" font-weight="700" text-anchor="middle">Root</text>
+  <text x="655" y="219" font-size="19" fill="#9bcaff" font-weight="600" text-anchor="middle" class="mono">.</text>
+  <rect x="785" y="160" width="168" height="76" rx="11" fill="#1b354a" stroke="#47637a"/>
+  <text x="869" y="191" font-size="24" fill="#f4f9ff" font-weight="700" text-anchor="middle">Parent</text>
+  <text x="869" y="219" font-size="19" fill="#9bcaff" font-weight="600" text-anchor="middle" class="mono">.org</text>
+  <rect x="989" y="160" width="184" height="76" rx="11" fill="#1b354a" stroke="#47637a"/>
+  <text x="1081" y="191" font-size="24" fill="#f4f9ff" font-weight="700" text-anchor="middle">Child</text>
+  <text x="1081" y="219" font-size="19" fill="#9bcaff" font-weight="600" text-anchor="middle" class="mono">example.org</text>
+  <path d="M124 300L394 300" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(394 300) rotate(0)"/>
+  <text x="259" y="289" font-size="23" fill="#91efda" font-weight="600" text-anchor="middle" class="mono">MX example.org</text>
+  <text x="455" y="283" font-size="20" fill="#91efda" font-weight="700" class="mono">RD=1   DO=1   CD=0</text>
+  <text x="455" y="311" font-size="21" fill="#c8d8e8">Ask for DNSSEC data and leave validation enabled.</text>
+  <rect x="31" y="337" width="1138" height="44" rx="8" fill="#21394e" stroke="#324f65"/>
+  <text x="49" y="366" font-size="20" fill="#91efda" font-weight="700" class="mono">01   /   AUTHENTICATE THE PARENT</text>
+  <text x="1149" y="366" font-size="20" fill="#c8d8e8" text-anchor="end">Start from a trusted root key.</text>
+  <path d="M404 425L650 425" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(650 425) rotate(0)"/>
+  <text x="527" y="414" font-size="21" fill="#9bcaff" font-weight="600" text-anchor="middle" class="mono">DNSKEY .</text>
+  <path d="M650 469L404 469" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(404 469) rotate(180)"/>
+  <text x="527" y="458" font-size="22" fill="#91efda" font-weight="600" text-anchor="middle">Keys + RRSIG</text>
+  <path d="M404 515L650 515" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(650 515) rotate(0)"/>
+  <text x="527" y="504" font-size="21" fill="#9bcaff" font-weight="600" text-anchor="middle" class="mono">NS org.</text>
+  <path d="M650 561L404 561" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(404 561) rotate(180)"/>
+  <text x="527" y="550" font-size="21" fill="#91efda" font-weight="600" text-anchor="middle">NS + DS + RRSIG¹</text>
+  <path d="M404 608L864 608" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(864 608) rotate(0)"/>
+  <text x="634" y="597" font-size="21" fill="#9bcaff" font-weight="600" text-anchor="middle" class="mono">DNSKEY org.</text>
+  <path d="M864 655L404 655" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(404 655) rotate(180)"/>
+  <text x="634" y="644" font-size="22" fill="#91efda" font-weight="600" text-anchor="middle">Parent keys + RRSIG</text>
+  <rect x="690" y="398" width="466" height="143" rx="12" fill="#123942" stroke="#33736e"/>
+  <text x="710" y="432" font-size="20" fill="#91efda" font-weight="700" class="mono">FIRST DELEGATION</text>
+  <text x="710" y="469" font-size="22" fill="#f4f9ff">The root signs the DS set for .org.</text>
+  <text x="710" y="500" font-size="22" fill="#c8d8e8">Use it to authenticate the parent’s</text>
+  <text x="710" y="527" font-size="22" fill="#c8d8e8">DNSKEY set.</text>
+  <rect x="31" y="686" width="1138" height="44" rx="8" fill="#21394e" stroke="#324f65"/>
+  <text x="49" y="715" font-size="20" fill="#91efda" font-weight="700" class="mono">02   /   AUTHENTICATE THE CHILD</text>
+  <text x="1149" y="715" font-size="20" fill="#c8d8e8" text-anchor="end">Repeat the DS → DNSKEY check at the next delegation.</text>
+  <path d="M404 775L864 775" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(864 775) rotate(0)"/>
+  <text x="634" y="764" font-size="21" fill="#9bcaff" font-weight="600" text-anchor="middle" class="mono">NS example.org.</text>
+  <path d="M864 820L404 820" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(404 820) rotate(180)"/>
+  <text x="634" y="809" font-size="22" fill="#91efda" font-weight="600" text-anchor="middle">NS + DS + RRSIG¹</text>
+  <path d="M404 866L1076 866" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(1076 866) rotate(0)"/>
+  <text x="740" y="855" font-size="21" fill="#9bcaff" font-weight="600" text-anchor="middle" class="mono">DNSKEY example.org.</text>
+  <path d="M1076 911L404 911" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(404 911) rotate(180)"/>
+  <text x="740" y="900" font-size="22" fill="#91efda" font-weight="600" text-anchor="middle">Child keys + RRSIG over DNSKEY</text>
+  <path d="M404 958L1076 958" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(1076 958) rotate(0)"/>
+  <text x="740" y="947" font-size="21" fill="#9bcaff" font-weight="600" text-anchor="middle" class="mono">MX example.org.</text>
+  <path d="M1076 1003L404 1003" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(404 1003) rotate(180)"/>
+  <text x="740" y="992" font-size="22" fill="#91efda" font-weight="600" text-anchor="middle">MX set + RRSIG over MX</text>
+  <rect x="38" y="755" width="298" height="180" rx="11" fill="#152f45" stroke="#3e6075"/>
+  <text x="55" y="788" font-size="19" fill="#9bcaff" font-weight="700" class="mono">VALIDATION</text>
+  <text x="55" y="823" font-size="21" fill="#f4f9ff">Check signer, key, time</text>
+  <text x="55" y="852" font-size="21" fill="#f4f9ff">window and signature</text>
+  <text x="55" y="881" font-size="21" fill="#f4f9ff">before trusting the</text>
+  <text x="55" y="910" font-size="21" fill="#f4f9ff">mail route.</text>
+  <path d="M394 1029L124 1029" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(124 1029) rotate(180)"/>
+  <text x="259" y="1018" font-size="21" fill="#91efda" font-weight="600" text-anchor="middle">MX + RRSIG · AD=1</text>
+  <path d="M42 1057L1158 1057" fill="none" stroke="#38536a" stroke-width="1.5" />
+  <text x="42" y="1097" font-size="21" fill="#c8d8e8">¹ In each referral the signature covers the DS set. The delegation NS records guide the next lookup.</text>
+</svg>

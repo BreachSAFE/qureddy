@@ -1,0 +1,88 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1066" viewBox="0 0 1200 1066" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">How a DNS answer reaches the report</title>
+  <desc id="desc">QuReddy asks a local validating Unbound over DNS over TLS. Unbound follows authoritative referrals and authenticates records. A normalized DNS observation feeds both policy scoring and findings. The resulting ScanResult feeds native reports, CBOM-derived documents, graph data and finding exports.</desc>
+  <defs>
+    <linearGradient id="ground" x2="1" y2="1"><stop stop-color="#172c40"/><stop offset="1" stop-color="#0e1e2e"/></linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#7bacbd" opacity=".18"/></pattern>
+    <style>.mono{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}</style>
+  </defs>
+  <rect width="1200" height="1066" rx="22" fill="url(#ground)"/><rect width="1200" height="1066" rx="22" fill="url(#dots)"/>
+  <text x="41" y="46" font-size="20" fill="#91efda" font-weight="700" class="mono">BREACHSAFE   /   DNS SECURITY</text>
+  <text x="1159" y="46" font-size="20" fill="#91efda" font-weight="700" text-anchor="end" class="mono">QUREDDY   /   RECURSIVE MODE</text>
+  <text x="39" y="104" font-size="42" fill="#f4f9ff" font-weight="700">How a DNS answer reaches the report</text>
+  <path d="M42 131L1158 131" fill="none" stroke="#476073" stroke-width="1.6" />
+  <rect x="31" y="158" width="1138" height="44" rx="8" fill="#21394e" stroke="#324f65"/>
+  <text x="49" y="187" font-size="20" fill="#91efda" font-weight="700" class="mono">01   /   LIVE LOOKUP</text>
+  <text x="1149" y="187" font-size="20" fill="#c8d8e8" text-anchor="end">qureddy scan dns cloudflare.com</text>
+  <rect x="40" y="233" width="260" height="176" rx="14" fill="#182f44" stroke="#41637b"/>
+  <g transform="translate(170 287)"><path d="M-42 3 0-18 42 3V16L0 38-42 16Z" fill="#102234" stroke="#417585" stroke-width="2"/><path d="M-42 3 0-18 42 3 0 25Z" fill="#225164" stroke="#5893a4" stroke-width="1.6"/><g fill="#132d40" stroke="#9bcaff" stroke-width="3"><path d="M-17-35h23l11 11v31h-34ZM5-35v12h12M-9-13H9M-9-4H5"/></g></g>
+  <text x="170" y="361" font-size="25" fill="#f4f9ff" font-weight="700" text-anchor="middle">QuReddy</text>
+  <text x="170" y="390" font-size="21" fill="#9bcaff" text-anchor="middle">DNS collector</text>
+  <rect x="469" y="233" width="260" height="176" rx="14" fill="#182f44" stroke="#41637b"/>
+  <g transform="translate(599 287)"><path d="M-42 3 0-18 42 3V16L0 38-42 16Z" fill="#102234" stroke="#417585" stroke-width="2"/><path d="M-42 3 0-18 42 3 0 25Z" fill="#225164" stroke="#5893a4" stroke-width="1.6"/><g fill="#132d40" stroke="#91efda" stroke-width="3"><path d="M-21-17v-12l21-8 21 8v12Q21 2 0 13-21 2-21-17Z"/><path d="M-10-13 -2-5 11-19"/></g></g>
+  <text x="599" y="361" font-size="25" fill="#f4f9ff" font-weight="700" text-anchor="middle">Unbound</text>
+  <text x="599" y="390" font-size="21" fill="#91efda" text-anchor="middle">Local validator</text>
+  <rect x="899" y="233" width="260" height="176" rx="14" fill="#182f44" stroke="#41637b"/>
+  <g transform="translate(1029 287)"><path d="M-42 3 0-18 42 3V16L0 38-42 16Z" fill="#102234" stroke="#417585" stroke-width="2"/><path d="M-42 3 0-18 42 3 0 25Z" fill="#225164" stroke="#5893a4" stroke-width="1.6"/><g fill="#132d40" stroke="#9bcaff" stroke-width="3"><circle cy="-12" r="22"/><ellipse cy="-12" rx="10" ry="22"/><path d="M-22-12H22M-18-22H18M-18-2H18"/></g></g>
+  <text x="1029" y="361" font-size="25" fill="#f4f9ff" font-weight="700" text-anchor="middle">DNS authorities</text>
+  <text x="1029" y="390" font-size="21" fill="#9bcaff" text-anchor="middle">Root, parent, child</text>
+  <text x="384.5" y="284" font-size="21" fill="#c8d8e8" font-weight="600" text-anchor="middle">Loopback</text>
+  <path d="M302 307L467 307" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(467 307) rotate(0)"/>
+  <path d="M467 338L302 338" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(302 338) rotate(180)"/>
+  <text x="384.5" y="373" font-size="20" fill="#f4f9ff" font-weight="600" text-anchor="middle" class="mono">DNS / TLS</text>
+  <text x="814" y="284" font-size="21" fill="#c8d8e8" font-weight="600" text-anchor="middle">Recursion</text>
+  <path d="M731 307L897 307" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(897 307) rotate(0)"/>
+  <path d="M897 338L731 338" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(731 338) rotate(180)"/>
+  <text x="814" y="373" font-size="20" fill="#f4f9ff" font-weight="600" text-anchor="middle" class="mono">UDP / TCP</text>
+  <path d="M170 410L170 468" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(170 468) rotate(90)"/>
+  <text x="324" y="447" font-size="21" fill="#91efda" font-weight="600">Answer + trust verdict + DNSSEC inventory</text>
+  <rect x="40" y="472" width="1120" height="95" rx="13" fill="#123b43" stroke="#39756d"/>
+  <text x="65" y="511" font-size="20" fill="#91efda" font-weight="700" class="mono">02   /   DNS EVIDENCE</text>
+  <text x="64" y="545" font-size="23" fill="#f4f9ff">Owner · type · response · DNSSEC verdict · source · record details · evidence ID</text>
+  <path d="M306 568L306 613" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(306 613) rotate(90)"/>
+  <rect x="40" y="615" width="533" height="102" rx="12" fill="#172f44" stroke="#446379"/>
+  <text x="64" y="658" font-size="27" fill="#9bcaff" font-weight="700">Policy score</text>
+  <text x="64" y="694" font-size="22" fill="#c8d8e8">Seven controls, points and gaps</text>
+  <path d="M306 719L306 756" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(306 756) rotate(90)"/>
+  <path d="M893 568L893 613" fill="none" stroke="#ffcb84" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#ffcb84" transform="translate(893 613) rotate(90)"/>
+  <rect x="627" y="615" width="533" height="102" rx="12" fill="#172f44" stroke="#446379"/>
+  <text x="651" y="658" font-size="27" fill="#ffcb84" font-weight="700">Findings</text>
+  <text x="651" y="694" font-size="22" fill="#c8d8e8">Rule ID, severity and supporting records</text>
+  <path d="M893 719L893 756" fill="none" stroke="#ffcb84" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#ffcb84" transform="translate(893 756) rotate(90)"/>
+  <path d="M575 667L624 667" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(624 667) rotate(0)"/>
+  <rect x="40" y="758" width="1120" height="74" rx="13" fill="#224153" stroke="#447084"/>
+  <text x="66" y="805" font-size="26" fill="#f4f9ff" font-weight="700" class="mono">ScanResult</text>
+  <text x="1127" y="805" font-size="24" fill="#f4f9ff" font-weight="500" text-anchor="end">Evidence  +  coverage  +  findings  +  score</text>
+  <path d="M214 834L214 875" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(214 875) rotate(90)"/>
+  <rect x="40" y="878" width="348" height="146" rx="11" fill="#142e43" stroke="#405e74"/>
+  <text x="214" y="921" font-size="25" fill="#9bcaff" font-weight="700" text-anchor="middle">Native reports</text>
+  <text x="214" y="964" font-size="21" fill="#f4f9ff" font-weight="500" text-anchor="middle">Rich · JSON · Markdown</text>
+  <text x="214" y="996" font-size="20" fill="#c8d8e8" text-anchor="middle">Inspect individual factors</text>
+  <path d="M600 834L600 875" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(600 875) rotate(90)"/>
+  <rect x="426" y="878" width="348" height="146" rx="11" fill="#142e43" stroke="#405e74"/>
+  <text x="600" y="921" font-size="25" fill="#91efda" font-weight="700" text-anchor="middle">CycloneDX CBOM</text>
+  <text x="600" y="964" font-size="21" fill="#f4f9ff" font-weight="500" text-anchor="middle">DNS inventory + links</text>
+  <text x="600" y="996" font-size="20" fill="#c8d8e8" text-anchor="middle">PDF · HTML · KRYPTONITE</text>
+  <path d="M986 834L986 875" fill="none" stroke="#c3b4ff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#c3b4ff" transform="translate(986 875) rotate(90)"/>
+  <rect x="812" y="878" width="348" height="146" rx="11" fill="#142e43" stroke="#405e74"/>
+  <text x="986" y="921" font-size="25" fill="#c3b4ff" font-weight="700" text-anchor="middle">Finding exports</text>
+  <text x="986" y="964" font-size="21" fill="#f4f9ff" font-weight="500" text-anchor="middle">Nuclei JSONL · SARIF</text>
+  <text x="986" y="996" font-size="20" fill="#c8d8e8" text-anchor="middle">DefectDojo via Nuclei</text>
+</svg>

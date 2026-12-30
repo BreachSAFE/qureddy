@@ -1,0 +1,53 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="819" viewBox="0 0 1200 819" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Which domain passed authentication?</title>
+  <desc id="desc">A bill from accounts@example.org uses a third-party envelope sender at billing.example.net. SPF passes for that unrelated domain. An aligned DKIM signature for example.org lets the message pass DMARC. If that signature fails there is no aligned pass.</desc>
+  <defs>
+    <linearGradient id="ground" x2="1" y2="1"><stop stop-color="#172c40"/><stop offset="1" stop-color="#0e1e2e"/></linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#7bacbd" opacity=".18"/></pattern>
+    <style>.mono{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}</style>
+  </defs>
+  <rect width="1200" height="819" rx="22" fill="url(#ground)"/><rect width="1200" height="819" rx="22" fill="url(#dots)"/>
+  <text x="41" y="46" font-size="20" fill="#91efda" font-weight="700" class="mono">BREACHSAFE   /   DNS SECURITY</text>
+  <text x="1159" y="46" font-size="20" fill="#91efda" font-weight="700" text-anchor="end" class="mono">SENDER IDENTITY   /   DMARC</text>
+  <text x="39" y="104" font-size="42" fill="#f4f9ff" font-weight="700">Which domain passed authentication?</text>
+  <path d="M42 131L1158 131" fill="none" stroke="#476073" stroke-width="1.6" />
+  <rect x="39" y="158" width="1122" height="90" rx="14" fill="#203a51" stroke="#41647c"/>
+  <g transform="translate(106 202)"><path d="M-42 3 0-18 42 3V16L0 38-42 16Z" fill="#102234" stroke="#417585" stroke-width="2"/><path d="M-42 3 0-18 42 3 0 25Z" fill="#225164" stroke="#5893a4" stroke-width="1.6"/><g fill="#132d40" stroke="#91efda" stroke-width="3"><rect x="-25" y="-29" width="50" height="35" rx="3"/><path d="M-24-26 0-9 24-26M-24 4-8-14M24 4 8-14"/></g></g>
+  <text x="184" y="195" font-size="19" fill="#91efda" font-weight="700" class="mono">VISIBLE FROM</text>
+  <text x="183" y="228" font-size="25" fill="#f4f9ff" font-weight="700" class="mono">accounts@example.org</text>
+  <text x="1129" y="211" font-size="22" fill="#c8d8e8" text-anchor="end">The receiver checks alignment with example.org.</text>
+  <path d="M307 249L307 289" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(307 289) rotate(90)"/>
+  <rect x="40" y="292" width="534" height="248" rx="13" fill="#142e42" stroke="#456177"/>
+  <text x="66" y="331" font-size="24" fill="#9bcaff" font-weight="700" class="mono">SPF</text>
+  <text x="550" y="330" font-size="21" fill="#c8d8e8" font-weight="500" text-anchor="end">MAIL FROM domain</text>
+  <text x="66" y="380" font-size="27" fill="#f4f9ff" font-weight="700" class="mono">billing.example.net</text>
+  <text x="66" y="420" font-size="22" fill="#c8d8e8">Check the sending IP against SPF.</text>
+  <path d="M66 441L548 441" fill="none" stroke="#35546e" stroke-width="1.5" />
+  <text x="66" y="479" font-size="24" fill="#ffcb84" font-weight="700">Pass   /   unrelated domain</text>
+  <text x="66" y="512" font-size="22" fill="#c8d8e8">This result cannot satisfy DMARC.</text>
+  <path d="M307 541L307 585" fill="none" stroke="#ffcb84" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#ffcb84" transform="translate(307 585) rotate(90)"/>
+  <path d="M893 249L893 289" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(893 289) rotate(90)"/>
+  <rect x="626" y="292" width="534" height="248" rx="13" fill="#142e42" stroke="#456177"/>
+  <text x="652" y="331" font-size="24" fill="#9bcaff" font-weight="700" class="mono">DKIM</text>
+  <text x="1136" y="330" font-size="21" fill="#c8d8e8" font-weight="500" text-anchor="end">Signature domain  ·  d=</text>
+  <text x="652" y="380" font-size="27" fill="#f4f9ff" font-weight="700" class="mono">example.org</text>
+  <text x="652" y="420" font-size="22" fill="#c8d8e8">Verify the signature with the DNS key.</text>
+  <path d="M652 441L1134 441" fill="none" stroke="#35546e" stroke-width="1.5" />
+  <text x="652" y="479" font-size="24" fill="#91efda" font-weight="700">Pass   /   aligned domain</text>
+  <text x="652" y="512" font-size="22" fill="#c8d8e8">This signature satisfies DMARC.</text>
+  <path d="M893 541L893 585" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(893 585) rotate(90)"/>
+  <rect x="40" y="588" width="1120" height="91" rx="12" fill="#163d41" stroke="#398376"/>
+  <text x="65" y="625" font-size="22" fill="#91efda" font-weight="700" class="mono">DMARC   /   PASS</text>
+  <text x="65" y="658" font-size="23" fill="#f4f9ff" font-weight="600">One aligned pass is sufficient. Here the bank’s DKIM signature supplies it.</text>
+  <text x="41" y="727" font-size="19" fill="#ffcb84" font-weight="700" class="mono">CHANGE ONE FACT</text>
+  <text x="41" y="765" font-size="23" fill="#c8d8e8">If this DKIM signature fails and the provider’s SPF result stays the same, DMARC fails.</text>
+  <text x="41" y="795" font-size="22" fill="#c8d8e8">The receiver applies the domain’s published policy and its own delivery rules.</text>
+</svg>

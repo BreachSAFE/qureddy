@@ -1,0 +1,97 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1252" viewBox="0 0 1200 1252" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Where TLS starts in a mail delivery</title>
+  <desc id="desc">A sending server upgrades a plaintext SMTP session with STARTTLS. In this full TLS 1.3 example the gateway sends its certificate and proof of key possession under handshake encryption. The client verifies the peer and sends Finished. A fresh EHLO precedes the envelope and data.</desc>
+  <defs>
+    <linearGradient id="ground" x2="1" y2="1"><stop stop-color="#172c40"/><stop offset="1" stop-color="#0e1e2e"/></linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#7bacbd" opacity=".18"/></pattern>
+    <style>.mono{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}</style>
+  </defs>
+  <rect width="1200" height="1252" rx="22" fill="url(#ground)"/><rect width="1200" height="1252" rx="22" fill="url(#dots)"/>
+  <text x="41" y="46" font-size="20" fill="#91efda" font-weight="700" class="mono">BREACHSAFE   /   DNS SECURITY</text>
+  <text x="1159" y="46" font-size="20" fill="#91efda" font-weight="700" text-anchor="end" class="mono">SMTP   /   TCP PORT 25</text>
+  <text x="39" y="104" font-size="42" fill="#f4f9ff" font-weight="700">Where TLS starts in a mail delivery</text>
+  <path d="M42 131L1158 131" fill="none" stroke="#476073" stroke-width="1.6" />
+  <rect x="36" y="157" width="234" height="76" rx="11" fill="#1b354a" stroke="#47637a"/>
+  <text x="153" y="188" font-size="24" fill="#f4f9ff" font-weight="700" text-anchor="middle">Sending server</text>
+  <text x="153" y="216" font-size="19" fill="#9bcaff" font-weight="600" text-anchor="middle" class="mono">TLS client</text>
+  <rect x="563" y="157" width="256" height="76" rx="11" fill="#1b354a" stroke="#47637a"/>
+  <text x="691" y="188" font-size="24" fill="#f4f9ff" font-weight="700" text-anchor="middle">Mail gateway</text>
+  <text x="691" y="216" font-size="19" fill="#91efda" font-weight="600" text-anchor="middle" class="mono">TLS server</text>
+  <path d="M153 233L153 1154" fill="none" stroke="#51718b" stroke-width="2" stroke-dasharray="7 8"/>
+  <path d="M691 233L691 1154" fill="none" stroke="#51718b" stroke-width="2" stroke-dasharray="7 8"/>
+  <text x="858" y="190" font-size="19" fill="#a6bdd3" font-weight="700" class="mono">EXAMPLE   /   FULL TLS 1.3</text>
+  <text x="858" y="221" font-size="21" fill="#c8d8e8">Server authentication only</text>
+  <rect x="31" y="254" width="1138" height="44" rx="8" fill="#21394e" stroke="#324f65"/>
+  <text x="49" y="283" font-size="20" fill="#ffcb84" font-weight="700" class="mono">01   /   SMTP IN CLEAR</text>
+  <text x="1149" y="283" font-size="20" fill="#c8d8e8" text-anchor="end">After the TCP connection opens</text>
+  <path d="M686 347L158 347" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(158 347) rotate(180)"/>
+  <text x="422" y="336" font-size="22" fill="#91efda" font-weight="600" text-anchor="middle" class="mono">220  Service ready</text>
+  <path d="M158 397L686 397" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(686 397) rotate(0)"/>
+  <text x="422" y="386" font-size="22" fill="#9bcaff" font-weight="600" text-anchor="middle" class="mono">EHLO  sender.example</text>
+  <path d="M686 447L158 447" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(158 447) rotate(180)"/>
+  <text x="422" y="436" font-size="22" fill="#91efda" font-weight="600" text-anchor="middle" class="mono">250  STARTTLS advertised</text>
+  <path d="M158 497L686 497" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(686 497) rotate(0)"/>
+  <text x="422" y="486" font-size="22" fill="#9bcaff" font-weight="600" text-anchor="middle" class="mono">STARTTLS</text>
+  <path d="M686 547L158 547" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(158 547) rotate(180)"/>
+  <text x="422" y="536" font-size="22" fill="#91efda" font-weight="600" text-anchor="middle" class="mono">220  Ready to start TLS</text>
+  <rect x="791" y="325" width="369" height="226" rx="12" fill="#322f2c" stroke="#39546a"/>
+  <text x="813" y="357" font-size="20" fill="#ffcb84" font-weight="700" class="mono">DELIVERY POLICY</text>
+  <text x="813" y="394" font-size="22" fill="#f4f9ff">The sender knows which</text>
+  <text x="813" y="423" font-size="22" fill="#f4f9ff">gateway to expect. If policy</text>
+  <text x="813" y="452" font-size="22" fill="#f4f9ff">requires TLS, a missing</text>
+  <text x="813" y="481" font-size="22" fill="#f4f9ff">STARTTLS offer stops</text>
+  <text x="813" y="510" font-size="22" fill="#f4f9ff">delivery here.</text>
+  <rect x="31" y="577" width="1138" height="44" rx="8" fill="#21394e" stroke="#324f65"/>
+  <text x="49" y="606" font-size="20" fill="#9bcaff" font-weight="700" class="mono">02   /   KEY EXCHANGE</text>
+  <text x="1149" y="606" font-size="20" fill="#c8d8e8" text-anchor="end">Ephemeral key shares in the two hello messages</text>
+  <path d="M158 674L686 674" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(686 674) rotate(0)"/>
+  <text x="422" y="663" font-size="21" fill="#9bcaff" font-weight="600" text-anchor="middle" class="mono">ClientHello  ·  offers + key share</text>
+  <path d="M686 726L158 726" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(158 726) rotate(180)"/>
+  <text x="422" y="715" font-size="21" fill="#91efda" font-weight="600" text-anchor="middle" class="mono">ServerHello  ·  choice + key share</text>
+  <path d="M43 753L758 753" fill="none" stroke="#ffcb84" stroke-width="2" stroke-dasharray="7 8"/>
+  <text x="418" y="785" font-size="22" fill="#ffcb84" font-weight="700" text-anchor="middle">Handshake encryption begins</text>
+  <rect x="173" y="807" width="501" height="90" rx="10" fill="#163840" stroke="#3d736e"/>
+  <text x="423" y="841" font-size="21" fill="#91efda" font-weight="600" text-anchor="middle" class="mono">EncryptedExtensions  ·  Certificate</text>
+  <text x="423" y="877" font-size="21" fill="#91efda" font-weight="600" text-anchor="middle" class="mono">CertificateVerify  ·  Finished</text>
+  <path d="M686 907L158 907" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(158 907) rotate(180)"/>
+  <path d="M158 962L686 962" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(686 962) rotate(0)"/>
+  <text x="422" y="951" font-size="22" fill="#9bcaff" font-weight="600" text-anchor="middle" class="mono">Finished</text>
+  <rect x="791" y="646" width="369" height="172" rx="12" fill="#152e43" stroke="#39546a"/>
+  <text x="813" y="678" font-size="20" fill="#9bcaff" font-weight="700" class="mono">SESSION KEYS</text>
+  <text x="813" y="715" font-size="22" fill="#f4f9ff">Both sides derive keys.</text>
+  <text x="813" y="744" font-size="22" fill="#f4f9ff">The server encrypts its</text>
+  <text x="813" y="773" font-size="22" fill="#f4f9ff">certificate and handshake</text>
+  <text x="813" y="802" font-size="22" fill="#f4f9ff">proof with those keys.</text>
+  <rect x="791" y="838" width="369" height="149" rx="12" fill="#143c40" stroke="#39546a"/>
+  <text x="813" y="870" font-size="20" fill="#91efda" font-weight="700" class="mono">IDENTITY CHECK</text>
+  <text x="813" y="907" font-size="22" fill="#f4f9ff">Verify the certificate under</text>
+  <text x="813" y="936" font-size="22" fill="#f4f9ff">the required policy and</text>
+  <text x="813" y="965" font-size="22" fill="#f4f9ff">check CertificateVerify.</text>
+  <rect x="31" y="1010" width="1138" height="44" rx="8" fill="#21394e" stroke="#324f65"/>
+  <text x="49" y="1039" font-size="20" fill="#a5ecc2" font-weight="700" class="mono">03   /   ENCRYPTED SMTP</text>
+  <text x="1149" y="1039" font-size="20" fill="#c8d8e8" text-anchor="end">The sender has authenticated this hop.</text>
+  <path d="M158 1104L686 1104" fill="none" stroke="#9bcaff" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#9bcaff" transform="translate(686 1104) rotate(0)"/>
+  <text x="422" y="1093" font-size="22" fill="#9bcaff" font-weight="600" text-anchor="middle" class="mono">EHLO  sender.example</text>
+  <path d="M686 1152L158 1152" fill="none" stroke="#91efda" stroke-width="2.6" />
+  <path d="M-12 -6 0 0 -12 6Z" fill="#91efda" transform="translate(158 1152) rotate(180)"/>
+  <text x="422" y="1141" font-size="22" fill="#91efda" font-weight="600" text-anchor="middle" class="mono">250  Capabilities</text>
+  <text x="791" y="1099" font-size="22" fill="#f4f9ff" font-weight="600">Next, send MAIL FROM,</text>
+  <text x="791" y="1132" font-size="22" fill="#c8d8e8">RCPT TO and DATA over TLS.</text>
+  <path d="M41 1180L1159 1180" fill="none" stroke="#476073" stroke-width="1.6" />
+  <text x="41" y="1220" font-size="19" fill="#91efda" font-weight="700" class="mono">NEXT HOP</text>
+  <text x="220" y="1220" font-size="22" fill="#c8d8e8">A forwarding gateway negotiates its own connection to the next server.</text>
+</svg>

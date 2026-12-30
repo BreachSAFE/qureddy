@@ -1,0 +1,105 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1125" viewBox="0 0 1200 1125" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Inside one authenticated MX reply</title>
+  <desc id="desc">A 43-byte query and 282-byte response captured at QuReddy’s local validator boundary. The response contains four MX records, one RRSIG by key 34505 and one EDNS OPT. Offsets count from the DNS header.</desc>
+  <defs>
+    <linearGradient id="ground" x2="1" y2="1"><stop stop-color="#172c40"/><stop offset="1" stop-color="#0e1e2e"/></linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#7bacbd" opacity=".18"/></pattern>
+    <style>.mono{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}</style>
+  </defs>
+  <rect width="1200" height="1125" rx="22" fill="url(#ground)"/><rect width="1200" height="1125" rx="22" fill="url(#dots)"/>
+  <text x="41" y="46" font-size="20" fill="#91efda" font-weight="700" class="mono">BREACHSAFE   /   DNS SECURITY</text>
+  <text x="1159" y="46" font-size="20" fill="#91efda" font-weight="700" text-anchor="end" class="mono">WIRE DATA   /   CLOUDFLARE.COM</text>
+  <text x="39" y="104" font-size="42" fill="#f4f9ff" font-weight="700">Inside one authenticated MX reply</text>
+  <path d="M42 131L1158 131" fill="none" stroke="#476073" stroke-width="1.6" />
+  <rect x="38" y="157" width="1124" height="176" rx="14" fill="#142d41" stroke="#436176"/>
+  <text x="59" y="192" font-size="20" fill="#91efda" font-weight="700" class="mono">DNS HEADER</text>
+  <text x="60" y="243" font-size="21" fill="#9bcaff" font-weight="700" class="mono">QUERY    43 B</text>
+  <text x="60" y="296" font-size="21" fill="#91efda" font-weight="700" class="mono">REPLY   282 B</text>
+  <text x="344" y="192" font-size="19" fill="#a6bdd3" font-weight="700" text-anchor="middle" class="mono">ID</text>
+  <rect x="283" y="213" width="122" height="41" rx="6" fill="#203d52" stroke="#344f64"/>
+  <text x="344" y="241" font-size="23" fill="#f4f9ff" font-weight="700" text-anchor="middle" class="mono">3C E9</text>
+  <rect x="283" y="266" width="122" height="41" rx="6" fill="#203d52" stroke="#344f64"/>
+  <text x="344" y="294" font-size="23" fill="#f4f9ff" font-weight="700" text-anchor="middle" class="mono">3C E9</text>
+  <text x="485" y="192" font-size="19" fill="#a6bdd3" font-weight="700" text-anchor="middle" class="mono">FLAGS</text>
+  <rect x="424" y="213" width="122" height="41" rx="6" fill="#203d52" stroke="#344f64"/>
+  <text x="485" y="241" font-size="23" fill="#9bcaff" font-weight="700" text-anchor="middle" class="mono">01 20</text>
+  <rect x="424" y="266" width="122" height="41" rx="6" fill="#203d52" stroke="#344f64"/>
+  <text x="485" y="294" font-size="23" fill="#91efda" font-weight="700" text-anchor="middle" class="mono">81 A0</text>
+  <text x="626" y="192" font-size="19" fill="#a6bdd3" font-weight="700" text-anchor="middle" class="mono">QD</text>
+  <rect x="565" y="213" width="122" height="41" rx="6" fill="#203d52" stroke="#344f64"/>
+  <text x="626" y="241" font-size="23" fill="#f4f9ff" font-weight="700" text-anchor="middle" class="mono">00 01</text>
+  <rect x="565" y="266" width="122" height="41" rx="6" fill="#203d52" stroke="#344f64"/>
+  <text x="626" y="294" font-size="23" fill="#f4f9ff" font-weight="700" text-anchor="middle" class="mono">00 01</text>
+  <text x="767" y="192" font-size="19" fill="#a6bdd3" font-weight="700" text-anchor="middle" class="mono">AN</text>
+  <rect x="706" y="213" width="122" height="41" rx="6" fill="#203d52" stroke="#344f64"/>
+  <text x="767" y="241" font-size="23" fill="#f4f9ff" font-weight="700" text-anchor="middle" class="mono">00 00</text>
+  <rect x="706" y="266" width="122" height="41" rx="6" fill="#423426" stroke="#9a7347"/>
+  <text x="767" y="294" font-size="23" fill="#ffcb84" font-weight="700" text-anchor="middle" class="mono">00 05</text>
+  <text x="908" y="192" font-size="19" fill="#a6bdd3" font-weight="700" text-anchor="middle" class="mono">NS</text>
+  <rect x="847" y="213" width="122" height="41" rx="6" fill="#203d52" stroke="#344f64"/>
+  <text x="908" y="241" font-size="23" fill="#f4f9ff" font-weight="700" text-anchor="middle" class="mono">00 00</text>
+  <rect x="847" y="266" width="122" height="41" rx="6" fill="#203d52" stroke="#344f64"/>
+  <text x="908" y="294" font-size="23" fill="#f4f9ff" font-weight="700" text-anchor="middle" class="mono">00 00</text>
+  <text x="1049" y="192" font-size="19" fill="#a6bdd3" font-weight="700" text-anchor="middle" class="mono">AR</text>
+  <rect x="988" y="213" width="122" height="41" rx="6" fill="#203d52" stroke="#344f64"/>
+  <text x="1049" y="241" font-size="23" fill="#f4f9ff" font-weight="700" text-anchor="middle" class="mono">00 01</text>
+  <rect x="988" y="266" width="122" height="41" rx="6" fill="#203d52" stroke="#344f64"/>
+  <text x="1049" y="294" font-size="23" fill="#f4f9ff" font-weight="700" text-anchor="middle" class="mono">00 01</text>
+  <text x="46" y="378" font-size="22" fill="#9bcaff" font-weight="700" class="mono">01 20</text>
+  <text x="158" y="378" font-size="22" fill="#f4f9ff" font-weight="600">RD · AD</text>
+  <text x="365" y="378" font-size="22" fill="#c8d8e8">Request recursion and signal support for authenticated data.</text>
+  <text x="46" y="417" font-size="22" fill="#91efda" font-weight="700" class="mono">81 A0</text>
+  <text x="158" y="417" font-size="22" fill="#f4f9ff" font-weight="600">QR · RD · RA · AD</text>
+  <text x="365" y="417" font-size="22" fill="#c8d8e8">Response · recursion available · authenticated · NOERROR.</text>
+  <rect x="31" y="449" width="1138" height="44" rx="8" fill="#21394e" stroke="#324f65"/>
+  <text x="49" y="478" font-size="20" fill="#91efda" font-weight="700" class="mono">BYTE RANGE   /   DECIMAL</text>
+  <text x="1149" y="478" font-size="20" fill="#c8d8e8" text-anchor="end">DNS payload only   ·   all ranges inclusive</text>
+  <rect x="34" y="500" width="1132" height="44" rx="5" fill="#193247" stroke="none"/>
+  <text x="47" y="531" font-size="21" fill="#c8d8e8" font-weight="500" class="mono">0–11</text>
+  <text x="202" y="531" font-size="21" fill="#9bcaff" font-weight="700" class="mono">Header</text>
+  <text x="389" y="531" font-size="21" fill="#9bcaff" font-weight="500" class="mono">3C E9 81 A0 …</text>
+  <text x="646" y="531" font-size="21" fill="#f4f9ff">ID matches the query. There are five answers.</text>
+  <text x="47" y="577" font-size="21" fill="#c8d8e8" font-weight="500" class="mono">12–31</text>
+  <text x="202" y="577" font-size="21" fill="#9bcaff" font-weight="700" class="mono">Question</text>
+  <text x="389" y="577" font-size="21" fill="#9bcaff" font-weight="500" class="mono">0A 63 6C 6F …</text>
+  <text x="646" y="577" font-size="21" fill="#f4f9ff">cloudflare.com.  /  MX (15)  /  IN (1)</text>
+  <rect x="34" y="592" width="1132" height="44" rx="5" fill="#193247" stroke="none"/>
+  <text x="47" y="623" font-size="21" fill="#c8d8e8" font-weight="500" class="mono">32–93</text>
+  <text x="202" y="623" font-size="21" fill="#91efda" font-weight="700" class="mono">MX  1</text>
+  <text x="389" y="623" font-size="21" fill="#91efda" font-weight="500" class="mono">C0 0C 00 0F …</text>
+  <text x="646" y="623" font-size="21" fill="#f4f9ff">Preference 5     ·  mxb-canary</text>
+  <text x="47" y="669" font-size="21" fill="#c8d8e8" font-weight="500" class="mono">94–113</text>
+  <text x="202" y="669" font-size="21" fill="#91efda" font-weight="700" class="mono">MX  2</text>
+  <text x="389" y="669" font-size="21" fill="#91efda" font-weight="500" class="mono">C0 0C 00 0F …</text>
+  <text x="646" y="669" font-size="21" fill="#f4f9ff">Preference 10   ·  mxa</text>
+  <rect x="34" y="684" width="1132" height="44" rx="5" fill="#193247" stroke="none"/>
+  <text x="47" y="715" font-size="21" fill="#c8d8e8" font-weight="500" class="mono">114–133</text>
+  <text x="202" y="715" font-size="21" fill="#91efda" font-weight="700" class="mono">MX  3</text>
+  <text x="389" y="715" font-size="21" fill="#91efda" font-weight="500" class="mono">C0 0C 00 0F …</text>
+  <text x="646" y="715" font-size="21" fill="#f4f9ff">Preference 10   ·  mxb</text>
+  <text x="47" y="761" font-size="21" fill="#c8d8e8" font-weight="500" class="mono">134–160</text>
+  <text x="202" y="761" font-size="21" fill="#91efda" font-weight="700" class="mono">MX  4</text>
+  <text x="389" y="761" font-size="21" fill="#91efda" font-weight="500" class="mono">C0 0C 00 0F …</text>
+  <text x="646" y="761" font-size="21" fill="#f4f9ff">Preference 5     ·  mxa-canary</text>
+  <rect x="34" y="776" width="1132" height="44" rx="5" fill="#193247" stroke="none"/>
+  <text x="47" y="807" font-size="21" fill="#c8d8e8" font-weight="500" class="mono">161–270</text>
+  <text x="202" y="807" font-size="21" fill="#ffcb84" font-weight="700" class="mono">RRSIG</text>
+  <text x="389" y="807" font-size="21" fill="#ffcb84" font-weight="500" class="mono">C0 0C 00 2E …</text>
+  <text x="646" y="807" font-size="21" fill="#f4f9ff">One signature covers the four MX records.</text>
+  <text x="47" y="853" font-size="21" fill="#c8d8e8" font-weight="500" class="mono">271–281</text>
+  <text x="202" y="853" font-size="21" fill="#c3b4ff" font-weight="700" class="mono">OPT</text>
+  <text x="389" y="853" font-size="21" fill="#c3b4ff" font-weight="500" class="mono">00 00 29 04 D0 …</text>
+  <text x="646" y="853" font-size="21" fill="#f4f9ff">EDNS · DO set · UDP payload size 1232.</text>
+  <path d="M43 883L1156 883" fill="none" stroke="#41637b" stroke-width="1.4" />
+  <text x="45" y="923" font-size="19" fill="#91efda" font-weight="700" class="mono">NAME POINTER</text>
+  <text x="275" y="923" font-size="22" fill="#c8d8e8">C0 0C points back to byte 12, the start of cloudflare.com.</text>
+  <text x="45" y="963" font-size="19" fill="#91efda" font-weight="700" class="mono">MX SUFFIX</text>
+  <text x="275" y="963" font-size="22" fill="#c8d8e8">Each host ends in .global.inbound.cf-emailsecurity.net.</text>
+  <rect x="38" y="992" width="1124" height="100" rx="12" fill="#153d43" stroke="#37726e"/>
+  <text x="62" y="1032" font-size="27" fill="#91efda" font-weight="700">4 MX records + 1 RRSIG = 5 answers</text>
+  <text x="62" y="1068" font-size="22" fill="#f4f9ff">The OPT record carries the DNSSEC OK bit in the additional section.</text>
+</svg>

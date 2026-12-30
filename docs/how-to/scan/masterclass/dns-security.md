@@ -23,19 +23,36 @@ each sender learn from DNS? Who authenticated that answer? Which key did
 the gateway present when the sender connected?**
 
 Work through the change using the illustrative domain `example.org`.
-Sections 1–5 cover the protocols and require no software. In sections
-6–11, use QuReddy reports for Cloudflare, BadSSL and a signed test domain
-to diagnose the bank’s incident.
+Sections 1–5 cover the protocols and require no software. Sections 6–11
+use QuReddy reports for Cloudflare, BadSSL and a signed test domain to
+show how to investigate the bank’s symptoms. You can also
+[browse the diagrams](../../../diagrams/guides.md#masterclasses).
 
 ## Contents
 
 1. [Follow a DNS lookup](#1-follow-a-dns-lookup)
 2. [Protect the domain, the query and the answer](#2-protect-the-domain-the-query-and-the-answer)
+   - [Keys, signatures and certificates](#keys-signatures-and-certificates)
+   - [Locate the trust boundaries](#locate-the-trust-boundaries)
 3. [Validate a DNSSEC chain](#3-validate-a-dnssec-chain)
+   - [DNSSEC on the wire](#dnssec-on-the-wire)
+   - [Interpret the resolver’s verdict](#interpret-the-resolvers-verdict)
+   - [Prove that a record is absent](#prove-that-a-record-is-absent)
 4. [Authenticate the receiving gateway](#4-authenticate-the-receiving-gateway)
+   - [Follow a TLS handshake](#follow-a-tls-handshake)
+   - [DANE binds the gateway to a certificate or key](#dane-binds-the-gateway-to-a-certificate-or-key)
+   - [MTA-STS names the gateways a sender may use](#mta-sts-names-the-gateways-a-sender-may-use)
 5. [Verify who can send as the domain](#5-verify-who-can-send-as-the-domain)
+   - [Work through a third-party sender](#work-through-a-third-party-sender)
 6. [Compare two DNS reports](#6-compare-two-dns-reports)
+   - [Read a report in Docker](#read-a-report-in-docker)
+   - [Repeat with a validating resolver](#repeat-with-a-validating-resolver)
+   - [How the resolver feeds the report](#how-the-resolver-feeds-the-report)
 7. [Trace Cloudflare’s mail route](#7-trace-cloudflares-mail-route)
+   - [Decode the DNS messages](#decode-the-dns-messages)
+   - [Match each signature to a key](#match-each-signature-to-a-key)
+   - [Read the TLSA record](#read-the-tlsa-record)
+   - [When an A+ mail route fails authentication](#when-an-a-mail-route-fails-authentication)
 8. [Find the gap in the BadSSL mail route](#8-find-the-gap-in-the-badssl-mail-route)
 9. [Explain the QuScore to a security review board](#9-explain-the-quscore-to-a-security-review-board)
 10. [Trace a finding through KRYPTONITE](#10-trace-a-finding-through-kryptonite)
@@ -109,6 +126,42 @@ and [serving stale DNS data](https://www.rfc-editor.org/rfc/rfc8767.html).
 Suppose an unexpected MX record appears. The right response depends on
 where it entered the lookup.
 
+### Keys, signatures and certificates
+
+The bank uses cryptography twice. Its DNS provider signs a list of mail
+servers. Later, a server proves its identity to the sender. The two systems
+usually use different keys.
+
+| Building block | What it does | Example in the bank’s deployment |
+| --- | --- | --- |
+| **Digest** | A hash function produces a fixed-length value from a particular input. | The bank compares a SHA-256 digest of a gateway’s public key information with an approved value. The source of that value matters. |
+| **Key pair** | A signer keeps the private key secret and distributes the corresponding public key. | The DNS operator publishes the public key in DNS. The gateway presents its own public key in a certificate. |
+| **Digital signature** | A verifier checks a signature against the signed data and a trusted public key. | A change to one MX preference invalidates the signature over that set. |
+| **X.509 certificate** | An issuer signs a statement binding a public key to a subject. Server certificates can carry DNS names in the Subject Alternative Name field. | A client using public certificate authorities checks the chain, validity and expected server name. The server proves control of its private key during the handshake. |
+
+**Transport Layer Security (TLS)** creates a protected connection. In the
+certificate-based handshake below, the peers establish temporary shared
+keys, authenticate the server and protect application data against reading
+and modification in transit. Each connection has its own keys.
+
+**DNS Security Extensions (DNSSEC)** authenticate signed DNS record sets.
+A cached record can retain its signature after the original network
+connection has closed. Anyone who can read a signed DNS response can
+still read the records inside it.
+
+### Locate the trust boundaries
+
+The **registrar** accepts changes on behalf of the domain owner. The
+**registry** maintains the parent zone’s delegation. The **DNS operator**
+publishes the child zone. The resolver checks both sides of that handoff.
+
+[![The registry and DNS operator publish different records. A validating resolver checks them. The DNS client and receiving mail gateway use separate protected connections.](../../../diagrams/masterclasses/dns-security-boundaries.svg)](../../../diagrams/masterclasses/dns-security-boundaries.svg)
+
+Read the diagram from the top down. A change at the registry can redirect
+the lookup. A change at the DNS provider can replace an answer and sign
+the replacement. Even a valid signature needs an operational check against
+the approved change.
+
 | Where the change occurs | What can go wrong | Evidence and control |
 | --- | --- | --- |
 | Registrar or registry | Someone redirects the delegation to different name servers. | Restrict access to delegation changes. Alert on changes to NS and DNSSEC delegation records at the parent. |
@@ -121,10 +174,10 @@ where it entered the lookup.
 between a client and its resolver. The resolver still sees the question.
 The connection to the mail gateway is a separate exchange.
 
-**DNS Security Extensions (DNSSEC)** let a resolver verify the origin and
-integrity of signed record sets. The publishing system can sign a mistaken
-change. Compare the signed answer with the change that the domain owner
-approved.
+**Check your understanding.** A client reaches the right resolver over
+authenticated DoT. The resolver returns an unsigned answer. Which identity
+did TLS authenticate? The resolver’s. Establishing who published the answer
+requires evidence about the zone.
 
 **Certificate Authority Authorization (CAA)** controls another decision.
 For example, `example.org. 300 IN CAA 0 issue "ca.example"` names an issuer
@@ -134,6 +187,7 @@ a CAA change. A name with no direct CAA record can inherit restrictions
 from an ancestor.
 
 See [NIST’s Secure DNS Deployment Guide](https://csrc.nist.gov/pubs/sp/800/81/r3/final),
+[server identity checks](https://www.rfc-editor.org/rfc/rfc9525.html#section-6),
 [authenticated DNS transport](https://www.rfc-editor.org/rfc/rfc8310.html),
 [DoH privacy](https://www.rfc-editor.org/rfc/rfc8484.html#section-8)
 and [CAA processing](https://www.rfc-editor.org/rfc/rfc8659.html#section-3).
@@ -159,6 +213,34 @@ Follow the last handoff from `.org` to `example.org`.
    signature over the child’s DNSKEY set. A trusted key from that set
    verifies the signature over the MX set, including its validity period.
 
+### DNSSEC on the wire
+
+The application’s local DNS client, called a **stub resolver**, asks a
+recursive resolver to find the answer. The recursive resolver does the
+work of contacting the authoritative servers. The diagram follows a cold
+cache with a root trust anchor already installed.
+
+[![Illustrative sequence showing the stub, validating resolver, root, .org and example.org exchanging DNSKEY sets, referrals, signed DS records and the final signed MX answer.](../../../diagrams/masterclasses/dnssec-wire.svg)](../../../diagrams/masterclasses/dnssec-wire.svg)
+
+**Read down the validator’s column.** A referral supplies name servers
+to contact and, for a signed delegation, a signed DS set to check.
+The validator compares each child’s key with the digest from its parent.
+A resolver can reuse cached keys, combine lookups or fetch records in a
+different order.
+
+| Signal | Where to read it | Meaning |
+| --- | --- | --- |
+| `RD` · Recursion Desired | Query header | The client asks the resolver to follow referrals. |
+| `DO` · DNSSEC OK | EDNS OPT record | The client requests DNSSEC records such as signatures in the response. |
+| `CD` · Checking Disabled | Query header | `CD=0` leaves validation enabled on a validating resolver. |
+| `AD` · Authentic Data | Response header | A trusted validator reports that the relevant data authenticated. In a query, AD signals that the client understands this indication. |
+
+In each illustrated referral the signature covers the **DS set**. The parent’s
+delegation NS records tell the resolver where to ask next. The resolver
+checks the answer it receives there against a key authenticated through
+the DS. See [RFC 4035 §§2.2–2.4](https://www.rfc-editor.org/rfc/rfc4035.html#section-2.2)
+and [RFC 6840 §§5.7–5.8](https://www.rfc-editor.org/rfc/rfc6840.html#section-5.7).
+
 ### Interpret the resolver’s verdict
 
 | Verdict | What the resolver established | What to check |
@@ -168,9 +250,7 @@ Follow the last handoff from `.org` to `example.org`.
 | `bogus` | Validation was required and failed. | Check the parent DS, active keys, signature dates and resolver clock. |
 | `indeterminate` | The resolver lacks enough trust information to decide. | Identify the resolver, its trust anchors and how the client obtained the verdict. |
 
-**Read the flags carefully.** The DNSSEC OK (`DO`) bit requests DNSSEC
-data. The Authentic Data (`AD`) bit lets a validating resolver report
-success to the client. Rely on that signal only from a trusted resolver
+Rely on the AD bit only from a trusted resolver
 over a protected path. A clear AD bit alone leaves several possibilities,
 including a resolver that never attempted validation.
 
@@ -207,14 +287,41 @@ and [Null MX](https://www.rfc-editor.org/rfc/rfc7505.html).
 
 ## 4. Authenticate the receiving gateway
 
-Once the sender has chosen `mx1.example.org`, it opens a **Simple Mail
-Transfer Protocol (SMTP)** connection on port 25. If the gateway advertises
-`STARTTLS`, the sender can request an upgrade to **Transport Layer Security
-(TLS)**. The gateway presents its certificate during the handshake.
+The sender opens a TCP connection to `mx1.example.org` on port 25.
+**Simple Mail Transfer Protocol (SMTP)** governs what the two servers say
+to each other. The sender uses `EHLO` to introduce itself and discover
+the gateway’s capabilities. The gateway advertises `STARTTLS`, which lets
+the sender upgrade this connection to TLS.
 
-An encrypted connection can still terminate at the wrong gateway. The
-sender needs a trusted rule for which identity to accept and what to do
-when encryption or authentication fails.
+### Follow a TLS handshake
+
+Read the sequence downwards. The first SMTP greeting and the TLS hello
+messages are visible on the network in this example. The server’s
+certificate travels inside the encrypted part of the handshake.
+
+[![An SMTP greeting and STARTTLS upgrade lead into a full TLS 1.3 handshake. After ServerHello the peers encrypt handshake messages. The sender verifies the gateway, finishes the handshake and sends EHLO again.](../../../diagrams/masterclasses/smtp-starttls.svg)](../../../diagrams/masterclasses/smtp-starttls.svg)
+
+1. **Agree on keys.** In this full TLS 1.3 exchange, `ClientHello` and
+   `ServerHello` carry temporary key shares. Each side derives handshake
+   keys. A cipher suite such as `TLS_AES_256_GCM_SHA384` specifies the
+   record protection algorithm and handshake hash. Look at the negotiated
+   group to identify the key exchange.
+2. **Verify the gateway.** The sender checks the certificate against its
+   delivery policy. It uses the certificate’s public key to verify
+   `CertificateVerify`, a signature over context that includes a hash of
+   this handshake. Copying the public certificate alone cannot produce
+   that proof.
+3. **Confirm the handshake.** Each peer checks the other’s `Finished`
+   message using a derived secret and the handshake transcript. The
+   sender then issues a fresh `EHLO` inside TLS before sending mail.
+
+**Which connection protects the message?** The negotiated TLS session
+protects the delivery to this gateway. If the gateway forwards the message,
+the next connection has its own policy and handshake. A DNSSEC signature
+on MX supplies no evidence about either session’s key exchange.
+
+See [SMTP STARTTLS](https://www.rfc-editor.org/rfc/rfc3207.html#section-4)
+and the [TLS 1.3 handshake](https://www.rfc-editor.org/rfc/rfc9846.html#section-2).
 
 ### DANE binds the gateway to a certificate or key
 
@@ -233,6 +340,11 @@ information inside it and **1** specifies SHA-256. The sender compares
 that digest with the value in DNS. Renewing a certificate with the same
 key can preserve that match. Changing the key changes the digest.
 
+For DANE end-entity usage `3`, the authenticated association supplies
+the identity check. The sender matches the presented certificate or
+key according to the TLSA fields. [RFC 7672 §3.2.1](https://www.rfc-editor.org/rfc/rfc7672.html#section-3.2.1)
+excludes the separate certificate name check in this case.
+
 **Predict the failure.** The bank deploys a new key on Friday. The only
 authenticated TLSA record still identifies the old key. Both DNS answers
 validate. A sender enforcing DANE must skip that gateway when authentication
@@ -242,7 +354,9 @@ partners might defer mail while others deliver.
 ### MTA-STS names the gateways a sender may use
 
 **Mail Transfer Agent Strict Transport Security (MTA-STS)** lets a domain
-require encrypted delivery to specified hosts with trusted certificates.
+require encrypted delivery to specified hosts. A sender enforcing that
+policy checks both the permitted MX name and a trusted certificate chain
+for the gateway’s hostname.
 
 1. A TXT record at `_mta-sts.example.org` announces the policy and its ID.
 2. The sender retrieves `https://mta-sts.example.org/.well-known/mta-sts.txt`
@@ -284,6 +398,8 @@ evidence about mail **from** the bank.
 The bank uses a billing provider. The visible From domain is `example.org`.
 The envelope sender uses `billing.example.net`, and SPF passes for that
 provider. Does the message pass DMARC?
+
+[![SPF passes for the billing provider but fails alignment with example.org. An aligned DKIM signature gives a DMARC pass. If that signature fails, DMARC fails.](../../../diagrams/masterclasses/sender-alignment.svg)](../../../diagrams/masterclasses/sender-alignment.svg)
 
 - **With a valid DKIM signature from `example.org`**, DMARC passes through
   the aligned signature.
@@ -366,6 +482,22 @@ domains. Only Cloudflare’s MX answer authenticated.
 | `cloudflare.com` | `answer` | `secure` | 4 | 7/7 | **850 A+** |
 | `badssl.com` | `answer` | `insecure` | 5 | 7/7 | **300 F** |
 
+### How the resolver feeds the report
+
+During the recursive runs the CLI started a temporary **Unbound**
+validator on the same machine. QuReddy authenticated that local DNS
+connection using a certificate created for the scan. Unbound queried
+authoritative servers over UDP or TCP and validated the DNS records
+starting at the root.
+
+[![QuReddy asks local Unbound over DNS over TLS. Unbound checks authoritative answers. Source observations feed scoring and findings in ScanResult, then native reports, CycloneDX and finding exports.](../../../diagrams/masterclasses/dns-evidence-flow.svg)](../../../diagrams/masterclasses/dns-evidence-flow.svg)
+
+Trace one answer through the [collector](../../../../src/qureddy/scanners/common/dns_query.py)
+and [report builder](../../../../src/qureddy/scanners/dns/report.py).
+The DNS observation records its source and validation result. A score
+factor can cite the observation even when it produces no finding. A
+finding can link back to that same evidence ID.
+
 The next view compares the saved reports in BreachSAFE’s KRYPTONITE
 graph. The DNS evidence establishes which routes have authenticated
 TLSA records. The gateway still has to present a matching certificate.
@@ -399,6 +531,88 @@ The `.com` branch answers **“Where should mail for Cloudflare go?”**
 The `.net` branch answers **“Which certificate or public key should the
 server present?”**
 
+### Decode the DNS messages
+
+We recorded the DNS messages for `cloudflare.com. IN MX` inside the
+QuReddy client at its connection to the local validator. The query was
+**43 bytes** and the reply was **282 bytes**. These lengths exclude TLS
+and the two-byte DNS transport length prefix. The earlier cold-cache
+diagram illustrates how a resolver obtains an answer. This capture shows
+the actual request and response on the client side.
+
+[![Captured DNS headers for ID 3C E9 and a byte map of the reply. Four MX records and one signature produce an answer count of five. OPT is in the additional section.](../../../diagrams/masterclasses/dnssec-message.svg)](../../../diagrams/masterclasses/dnssec-message.svg)
+
+1. **Match the transaction.** The first two bytes, `3c e9`, identify this
+   exchange. Both messages contain the same name, type and class. The
+   response flags `81 a0` include Recursion Available (RA) and AD.
+2. **Count the records.** The header counts questions (QD), answers (AN),
+   authority records (NS) and additional records (AR). Here those counts
+   are 1, 5, 0 and 1. The fifth answer signs the four MX records.
+3. **Read the first MX at byte 32.** The name pointer `c0 0c` jumps to
+   byte 12, where `cloudflare.com` begins. Type `00 0f` means MX. Class
+   `00 01` means Internet. The next four bytes encode a TTL of 1,800
+   seconds. The data length is 50 bytes and its first two bytes, `00 05`,
+   set preference 5.
+4. **Find the DNSSEC request.** The OPT pseudo-record carries extension
+   data for DNS (EDNS). In the query its flag bytes `80 00` set DO. The
+   advertised UDP payload size of 1,232 bytes is an EDNS field even on
+   this DNS-over-TLS connection.
+
+<details>
+<summary>Inspect all 325 bytes of the MX exchange</summary>
+
+The left column gives decimal offsets within each DNS message. The
+remaining columns show bytes in hexadecimal. IDs, record order, TTLs
+and signatures can change between lookups.
+
+```text
+Query   · 43 bytes
+000   3c e9 01 20 00 01 00 00 00 00 00 01 0a 63 6c 6f
+016   75 64 66 6c 61 72 65 03 63 6f 6d 00 00 0f 00 01
+032   00 00 29 04 d0 00 00 80 00 00 00
+
+Reply   · 282 bytes
+000   3c e9 81 a0 00 01 00 05 00 00 00 01 0a 63 6c 6f
+016   75 64 66 6c 61 72 65 03 63 6f 6d 00 00 0f 00 01
+032   c0 0c 00 0f 00 01 00 00 07 08 00 32 00 05 0a 6d
+048   78 62 2d 63 61 6e 61 72 79 06 67 6c 6f 62 61 6c
+064   07 69 6e 62 6f 75 6e 64 10 63 66 2d 65 6d 61 69
+080   6c 73 65 63 75 72 69 74 79 03 6e 65 74 00 c0 0c
+096   00 0f 00 01 00 00 07 08 00 08 00 0a 03 6d 78 61
+112   c0 39 c0 0c 00 0f 00 01 00 00 07 08 00 08 00 0a
+128   03 6d 78 62 c0 39 c0 0c 00 0f 00 01 00 00 07 08
+144   00 0f 00 05 0a 6d 78 61 2d 63 61 6e 61 72 79 c0
+160   39 c0 0c 00 2e 00 01 00 00 07 08 00 62 00 0f 0d
+176   02 00 00 07 08 6b 35 d5 0a 6b 33 15 ea 86 c9 0a
+192   63 6c 6f 75 64 66 6c 61 72 65 03 63 6f 6d 00 ff
+208   2b 12 f5 91 ad 18 07 e4 fd c6 42 5d b0 e4 dd 15
+224   2e 5e 3c eb 7e 4a 61 64 b7 ef 1e 07 b6 85 98 6a
+240   ae b3 e8 e9 77 e1 93 7a 34 ac 07 e1 d2 01 65 7a
+256   8c b2 48 5e 6b 1c 9a 18 ea 95 48 29 94 d3 25 00
+272   00 29 04 d0 00 00 80 00 00 00
+```
+
+**Exercise.** At byte 112, `c0 39` points to decimal offset 57.
+The byte `06` there introduces the six letters of `global`. The second
+MX record uses this pointer to reuse the first record’s hostname suffix.
+
+</details>
+
+See [DNS message and compression formats](https://www.rfc-editor.org/rfc/rfc1035.html#section-4.1),
+[EDNS fields](https://www.rfc-editor.org/rfc/rfc6891.html#section-6)
+and [DNS over TLS framing](https://www.rfc-editor.org/rfc/rfc7858.html#section-3.3).
+
+### Match each signature to a key
+
+[![The .com key 65344 authenticates the DS set. Child key 2371 authenticates the DNSKEY set containing key 34505, which authenticates the MX records. The MX signature key tag is 86 C9 in hexadecimal.](../../../diagrams/masterclasses/dnssec-signatures.svg)](../../../diagrams/masterclasses/dnssec-signatures.svg)
+
+At bytes 173–174, `00 0f` identifies MX as the covered type. Algorithm
+`0d` is ECDSA P-256 with SHA-256. The two time fields bound the signature’s
+validity. Bytes 189–190 contain `86 c9`, or key tag **34505**.
+The verifier uses that tag and the signer name to find a candidate key.
+It checks the signature over the canonical record set, so DNS name
+compression and the order of the returned MX records can vary.
+
 Find key tag `2371` in the parent DS and child DNSKEY records. In this
 capture the DS digest starts with `32996839`. The value computed from
 Cloudflare’s name and key starts the same way. The graph links the two
@@ -411,6 +625,7 @@ Follow `matchesKeyDigest` to see how the DS, which also covers the name,
 binds the key to this domain.
 
 See the [DNSSEC trust chain](../../../explanation/dnssec.md),
+[RRSIG data layout](https://www.rfc-editor.org/rfc/rfc4034.html#section-3.1),
 [Cloudflare’s delegation walkthrough](https://developers.cloudflare.com/dns/dnssec/troubleshooting/)
 and [RFC 4035 §5](https://www.rfc-editor.org/rfc/rfc4035.html#section-5).
 
@@ -448,13 +663,12 @@ and [QuReddy’s DANE coverage guide](../../../explanation/smtp-dane.md).
 
 We ran the same single-gateway lab twice. Each run used a fresh certificate
 and one signed `3 1 1` association. We collected the gateway’s certificate
-over SMTP STARTTLS and compared the full SHA-256 digests. The table shows
-the first 12 hexadecimal characters of each digest.
+over SMTP STARTTLS and compared the full SHA-256 digests. The selector
+`1` means the input is the certificate’s public key and algorithm
+information (SubjectPublicKeyInfo, or SPKI) in its standard DER binary
+encoding. The diagram shows the first 12 hexadecimal characters of each digest.
 
-| Lab run | Published TLSA | Live public key | DNS QuScore | DANE decision |
-| --- | --- | --- | --- | --- |
-| Matching key | `4ac532de57d4` | `4ac532de57d4` | **850 A+** | Key matches |
-| Simulated stale record | `d5480a702fe3` | `8f75ad1d341b` | **850 A+** | Skip this gateway |
+[![Both lab runs earned 850 A+. The first TLSA digest and peer key matched at 4ac532de57d4. The simulated stale digest d5480a702fe3 differed from the live key 8f75ad1d341b.](../../../diagrams/masterclasses/dane-key-match.svg)](../../../diagrams/masterclasses/dane-key-match.svg)
 
 **Why the scores match.** Both DNS scans authenticated the MX answer and
 found a usable, signed TLSA association. That earns all 125 DANE publication
@@ -492,13 +706,21 @@ question unanswered. Did BadSSL authorize this server to receive its mail?
 
 [![KRYPTONITE Evidence for MX badssl.com shows publication routes, response answer and DNSSEC insecure.](../../../images/dns/badssl-mx.png)](../../../images/dns/badssl-mx.png)
 
-QuReddy recorded **verified NSEC3 Opt-Out**. The resolver authenticated a
-signed range in the parent zone that allows insecure delegations to be
-omitted. That range leaves the individual delegation unproven. The scan
-shows where authentication stopped. It provides no evidence that anyone
-changed a message’s destination.
-[RFC 5155 §§6–7](https://www.rfc-editor.org/rfc/rfc5155.html#section-6)
-explains the distinction.
+QuReddy recorded **verified NSEC3 Opt-Out**. The parent zone signed a
+range that permits omission of unsigned delegations. The individual
+delegation remains unproven. Investigating an actual change of destination
+would require additional evidence, such as the sender’s delivery logs.
+See [RFC 5155 §§6–7](https://www.rfc-editor.org/rfc/rfc5155.html#section-6).
+
+[![With AD clear QuReddy asks for delegation evidence. An exact unsigned delegation or a verified Opt-Out span produces insecure. An inconclusive check leaves trust indeterminate. BadSSL followed the Opt-Out branch.](../../../diagrams/masterclasses/dnssec-denial.svg)](../../../diagrams/masterclasses/dnssec-denial.svg)
+
+In the BadSSL report, the MX observation contains
+`optout_span: "badssl.com"`. The [delegation check](../../../../src/qureddy/scanners/common/dns_delegation.py)
+first looks for an exact denial. For an Opt-Out interval the
+[proof verifier](../../../../src/qureddy/scanners/common/dns_optout.py)
+checks the parent’s authenticated DNSKEY set and verifies signatures on
+the SOA and NSEC3 records. The narrower claim is that the signed interval
+covers this name. The `unsigned_delegation` field stays empty.
 
 ### What would the sending server do?
 

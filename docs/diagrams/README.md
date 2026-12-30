@@ -53,6 +53,7 @@ earned 750 (A).
 - [Scanner and service map](architecture/scanner-service-map.svg)
 - [PostgreSQL QuScore before and after hybrid key exchange](architecture/postgres-quscore.svg)
 - [How a resolver finds the authoritative MX answer](masterclasses/dns-lookup.svg)
+- [DNSSEC wire exchange, signing keys, SMTP and report diagrams](guides.md#masterclasses)
 - [DNSSEC trust from root key to signed mail routes](architecture/dnssec-chain.svg)
 - [DNS control weights and eligibility for QuScore](architecture/dns-score.svg)
 - [SSH from the command handler to Rich](architecture/ssh-rich.svg)
