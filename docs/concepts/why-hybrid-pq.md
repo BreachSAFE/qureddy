@@ -104,8 +104,8 @@ shows what each client offered and what each listener answered.
 
 Both listeners present the same ML-DSA-87 certificate and offer only
 `TLS_AES_256_GCM_SHA384`. Each completed connection sends one request
-for a made-up account record with a made-up bearer token. Our lab
-client verifies the server `Finished` MAC and skips certificate
+for a fabricated account record, carrying a fabricated bearer token.
+Our lab client verifies the server `Finished` MAC and skips certificate
 validation. Run the lab yourself with OpenSSL 3.5, Wireshark’s `dumpcap`,
 Python 3.15 and `cryptography`.
 
@@ -601,9 +601,9 @@ requests, so counting the label would overstate them.
 
 ### Which sessions remain confidential
 
-Use the negotiated exchange to classify a recording. The TLS 1.2 cases
-are *protocol examples*. Frames 7 and 33 identify **lab handshakes** that
-carried made-up data only. The last row uses a *separate lab report*.
+Use the negotiated exchange to classify a recording. The TLS 1.2 rows
+describe the protocol. Frames 7 and 33 are our lab handshakes, and the
+last row comes from a *separate lab report*.
 
 | | Exchange | Exposure under the stated assumption |
 | :---: | --- | --- |
