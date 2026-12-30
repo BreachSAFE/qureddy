@@ -38,6 +38,11 @@ PostgreSQL SSLRequest before the TLS handshake.
 The server must accept an upgrade before TLS can begin. A PostgreSQL
 [`SSLRequest`](https://www.postgresql.org/docs/current/protocol-flow.html#PROTOCOL-FLOW-SSL)
 expects `S` for acceptance. SMTP uses a [`220` response to STARTTLS](https://www.rfc-editor.org/rfc/rfc3207.html#section-4).
+
+Use `scan tls HOST:587 --starttls smtp` to compare several handshakes.
+Use `scan email HOST:587` to verify the certificate and hostname on one
+[SMTP connection](cli/smtp.md#smtp-server-targets).
+
 Inspect the [evidence and coverage](#4-evidence-contract) to see which
 probes completed. The saved scores below describe the lab configurations.
 
@@ -140,50 +145,15 @@ TLS versions from the [protocol components](cbom.md#protocols).
 
 ### 3.2 PostgreSQL comparison
 
-The [archived comparison](../reports/quscore-methods.md#8-archived-scoring) used one
-PostgreSQL listener. We changed only [`ssl_groups`](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-SSL-GROUPS).
-Both scans used `--starttls postgres` and the same ML-DSA-87 server
-certificate. The TLS version and cipher suite stayed fixed.
+PostgreSQL first accepts an `SSLRequest`, then negotiates a TLS group.
+The [lab comparison](../reports/compare-scans.md#3-compare-three-postgresql-configurations)
+shows how three [`ssl_groups` settings](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-SSL-GROUPS)
+affected the selected group and the alternatives that clients could use.
 
 | Before · X25519 | After · X25519MLKEM768 |
 | :---: | :---: |
 | [![QuScore 710 B with all five factors](../images/postgres-before.png)](../images/postgres-before.png) | [![QuScore 795 A with all five factors](../images/postgres-after.png)](../images/postgres-after.png) |
 | [Download the original CBOM](../samples/tls/postgres-before.cdx.json) | [Download the hybrid CBOM](../samples/tls/postgres-after.cdx.json) |
-
-| Measurement | Before | After |
-| --- | --- | --- |
-| `ssl_groups` | `X25519:prime256v1` | `X25519MLKEM768:X25519:prime256v1` |
-| Base | 300 | 300 |
-| TLS 1.3 | +140 | +140 |
-| `TLS_AES_256_GCM_SHA384` | +110 | +110 |
-| ML-DSA-87 leaf signature | +90 | +90 |
-| Clean legacy bonus | +30 | +30 |
-| Key exchange | +40 | +125 |
-| **QuScore** | **710 (B)** | **795 (A)** |
-
-**The entire 85-point increase came from key exchange.** ML-DSA-87
-authenticated the server in both runs. Adding ML-KEM-768 raised the exchange
-contribution from 40 to 125 points. A separate probe confirmed that the
-listener still accepted X25519 alone.
-
-Setting `ssl_groups` to `MLKEM1024` raised the exchange contribution to 180.
-The [third assessment](../samples/tls/postgres-pure.cdx.json) reached
-**850 (A+)**. One TLS 1.3 handshake combined ML-KEM-1024, AES-256-GCM
-and ML-DSA-87. The same listener supplied the required leaf key and issuer
-signature and rejected TLS 1.0 through 1.2. This configuration requires a
-client that supports ML-KEM-1024.
-
-From the repository root, compare all three CBOMs. Each row identifies
-the file, factor and points.
-
-```bash
-jq -r '
-  .metadata.properties[]
-  | select(.name == "qureddy:scan.quscore_factors")
-  | .value | fromjson | .factors[]
-  | [input_filename, .factor, .points] | @tsv
-' docs/samples/tls/postgres-*.cdx.json
-```
 
 [Compare the two handshakes](../images/postgres-comparison.png) ·
 [See the ML-KEM-1024 run](../reports/sample-output.md#postgresql-over-starttls)

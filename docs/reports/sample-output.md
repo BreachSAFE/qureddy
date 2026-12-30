@@ -298,28 +298,19 @@ alone on each server. [See how fallback affects current scores](quscore.md#3-wha
 
 ### PostgreSQL over STARTTLS
 
-The [archived endpoint reports](quscore-methods.md#8-archived-scoring) compare three
-key exchange configurations on one PostgreSQL listener.
-Each run earned **670 points before key exchange**.
-The base contributed 300, TLS 1.3 added 140, AES-256-GCM added 110,
-the ML-DSA-87 certificate signature added 90 and the
-[clean legacy bonus](quscore-methods.md#clean-legacy-bonus-max-30) added 30.
-
-| Key exchange | Exchange points | Change from X25519 | QuScore |
-| --- | ---: | ---: | ---: |
-| [X25519](../samples/tls/postgres-before.cdx.json) | 40 | — | **710 (B)** |
-| [X25519MLKEM768](../samples/tls/postgres-after.cdx.json) | 125 | +85 | **795 (A)** |
-| [ML-KEM-1024 only](../samples/tls/postgres-pure.cdx.json) | 180 | +140 | **850 (A+)** |
+The [three PostgreSQL assessments](compare-scans.md#3-compare-three-postgresql-configurations)
+show what changed when the listener moved from classical key exchange
+to hybrid support and then to ML-KEM-1024 alone. The final report below
+uses the archived scoring method.
 
 ![PostgreSQL STARTTLS scored 850 (A+) with ML-KEM-1024 and an ML-DSA-87 leaf](../images/postgres-starttls.png)
 
-**How the last run earned A+.** One TLS 1.3 handshake used ML-KEM-1024,
+**How the last run earned 850 (A+).** The TLS 1.3 handshake used ML-KEM-1024,
 AES-256-GCM and an ML-DSA-87 signature. The certificate probe confirmed
-an ML-DSA-87 leaf key and issuer signature. The primary OpenSSL runtime
-confirmed that the listener rejected TLS 1.0, 1.1 and 1.2, satisfying the
-[final A+ requirement](quscore-methods.md#what-qualifies-a-tls-path-for-a-higher-grade).
+an ML-DSA-87 leaf key and issuer signature. The listener rejected TLS 1.0,
+1.1 and 1.2, earning the [30-point bonus under the archived method](quscore-methods.md#clean-legacy-bonus-max-30).
 
-[Review the PostgreSQL settings and CLI reports](../reference/starttls-profiles.md#32-postgresql-comparison)
+[View the before and after CLI reports](../reference/starttls-profiles.md#32-postgresql-comparison)
 
 ## 6. Trace certificates in container images
 

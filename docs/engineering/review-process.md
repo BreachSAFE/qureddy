@@ -21,6 +21,7 @@ describe the checks to confirm before merge.
 
 1. [Review a change](#1-review-a-change)
 2. [Check the evidence](#2-check-the-evidence)
+   - [Trace a reporting regression](#trace-a-reporting-regression)
 3. [Resolve feedback and merge](#3-resolve-feedback-and-merge)
 
 ## 1. Review a change
@@ -54,6 +55,24 @@ for three runs of the relevant tests without retries. Use separate
 invocations with `--reruns=0` to distinguish first-attempt results from
 automatic retries. See the [testing rules](coding-rules.md#section-9--testing)
 for the default behavior.
+
+### Trace a reporting regression
+
+Use reports from [one scan](../reference/cli/output.md#choose-a-destination).
+Record the command, target scope and `qureddy --version` from the environment
+that produced the result. For Docker, [record the image digest](../getting-started/docker.md#7-record-the-image-digest).
+
+[![Check coverage, then follow the observation through the assessment and the exported report.](../diagrams/reference/locate-a-regression.svg)](../diagrams/reference/locate-a-regression.svg)
+
+| First difference | Where to investigate |
+| --- | --- |
+| Missing observation | Check the collector’s [coverage receipt](../reference/json-schema.md#51-coverage-receipts) and failure category. |
+| Correct observation, unexpected grade | Compare `summary.quscore` with the [scoring rules](../reports/quscore-methods.md) for that scope. |
+| Correct JSON, different export | [Trace the finding](../reports/trace-a-finding.md) into the affected format. |
+
+Include the first differing field, expected value and observed value in the issue.
+Remove credentials and private message content. Use the [security policy](../../SECURITY.md)
+for private disclosures.
 
 ## 3. Resolve feedback and merge
 

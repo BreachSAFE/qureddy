@@ -880,7 +880,7 @@ A pipeline can evaluate the following conditions.
 
 Check both the command exit status and the assessment results before accepting a build.
 
-[Automate assessments with JSON and jq](docs/reports/ci.md) · [Exit code reference](docs/reference/exit-codes.md)
+[Automate assessments with JSON and jq](docs/reports/ci.md) · [Exit code reference](docs/reference/cli/diagnostics.md#process-status)
 
 ## 8. Installation and release verification
 

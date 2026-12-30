@@ -37,7 +37,7 @@ The listener may return a default certificate or reject the handshake.
 
 ## 2. Verify the normalized target
 
-Save the [exit code](../reference/exit-codes.md) before inspecting the
+Save the [exit code](../reference/cli/diagnostics.md#process-status) before inspecting the
 report. If the scan produced JSON, use `jq` to check the request.
 
 ```sh

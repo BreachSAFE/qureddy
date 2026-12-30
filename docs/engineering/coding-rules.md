@@ -367,7 +367,7 @@ reason for a `# noqa`. Explain the scope and reason for `# fmt: off`.
 **Rules 11.1–11.3 — Preserve the public CLI contract.** Keep library code
 free of `print()`. Check stdout, stderr and process status separately.
 Follow the [CLI rules](cli-design-rules.md) and
-[exit-code reference](../reference/exit-codes.md). A successful command
+[exit-code reference](../reference/cli/diagnostics.md#process-status). A successful command
 can report high-severity findings or incomplete coverage. QuReddy has
 no severity-based exit code.
 

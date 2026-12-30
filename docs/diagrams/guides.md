@@ -39,7 +39,7 @@ examples and the detailed flow.
 | [Verify the wheel before installation](guides/verify-wheel.svg) | [Install and troubleshoot QuReddy](../getting-started/install.md#verify-a-signed-source-archive) |
 | [A certificate policy for CI](guides/certificate-ci-policy.svg) | [Capture machine-readable output for CI](../reports/ci.md#3-branch-on-the-exit-code) |
 | [Match a finding across exports](guides/finding-identifiers.svg) | [Read QuReddy sample output](../reports/sample-output.md#trace-a-finding-across-formats) |
-| [Did the TLS change take effect?](guides/compare-tls.svg) | [Use cases and live examples](../reports/compare-scans.md#3-compare-two-scans) |
+| [Did the TLS change take effect?](guides/compare-tls.svg) | [Compare scans after a configuration change](../reports/compare-scans.md#3-compare-three-postgresql-configurations) |
 
 ## Scoring and reporting
 
@@ -109,12 +109,12 @@ or open a specific piece of evidence.
 | [Find the observations behind an annotation](reference/cbom-finding-join.svg) | [CycloneDX 1.7 CBOM reference](../reference/cbom.md#7-findings-evidence-and-verdicts) |
 | [Where multiple formats are saved](reference/report-destinations.svg) | [CLI reference](../reference/cli/output.md) |
 | [A rule, a score factor and their sources](reference/registry-lookup.svg) | [Crypto registry reference](../reference/crypto-registry.md#1-trace-a-report-field) |
-| [What to check after a command exits](reference/exit-codes.svg) | [Reference: Exit codes](../reference/exit-codes.md#3-why-these-values) |
+| [What to check after a command exits](reference/exit-codes.svg) | [CLI process status](../reference/cli/diagnostics.md#process-status) |
 | [When QuReddy retries a TLS probe](reference/tls-retries.svg) | [Failure category reference](../reference/failure-categories.md#4-retry-behavior) |
 | [Capture a machine report from the CLI](reference/host-capture.svg) | [Host integration reference](../reference/host-integration.md#4-exit-code-contract) |
 | [Resolve both asset IDs in scan.json](reference/json-links.svg) | [JSON and JSONL output reference](../reference/json-schema.md#2-top-level-fields) |
-| [Why a DNS grade may be missing](reference/ungraded-dns.svg) | [Known limitations](../reference/known-limitations.md#2-dns-and-mail) |
-| [Locate the first difference in a result](reference/locate-a-regression.svg) | [Project milestone reference](../reference/milestones.md#1-check-a-release) |
+| [Why a DNS grade may be missing](reference/ungraded-dns.svg) | [DNS and mail coverage](../reference/scan-scope.md#dns-and-mail) |
+| [Locate the first difference in a result](reference/locate-a-regression.svg) | [Trace a reporting regression](../engineering/review-process.md#trace-a-reporting-regression) |
 | [How the CLI selects a collector](reference/endpoint-dispatch.svg) | [Scanner contract](../reference/scan-contract.md#1-endpoint-commands) |
 | [Which algorithm does a field describe?](reference/algorithm-roles.svg) | [Cryptography and CBOM sources](../reference/standards.md#1-read-an-algorithm-in-a-report) |
 

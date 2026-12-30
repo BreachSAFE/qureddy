@@ -89,7 +89,7 @@ support before removing any exchange.
 
 If a vendor limits SFTP access by source IP, run QuReddy from an
 approved network or jump host. A filtered connection cannot supply
-the server’s offer list. On [exit `2`](../reference/exit-codes.md),
+the server’s offer list. On [exit `2`](../reference/cli/diagnostics.md#process-status),
 check `summary.failure_category` in the saved report before requesting
 a firewall change. The scanner can also receive a malformed SSH response.
 

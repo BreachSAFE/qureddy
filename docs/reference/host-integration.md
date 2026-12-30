@@ -65,7 +65,7 @@ require different handling.
 - **Exit 0** means the command succeeded. In single-document mode, empty
   output or a malformed document is an import error.
 - **Nonzero exit** means the command failed. Keep the original
-  [exit code](exit-codes.md) even if a valid report is available. A
+  [exit code](cli/diagnostics.md#process-status) even if a valid report is available. A
   target failure can yield a report, while invalid arguments can leave
   stdout empty.
 - **No usable document** leaves the assessment unavailable. Retain

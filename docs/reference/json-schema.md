@@ -45,7 +45,7 @@ are no receipts. The top-level fields follow this order.
 schema_version, scan, target, dependencies, coverage, assets, evidence, findings, summary
 ```
 
-Check the [exit code](exit-codes.md#2-the-codes) even when JSON parses. A
+Check the [exit code](cli/diagnostics.md#process-status) even when JSON parses. A
 failed scan can emit a complete report. Errors before scanning can leave
 standard output empty.
 
@@ -919,6 +919,6 @@ occurrence when a hash repeats.
 
 - [CLI reference](cli.md)
 - [Failure categories](failure-categories.md)
-- [Exit codes](exit-codes.md)
+- [Exit codes](cli/diagnostics.md#process-status)
 - [CBOM output](cbom.md)
 - [Machine output in CI](../reports/ci.md)

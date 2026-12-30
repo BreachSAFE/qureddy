@@ -593,7 +593,7 @@ CycloneDX metadata properties preserve the execution state:
 A completed scan can have incomplete coverage. A failed scan can still
 include a parsed certificate. [IKE silence and rejection](failure-categories.md#1-category-table)
 alone leave readiness unknown with no scan failure category. Check
-coverage and the [exit code](exit-codes.md#2-the-codes) separately.
+coverage and the [exit code](cli/diagnostics.md#process-status) separately.
 
 ## 10. Stable references and volatile fields
 

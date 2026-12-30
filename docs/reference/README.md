@@ -29,16 +29,16 @@ completed without a grade, start with [coverage and scope](#investigate-a-scan).
 | What can a command grade? | [Scanner scope and dependencies](scan-scope.md) |
 | Which fields belong in a saved DNS capture? | [Snapshot input](cli/dns-snapshots.md) and [report observations](dns-observations.md) |
 | What did DNS establish? | [DNSSEC and route evidence](../concepts/smtp-dane.md#reading-smtp-dane-coverage), [trusted validators](email-profiles.md#use-a-trusted-dns-validator) |
-| Why is the result ungraded? | [QuScore eligibility](../reports/quscore-methods.md#when-a-grade-is-missing-or-limited), [NIST categories](../reports/quscore-methods.md#nist-categories-and-quscore), [coverage limits](known-limitations.md) |
+| Why is the result ungraded? | [QuScore eligibility](../reports/quscore-methods.md#when-a-grade-is-missing-or-limited), [NIST categories](../reports/quscore-methods.md#nist-categories-and-quscore), [coverage limits](scan-scope.md#coverage-limits) |
 | What produced a finding? | [Evidence](json-schema.md#7-evidence), [registry guidance](json-schema.md#finding-registry), [scanner contract](scan-contract.md) |
 | What survives an export? | [Output formats](cli/output.md), [CycloneDX CBOM](cbom.md), [occurrence provenance](cbom-occurrence-provenance.md) |
-| What should automation check? | [Exit codes](exit-codes.md), [failure categories](failure-categories.md), [host integration](host-integration.md) |
+| What should automation check? | [Exit codes](cli/diagnostics.md#process-status), [failure categories](failure-categories.md), [host integration](host-integration.md) |
 | Where is the underlying standard? | [Standards by protocol and report field](standards.md) |
-| Where is a change tracked? | [Releases and milestones](milestones.md) |
+| Where is a change tracked? | [Latest release](https://github.com/BreachSAFE/qureddy/releases/latest) and [open milestones](https://github.com/BreachSAFE/qureddy/milestones) |
 
 ## Investigate a scan
 
-Record the [exit code](exit-codes.md#2-the-codes) before parsing a report.
+Record the [exit code](cli/diagnostics.md#process-status) before parsing a report.
 For a native scan, distinguish the command outcome from the assessment.
 
 - **Exit 0** means the command succeeded. Check [coverage](json-schema.md#51-coverage-receipts)

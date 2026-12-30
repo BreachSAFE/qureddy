@@ -38,7 +38,7 @@ such as the TLS server name.
 | [IKE](../../src/qureddy/cli/ike.py) | `IKEScanner` | Combines `IkeProbeResult` records from [the adapter](../../src/qureddy/scanners/ike/adapter.py) across probe modes into one scan. |
 
 TLS and IKE use [`_execute_scan`](../../src/qureddy/cli/_execute.py).
-The CLI maps execution failures to [exit codes](exit-codes.md). When a
+The CLI maps execution failures to [exit codes](cli/diagnostics.md#process-status). When a
 report is available, [the renderer](../../src/qureddy/cli/_render.py)
 reads the same result for every requested format.
 

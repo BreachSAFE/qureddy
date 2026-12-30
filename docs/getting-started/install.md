@@ -290,7 +290,7 @@ peer certificate check. [Compare the saved reports](../reports/html-and-pdf.md#1
 or [verify the original message](../masterclasses/email-security.md#2-verify-a-message-and-change-one-line).
 
 If the import fails, check that you saved the JSON file itself, then
-[look up the exit code](../reference/exit-codes.md). Use a new output
+[look up the exit code](../reference/cli/diagnostics.md#process-status). Use a new output
 directory for each attempt.
 
 ## 9. Upgrade or uninstall
@@ -389,7 +389,7 @@ error empty.
 
 - [Your first scan](first-scan.md)
 - [CLI reference](../reference/cli.md)
-- [Exit codes](../reference/exit-codes.md)
+- [Exit codes](../reference/cli/diagnostics.md#process-status)
 - [Scan SSH or SFTP](../scans/ssh.md)
 - [Scan an IKE endpoint](../scans/ike.md)
 - [Generate and validate a CBOM](../reports/cbom.md)

@@ -13,7 +13,7 @@
 
 Use these rules when changing command parsing, diagnostics or report
 delivery. The [CLI reference](../reference/cli.md) lists each command's
-options. The [exit codes](../reference/exit-codes.md) are part of the
+options. The [exit codes](../reference/cli/diagnostics.md#process-status) are part of the
 public interface.
 
 ## Contents

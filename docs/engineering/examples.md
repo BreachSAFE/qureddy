@@ -161,7 +161,7 @@ parsed = parse_target_or_fail(parse_target, target, sni_override=sni)
 formats and conflicting destinations. The parser handles bracketed
 IPv6 addresses and applies the internal-target setting. Send the
 result through [output dispatch](../../src/qureddy/cli/_render.py) and
-preserve the [process status](../reference/exit-codes.md).
+preserve the [process status](../reference/cli/diagnostics.md#process-status).
 
 ## 8. JSON output
 

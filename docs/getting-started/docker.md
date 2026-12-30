@@ -371,7 +371,7 @@ registries and annotates the run when the two `latest` digests differ, so the
 mirror's state is on the run page whether the mirror executed or was skipped.
 
 See [installation and troubleshooting](install.md), [CBOM reference](../reference/cbom.md),
-and [exit codes](../reference/exit-codes.md) for the surrounding contracts.
+and [exit codes](../reference/cli/diagnostics.md#process-status) for the surrounding contracts.
 
 ## 10. Read a saved email receipt
 

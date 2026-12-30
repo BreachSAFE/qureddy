@@ -81,7 +81,7 @@ leaves the algorithm and NIST level unassessed. Check the corresponding
 observations before interpreting a missing level as zero.
 
 If every attempted lookup fails to supply usable account data, the command
-returns [exit 2](../reference/exit-codes.md#2-the-codes) and retains local
+returns [exit 2](../reference/cli/diagnostics.md#process-status) and retains local
 observations. Partial account data can produce exit `0`.
 
 ## 3. HTTP transcripts

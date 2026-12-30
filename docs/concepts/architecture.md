@@ -110,7 +110,7 @@ A scan can finish with incomplete evidence. A TLS server might negotiate a
 hybrid group even when a separate certificate probe times out. The successful
 negotiation still counts. The certificate remains unassessed.
 
-- The [process exit code](../reference/exit-codes.md) tells the caller whether
+- The [process exit code](../reference/cli/diagnostics.md#process-status) tells the caller whether
   the command succeeded. IKE can exit successfully with `no_response`.
 - `scan.status` describes the run. Where present, `coverage[]` records which
   checks completed, ran partially, failed or never ran. A
