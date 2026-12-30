@@ -20,8 +20,8 @@ presented one ML-DSA-87 certificate and negotiated TLS 1.3 with
 AES-256-GCM on every connection. Two bytes of the
 [packet capture](../samples/tls/fallback/tls-fallback.pcapng) separate
 them: one session agreed on `X25519MLKEM768`, the next agreed on
-`X25519` alone. A quantum adversary who defeats X25519 can read a
-complete recording of the X25519 session while AES-256 holds.
+`X25519` alone. A quantum adversary who defeats X25519 compromises
+the X25519 session: a complete recording of it becomes readable.
 
 **We recorded that session and opened it.** One 32-byte private key
 turned its traffic into a request carrying a bearer token, as
@@ -208,8 +208,7 @@ encrypted records without changing a byte. AES-256-GCM protects
 the traffic with keys derived from this connection’s secrets.
 
 **B5 · Forward secrecy.** When an adversary can defeat X25519, the TLS
-records in a complete capture of this session lose confidentiality.
-AES-256-GCM can continue to work exactly as designed. We
+records in a complete capture of this session lose confidentiality. We
 [open such a recording](#open-the-recorded-x25519-session) below.
 
 **B6 · Server enforcement.** The listener on **port 4444** rejected
@@ -281,10 +280,10 @@ the fourth connection failed. To establish who authorized the client’s group l
 
 ### Open the recorded X25519 session
 
-**B5 makes a claim: the recording of an X25519-only session loses
-confidentiality while AES-256-GCM stays secure.** This section tests
-it. We recorded stream 1, gave the observer the single number a
-quantum computer would compute, and read the traffic.
+**B5 makes a claim: a recording of an X25519-only session loses its
+confidentiality.** This section tests it. We recorded stream 1, gave the
+observer the single number a quantum computer would compute, and read
+the traffic.
 
 **1. The observer holds a complete recording.** Every protected frame
 in stream 1 reads `Application Data`. Frames 31 and 33 also carry the
@@ -352,10 +351,10 @@ shows what the client sent: the request path and a bearer token.
 **Figure 11.** Frame 43 dissected: the request and its bearer token
 
 > [!CAUTION]
-> **AES-256 was never attacked.** The observer computed the same keys
-> the endpoints used, and the cipher decrypted for a third key holder.
-> A 256-bit cipher protects a session only as far as the exchange that
-> produced its key.
+> **The session is compromised, and its cipher held throughout.** The
+> observer computed the keys the endpoints used, so AES-256-GCM
+> decrypted for a third key holder. A 256-bit cipher protects a session
+> only as far as the exchange that produced its key.
 
 **5. The same attack stops at the hybrid session.** Stream 0 used
 X25519MLKEM768 on the same listener, and its X25519 private key is in
@@ -522,8 +521,7 @@ The decisive evidence is **which exchange established the session keys**.
 
 - **TLS 1.3 with X25519 alone.** In a full handshake *without a pre-shared
   key*, confidentiality depends on X25519. When an adversary can defeat
-  that exchange, a complete recording loses confidentiality even while
-  **AES-256-GCM remains secure**.
+  that exchange, a complete recording of that session is **readable**.
 - **TLS 1.2 with RSA key transport.** Recorded sessions become readable
   when the adversary defeats the RSA key that protected the exchange.
 
