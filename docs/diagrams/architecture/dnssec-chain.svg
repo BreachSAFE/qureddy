@@ -1,0 +1,84 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif">
+  <title id="title">How DNSSEC authenticates a mail route</title>
+  <desc id="desc">A resolver starts with the DNS root key. The root authenticates the parent zone. A signed DS record at the parent binds the domain to a DNSKEY. This key verifies the signed set of zone keys. Those keys verify the signature on the MX records. A proven missing DS breaks this chain, even if the zone signs its records.</desc>
+  <defs>
+    <linearGradient id="ground" x2="1" y2="1"><stop stop-color="#172c40"/><stop offset="1" stop-color="#0e1e2e"/></linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#7bacbd" opacity=".21"/></pattern>
+    <g id="tile" stroke-linejoin="round" stroke-width="1.6" stroke="#4e8d98">
+      <path d="M-46 5 0-19 46 5 46 19 0 43-46 19Z" fill="#163649"/>
+      <path d="M0 29V43L46 19V5Z" fill="#102336"/>
+      <path d="M-46 5 0-19 46 5 0 29Z" fill="#265669"/>
+      <path d="M-26 23-12 30" stroke="#97efd9" stroke-linecap="round" stroke-width="3"/>
+    </g>
+    <g id="path" stroke="#84e1c9" stroke-width="3" fill="none"><path d="M0 0V33m-7-7 7 7 7-7"/></g>
+  </defs>
+  <rect width="1200" height="720" rx="22" fill="url(#ground)"/>
+  <rect width="1200" height="720" rx="22" fill="url(#dots)"/>
+  <g fill="#99ebd9" font-family="monospace" font-weight="bold" font-size="17" letter-spacing="2">
+    <text x="44" y="45">BREACHSAFE  /  QUREDDY</text><text x="1154" y="45" text-anchor="end">DNSSEC</text>
+  </g>
+  <text x="42" y="99" font-size="42" font-weight="bold" fill="#fff">How a resolver verifies mail routing</text>
+  <path d="M44 125H1156" stroke="#406174"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(104 193)">
+      <use href="#tile"/>
+      <g stroke="#a2efde" stroke-width="3" fill="#173e50"><circle cy="-12" r="21"/><ellipse cy="-12" rx="10" ry="21"/><path d="M-20-12H20M-17-23H17M-17-1H17" fill="none"/></g>
+    </g>
+    <use href="#path" x="104" y="245"/>
+    <g transform="translate(104 324)">
+      <use href="#tile"/>
+      <g transform="rotate(-32)" fill="none" stroke="#a2efde" stroke-width="6"><circle cx="-9" cy="-15" r="13"/><path d="M5-15H35m-3 0v9m-10-9v6"/></g>
+    </g>
+    <use href="#path" x="104" y="376"/>
+    <g transform="translate(104 455)">
+      <use href="#tile"/>
+      <g stroke="#a2efde" stroke-width="3.5" fill="#173e50"><path d="M-19-14v-14l19-6 19 6v14Q19 3 0 12-19 3-19-14Z"/><path d="m-9 0 6 6L10-8" transform="translate(0 -10)" fill="none"/></g>
+    </g>
+    <use href="#path" x="104" y="507"/>
+    <g transform="translate(104 586)">
+      <use href="#tile"/>
+      <g stroke="#a2efde" stroke-width="3" fill="#173e50"><rect x="-23" y="-29" width="46" height="34" rx="4"/><path d="M-21-26 0-10 21-26M-21 2-6-14M21 2 6-14" fill="none"/></g>
+    </g>
+  </g>
+  <g fill="#fff" font-size="27" font-weight="bold">
+    <text x="184" y="179">1. Start at the DNS root</text>
+    <text x="184" y="310">2. Find the parent’s DS record</text>
+    <text x="184" y="441">3. Authenticate the domain’s keys</text>
+    <text x="184" y="572">4. Verify the mail routes</text>
+  </g>
+  <g fill="#d2e1eb" font-size="21">
+    <text x="184" y="212">The resolver trusts a root key. It uses the signed</text>
+    <text x="184" y="239">root records to verify the parent zone, such as .io.</text>
+    <text x="184" y="343">The parent signs a digest that binds the domain</text>
+    <text x="184" y="370">name to one of its public keys.</text>
+    <text x="184" y="474">The matching key verifies the signature over the</text>
+    <text x="184" y="501">domain’s full set of public keys (DNSKEY).</text>
+    <text x="184" y="605">A verified key checks the signature (RRSIG) over</text>
+    <text x="184" y="632">the list of receiving mail servers (MX).</text>
+  </g>
+  <rect x="730" y="158" width="426" height="218" rx="15" fill="#183e43" stroke="#397565"/>
+  <rect x="730" y="394" width="426" height="238" rx="15" fill="#392f27" stroke="#926640"/>
+  <g font-family="monospace" font-weight="bold" font-size="17" letter-spacing="1.6">
+    <text x="760" y="199" fill="#9af0cd">SECURE</text>
+    <text x="760" y="435" fill="#ffca88">INSECURE</text>
+  </g>
+  <g font-size="25" font-weight="bold" fill="#fff">
+    <text x="760" y="239">The chain verifies</text>
+    <text x="760" y="475">The parent has no DS</text>
+  </g>
+  <g font-size="21">
+    <text x="760" y="279" fill="#d0f5ec">The resolver can authenticate</text>
+    <text x="760" y="308" fill="#d0f5ec">the domain’s choice of mail</text>
+    <text x="760" y="337" fill="#d0f5ec">servers.</text>
+    <text x="760" y="515" fill="#ffe2bd">Once the resolver proves this gap,</text>
+    <text x="760" y="544" fill="#ffe2bd">it marks the route insecure.</text>
+    <text x="760" y="573" fill="#ffe2bd">The domain can still publish keys</text>
+    <text x="760" y="602" fill="#ffe2bd">and sign every answer.</text>
+  </g>
+  <path d="M44 657H1156" stroke="#406174"/>
+  <text x="44" y="696" font-size="21" fill="#d2e1eb"><tspan font-weight="bold" fill="#99ebd9">SMTP DANE</tspan>   Senders also need authenticated TLSA records to verify each receiving server’s TLS identity.</text>
+</svg>

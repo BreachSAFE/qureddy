@@ -82,7 +82,7 @@ A receipt can assert a delivery outcome.
 ## Live domain policy
 
 ```sh
-qureddy scan email example.org -vvv
+qureddy scan email example.org --format rich -vvv
 ```
 
 The [live domain check](../email-profiles.md#live-domain-checks) looks up

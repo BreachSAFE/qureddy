@@ -161,7 +161,10 @@ share a signing algorithm and retain [distinct delivery grades](../explanation/c
 | Source | What can appear in the inventory |
 | --- | --- |
 | DNS or email policy only | TXT policy findings can refer to `endpoint`. Look for the RRset digest in collector metadata. |
-| Published TLSA association | A SHA-256 or SHA-512 component for the matching method, even without a finding. The publication alone establishes neither DNSSEC trust nor a certificate match. |
+| Published TLSA association | A digest component linked to its SHA-256 or SHA-512 algorithm and the records that published it. Use the DNSSEC verdict to check trust. A certificate match requires separate evidence. |
+| DNSKEY and CDNSKEY | Public key material identified by its SHA-256 fingerprint. The domain-bound DS digest appears in the DNS observation. |
+| DS and CDS | A digest component linked to its publishing records. Standalone DNS reports can carry [the parent comparison](../explanation/dnssec.md#how-dnssec-authenticates-mail-routes) in `qureddy:dns.delegation`. |
+| Attached RRSIG | Signature material identified by fingerprint. Follow `qureddy:dns.evidence` to the signer, covered type, validity window and resolver verdict. |
 | Saved SMTP session | An observed TLS version and cipher together can produce TLS components. With no recorded group, look for the negotiation occurrence on the protocol. A STARTTLS advertisement alone leaves only context. |
 | [Verified live SMTP connection](cli/smtp.md#smtp-server-targets) | When available, `qureddy:email.smtp.negotiated_group` names the measured group. A corroborating leaf can supply `qureddy:email.smtp.issuer_algorithm` and `qureddy:email.smtp.issuer_level`. Check certificate coverage separately. |
 | Empty Postmaster page | The document can have neither `components` nor `annotations`. Check the root and coverage before interpreting the result. |

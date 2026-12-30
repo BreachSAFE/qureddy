@@ -46,6 +46,14 @@ the question, response state and derived facts while excluding raw TXT values.
   requires proof of unsigned delegation or NSEC3 Opt-Out. Local chain
   validation remains `not_run`.
 
+Standalone DNS inventory follows the mail policy questions. The
+[collector](../../src/qureddy/scanners/common/dns_inventory.py) extracts
+key and signature fingerprints into [typed observations](../../src/qureddy/core/dns_inventory.py).
+The [asset model](../../src/qureddy/core/dns_assets.py) compares parent and
+child digests and identifies cryptographic material. DNS and email share
+[finding grouping](../../src/qureddy/scanners/common/dns_crypto_findings.py)
+and [CBOM projection](../../src/qureddy/output/cbom_dns.py).
+
 ## DNS score eligibility
 
 [`assess_dns`](../../src/qureddy/core/dns_score.py) requires measurable SPF,
