@@ -70,8 +70,7 @@ ours.
   - [HTTPS interception in Kazakhstan](#https-interception-in-kazakhstan)
   - [What each peer observed](#what-each-peer-observed)
 - [1.3 What a quantum adversary changes](#13-what-a-quantum-adversary-changes)
-  - [Confidentiality of recorded sessions](#confidentiality-of-recorded-sessions)
-  - [Authentication of new connections](#authentication-of-new-connections)
+  - [Two keys, two different failures](#two-keys-two-different-failures)
   - [What forward secrecy covers](#what-forward-secrecy-covers)
   - [Which sessions remain confidential](#which-sessions-remain-confidential)
 - [1.4 How to establish the scope of exposure](#14-how-to-establish-the-scope-of-exposure)
@@ -103,9 +102,19 @@ time of transmission, so a session recorded today is judged by the
 group it agreed to then. Which records would stay confidential if the
 classical exchange failed?
 
-[Part 2](#part-2-the-same-thing-on-the-wire) answers that question on
-the wire, with a lab capture and the keys we recovered from it. Part 1
-sets out what the answer costs a service owner.
+> [!TIP]
+> **TWO CLOCKS RUN AT ONCE.**
+>
+> | | Threat | Evidence on this page |
+> | --- | --- | --- |
+> | **Today** | An interceptor or a tap copies the traffic | [1.2](#12-where-confidentiality-fails), measured by others |
+> | **Later** | A quantum adversary opens what was copied | [Part 2](#part-2-the-same-thing-on-the-wire), measured by us |
+>
+> The second clock runs on recordings the first one already made.
+
+[Part 2](#part-2-the-same-thing-on-the-wire) answers the question on the
+wire, with a lab capture and the keys we recovered from it. Part 1 sets
+out what the answer costs a service owner.
 
 ## 1.2 Where confidentiality fails
 
@@ -190,27 +199,33 @@ for future decryption. [NIST urges faster migration for high-risk systems](https
 The timing of a quantum capability remains uncertain. The exposure begins
 with the **first recording** that will still have value when it arrives.
 
-### Confidentiality of recorded sessions
+### Two keys, two different failures
 
-The decisive evidence is **which exchange established the session keys**.
+> [!WARNING]
+> **A BROKEN SIGNING KEY AND A BROKEN EXCHANGE KEY COST YOU DIFFERENT THINGS.**
+>
+> | | Key exchange | Signature |
+> | --- | --- | --- |
+> | Protects | Confidentiality of the session | Identity of the peer |
+> | Who is hurt when it falls | 🔴 **Every session already recorded** | 🟠 The next client to connect |
+> | Can you fix it later | **No.** The recordings exist | **Yes.** Reissue and re-trust |
+> | Record it as | Key transport | Authentication |
 
-- **TLS 1.3 with X25519 alone.** In a full handshake *without a pre-shared
-  key*, confidentiality depends on X25519. When an adversary can defeat
-  that exchange, a complete recording of that session is **readable**.
-- **TLS 1.2 with RSA key transport.** Recorded sessions become readable
-  when the adversary defeats the RSA key that protected the exchange.
+**Confidentiality of recorded sessions.** The decisive evidence is
+**which exchange established the session keys**. In a TLS 1.3 handshake
+*without a pre-shared key*, that is the negotiated group: when an
+adversary defeats it, a complete recording of that session is
+**readable**. A TLS 1.2 session using RSA key transport opens the same
+way, through the RSA key that protected the exchange.
 
-### Authentication of new connections
+**Authentication of new connections.** The client checks the certificate
+chain and [service name](https://www.rfc-editor.org/rfc/rfc9525.html#section-6),
+and the server’s [handshake signature](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.5.2)
+proves possession of the private key. An adversary who forges that proof
+reaches the **next** client, which can establish an encrypted connection
+to an **impostor** even over hybrid key exchange.
 
-An **RSA signing key** serves a different purpose. The client checks the
-certificate chain and [service name](https://www.rfc-editor.org/rfc/rfc9525.html#section-6).
-The server’s [handshake signature](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.5.2)
-proves possession of the corresponding private key.
-
-When an adversary can forge that proof, a client can establish an
-encrypted connection to an **impostor** even with *hybrid key exchange*.
-Record **key transport** and **authentication** separately in the inventory.
-
+> [!NOTE]
 > **Scope of both cases.** This model assumes ML-KEM, ML-DSA, the symmetric
 > primitives and the endpoints remain secure. It covers the *TLS payload*.
 > Data encrypted *separately by the application* retains that additional
@@ -230,15 +245,16 @@ A quantum adversary recomputes that key from the public share in the
 recording, so erasing it at the endpoints leaves the X25519-only
 session exposed.
 
-**A dashboard can give false assurance.** Both sessions can show
-`TLS 1.3`, `AES-256-GCM`, a verified certificate and forward secrecy.
-Which exchange protected the data? [Figure 19](#fig-19) answers it for
-our two sessions.
+> [!CAUTION]
+> **A GREEN DASHBOARD PROVES NOTHING HERE.** Both of our sessions report
+> `TLS 1.3`, `AES-256-GCM`, a verified certificate and forward secrecy.
+> One of them is readable from a recording. [Figure 19](#fig-19) shows
+> which, and why the dashboard cannot tell them apart.
 
-Record the selected group for each connection. Test the listener with
-a classical-only client as well. The first measurement tells you which
-sessions used ML-KEM. The second tells you whether the next client
-can omit it.
+Two measurements separate them. Record **the selected group** for each
+connection, which says who used ML-KEM. Then test the listener with a
+**classical-only client**, which says whether the next client can omit
+it.
 
 ### Which sessions remain confidential
 
@@ -650,10 +666,21 @@ connection failed. To establish who authorized the client’s group list, review
 
 ## 2.5 Open the recorded X25519 session
 
-**B5 makes a claim: a recording of an X25519-only session loses its
-confidentiality.** This section tests it. We recorded stream 1, gave the
-observer the single number a quantum computer would compute, and read
-the traffic.
+[Step B5](#23-the-classical-session-step-by-step) claimed that a
+recording of an X25519-only session loses its confidentiality. Here we
+test it: we recorded stream 1, handed the observer the single number a
+quantum computer would compute, and read the traffic back.
+
+> [!IMPORTANT]
+> **ONE VALUE SEPARATES CIPHERTEXT FROM PLAINTEXT.**
+>
+> | The observer has | Where it comes from |
+> | --- | --- |
+> | 🔵 The complete recording | The capture, 90 packets |
+> | 🔵 Both public key shares | Frames 31 and 33, in the clear |
+> | 🔴 The client X25519 private key | **A quantum attack.** In our lab, a saved file |
+>
+> Everything after that is public arithmetic.
 
 **1. The observer holds a complete recording.** Every protected frame
 in stream 1 reads `Application Data`. Frames 31 and 33 also carry the
