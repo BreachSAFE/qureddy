@@ -552,9 +552,23 @@ the grade in finding exports. Other IKE reports and wallet reports omit
 `quscore`. Their `quscore_reason` explains the limits of the observations.
 
 For DNS, `summary.quscore` has method `dns-policy-v1` and scope `dns`.
+The `outcome` selects a message from [`dns.policy`](../../src/qureddy/data/registry.json).
 The `headline` summarizes mail routing or the coverage gap. The `reason`
-explains what senders can verify or which record to check next. The CBOM
-carries these fields in `qureddy:scan.headline` and `qureddy:scan.quscore_reason`.
+combines `detail` and any `remediation` for readers who need a single explanation.
+
+| JSON field | CycloneDX metadata property | Nuclei event metadata |
+| --- | --- | --- |
+| `outcome` | `qureddy:scan.dns_outcome` | `qureddy:dns_outcome` |
+| `headline` | `qureddy:scan.headline` | `qureddy:headline` |
+| `reason` | `qureddy:scan.quscore_reason` | `qureddy:quscore_reason` |
+
+An insecure MX yields one **Low** finding, `dns.policy.insecure_mx`, with the MX
+evidence ID. DNSSEC and DANE can both lose points for that same delegation.
+A DNSSEC gap elsewhere yields **Low**, and incomplete DANE publication on
+authenticated routes yields **Info**. QuReddy reports the primary policy gap
+once and retains every control in the score breakdown. Nuclei emits one event
+per finding. A scan with no findings produces an empty JSONL file.
+
 Each factor's `source` matches an `evidence[].id`. Its `points` count toward
 `units` out of a `budget` of 600. When `gaps` is empty, `status` is `assessed`.
 Otherwise `status` is `insufficient`, and `score`, `raw_score` and `rating` are

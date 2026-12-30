@@ -38,7 +38,9 @@ on tunnel assessment. A partial certificate assessment can show individual
 factors without a total. Email reports identify the scope beside the grade
 and separate message inputs from the normalized score. DNS reports show
 the scanner's policy units, source IDs and coverage, including zero units.
-The scanner supplies the DNS headline and explanation. Green highlights
+The scanner supplies the DNS headline, explanation and DNSSEC and DANE labels.
+When a single policy finding repeats the headline, the coverage row carries
+its severity and evidence reference. Green highlights
 identify authenticated live answers. Imported DNSSEC labels stay neutral.
 
 TLS assessments use the score scope and signed factors from the CBOM.

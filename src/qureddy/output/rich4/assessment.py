@@ -10,10 +10,11 @@ from rich.text import Text
 
 from qureddy.core.certificate_score import CertificateScore
 from qureddy.core.coverage import CoverageState
-from qureddy.core.dns_score import DNSScore
+from qureddy.core.dns_score import DNS_POLICY, DNSScore
 from qureddy.core.email_score import DKIM_COVERAGE_MAX, MESSAGE_MAX, SIGNATURE_MAX, EmailScore
 from qureddy.core.models import AxisStatus, Readiness
 from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN, QuScoreResult
+from qureddy.core.rules import rule_text
 from qureddy.core.target_models import EmailDomainTarget
 from qureddy.core.vocabulary import SIGNATURE_ONLY_PROTOCOLS
 from qureddy.output.rich4.signature import signature_assessment
@@ -33,7 +34,7 @@ if TYPE_CHECKING:
 _SCOPE_LABELS = {
     **TLS_SCOPES,
     "certificate": "Certificate",
-    "dns": "DNS policy",
+    "dns": rule_text(DNS_POLICY, "title"),
     "offered": "SSH offers",
     "ikev1": "IKEv1 exposure",
     "message": "Email message",
@@ -57,14 +58,15 @@ def _print_assessment(console: Console, result: ScanResult, *, verbosity: int) -
         console.print(tls_panel(result, score, grade))
         console.print(tls_breakdown(score, show_sources=verbosity > 0))
     else:
-        title = "Assessment"
+        title = rule_text(DNS_POLICY, "assessment") if isinstance(score, DNSScore) else "Assessment"
         rows.append(("QuScore", grade))
     risk, methods = signature_assessment(summary.signature_exposure)
     if risk is not None:
         rows.append(("Signature forgery", risk))
     if not isinstance(score, QuScoreResult):
         rows.extend(_score_details(result, minimal=minimal))
-    rows.append(_readiness_row(result))
+    if not isinstance(score, DNSScore):
+        rows.append(_readiness_row(result))
     if not isinstance(score, QuScoreResult):
         severity = _severity_value(summary.highest_severity, summary.finding_count)
         rows.append(("Highest severity", severity))
@@ -81,7 +83,7 @@ def _score_details(result: ScanResult, *, minimal: bool) -> Iterator[tuple[str, 
     summary = result.summary
     score = summary.quscore
     if isinstance(score, DNSScore):
-        yield "DNS policy", score.headline
+        yield _SCOPE_LABELS["dns"], score.headline
         yield "Direct publication", score.publication
         yield "Coverage", score.coverage
     elif minimal:
@@ -89,7 +91,9 @@ def _score_details(result: ScanResult, *, minimal: bool) -> Iterator[tuple[str, 
     if isinstance(score, CertificateScore):
         yield "Purpose", score.purpose
     if isinstance(score, DNSScore):
-        yield "Details", score.reason
+        yield "Details", score.detail
+        if score.remediation:
+            yield "Action", score.remediation
     elif score is not None and summary.quscore_reason:
         yield "Limitation", styled(summary.quscore_reason, "yellow")
     if (policy := summary.policy_score) is not None:
@@ -267,8 +271,6 @@ def _print_endpoint_observations(console: Console, summary: ScanSummary) -> None
 def _readiness_row(result: ScanResult) -> tuple[str, Text]:
     """Use the scoped assessment before falling back to the readiness vocabulary."""
     summary = result.summary
-    if isinstance(score := summary.quscore, DNSScore):
-        return "Quantum readiness", Text(score.readiness_scope)
     readiness = summary.readiness
     if result.target.scheme in {"cert", "email"} and summary.interpretation is not None:
         return "Readiness", styled(summary.interpretation.headline, outcome_style(readiness))

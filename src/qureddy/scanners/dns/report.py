@@ -19,7 +19,7 @@ from qureddy.core.models import FailureCategory, Readiness, ScanResult, ScanSumm
 from qureddy.core.target_models import DNSDomainTarget
 from qureddy.scanners.common.assets import build_domain_asset
 from qureddy.scanners.common.dns_evidence import dns_attempts, dns_collection_coverage, dns_evidence
-from qureddy.scanners.common.dns_findings import dns_findings
+from qureddy.scanners.common.dns_findings import dns_findings, policy_findings
 from qureddy.scanners.common.dns_routes import mail_records
 from qureddy.scanners.common.metadata import build_inventory_metadata
 from qureddy.scanners.common.receipts import decode_receipt
@@ -115,6 +115,7 @@ def _report(
     evidence = tuple(dns_evidence(records, asset))
     findings = tuple(dns_findings(evidence, resolved=resolved, recipient=target.host))
     score = score_dns(target.host, evidence, live=resolved)
+    findings += tuple(policy_findings(score, evidence))
     result = ScanResult(
         target=target,
         assets=(asset,),

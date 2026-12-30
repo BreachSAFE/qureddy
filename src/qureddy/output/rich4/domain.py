@@ -10,11 +10,13 @@ from rich import box
 from rich.table import Table
 from rich.text import Text
 
-from qureddy.output.rich4.styles import severity_style
+from qureddy.output.rich4.styles import severity_style, styled
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from qureddy.core.dns import DNSObservation
-    from qureddy.core.models import ScanResult
+    from qureddy.core.models import Finding, ScanResult
 
 
 def domain_table(title: str, domain: str) -> Table:
@@ -47,6 +49,16 @@ def _publication_details(name: Text, row: DNSObservation) -> None:
         name.append(f"\niodef schemes · {', '.join(caa.iodef_schemes)}")
 
 
+def dns_findings(findings: Sequence[Finding]) -> Table:
+    """Leave room for the DNS owner and observation at the standard terminal width."""
+    table = Table("Severity", "Rule", "Observation", box=box.SIMPLE_HEAD, pad_edge=False)
+    for item in findings:
+        table.add_row(
+            styled(item.severity, severity_style(item.severity)), item.rule_id, Text(item.title)
+        )
+    return table
+
+
 def dns_observations(result: ScanResult, *, detail: bool) -> Table:
     """Present provider-reported DNSSEC status without claiming local chain validation."""
     table = domain_table("DNS observations", result.target.host)
@@ -54,6 +66,7 @@ def dns_observations(result: ScanResult, *, detail: bool) -> Table:
     table.add_column("Type")
     table.add_column("Response")
     table.add_column("Reported DNSSEC")
+    live = any(receipt.collector == "DNS" for receipt in result.coverage)
     # A resolver diagnostic can accompany an indeterminate verdict. Keep both visible.
     alerts = {
         ref: item.severity
@@ -69,7 +82,12 @@ def dns_observations(result: ScanResult, *, detail: bool) -> Table:
             if detail:
                 _publication_details(name, row)
                 name.append(f"\n{row.source} · {row.observed_at.isoformat()}", style="dim")
-            table.add_row(name, row.rrtype, row.status, row.dnssec)
+            verdict = Text(row.dnssec)
+            if live and row.status != "error":
+                verdict.stylize(
+                    {"secure": "green", "insecure": "yellow", "bogus": "red"}.get(row.dnssec, "")
+                )
+            table.add_row(name, row.rrtype, row.status, verdict)
     return table
 
 

@@ -330,14 +330,14 @@
     {{end}}
 
     {{else if .DNSPolicy}}
-    {{if .DNSPolicy.Publication}}
+    {{if and .DNSPolicy.Publication .DNSPolicy.DNSSECLabel .DNSPolicy.DANELabel}}
     <section class="report-band report-path">
       {{$dnssec := .DNSPolicy.Control "dnssec"}}
       {{$dane := .DNSPolicy.Control "dane"}}
       <div class="{{$dnssec}}"><span class="report-label">DNSSEC</span>
-        <strong>{{if eq $dnssec "positive"}}Authenticated{{else if $dnssec}}Incomplete chain{{else}}Unverified{{end}}</strong></div>
+        <strong>{{.DNSPolicy.DNSSECLabel}}</strong></div>
       <div class="{{$dane}}"><span class="report-label">SMTP DANE</span>
-        <strong>{{if eq $dane "positive"}}All routes covered{{else if $dane}}Incomplete{{else}}Unverified{{end}}</strong></div>
+        <strong>{{.DNSPolicy.DANELabel}}</strong></div>
       <div><span class="report-label">Coverage</span><strong>{{.DNSPolicy.Coverage}}</strong></div>
       {{with .InventoryLevels}}<div><span class="report-label">NIST inventory</span><strong>{{.}}</strong></div>{{end}}
     </section>
@@ -494,6 +494,8 @@
 
 
     {{$gaps := .CoverageGaps}}
+    {{/* A single policy finding already has its title and action in the DNS summary. */}}
+    {{$inline := and .DNSPolicy (eq (len .Findings) 1) (eq (index .Findings 0).RuleID "dns.policy")}}
     <section class="report-coverage">
       <div class="report-line">
         {{if or $gaps .Scan.FailureCategory}}
@@ -504,14 +506,14 @@
         <strong class="report-label">{{if .DNSPolicy}}SPF · DMARC · MTA-STS · TLS-RPT · CAA{{else if .Coverage}}Scan coverage{{else if .TLS}}Coverage not recorded{{else}}Scan {{.Scan.Status}}{{end}}</strong>
         {{end}}
         {{if or (not .DNSPolicy) .Findings}}
-        <small>{{.Scan.FindingCount}} finding{{if ne .Scan.FindingCount "1"}}s{{end}}{{with .Scan.HighestSeverity}} · Highest severity {{.}}{{end}}</small>
+        <small>{{.Scan.FindingCount}} finding{{if ne .Scan.FindingCount "1"}}s{{end}}{{with .Scan.HighestSeverity}} · Highest severity {{.}}{{end}}{{if $inline}} · {{(index .Findings 0).EvidenceLabel}}{{end}}</small>
         {{end}}
       </div>
       {{with .Scan.FailureCategory}}<p>Scan status · {{$.Scan.Status}}{{if ne . $.Scan.Status}} &nbsp; / &nbsp; {{.}}{{end}}</p>{{end}}
       {{range $gaps}}<p>{{.}}</p>{{end}}
       {{if .DNSPolicy}}{{with .DNSPolicy.Publication}}<div>{{.}}</div>{{end}}{{end}}
     </section>
-    {{if .Findings}}
+    {{if and .Findings (not $inline)}}
     <section class="finding-list">
       <h2>Findings</h2>
       <table class="report-table findings">

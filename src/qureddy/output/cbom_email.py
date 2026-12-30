@@ -91,6 +91,10 @@ def _add_domain_scores(bom: Bom, result: ScanResult) -> None:
     if isinstance(score := result.summary.quscore, DNSScore):
         factors = score.model_dump_json(include={"factors"})
         bom.metadata.properties.add(Property(name="qureddy:dns.policy_factors", value=factors))
+        for control in ("dnssec", "dane"):
+            bom.metadata.properties.add(
+                Property(name=f"qureddy:dns.{control}_label", value=score.control_label(control))
+            )
     if policy := result.summary.policy_score:
         bom.metadata.properties.add(
             Property(name="qureddy:email.policy_score", value=policy.model_dump_json())

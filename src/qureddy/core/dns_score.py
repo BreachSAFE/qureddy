@@ -14,12 +14,25 @@ from .dns_publication import SMTP_PREFIX, route_digest
 from .email_routes import smtp_tlsa_state
 from .quscore import QuRating, rating_from_score
 from .quscore_factors import ScoreCategory, ScoreFactor
+from .rules import rule_text
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from .dns import DNSObservation
     from .models import Evidence
+
+DNS_POLICY = "dns.policy"
+type DNSOutcome = Literal[
+    "saved",
+    "lookup_failed",
+    "null_mx",
+    "incomplete",
+    "insecure_mx",
+    "dnssec_gap",
+    "dane_gap",
+    "dane_complete",
+]
 
 type _Index = dict[tuple[str, str], tuple[str, DNSObservation]]
 _LABELS = {
@@ -44,8 +57,24 @@ class DNSScore(BaseModel):
     method: Literal["dns-policy-v1"]
     scope: Literal["dns"] = "dns"
     factors: list[ScoreFactor]
+    outcome: DNSOutcome
     headline: str
-    reason: str
+    detail: str
+    remediation: str | None = None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def reason(self) -> str:
+        """Keep the observation and the action separate for finding importers."""
+        return f"{self.detail} {self.remediation}" if self.remediation else self.detail
+
+    def control_label(self, category: Literal["dnssec", "dane"]) -> str:
+        """A measured zero is a gap. Missing evidence has no trust verdict."""
+        for factor in self.factors:
+            if factor.category == category:
+                state = "verified" if factor.points else "gap"
+                return rule_text(DNS_POLICY, f"{category}_{state}")
+        return rule_text(DNS_POLICY, "unverified")
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -119,6 +148,8 @@ class DNSScore(BaseModel):
     def metadata(self) -> dict[str, str | int]:
         """Publish measured zeros, omitting any unassessed control."""
         fields: dict[str, str | int] = {
+            "headline": self.headline,
+            "dns_outcome": self.outcome,
             "quscore_method": self.method,
             "quscore_scope": self.scope,
             "quscore_status": self.status,
@@ -219,63 +250,72 @@ def _dane(rows: _Index, domain: str) -> ScoreFactor | None:
     return _factor("dane", routes[0][1], "usable TLSA on every selected route", MAX_POINTS["dane"])
 
 
-def _summary(
-    rows: _Index,
-    domain: str,
-    decisions: Mapping[str, ScoreFactor | None],
-    *,
-    live: bool,
-) -> tuple[str, str]:
-    """Describe the measured publication and its effect on senders using DANE."""
+def _outcome(
+    rows: _Index, domain: str, decisions: Mapping[str, ScoreFactor | None], *, live: bool
+) -> DNSOutcome:
+    """An insecure MX already explains the DANE gap. Report that cause once."""
     if not live:
-        return "Saved DNS records", "Run a live DNS check to verify the signatures and mail routes."
+        return "saved"
     if not any(row.usable_response for _, row in rows.values()):
-        return "DNS lookups failed", "The resolver returned no usable answers."
-    gaps = [_LABELS[k] for k in MAX_POINTS if decisions.get(k) is None]
+        return "lookup_failed"
     mx = rows.get((domain, "MX"))
-    publication = mx[1].publication if mx else None
-    if publication and publication.state == "null_mx":
-        return "Null MX record published", "The domain signals that it accepts no inbound mail."
-    if gaps:
-        reason = "Unresolved controls include " + ", ".join(gaps) + "."
-        if any(row.source == "system-resolver" for _, row in rows.values()):
-            reason += " Use Unbound or configure a trusted DNS validator."
-        return "DNS assessment incomplete", reason
-    if mx is None:
-        raise ValueError("complete DNS assessment requires MX evidence")
-    return _routing_summary(mx[1], decisions)
+    if mx and mx[1].publication and mx[1].publication.state == "null_mx":
+        return "null_mx"
+    dane = decisions.get("dane")
+    if mx and mx[1].dnssec == "insecure" and dane is not None:
+        return "insecure_mx"
+    return _coverage_outcome(decisions)
 
 
-def _routing_summary(
-    mx: DNSObservation, decisions: Mapping[str, ScoreFactor | None]
-) -> tuple[str, str]:
-    """Name the trust boundary before describing individual mail routes."""
-    if mx.dnssec == "insecure":
-        zone = mx.unsigned_delegation or mx.optout_span or mx.name
-        return (
-            "Mail routing lacks DNSSEC protection",
-            "Senders cannot verify the MX records through DNSSEC. Check the DS record "
-            f"for {zone} with the domain registrar.",
-        )
+def _coverage_outcome(decisions: Mapping[str, ScoreFactor | None]) -> DNSOutcome:
+    """Only a complete set of controls supports the all-routes verdict."""
+    if any(decisions.get(k) is None for k in MAX_POINTS):
+        return "incomplete"
     if (dnssec := decisions.get("dnssec")) and dnssec.points == 0:
-        return (
-            "DNSSEC coverage is incomplete",
-            "Check the delegation for each policy record marked insecure.",
-        )
+        return "dnssec_gap"
     if (dane := decisions.get("dane")) and dane.points == 0:
-        return (
-            "DANE coverage is incomplete",
-            "Check DNSSEC and the TLSA records for each mail server on port 25.",
-        )
-    publication = mx.publication
-    if not publication or not publication.route_digests:
-        raise ValueError("DANE coverage requires published mail routes")
-    count = len(publication.route_digests)
-    routes = "the mail route" if count == 1 else f"all {count} mail routes"
-    return (
-        f"DANE covers {routes}",
-        "DNSSEC authenticates the mail routes and TLSA records. Senders using DANE "
-        "can verify the receiving server before delivering mail.",
+        return "dane_gap"
+    return "dane_complete"
+
+
+def _assessment(
+    rows: _Index, domain: str, decisions: Mapping[str, ScoreFactor | None], *, live: bool
+) -> DNSScore:
+    """Resolve wording once, before any format or finding selects its fields."""
+    outcome = _outcome(rows, domain, decisions, live=live)
+
+    def text(field: str, **values: str) -> str:
+        return rule_text(DNS_POLICY, field, outcome=outcome, **values)
+
+    action = None
+    if outcome == "dane_complete":
+        publication = rows[domain, "MX"][1].publication
+        if not publication or not publication.route_digests:
+            raise ValueError("DANE coverage requires published mail routes")
+        count = len(publication.route_digests)
+        headline = text("single") if count == 1 else text("headline", count=str(count))
+    else:
+        headline = text("headline")
+
+    if outcome == "incomplete":
+        gaps = [_LABELS[k] for k in MAX_POINTS if decisions.get(k) is None]
+        detail = text("detail", gaps=", ".join(gaps))
+        if any(row.source == "system-resolver" for _, row in rows.values()):
+            action = text("resolver_action")
+    else:
+        detail = text("detail")
+    if outcome == "insecure_mx":
+        mx = rows[domain, "MX"][1]
+        action = text("remediation", zone=mx.unsigned_delegation or mx.optout_span or mx.name)
+    elif outcome in {"dnssec_gap", "dane_gap"}:
+        action = text("remediation")
+    return DNSScore(
+        method=DNS_METHOD,
+        outcome=outcome,
+        headline=headline,
+        detail=detail,
+        remediation=action,
+        factors=[factor for key in MAX_POINTS if (factor := decisions.get(key)) is not None],
     )
 
 
@@ -298,9 +338,7 @@ def assess_dns(domain: str, rows: Mapping[str, DNSObservation], *, live: bool) -
     if live:
         decisions["dnssec"] = _trust(index, [*direct.values(), (domain, "MX")])
         decisions["dane"] = _dane(index, domain)
-    factors = [factor for key in MAX_POINTS if (factor := decisions.get(key)) is not None]
-    headline, reason = _summary(index, domain, decisions, live=live)
-    return DNSScore(method=DNS_METHOD, factors=factors, headline=headline, reason=reason)
+    return _assessment(index, domain, decisions, live=live)
 
 
 def score_dns(domain: str, evidence: Sequence[Evidence], *, live: bool) -> DNSScore:

@@ -152,6 +152,8 @@ const (
 // DNSPolicy keeps policy publication, assessment coverage and quantum scope
 // separate. The engine owns their wording even when no grade is available.
 type DNSPolicy struct {
+	DNSSECLabel string        `json:"-"`
+	DANELabel   string        `json:"-"`
 	Units       string        `json:"-"`
 	Budget      string        `json:"-"`
 	Publication string        `json:"-"`
@@ -183,6 +185,8 @@ func (rd *ReportData) readDetails(props map[string]string) error {
 		return fmt.Errorf("DNS policy requires a DNS assessment")
 	}
 	policy := &DNSPolicy{
+		DNSSECLabel: props["qureddy:dns.dnssec_label"],
+		DANELabel:   props["qureddy:dns.dane_label"],
 		Units:       props["qureddy:scan.quscore_units"],
 		Budget:      props["qureddy:scan.quscore_budget"],
 		Publication: strings.TrimSpace(props["qureddy:scan.quscore_publication"]),
