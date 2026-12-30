@@ -33,7 +33,7 @@ The [first scan tutorial](first-scan.md) grades a different certificate, an RSA 
 | --- | --- |
 | Docker and a terminal | [Pull the image, mount input files and save reports](docker.md) |
 | A local CLI environment | [Verify the signed release and install QuReddy](install.md) |
-| A saved assessment | [Open the HTML and PDF side by side](../reports/html-and-pdf.md) |
+| A saved assessment | [Compare the saved report formats](../reports/trace-a-finding.md#how-findings-appear-in-each-export) |
 
 ## Assess a service
 
