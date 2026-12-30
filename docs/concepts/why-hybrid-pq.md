@@ -19,9 +19,9 @@ a connection vulnerable to harvest now, decrypt later.** Our lab server
 presented one ML-DSA-87 certificate and negotiated TLS 1.3 with
 AES-256-GCM on every connection. Two bytes of the
 [packet capture](../samples/tls/fallback/tls-fallback.pcapng) separate
-them: frame 7 selected `X25519MLKEM768`, frame 33 selected `X25519`
-alone. A quantum adversary who defeats X25519 can read a complete
-recording of the X25519 session while AES-256 holds.
+them: one session agreed on `X25519MLKEM768`, the next agreed on
+`X25519` alone. A quantum adversary who defeats X25519 can read a
+complete recording of the X25519 session while AES-256 holds.
 
 **We recorded that session and opened it.** One 32-byte private key
 turned its traffic into a request carrying a bearer token.
@@ -78,14 +78,52 @@ of a service owner is whether to accept an X25519-only connection today.
 
 A passive observer can copy encrypted traffic while both endpoints
 report success. Which records would remain confidential if the classical
-exchange failed? In our lab we compared two full handshakes on the same
-listener, each without a pre-shared key.
-Our [lab capture](../samples/tls/fallback/tls-fallback.pcapng) contains **90 loopback
-packets** across four connection attempts. Three handshakes completed
-and each carried **one request** for a made-up account record. The
-fourth ended in a fatal alert. The diagrams show what a passive
-observer holds, and we [read one of those requests](#open-the-recorded-x25519-session)
-from the recording.
+exchange failed? To find out we built a lab where one server answers
+both kinds of client.
+
+**Our lab.** Everything runs on loopback on one machine.
+[`run_lab.sh`](../samples/tls/fallback/run_lab.sh) starts the capture,
+two OpenSSL 3.5 listeners and four client connections.
+
+[![The lab: a client connects four times over loopback while dumpcap records every packet. Port 4443 completes a hybrid session in frames 5 and 7 and accepts X25519 alone in frames 31 and 33. Port 4444 completes a hybrid session in frames 57 and 59 and answers the X25519-only offer in frame 83 with a fatal alert in frame 85.](../diagrams/explanation/tls-fallback-lab.svg)](../diagrams/explanation/tls-fallback-lab.svg)
+
+| Stream | Client offers | Listener | Result | Hellos and request |
+| ---: | --- | --- | --- | --- |
+| 0 | X25519MLKEM768 | 4443 | 🟢 Handshake and request | 5 → 7, request 17 |
+| **1** | **X25519** | **4443** | 🔴 **Handshake and request** | **31 → 33, request 43** |
+| 2 | X25519MLKEM768 | 4444 | 🟢 Handshake and request | 57 → 59, request 69 |
+| 3 | X25519 | 4444 | 🟢 Fatal alert 40 | 83 → 85 |
+
+Both listeners present the same ML-DSA-87 certificate and offer only
+`TLS_AES_256_GCM_SHA384`. Each completed connection sends one request
+for a made-up account record with a made-up bearer token. Our lab
+client verifies the server `Finished` MAC and skips certificate
+validation. Run the lab yourself with OpenSSL 3.5, Wireshark’s `dumpcap`,
+Python 3.15 and `cryptography`.
+
+```sh
+sh run_lab.sh /tmp/tls-fallback-lab
+```
+
+The [capture](../samples/tls/fallback/tls-fallback.pcapng) holds **90
+loopback packets**, and every frame number on this page refers to it.
+
+**Frame 7 is where the decision lands.** `dumpcap` numbers each packet
+it writes, 1 to 90. Frame 7 is the seventh: **4,152 bytes** from port
+**4443** back to the hybrid client, carrying the ServerHello that names
+the group for the rest of that session. Frame 33 is the same reply to
+the X25519-only client, the same length, with two bytes changed.
+
+| Frame | Direction | Carries | Session |
+| ---: | --- | --- | --- |
+| 5 | client → 4443 | ClientHello offering X25519MLKEM768 | Stream 0 |
+| **7** | **4443 → client** | **ServerHello selecting `0x11EC`** | **Stream 0** |
+| 31 | client → 4443 | ClientHello offering X25519 alone | Stream 1 |
+| **33** | **4443 → client** | **ServerHello selecting `0x001D`** | **Stream 1** |
+
+Sections A and B follow those two sessions. Later we
+[read one of their requests](#open-the-recorded-x25519-session) from
+the recording.
 
 ### A. How hybrid TLS protects a recording
 
@@ -220,32 +258,8 @@ the fourth connection failed. To establish who authorized the client’s group l
 
 **B5 makes a claim: the recording of an X25519-only session loses
 confidentiality while AES-256-GCM stays secure.** This section tests
-it. We recorded that session, gave the observer the single number a
+it. We recorded stream 1, gave the observer the single number a
 quantum computer would compute, and read the traffic.
-
-**Our lab.** Everything runs on loopback on one machine.
-[`run_lab.sh`](../samples/tls/fallback/run_lab.sh) starts the capture,
-two OpenSSL 3.5 listeners and four client connections.
-
-[![The lab: a client connects four times over loopback while dumpcap records every packet. Port 4443 completes a hybrid session in frames 5 and 7 and accepts X25519 alone in frames 31 and 33. Port 4444 completes a hybrid session in frames 57 and 59 and answers the X25519-only offer in frame 83 with a fatal alert in frame 85.](../diagrams/explanation/tls-fallback-lab.svg)](../diagrams/explanation/tls-fallback-lab.svg)
-
-| Stream | Client offers | Listener | Result | Hellos and request |
-| ---: | --- | --- | --- | --- |
-| 0 | X25519MLKEM768 | 4443 | 🟢 Handshake and request | 5 → 7, request 17 |
-| **1** | **X25519** | **4443** | 🔴 **Handshake and request** | **31 → 33, request 43** |
-| 2 | X25519MLKEM768 | 4444 | 🟢 Handshake and request | 57 → 59, request 69 |
-| 3 | X25519 | 4444 | 🟢 Fatal alert 40 | 83 → 85 |
-
-Both listeners present the same ML-DSA-87 certificate and offer only
-`TLS_AES_256_GCM_SHA384`. Each completed connection sends one request
-for a made-up account record with a made-up bearer token. Our lab
-client verifies the server `Finished` MAC and skips certificate
-validation. Run the lab yourself with OpenSSL 3.5, Wireshark’s `dumpcap`,
-Python 3.15 and `cryptography`.
-
-```sh
-sh run_lab.sh /tmp/tls-fallback-lab
-```
 
 **1. The observer holds a complete recording.** Every protected frame
 in stream 1 reads `Application Data`. Frames 31 and 33 also carry the
