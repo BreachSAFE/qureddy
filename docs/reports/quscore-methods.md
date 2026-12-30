@@ -44,7 +44,8 @@ observations before attributing a change to the server.
 | --- | --- | --- |
 | **689 B · Limited** | A TLS ceiling reduced the published score. | Compare `raw_score` and `ceiling`. |
 | **610 · Provisional** | The [Caddy scan](../samples/tls/caddy-local.cdx.json) measured transport but could not identify a unique endpoint leaf. | Check certificate evidence. The rating is `null`. |
-| **Ungraded · DNS** | At least one required control remains unresolved. | Read `coverage` and `gaps`. |
+| **506 · Provisional DNS** | [Five measured controls](../masterclasses/dns-security.md#why-506-can-be-provisional) earned 225 units. DNSSEC and DANE remain open. | Check `gaps` and `completion_max`. |
+| **Insufficient · DNS** | No control could be assessed. | Check `coverage`. Both `score` and `rating` are `null`. |
 | **Inventory only** | Wallet, directory and image scans report evidence without a numeric grade. | Review signing evidence, components and asset locations. |
 
 A **measured zero** and a **missing observation** have different meanings.
@@ -509,7 +510,7 @@ One has a measured zero. The other has an unresolved control.
 | DANE | 125 |
 | **Total** | **600** |
 
-[Saved snapshots](../reference/cli/dns-snapshots.md#saved-dns-snapshots) can establish
+[Saved snapshots](../reference/cli/dns.md#saved-dns-snapshots) can establish
 up to **375 publication units**. The remaining 225 require live evidence.
 A proven unsigned delegation can establish a zero. A missing authenticated
 data flag alone leaves trust unresolved.

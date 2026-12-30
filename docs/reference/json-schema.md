@@ -132,7 +132,7 @@ and negotiated evidence to establish whether the session succeeded.
 
 The [DNS report model](../concepts/dns-evidence.md) uses an internal
 identifier such as `qureddy:dns:qureddy.test` for both a
-[live domain](cli/dns.md#mail-domain-dns) and a [saved snapshot](cli/dns-snapshots.md#saved-dns-snapshots).
+[live domain](cli/dns.md#mail-domain-dns) and a [saved snapshot](cli/dns.md#saved-dns-snapshots).
 For `scan cert`, `original_input` and `host` carry the resolved source path.
 The locator identifies the file or directory with `cert://`. Port and SNI
 are null. The endpoint defaults below apply only to connection targets.
@@ -222,7 +222,7 @@ It is not a favorable or unfavorable result.
 | `evidence_type` | string | Producer-defined evidence class |
 | `email` | optional object | DKIM signature, delivery context, MTA-STS retrieval or saved Postmaster report |
 | `dns` | optional object | Owner, record type, response state, reported DNSSEC status, observation time, source and optional TTL. Positive answers include `rrset_sha256`. Failed lookups may include numeric `ede_codes`. Raw record values and resolver error text are excluded. |
-| `dns.source` | string | Observation source. Live validation uses `loopback-pinned-dnskey` or `loopback-validating-resolver`. A [saved snapshot](cli/dns-snapshots.md#saved-dns-snapshots) cannot establish live trust. |
+| `dns.source` | string | Observation source. Live validation uses `loopback-pinned-dnskey` or `loopback-validating-resolver`. A [saved snapshot](cli/dns.md#saved-dns-snapshots) cannot establish live trust. |
 | `dns.ds_queries`, `dns.dnskey_queries` | optional arrays | Names queried for DS and DNSKEY records during validation |
 | `dns.keys[]`, `dns.delegations[]` | optional arrays | [Public key fingerprints and delegation digests](dns-observations.md#public-observation-fields) published in the answer |
 | `dns.delete_signal` | optional boolean | Present and true for a recognized CDS or CDNSKEY deletion request. Such an answer omits both inventory arrays. |

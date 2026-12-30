@@ -31,6 +31,7 @@ verification.
 8. [NSEC3 Opt-Out](#nsec3-opt-out)
 9. [Extended DNS Errors](#extended-dns-errors)
 10. [How DNSSEC authenticates mail routes](#how-dnssec-authenticates-mail-routes)
+11. [Which algorithm needs replacing?](#which-algorithm-needs-replacing)
 
 ## From DNS query to PDF
 
@@ -218,10 +219,30 @@ digests. QuReddy omits the field when it cannot compare them. A registrar
 needs consistent evidence across authoritative servers before changing
 the delegation. See [RFC 9975](https://www.rfc-editor.org/rfc/rfc9975.html).
 
-**Why a score can be provisional.** A domain can publish a DMARC reject policy
-and earn 150 publication units while DNSSEC trust for its TXT answer remains
-unresolved. A failed TLSA lookup can also leave DANE unresolved. With five
-of seven controls measured, QuReddy shows a provisional score and the
-remaining controls. A proven unsigned delegation earns a measured zero.
+## Which algorithm needs replacing?
+
+Read the **record type and field** before looking up an algorithm number.
+A `1` in the delegation digest field and a `1` in a TLSA matching field
+select different hashes.
+
+| Field | Example | What to inspect |
+| --- | --- | --- |
+| RRSIG algorithm | `5` means RSA with SHA-1 | The zone operator chooses how to sign a set of records. Inspect the signature covering MX. |
+| DS or CDS digest type | `1` means SHA-1 | The parent publishes DS. The child can request a change through CDS. Compare the digest of the owner name and DNSKEY with the published DS. |
+| TLSA matching type | The final `1` in `3 1 1` means SHA-256 | The mail provider identifies a gateway key. [Recompute the digest](smtp-dane.md#calculate-the-association-data) from the certificate. |
+
+[RFC 9904](https://www.rfc-editor.org/rfc/rfc9904.html) makes the IANA
+[signing algorithm](https://www.iana.org/assignments/dns-sec-alg-numbers/dns-sec-alg-numbers.xhtml)
+and [delegation digest](https://www.iana.org/assignments/ds-rr-types/ds-rr-types.xhtml)
+registries the source for current guidance. Check the **creation** and
+**validation** columns separately. [RFC 9905 §2](https://www.rfc-editor.org/rfc/rfc9905.html#section-2)
+prohibits new RSA/SHA-1 signatures with algorithms 5 and 7. Validators
+still need to support verification. An authenticated answer can therefore
+carry a method the signer must retire.
+
+QuReddy reports a SHA-1 DS or CDS digest as `dns.dnssec.weak_ds_digest`
+(CWE-328). A SHA-1 digest in that field and an NSEC3 owner hash serve
+different purposes. [Follow the signature findings](../masterclasses/dns-security.md#trace-a-weak-signature-to-a-cwe)
+to see which other fields can trigger a warning.
 
 [DNS evidence](dns-evidence.md) · [Validation receipts](../reference/dns-observations.md#validation-receipts) · [Lab checks](../engineering/dns-verification.md#live-mail-dns-trust)

@@ -106,7 +106,7 @@ to see how many earned credit. For example, DMARC reject, an MTA-STS
 indicator and a TLS-RPT destination can earn 150 + 25 + 50 units. If SPF
 and CAA earn zero, all five publication checks still count. The publication
 subtotal is **225/375**. The overall score uses **225/600** while DANE and
-DNSSEC remain unresolved.
+DNSSEC remain unresolved. [Read the five-control PDF](../samples/dns/five-controls.pdf) or [replay the snapshot](../masterclasses/dns-security.md#why-506-can-be-provisional).
 
 **Partial credit** also counts as assessed. DMARC quarantine earns 100 of
 150 units. A dash in **Units** means QuReddy assigned no value. Follow the

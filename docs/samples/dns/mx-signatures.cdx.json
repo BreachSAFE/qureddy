@@ -1,0 +1,404 @@
+{
+  "components": [
+    {
+      "bom-ref": "crypto/algorithm/dsa-sha1",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "DSA-SHA1",
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "qureddy:dns:qureddy.test",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0000; observation=observed; evidence_type=dns.rrsig; confidence=high; source=fixture"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qureddy:finding.01fe82e0e00fa98ced9a3368890a3d203660b6157475719e794865b4c0ba795c.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.01fe82e0e00fa98ced9a3368890a3d203660b6157475719e794865b4c0ba795c.severity",
+          "value": "medium"
+        },
+        {
+          "name": "qureddy:finding.01fe82e0e00fa98ced9a3368890a3d203660b6157475719e794865b4c0ba795c.rule_id",
+          "value": "dns.dnssec.obsolete_signature"
+        },
+        {
+          "name": "qureddy:finding.01fe82e0e00fa98ced9a3368890a3d203660b6157475719e794865b4c0ba795c.finding_type",
+          "value": "dns.dnssec.obsolete_signature"
+        },
+        {
+          "name": "qureddy:finding.01fe82e0e00fa98ced9a3368890a3d203660b6157475719e794865b4c0ba795c.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.01fe82e0e00fa98ced9a3368890a3d203660b6157475719e794865b4c0ba795c.runtime",
+          "value": "unknown"
+        },
+        {
+          "name": "qureddy:finding.01fe82e0e00fa98ced9a3368890a3d203660b6157475719e794865b4c0ba795c.evidence_id",
+          "value": "evidence/0000"
+        }
+      ]
+    },
+    {
+      "bom-ref": "crypto/algorithm/ed25519",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature",
+          "algorithmFamily": "EdDSA"
+        },
+        "assetType": "algorithm",
+        "oid": "1.3.101.112"
+      },
+      "name": "ED25519",
+      "properties": [
+        {
+          "name": "qureddy:nist.ir8547.family",
+          "value": "EdDSA"
+        },
+        {
+          "name": "qureddy:nist.ir8547.minimum_classical_security",
+          "value": "128"
+        },
+        {
+          "name": "qureddy:nist.ir8547.scope",
+          "value": "NIST standards and guidelines; quantum-vulnerable public-key algorithms"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source",
+          "value": "https://doi.org/10.6028/NIST.IR.8547"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source_locator",
+          "value": "Table 2"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source_release",
+          "value": "NIST IR 8547 Final (2026-10-27)"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source_status",
+          "value": "final"
+        },
+        {
+          "name": "qureddy:nist.ir8547.transition",
+          "value": "deprecated-after-2030;disallowed-after-2035"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "qureddy:dns:qureddy.test",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0000; observation=observed; evidence_type=dns.rrsig; confidence=high; source=fixture"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/algorithm/rsa-sha1",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature",
+          "algorithmFamily": "RSASSA-PKCS1"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "RSA-SHA1",
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "qureddy:dns:qureddy.test",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0000; observation=observed; evidence_type=dns.rrsig; confidence=high; source=fixture"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qureddy:finding.07f68512ca2ee4796480cf94fb8f37b73e4cc4fbc755d05015a471cbb2fdebe5.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.07f68512ca2ee4796480cf94fb8f37b73e4cc4fbc755d05015a471cbb2fdebe5.severity",
+          "value": "medium"
+        },
+        {
+          "name": "qureddy:finding.07f68512ca2ee4796480cf94fb8f37b73e4cc4fbc755d05015a471cbb2fdebe5.rule_id",
+          "value": "dns.dnssec.weak_signature_hash"
+        },
+        {
+          "name": "qureddy:finding.07f68512ca2ee4796480cf94fb8f37b73e4cc4fbc755d05015a471cbb2fdebe5.finding_type",
+          "value": "dns.dnssec.weak_signature_hash"
+        },
+        {
+          "name": "qureddy:finding.07f68512ca2ee4796480cf94fb8f37b73e4cc4fbc755d05015a471cbb2fdebe5.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.07f68512ca2ee4796480cf94fb8f37b73e4cc4fbc755d05015a471cbb2fdebe5.runtime",
+          "value": "unknown"
+        },
+        {
+          "name": "qureddy:finding.07f68512ca2ee4796480cf94fb8f37b73e4cc4fbc755d05015a471cbb2fdebe5.evidence_id",
+          "value": "evidence/0000"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "crypto/algorithm/dsa-sha1"
+    },
+    {
+      "ref": "crypto/algorithm/ed25519"
+    },
+    {
+      "ref": "crypto/algorithm/rsa-sha1"
+    },
+    {
+      "ref": "endpoint",
+      "provides": [
+        "crypto/algorithm/dsa-sha1",
+        "crypto/algorithm/ed25519",
+        "crypto/algorithm/rsa-sha1"
+      ]
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "endpoint",
+      "name": "qureddy.test",
+      "type": "application",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "qureddy:dns:qureddy.test",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0000; observation=observed; evidence_type=dns.rrsig; confidence=high; source=fixture"
+          }
+        ]
+      }
+    },
+    "properties": [
+      {
+        "name": "qureddy:dns.dane_label",
+        "value": "Unresolved"
+      },
+      {
+        "name": "qureddy:dns.dnssec_label",
+        "value": "Unresolved"
+      },
+      {
+        "name": "qureddy:dns.evidence/0000.dns",
+        "value": "{\"details\":[{\"rrtype\":\"RRSIG\",\"algorithm\":15,\"algorithm_name\":\"ED25519\",\"key_tag\":12345,\"type_covered\":\"MX\",\"inception\":\"2026-12-01T00:00:00Z\",\"expiration\":\"2026-12-31T00:00:00Z\",\"time_state\":\"within_window\"},{\"rrtype\":\"RRSIG\",\"algorithm\":3,\"algorithm_name\":\"DSA\",\"key_tag\":12345,\"type_covered\":\"MX\",\"inception\":\"2026-12-01T00:00:00Z\",\"expiration\":\"2026-12-31T00:00:00Z\",\"time_state\":\"within_window\"},{\"rrtype\":\"RRSIG\",\"algorithm\":5,\"algorithm_name\":\"RSASHA1\",\"key_tag\":12345,\"type_covered\":\"MX\",\"inception\":\"2026-12-01T00:00:00Z\",\"expiration\":\"2026-12-31T00:00:00Z\",\"time_state\":\"within_window\"}],\"name\":\"qureddy.test\",\"rrtype\":\"RRSIG\",\"status\":\"answer\",\"dnssec\":\"indeterminate\",\"observed_at\":\"2026-12-24T12:00:00Z\",\"source\":\"fixture\",\"rrset_sha256\":\"6bb7360fb6a30101b60776a7f993035a1bb002b12fddeaf3cec35bcd7a24ad8a\"}"
+      },
+      {
+        "name": "qureddy:dns.evidence/0000.id",
+        "value": "qr-ev-a3134093ec0a08a72e1b-dns-rrsig-observed-2425936b2322086364dd"
+      },
+      {
+        "name": "qureddy:dns.policy_factors",
+        "value": "{\"factors\":[]}"
+      },
+      {
+        "name": "qureddy:dns.report",
+        "value": "{\"detail\": \"Run a live DNS check to verify the signatures and mail routes.\", \"action\": null, \"progress\": null, \"breakdown\": \"7 unresolved\", \"credit\": {}, \"missing\": {\"SPF\": \"Unresolved\", \"DMARC\": \"Unresolved\", \"MTA-STS\": \"Unresolved\", \"TLS-RPT\": \"Unresolved\", \"DANE\": \"Unresolved\", \"CAA\": \"Unresolved\", \"DNSSEC\": \"Unresolved\"}}"
+      },
+      {
+        "name": "qureddy:provenance.distribution",
+        "value": "unknown"
+      },
+      {
+        "name": "qureddy:scan.completed_at",
+        "value": "2026-12-30T05:32:20.959339+00:00"
+      },
+      {
+        "name": "qureddy:scan.coverage",
+        "value": "{\"collector\":\"DNSSEC\",\"reason\":\"No local validation was performed. Any supplied DNSSEC status is source-reported.\",\"runtime\":null,\"scope\":\"Local chain validation\",\"state\":\"not_run\"}"
+      },
+      {
+        "name": "qureddy:scan.coverage",
+        "value": "{\"collector\":\"import\",\"reason\":\"1 questions, 0 unusable\",\"runtime\":null,\"scope\":\"DNS snapshot\",\"state\":\"complete\"}"
+      },
+      {
+        "name": "qureddy:scan.dns_outcome",
+        "value": "saved"
+      },
+      {
+        "name": "qureddy:scan.finding_count",
+        "value": "2"
+      },
+      {
+        "name": "qureddy:scan.headline",
+        "value": "Saved DNS records"
+      },
+      {
+        "name": "qureddy:scan.highest_severity",
+        "value": "medium"
+      },
+      {
+        "name": "qureddy:scan.id",
+        "value": "qr-scan-dns-qureddy-test-20261230T053220Z-9d3b46115ae5e9cb12b4"
+      },
+      {
+        "name": "qureddy:scan.policy_id",
+        "value": "dns-policy"
+      },
+      {
+        "name": "qureddy:scan.policy_version",
+        "value": "2"
+      },
+      {
+        "name": "qureddy:scan.quscore_budget",
+        "value": "600"
+      },
+      {
+        "name": "qureddy:scan.quscore_coverage",
+        "value": "0/7 controls assessed"
+      },
+      {
+        "name": "qureddy:scan.quscore_gaps",
+        "value": "spf,dmarc,mta_sts,tls_rpt,dane,caa,dnssec"
+      },
+      {
+        "name": "qureddy:scan.quscore_method",
+        "value": "dns-policy-v2"
+      },
+      {
+        "name": "qureddy:scan.quscore_publication",
+        "value": "No direct controls assessed"
+      },
+      {
+        "name": "qureddy:scan.quscore_readiness",
+        "value": "Outside DNS policy scope"
+      },
+      {
+        "name": "qureddy:scan.quscore_reason",
+        "value": "Run a live DNS check to verify the signatures and mail routes."
+      },
+      {
+        "name": "qureddy:scan.quscore_scope",
+        "value": "dns"
+      },
+      {
+        "name": "qureddy:scan.quscore_status",
+        "value": "insufficient"
+      },
+      {
+        "name": "qureddy:scan.quscore_units",
+        "value": "0"
+      },
+      {
+        "name": "qureddy:scan.readiness",
+        "value": "not_applicable"
+      },
+      {
+        "name": "qureddy:scan.scanner_name",
+        "value": "dns"
+      },
+      {
+        "name": "qureddy:scan.signature_exposure",
+        "value": "[{\"algorithm\":\"ED25519\",\"basis\":\"declared\",\"description\":\"DNSSEC RRSIG \\u00b7 ED25519 \\u00b7 declared. Future quantum signature forgery risk if used.\",\"evidence_id\":\"evidence/0000\",\"role\":\"dnssec_rrsig\",\"status\":\"classical\"},{\"algorithm\":\"DSA\",\"basis\":\"declared\",\"description\":\"DNSSEC RRSIG \\u00b7 DSA \\u00b7 declared. Future quantum signature forgery risk if used.\",\"evidence_id\":\"evidence/0000\",\"role\":\"dnssec_rrsig\",\"status\":\"classical\"},{\"algorithm\":\"RSASHA1\",\"basis\":\"declared\",\"description\":\"DNSSEC RRSIG \\u00b7 RSASHA1 \\u00b7 declared. Future quantum signature forgery risk if used.\",\"evidence_id\":\"evidence/0000\",\"role\":\"dnssec_rrsig\",\"status\":\"classical\"}]"
+      },
+      {
+        "name": "qureddy:scan.started_at",
+        "value": "2026-12-30T05:32:20.955850+00:00"
+      },
+      {
+        "name": "qureddy:scan.status",
+        "value": "completed"
+      },
+      {
+        "name": "qureddy:scan.total_attempts",
+        "value": "0"
+      },
+      {
+        "name": "qureddy:target.host",
+        "value": "qureddy.test"
+      },
+      {
+        "name": "qureddy:target.locator",
+        "value": "qureddy:dns:qureddy.test"
+      },
+      {
+        "name": "qureddy:target.original_input",
+        "value": "qureddy.test"
+      },
+      {
+        "name": "qureddy:target.scheme",
+        "value": "dns"
+      }
+    ],
+    "timestamp": "2026-12-30T05:32:20.961755+00:00",
+    "tools": {
+      "components": [
+        {
+          "bom-ref": "tool/qureddy",
+          "name": "qureddy",
+          "type": "application",
+          "version": "0.15.14"
+        }
+      ]
+    }
+  },
+  "serialNumber": "urn:uuid:4ca9923b-a22a-4943-842d-fb302ed4e09d",
+  "version": 1,
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "annotations": [
+    {
+      "bom-ref": "annotation/finding/01fe82e0e00fa98ced9a3368890a3d203660b6157475719e794865b4c0ba795c",
+      "subjects": [
+        "crypto/algorithm/dsa-sha1"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-30T05:32:20.959339+00:00",
+      "text": "Obsolete DNSSEC signing algorithm \u00b7 qureddy.test \u00b7 DSA-SHA1\nThe RRSIG for qureddy.test lists DSA-SHA1 over MX.\nFinding reference: 01fe82e0e00fa98ced9a3368890a3d203660b6157475719e794865b4c0ba795c\nFinding hash: 01fe82e0e00fa98ced9a3368890a3d203660b6157475719e794865b4c0ba795c\nRule ID: dns.dnssec.obsolete_signature\nFinding type: dns.dnssec.obsolete_signature\nReadiness: classically_weak\nSeverity: medium\nRuntime: unknown\nEvidence IDs: evidence/0000\nConfidence: high\nCWE: CWE-327"
+    },
+    {
+      "bom-ref": "annotation/finding/07f68512ca2ee4796480cf94fb8f37b73e4cc4fbc755d05015a471cbb2fdebe5",
+      "subjects": [
+        "crypto/algorithm/rsa-sha1"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-30T05:32:20.959339+00:00",
+      "text": "Weak hash in DNSSEC signature \u00b7 qureddy.test \u00b7 RSA-SHA1\nThe RRSIG for qureddy.test lists RSA-SHA1 over MX.\nFinding reference: 07f68512ca2ee4796480cf94fb8f37b73e4cc4fbc755d05015a471cbb2fdebe5\nFinding hash: 07f68512ca2ee4796480cf94fb8f37b73e4cc4fbc755d05015a471cbb2fdebe5\nRule ID: dns.dnssec.weak_signature_hash\nFinding type: dns.dnssec.weak_signature_hash\nReadiness: classically_weak\nSeverity: medium\nRuntime: unknown\nEvidence IDs: evidence/0000\nConfidence: high\nCWE: CWE-328"
+    }
+  ]
+}

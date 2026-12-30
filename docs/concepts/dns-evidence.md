@@ -14,26 +14,19 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Concepts](README.md)
 
-**Three usable answers, one assessed control, 300 provisional.** The
-[sample snapshot](../scans/dns.md#replay-a-snapshot) contains
-TXT, MX and TLSA responses. QuReddy marks the import `complete`. The TXT
-answer establishes that the domain has no SPF policy, so SPF earns zero.
-The six remaining controls appear in `summary.quscore.gaps`.
-
-Read `score` and `rating` separately. The one measured control gives this
-report a numeric score of 300. The letter grade stays `null` until all
-seven decisions are available. The [upper bound](dns-score.md#normalize-a-complete-assessment)
-is `completion_max: 758` if the six open controls earn full credit and
-SPF stays at zero. A [live check](dnssec.md#resolver-selection) is needed
-to assess DNSSEC and DANE.
+A domain scan and an email scan can use the same MX and TLSA answers.
+The domain report evaluates what the owner published. For a particular
+message, check the [recorded SMTP session](../masterclasses/email-security.md#3-read-the-smtp-session)
+and the sender’s delivery log. A new connection tells you what a gateway
+presents today.
 
 | Question | Start here |
 | --- | --- |
 | Which command checks a domain, a server or a message? | [Choose the subject](#report-subjects) |
 | Why is DNSSEC `indeterminate` everywhere? | [Identify the resolver](dnssec.md#resolver-selection) |
 | Why did a TLSA answer earn zero points or leave a gap? | [Trace the MX routes](smtp-dane.md#reading-smtp-dane-coverage) |
-| Why is the score provisional? | [Read the example](../scans/dns.md) or [compare two 550-unit results](dns-score.md#a-zero-and-a-gap) |
-| Which lookup supports a finding? | [Resolve the evidence IDs](../reference/dns-observations.md#trace-a-finding) |
+| Why is the score provisional? | [Compare two scores of 506](../masterclasses/dns-security.md#why-506-can-be-provisional) or [trace a missing lookup](dns-score.md#a-zero-and-a-gap) |
+| Which lookup supports a finding? | [Resolve the evidence IDs](../reference/dns-observations.md#trace-a-finding) or [trace a DNSSEC weakness](../masterclasses/dns-security.md#trace-a-weak-signature-to-a-cwe) |
 | How does a domain inherit policy? | [Email policy and signing evidence](email-policy.md#inherited-dmarc) |
 | Which DNS fields survive export? | [Observation reference](../reference/dns-observations.md#public-observation-fields) |
 | How do I reproduce a validation decision? | [Developer checks](../engineering/dns-verification.md#offline-regressions) |
@@ -71,7 +64,7 @@ represents a domain or unbound message. `ScanTarget` represents a connection.
 | Input | First step | Evidence owner |
 | --- | --- | --- |
 | Live domain | Resolve the policy owners and mail routes | The requested DNS or email domain |
-| [Snapshot](../reference/cli/dns-snapshots.md#saved-dns-snapshots) | Validate the envelope, domain and each question | The DNS domain in the file |
+| [Snapshot](../reference/cli/dns.md#saved-dns-snapshots) | Validate the envelope, domain and each question | The DNS domain in the file |
 | [Email receipt](../reference/email-profiles.md#interpret-combined-receipts) | Validate the receipt and read its supplied DNS records | The email asset |
 
 One hostname can identify two assets, `dns.domain` and `email.domain`.
@@ -98,4 +91,4 @@ cannot distinguish two captures. A snapshot rejects duplicate pairs and
 owners outside its domain. Keep different resolvers or capture times in
 separate snapshots. A live lookup can follow a hosted MX outside the domain.
 
-[DNS command](../reference/cli/dns.md) · [Email command](../reference/cli/email.md) · [Snapshot format](../reference/cli/dns-snapshots.md#saved-dns-snapshots)
+[DNS command](../reference/cli/dns.md) · [Email command](../reference/cli/email.md) · [Snapshot format](../reference/cli/dns.md#saved-dns-snapshots)

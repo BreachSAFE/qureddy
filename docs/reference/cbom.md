@@ -166,6 +166,12 @@ Both are JSON objects. The former contains the factor list. The latter
 contains the policy assessment alongside the primary grade. A batch can
 share a signing algorithm and retain [distinct delivery grades](../concepts/cbom-design.md#4-decision-native-structures-settled).
 
+In a standalone DNS report, parse `qureddy:dns.report` as JSON for the
+control labels (`credit` and `missing`), counts (`breakdown`) and guidance
+(`detail`, `action` and `progress`). Use `qureddy:dns.policy_factors` for
+units and source IDs. A [DNSSEC finding](../masterclasses/dns-security.md#trace-a-weak-signature-to-a-cwe)
+can cite a CWE in `annotations[].text` even when no control earned a score.
+
 | Source | What can appear in the inventory |
 | --- | --- |
 | DNS or email policy only | TXT policy findings can refer to `endpoint`. Look for the RRset digest in collector metadata. |

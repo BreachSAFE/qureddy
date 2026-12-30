@@ -85,8 +85,10 @@ or open a specific piece of evidence.
 | Cloudflare | [Captured query and reply](masterclasses/dnssec-message.svg) | [Decode the wire bytes](../masterclasses/dns-security.md#decode-the-dns-messages) |
 | Cloudflare | [DS, DNSKEY and MX signatures](masterclasses/dnssec-signatures.svg) | [Match the keys](../masterclasses/dns-security.md#match-each-signature-to-a-key) |
 | DANE | [Published and live keys](masterclasses/dane-key-match.svg) | [Investigate a stale association](../masterclasses/dns-security.md#when-an-a-mail-route-fails-authentication) |
+| DANE | [Two keys during a TLSA rollover](masterclasses/tlsa-rollover.svg) | [Rotate a gateway key](../masterclasses/dns-security.md#rotate-a-gateway-key-without-delaying-mail) |
 | BadSSL | [Exact denial, Opt-Out and missing proof](masterclasses/dnssec-denial.svg) | [Follow the delegation](../masterclasses/dns-security.md#8-find-the-gap-in-the-badssl-mail-route) |
 | Quantum exposure | [Route signatures, gateway identity and session keys](masterclasses/dns-quantum-evidence.svg) | [What does an A+ mean for quantum security?](../masterclasses/dns-security.md#what-does-an-a-mean-for-quantum-security) |
+| DNSSEC | [One MX observation, two weaknesses](masterclasses/dnssec-findings.svg) | [Trace a weak signature to a CWE](../masterclasses/dns-security.md#trace-a-weak-signature-to-a-cwe) |
 | Incident review | [Which gateway took the message?](masterclasses/dns-gateway-cutover.svg) | [Resolve the bank’s Monday incident](../masterclasses/dns-security.md#resolve-the-banks-monday-incident) |
 
 | Illustration | Guide |
