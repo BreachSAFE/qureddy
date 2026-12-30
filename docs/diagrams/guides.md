@@ -111,7 +111,9 @@ or open a specific piece of evidence.
 | [Where endpoint data enters the report](explanation/protocol-boundary.svg) | [Threat model and scope](../concepts/threat-model.md#4-target-assumptions) |
 | [Inside a hybrid TLS session](explanation/hybrid-session.svg) | [How hybrid key exchange protects TLS traffic](../concepts/why-hybrid-pq.md#1-why-combine-two-mechanisms) |
 | [Same AES cipher, different quantum exposure](explanation/tls-record-protection.svg) | [How TLS keys protect recorded traffic](../masterclasses/tls-security.md#3-tls-key-establishment-and-forward-secrecy) |
-| [Where TLS confidentiality can fail](explanation/tls-client-trust.svg) | [Client compromise, tampering and trusted interception](../concepts/why-hybrid-pq.md#2-where-confidentiality-can-fail) |
+| [HTTPS interception in Kazakhstan](explanation/tls-interception-measurements.svg) | [What researchers measured from two locations](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails) |
+| [Where TLS confidentiality fails](explanation/tls-client-trust.svg) | [Client compromise, tampering and trusted interception](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails) |
+| [What the adversary can read](explanation/tls-adversary-exposure.svg) | [Recorded transactions and the risk to new payments](../concepts/why-hybrid-pq.md#3-if-a-quantum-adversary-can-defeat-rsa-and-x25519) |
 
 ## Reference
 

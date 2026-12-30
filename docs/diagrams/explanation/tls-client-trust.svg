@@ -3,8 +3,8 @@ SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1040" viewBox="0 0 1200 1040" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
-<title id="title">Which trust boundary failed?</title>
-<desc id="desc">Four distinct TLS 1.3 cases. Application compromise exposes local plaintext. Correct verification detects an altered handshake between honest peers. A classical-only client can connect when the listener permits X25519. A trusted proxy handles plaintext between two TLS sessions.</desc>
+<title id="title">Where TLS confidentiality fails</title>
+<desc id="desc">Four distinct TLS 1.3 cases. Application compromise exposes local plaintext. Correct verification detects an altered handshake between honest peers. An adversary controls client policy. The server accepts an X25519-only session and the recorded traffic lacks hybrid protection. A trusted proxy handles plaintext between two TLS sessions.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -318,6 +318,32 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
   <circle r="22" fill="#402325" stroke="#ff9184" stroke-width="2"/>
   <path d="M-7 -7 7 7M-7 7 7 -7" stroke="#ff9184" stroke-width="4"/>
 </g>
+<radialGradient id="alarm">
+  <stop stop-color="#ec6557" stop-opacity=".31"/>
+  <stop offset="1" stop-color="#f16467" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="hood" x1="0" x2="1" y1="0" y2=".35">
+  <stop stop-color="#a4434b"/><stop offset=".44" stop-color="#652d3e"/>
+  <stop offset="1" stop-color="#281f31"/>
+</linearGradient>
+<g id="adversary">
+  <ellipse cy="-13" rx="146" ry="132" fill="url(#alarm)"/>
+  <g stroke="#fc9384" stroke-width="2.7">
+    <path d="M-100 61 -89 21Q-87 14 -76 9L-44 -6 44 -6 76 9Q87 14 89 21L100 61 70 74H-70Z" fill="url(#hood)"/>
+    <path d="M-54 6 -41 -63Q-37 -80 -12 -92Q0 -99 12 -92Q37 -80 41 -63L54 6 0 34Z" fill="url(#hood)"/>
+    <path d="M-42 -16Q-42 -36 -28 -45L0 -61 28 -45Q42 -36 42 -16L15 17H-15Z" fill="#100f18" stroke="#a24d59"/>
+    <path d="M-38 -35 -22 -49 0 -61 22 -49 38 -35" fill="none"/>
+    <path d="M-27 -26 -8 -21M27 -26 8 -21" fill="none" stroke="#ffb398" stroke-width="4"/>
+    <path d="M-73 20H73L62 83H-62Z" fill="#241d2b"/>
+    <path d="M-90 83H90L80 91H-80Z" fill="#643241"/>
+  </g>
+  <path d="M-24 52Q0 28 24 52Q0 76 -24 52Z" stroke="#ff9184" stroke-width="3.2" fill="#311e2e"/>
+  <circle cy="52" r="7" fill="#ffad96"/>
+</g>
+<g id="affected">
+  <use href="#adversary" transform="translate(110 7) scale(.72)"/>
+  <use href="#server" transform="translate(491 38) scale(.47)"/>
+</g>
 </defs>
 <style>
   text {font: 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill:#e9f0f7}
@@ -337,19 +363,18 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <rect width="1200" height="1040" fill="url(#grid)" mask="url(#gridMask)"/>
 <text x="38" y="48" class="cap green">BREACHSAFE / QUREDDY</text>
 <text x="1162" y="48" class="cap blue" text-anchor="end">TLS 1.3  /  CLIENT TRUST</text>
-<text x="36" y="107" class="title">Where TLS confidentiality can fail</text>
+<text x="36" y="107" class="title">Where TLS confidentiality fails</text>
 <path d="M38 138H1162" stroke="#394857" stroke-width="2"/>
 <path d="M38 357H1162M38 565H1162M38 773H1162" stroke="#35495b" stroke-width="1.8"/>
 <g transform="translate(0 236)">
   <use href="#link" transform="translate(301 7) scale(.99 1)" color="#78dacc"/>
-  <use href="#ends"/>
-  <use href="#fault" transform="translate(151 -20)"/>
+  <use href="#affected"/>
   <text x="302" y="-30" class="cap green" text-anchor="middle">HYBRID TLS</text>
   <text x="302" y="80" class="cap red" text-anchor="middle">LOCAL PLAINTEXT</text>
   <text x="598" y="-48" class="cap red">01  /  ENDPOINT COMPROMISE</text>
-  <text x="598" y="-7" class="name">The application can read the data.</text>
-  <text x="598" y="32" class="sub">An adversary with access to its memory</text>
-  <text x="598" y="65" class="sub">may see plaintext during the transaction.</text>
+  <text x="598" y="-7" class="name">The adversary sees plaintext.</text>
+  <text x="598" y="32" class="sub">A compromised app sees requests before</text>
+  <text x="598" y="65" class="sub">encryption and replies after decryption.</text>
 </g>
 <g transform="translate(0 444)">
   <path d="M147 7H455" stroke="#607381" stroke-width="5" stroke-dasharray="11 11"/>
@@ -364,13 +389,13 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 </g>
 <g transform="translate(0 652)">
   <use href="#link" transform="translate(301 7) scale(.99 1)" color="#ffc069"/>
-  <use href="#ends"/>
+  <use href="#affected"/>
   <text x="301" y="-30" class="cap gold" text-anchor="middle">X25519 ONLY</text>
-  <text x="301" y="80" class="cap gold" text-anchor="middle">CLIENT AND SERVER AGREE</text>
-  <text x="598" y="-48" class="cap gold">03  /  CLASSICAL COMPATIBILITY</text>
-  <text x="598" y="-7" class="name">The handshake can succeed.</text>
-  <text x="598" y="32" class="sub">If the client offers only X25519 and the</text>
-  <text x="598" y="65" class="sub">server accepts it, ML-KEM is absent.</text>
+  <text x="301" y="80" class="cap gold" text-anchor="middle">NO ML-KEM</text>
+  <text x="598" y="-48" class="cap red">03  /  ADVERSARY CONTROLS CLIENT POLICY</text>
+  <text x="598" y="-7" class="name">The server accepts X25519 alone.</text>
+  <text x="598" y="32" class="sub">Both peers verify the handshake. The</text>
+  <text x="598" y="65" class="sub">recording lacks post-quantum protection.</text>
 </g>
 <g transform="translate(0 868)">
   <path d="M150 10H254M348 10H454" stroke="#78dacc" stroke-width="5"/>
@@ -380,8 +405,8 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
   <text x="395" y="-21" class="cap green" text-anchor="middle">B</text>
   <text x="301" y="103" class="cap gold" text-anchor="middle">TWO TLS SESSIONS</text>
   <text x="598" y="-48" class="cap gold">04  /  TRUSTED INTERCEPTION</text>
-  <text x="598" y="-7" class="name">The proxy is a peer on each leg.</text>
-  <text x="598" y="32" class="sub">Both handshakes can verify. The proxy</text>
-  <text x="598" y="65" class="sub">can still read the TLS payload.</text>
+  <text x="598" y="-7" class="name">The proxy reads the TLS payload.</text>
+  <text x="598" y="32" class="sub">The client trusts the proxy’s certificate.</text>
+  <text x="598" y="65" class="sub">The proxy opens its own origin connection.</text>
 </g>
 </svg>

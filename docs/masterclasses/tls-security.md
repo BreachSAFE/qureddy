@@ -177,7 +177,7 @@ time and capacity determine whether that interval approaches real time.
 A scan measures neither. The affected population consists of sessions
 that actually used the exposed path.
 
-[Trace the exposure step by step](../concepts/why-hybrid-pq.md#2-where-confidentiality-can-fail),
+[Trace the exposure step by step](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails),
 including [the different consequences of losing RSA and X25519](../concepts/why-hybrid-pq.md#3-if-a-quantum-adversary-can-defeat-rsa-and-x25519).
 
 ### Handshake integrity

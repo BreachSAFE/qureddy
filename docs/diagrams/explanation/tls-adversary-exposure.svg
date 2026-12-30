@@ -1,0 +1,180 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="966" viewBox="0 0 1200 966" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">What the adversary can read</title>
+<desc id="desc">Assume a nation-state adversary has archived full handshakes and can defeat RSA and X25519. In sessions without pre-shared keys, RSA key transport and standalone X25519 expose recorded TLS plaintext. X25519MLKEM768 protects those recordings while ML-KEM and symmetric protection hold. A forged RSA signature can still threaten the identity of a peer on a new connection.</desc>
+<defs>
+<linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
+<stop stop-color="#3e5060"/>
+<stop offset=".52" stop-color="#31404f"/>
+<stop offset="1" stop-color="#25313d"/>
+</linearGradient>
+<linearGradient id="l" x2="0" y2="1">
+<stop stop-color="#24313e"/>
+<stop offset="1" stop-color="#17202a"/>
+</linearGradient>
+<linearGradient id="r" x2="0" y2="1">
+<stop stop-color="#1c2631"/>
+<stop offset="1" stop-color="#10161e"/>
+</linearGradient>
+<linearGradient id="screen" x2="0" y2="1">
+<stop stop-color="#0b151c"/>
+<stop offset="1" stop-color="#101e27"/>
+</linearGradient>
+<radialGradient id="glow">
+<stop stop-color="#78dacc" stop-opacity="0.26"/>
+<stop offset="1" stop-color="#78dacc" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="vign">
+<stop stop-color="#162531" stop-opacity="0.64"/>
+<stop offset="1" stop-color="#162531" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="shade">
+<stop stop-color="#000000" stop-opacity="0.92"/>
+<stop offset="1" stop-color="#000000" stop-opacity="0"/>
+</radialGradient>
+<pattern id="grid" width="104" height="60" patternUnits="userSpaceOnUse">
+<path d="M0 0 104 60M0 60 104 0" stroke="#647787" stroke-opacity=".115" stroke-width="1"/>
+<circle cx="52" cy="30" r="1.45" fill="#546b79" fill-opacity=".24"/>
+</pattern>
+<radialGradient id="fade">
+<stop stop-color="#fff"/>
+<stop offset=".7" stop-color="#fff" stop-opacity=".72"/>
+<stop offset="1" stop-color="#fff" stop-opacity="0"/>
+</radialGradient>
+<mask id="gridMask">
+<rect width="1200" height="966" fill="url(#fade)"/>
+</mask>
+<radialGradient id="alarm">
+  <stop stop-color="#ec6557" stop-opacity=".31"/>
+  <stop offset="1" stop-color="#f16467" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="hood" x1="0" x2="1" y1="0" y2=".35">
+  <stop stop-color="#a4434b"/><stop offset=".44" stop-color="#652d3e"/>
+  <stop offset="1" stop-color="#281f31"/>
+</linearGradient>
+<g id="adversary">
+  <ellipse cy="-13" rx="146" ry="132" fill="url(#alarm)"/>
+  <g stroke="#fc9384" stroke-width="2.7">
+    <path d="M-100 61 -89 21Q-87 14 -76 9L-44 -6 44 -6 76 9Q87 14 89 21L100 61 70 74H-70Z" fill="url(#hood)"/>
+    <path d="M-54 6 -41 -63Q-37 -80 -12 -92Q0 -99 12 -92Q37 -80 41 -63L54 6 0 34Z" fill="url(#hood)"/>
+    <path d="M-42 -16Q-42 -36 -28 -45L0 -61 28 -45Q42 -36 42 -16L15 17H-15Z" fill="#100f18" stroke="#a24d59"/>
+    <path d="M-38 -35 -22 -49 0 -61 22 -49 38 -35" fill="none"/>
+    <path d="M-27 -26 -8 -21M27 -26 8 -21" fill="none" stroke="#ffb398" stroke-width="4"/>
+    <path d="M-73 20H73L62 83H-62Z" fill="#241d2b"/>
+    <path d="M-90 83H90L80 91H-80Z" fill="#643241"/>
+  </g>
+  <path d="M-24 52Q0 28 24 52Q0 76 -24 52Z" stroke="#ff9184" stroke-width="3.2" fill="#311e2e"/>
+  <circle cy="52" r="7" fill="#ffad96"/>
+</g>
+<linearGradient id="brass" x2="1" y2="0">
+  <stop stop-color="#663f2a"/><stop offset=".19" stop-color="#b47a45"/>
+  <stop offset=".4" stop-color="#f8c980"/><stop offset=".68" stop-color="#ab6c3d"/>
+  <stop offset="1" stop-color="#634332"/>
+</linearGradient>
+<g id="plate" stroke="#f5c885" stroke-width="1.5">
+  <path d="M-92 0v9a92 21 0 0 0 184 0V0" fill="url(#brass)"/>
+  <ellipse rx="92" ry="21" fill="#51392c"/>
+  <ellipse rx="74" ry="16" fill="none" stroke="#bb824e"/>
+  <ellipse rx="40" ry="8" fill="#251c19" stroke="#dba769"/>
+</g>
+<g id="cooler">
+  <ellipse cy="103" rx="135" ry="37" fill="url(#shade)"/>
+  <g fill="none" stroke-linecap="square">
+    <path d="M-75 -76V20M-62 -76V52M-47 -76V66M75 -76V20M62 -76V52M47 -76V66" stroke="#ab9178" stroke-width="5"/>
+    <path d="M-31 -76V77M-21 -76V77M31 -76V77M21 -76V77M-6 -76V101M6 -76V101" stroke="#8f6645" stroke-width="5"/>
+    <path d="M-75 -62Q-98 -48 -69 -28M-57 -14Q-85 -5 -48 26M75 -62Q98 -48 69 -28M57 -14Q85 -5 48 26M-39 24Q-65 55 -29 65M39 24Q65 55 29 65" stroke="#f7c782" stroke-width="2.1"/>
+  </g>
+  <use href="#plate" transform="translate(0 93) scale(.2)"/>
+  <use href="#plate" transform="translate(0 64) scale(.56)"/>
+  <use href="#plate" transform="translate(0 20) scale(.78)"/>
+  <use href="#plate" transform="translate(0 -29) scale(.94)"/>
+  <use href="#plate" transform="translate(0 -83) scale(1.1)"/>
+</g>
+<g id="drive" stroke="#6789a1" stroke-width="1.5">
+  <path d="M-114 -8 0 -63 114 -8V22L0 77 -114 22Z" fill="url(#r)"/>
+  <path d="M-114 -8 0 47V77L-114 22Z" fill="url(#l)"/>
+  <path d="M-114 -8 0 -63 114 -8 0 47Z" fill="url(#top)"/>
+  <path d="M-100 14l13 6M-73 27l7 3M-52 37l7 3" fill="none" stroke="#80e0d3" stroke-width="4"/>
+  <path d="M16 51l65 -31M16 59l65 -31" stroke="#93b5cd" stroke-width="2"/>
+</g>
+<g id="store">
+  <ellipse cy="92" rx="160" ry="58" fill="url(#shade)"/>
+  <use href="#drive" transform="translate(0 31)"/>
+  <use href="#drive" transform="translate(0 -6)"/>
+  <use href="#drive" transform="translate(0 -43)"/>
+  <path d="M-21 -69V-83A21 21 0 0 1 21 -83V-69" fill="none" stroke="#a1cefd" stroke-width="7"/>
+  <rect x="-33" y="-72" width="66" height="51" rx="8" fill="#16222f" stroke="#a1cefd" stroke-width="3"/>
+  <path d="M0 -52v12" stroke="#a1cefd" stroke-width="7"/>
+</g>
+<g id="lock" stroke="currentColor" stroke-width="3.5">
+  <rect x="-25" y="-3" width="50" height="36" rx="7" fill="#152130"/>
+  <path d="M0 11v8" stroke-width="5"/>
+</g>
+<g id="lost" color="#ff9184">
+  <use href="#lock"/>
+  <path d="M-15 -5V-20a15 15 0 0 1 30 0" fill="none" stroke="currentColor" stroke-width="5"/>
+</g>
+<g id="kept" color="#78dacc">
+  <use href="#lock"/>
+  <path d="M-15 -5V-16a15 15 0 0 1 30 0V-5" fill="none" stroke="currentColor" stroke-width="5"/>
+</g>
+</defs>
+<style>
+  text {font: 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill:#e9f0f7}
+  .title {font-size:42px;font-weight:700}
+  .cap,.group {font-family:Menlo,Consolas,monospace;font-weight:700}
+  .cap {font-size:20px;letter-spacing:1px}
+  .group {font-size:26px}
+  .name {font-size:27px;font-weight:700}
+  .sub {font-size:23px;fill:#c2d1dd}
+  .blue {fill:#a1cefd}
+  .green {fill:#78dacc}
+  .gold {fill:#ffc069}
+  .red {fill:#ff9184}
+</style>
+<rect width="1200" height="966" rx="20" fill="#0b1016"/>
+<ellipse cx="600" cy="483" rx="786" ry="714" fill="url(#vign)"/>
+<rect width="1200" height="966" fill="url(#grid)" mask="url(#gridMask)"/>
+<text x="38" y="48" class="cap green">BREACHSAFE / QUREDDY</text>
+<text x="1162" y="48" class="cap blue" text-anchor="end">QUANTUM THREAT SCENARIO</text>
+<text x="36" y="107" class="title">What the adversary can read</text>
+<path d="M38 138H1162" stroke="#394857" stroke-width="2"/>
+<g transform="translate(600 275)">
+  <g stroke="#ac5455" fill="none" opacity=".66">
+    <circle r="115" stroke-dasharray="2 9" stroke-width="3"/>
+    <circle r="126" stroke-dasharray="72 24 0 300" stroke-width="2"/>
+    <path d="M-250 0H-112M250 0H112" stroke-width="2"/>
+    <path d="M-236 -8H-188M236 -8H188" stroke-width="2"/>
+  </g>
+  <use href="#store" transform="translate(-390 0) scale(.92)"/>
+  <use href="#adversary" transform="scale(1.07)"/>
+  <use href="#cooler" transform="translate(390 0) scale(.92)"/>
+</g>
+<g text-anchor="middle">
+  <text x="210" y="432" class="cap blue">TRAFFIC ARCHIVE</text>
+  <text x="600" y="432" class="cap red">NATION-STATE ADVERSARY</text>
+  <text x="990" y="432" class="cap gold">ASSUMED CAPABILITY</text>
+  <text x="210" y="467" class="sub">Years of recorded sessions</text>
+  <text x="600" y="467" class="sub">Targets bank customers</text>
+  <text x="990" y="467" class="sub">Defeats RSA and X25519</text>
+</g>
+<path d="M38 501H1162M38 815H1162" stroke="#43556a" stroke-width="2"/>
+<text x="38" y="546" class="cap blue">RECORDED CONNECTION</text>
+<text x="677" y="546" class="cap blue">CONFIDENTIALITY IN THIS SCENARIO</text>
+<path d="M38 640H1162M38 721H1162" stroke="#293e51" stroke-width="1.8"/>
+<use href="#lost" transform="translate(71 600) scale(.8)"/>
+<use href="#lost" transform="translate(71 681) scale(.8)"/>
+<use href="#kept" transform="translate(71 762) scale(.8)"/>
+<text x="126" y="610" class="name">TLS 1.2  ·  RSA key transport</text>
+<text x="126" y="691" class="name">TLS 1.3  ·  X25519 alone</text>
+<text x="126" y="772" class="name">TLS 1.3  ·  X25519MLKEM768</text>
+<text x="677" y="610" class="name red">Recorded traffic exposed</text>
+<text x="677" y="691" class="name red">Recorded traffic exposed</text>
+<text x="677" y="772" class="name green">Protected while ML-KEM holds</text>
+<text x="38" y="862" class="cap gold">NEW CONNECTIONS  /  SERVER IDENTITY</text>
+<text x="38" y="906" class="name">A client that accepts a forged RSA signature as proof of identity can send</text>
+<text x="38" y="941" class="name">new data to an impostor even over hybrid TLS.</text>
+</svg>
