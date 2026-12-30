@@ -82,7 +82,11 @@ run_qureddy --version
 run_qureddy scan tls "$TLS_TARGET"
 run_qureddy scan tls "$TLS_TARGET" --format json
 run_qureddy scan ssh github.com
-run_qureddy scan ike public-vpn-114.opengw.net --nat-t
+if [[ -n "${QUREDDY_IKE_LIVE_TARGET:-}" ]]; then
+    run_qureddy scan ike "$QUREDDY_IKE_LIVE_TARGET" --nat-t
+else
+    printf 'SKIP  ike: set QUREDDY_IKE_LIVE_TARGET to an authorized gateway\n' >&2
+fi
 run_qureddy scan wallet 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa
 
 dir_args=(--pull="$PULL_POLICY" --rm)

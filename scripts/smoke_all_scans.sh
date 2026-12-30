@@ -236,7 +236,11 @@ done
 
 run_endpoint tls_badssl tls badssl.com:443
 run_endpoint ssh_github ssh github.com
-run_endpoint ike_vpngate ike public-vpn-114.opengw.net --nat-t
+if [[ -n "${QUREDDY_IKE_LIVE_TARGET:-}" ]]; then
+    run_endpoint ike_live ike "$QUREDDY_IKE_LIVE_TARGET" --nat-t
+else
+    skip "ike: set QUREDDY_IKE_LIVE_TARGET to an authorized gateway"
+fi
 run_wallet
 
 # Exercise the documented machine projections on one stable endpoint.

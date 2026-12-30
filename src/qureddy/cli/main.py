@@ -69,8 +69,8 @@ qureddy scan tls smtp.gmail.com:587 --starttls smtp
 qureddy scan ssh github.com
 
 \b
-# Scan a public IKE gateway (requires stock ike-scan).
-qureddy scan ike free-nl.hide.me --nat-t
+# Replace vpn.example.org with an authorized IKE gateway. Requires ike-scan.
+qureddy scan ike vpn.example.org --nat-t
 
 \b
 # Inspect a public Bitcoin account.
