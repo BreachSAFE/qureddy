@@ -3,61 +3,149 @@ SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 
-# Find and fix weak cryptography in code, directories and container images
+# We replaced the certificate. Would you ship the image?
 
-<a href="https://breachsafe.io/qureddy">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
-  </picture>
-</a>
+You're reviewing a release. The developer sends you [the new certificate report](../samples/cryptographic-discovery/after.pdf).
+The Critical finding is gone. So are both High findings. Can you close the ticket?
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Masterclasses](README.md)
+We put that decision to the test in a lab. We pulled `A-server.pem` out
+of the release image and checked its expiry date. **January 14, 2012.**
 
-**A server certificate in the OpenSSL 1.0.2u demos earned 400 (F).**
-Its issuer used MD5, its RSA key was 1,024 bits and it expired in 2012.
-A lab replacement cleared all three findings. Compare the
-[original PDF](../samples/cryptographic-discovery/before.pdf) with the
-[replacement PDF](../samples/cryptographic-discovery/after.pdf).
-
-The first decision is whether the file ships. A demo left in a checkout,
-a certificate loaded by a service and an old executable in a container
-call for different fixes.
+The report was accurate. It described the file in the working directory.
+We had built the image before replacing that file.
+If a service presented the expired certificate, a client checking
+[certificate validity](https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1.3)
+could reject the connection before the customer reached the sign-in page.
 
 ## Contents
 
-1. [Find the file in a GitHub checkout](#1-find-the-file-in-a-github-checkout)
-2. [Read the three findings](#2-read-the-three-findings)
-3. [Verify the replacement](#3-verify-the-replacement)
-4. [Check the source code](#4-check-the-source-code)
-5. [Check what ships in the image](#5-check-what-ships-in-the-image)
+1. [Which copy did we fix?](#1-which-copy-did-we-fix)
+2. [Who needs to act on a Critical finding?](#2-who-needs-to-act-on-a-critical-finding)
+3. [Could the next certificate have the same problem?](#3-could-the-next-certificate-have-the-same-problem)
+4. [Why did our Linux image contain three copies of OpenSSL 1.0.2u?](#4-why-did-our-linux-image-contain-three-copies-of-openssl-102u)
 
-## 1. Find the file in a GitHub checkout
+## 1. Which copy did we fix?
 
-Use Git, `jq`, OpenSSL and the [native QuReddy CLI](../how-to/install.md).
-The recorded runs used QuReddy 0.15.13 and CBOMkit Theia 1.3.0. The query
-below reads CycloneDX 1.7. Check `specVersion` first if you use a different
-Theia build.
+We rebuilt the image. Both inventories listed six components, the same
+path (`/certs/A-server.pem`) and the same subject (`tunala-server`).
+Comparing the certificates' SHA-256 fingerprints settled the question.
 
-Start in an empty working directory. Git retrieves the files. `scan dir`
-reads the checkout on disk. You can inspect this historical release
-without building or running its code.
+| Where we looked | Fingerprint prefix | Certificate QuScore | Critical / High |
+| --- | --- | --- | --- |
+| Working directory after the fix | `e336d623984d` | 650 C | 0 / 0 |
+| Original image · `47f5eeb48286` | `0d78a3134df7` | 400 F | 1 / 2 |
+| Rebuilt image · `ad1fbe16b02f` | `e336d623984d` | 650 C | 0 / 0 |
+
+**Hold the original build.** Here’s what we could put on the ticket
+with the [full fingerprints and image IDs](../samples/cryptographic-discovery/release-check.json)
+attached.
+
+> Verified the replacement in build `ad1fbe16b02f` at `/certs/A-server.pem`.
+> Build `47f5eeb48286` still contains the expired certificate.
+
+For a running service, also compare the certificate clients see in a
+[TLS scan](../how-to/scan-tls.md). A proxy or a mounted secret can supply
+a different one.
+
+**Why does the image show “Unknown” when the PDF says 650?**
+`scan image` and `scan dir` inventory files. We used `scan cert` to score
+each public certificate separately. Neither lab image ran a service.
+
+<details>
+<summary>Reproduce the mix-up with the two public certificates in this repository</summary>
+
+Run from the QuReddy repository root with Bash, Docker, `jq`, OpenSSL and
+the [native CLI](../how-to/install.md). The images contain one public
+certificate each. The containers never start.
+
+```bash
+(
+set -euo pipefail
+samples="$PWD/docs/samples/cryptographic-discovery"
+work=$(mktemp -d)
+mkdir "$work/context"
+cd "$work"
+printf 'FROM scratch\nCOPY A-server.pem /certs/A-server.pem\n' > context/Dockerfile
+tag="qureddy-lab-$$"
+
+jq -er '.evidence[0].certificate.pem' "$samples/before.json" > context/A-server.pem
+docker build --network=none -q -t "$tag:original" context
+jq -er '.evidence[0].certificate.pem' "$samples/after.json" > context/A-server.pem
+docker build --network=none -q -t "$tag:rebuilt" context
+
+for build in original rebuilt; do
+  image=$(docker image inspect --format '{{.Id}}' "$tag:$build")
+  echo "$image"
+  qureddy scan image "docker:$tag:$build" --output "$build.cdx.json"
+  container=$(docker create --pull=never "$image" /unused)
+  docker cp "$container:/certs/A-server.pem" "$build.pem"
+  docker rm "$container" >/dev/null
+done
+
+for cert in context/A-server.pem original.pem rebuilt.pem; do
+  echo "$cert"
+  openssl x509 -in "$cert" -noout -fingerprint -sha256
+  qureddy scan cert "$cert" --format json | jq '.summary.quscore | {score, rating}'
+done
+docker image rm "$tag:original" "$tag:rebuilt"
+echo "Lab files saved in $work"
+)
+```
+
+Compare the fingerprints. Local image IDs can vary. Scores reflect
+validity at scan time. The replacement expires on March 30, 2027.
+QuReddy 0.15.13 completed the original scan with a warning about the
+issuer serial number of zero in the authority key identifier.
+
+</details>
+
+## 2. Who needs to act on a Critical finding?
+
+Now rewind to the GitHub checkout. A directory scan found 82 certificates
+in OpenSSL 1.0.2u. One was named `A-server.pem`. Which server?
+
+We searched the repository for the filename. The [Tunala test script](https://github.com/openssl/openssl/blob/e818b74be2170fbe957a07b0da4401c2b694b3b8/demos/tunala/test.sh#L10-L17)
+passes it to a demo server listening on localhost. The original PEM even
+includes a test private key. We copied only the public certificate into
+our lab image.
+
+That changes who gets the ticket. If an unused demo slipped into your
+image, ask the build owner to exclude it and rescan. If your service
+actually loads that credential, involve the service owner. **Renewing
+with the same key would leave a High finding open.**
+
+| Original report | What the certificate told us | What we changed in the lab |
+| --- | --- | --- |
+| Critical · CWE-328 | The issuer signed with MD5. | Requested a SHA-256 signature. |
+| High · CWE-326 | The certificate contained a 1,024-bit RSA key. | Generated a new RSA-3072 key pair. |
+| High · Expired | Validity ended January 14, 2012. | Issued a new leaf and verified the chain and hostname against the lab CA. |
+
+| [Original PDF · 400 F](../samples/cryptographic-discovery/before.pdf) | [Replacement PDF · 650 C](../samples/cryptographic-discovery/after.pdf) |
+| --- | --- |
+| [![MD5, expired certificate and RSA-1024 findings](../images/tunala-before.png)](../samples/cryptographic-discovery/before.pdf) | [![RSA-3072, SHA-256 and two informational observations](../images/tunala-after.png)](../samples/cryptographic-discovery/after.pdf) |
+
+**Why only a C?** The replacement for `tunala-server.invalid` still uses
+classical cryptography. We gave QuReddy only the leaf, so the issuer's
+key size remained unknown. The [certificate score](../quscore-methods.md#5-offline-certificates)
+includes 300 base points, 110 for the key, 40 for the signature and 100
+each for usage and validity.
+
+<details>
+<summary>Trace 82 certificates in a GitHub checkout down to one server certificate</summary>
+
+Git retrieves the source. `scan dir` inventories the checkout on disk.
+We used QuReddy 0.15.13 and CBOMkit Theia 1.3.0. The query reads
+CycloneDX 1.7. Start in an empty directory and keep raw inventories private
+until you review their contents.
 
 ```bash
 git clone --depth 1 --branch OpenSSL_1_0_2u https://github.com/openssl/openssl.git openssl-github
 git -C openssl-github rev-parse HEAD
 qureddy scan dir ./openssl-github --output github.cdx.json
 qureddy scan dir ./openssl-github/demos/tunala --output tunala.cdx.json
+git -C openssl-github grep -n -F 'A-server.pem' -- demos/tunala
 jq -r '[input_filename, .specVersion, (.components | length)] | @tsv' github.cdx.json tunala.cdx.json
-```
 
-The [pinned checkout](https://github.com/openssl/openssl/tree/e818b74be2170fbe957a07b0da4401c2b694b3b8)
-produced **580 components**, including 82 certificate records.
-Narrowing the directory to `demos/tunala` left 22 components and three
-certificates. Follow each certificate's references to resolve its
-signature algorithm and public key.
-
-```bash
 jq -r '
   INDEX(.components[]; .["bom-ref"]) as $refs
   | .components[] | select(.cryptoProperties.assetType == "certificate")
@@ -67,125 +155,96 @@ jq -r '
 ' tunala.cdx.json
 ```
 
-| File | Expired (UTC) | Signature | Public key |
-| --- | --- | --- | --- |
-| `A-client.pem` | 2012-01-14 05:19 | RSA with MD5 | RSA-1024 |
-| `A-server.pem` | 2012-01-14 05:14 | RSA with MD5 | RSA-1024 |
-| `CA.pem` | 2012-01-14 05:09 | RSA with MD5 | RSA-1024 |
+The checkout at `e818b74be217` yielded 580 components and 82 certificates.
+Under `demos/tunala` we found 22 components and three certificates.
+`A-client.pem`, `A-server.pem` and `CA.pem` all had MD5 signatures,
+RSA-1024 keys and January 2012 expiry dates.
 
-**Why is there no QuScore?** [Directory and image scans](../reference/cli/artifacts.md)
-inventory files. They cannot tell which certificate a running service
-presents. A viewer may show *Unknown* for readiness when the inventory
-has no assessment. Select a single public certificate to assess it.
-
-## 2. Read the three findings
-
-Extract the public certificate into a separate file. The PDF export
-requires the [report converter](../how-to/docker.md#save-html-and-pdf-together). Keep the
-original PEM files and raw inventories private until you have reviewed
-their contents.
+Extract the public certificate before sharing a report. PDF export uses
+the [report converter](../how-to/docker.md#save-html-and-pdf-together).
 
 ```bash
 openssl x509 -in openssl-github/demos/tunala/A-server.pem -out public-server.pem
 qureddy scan cert public-server.pem --format json --format pdf --format nuclei -o server-review
 ```
 
-The parser may warn about a nonpositive serial number. The leaf's own
-serial is 1, but its authority key identifier lists the issuer's serial
-as 0. The scan completed with the three findings below and two
-informational observations.
-
-[![Original certificate report showing 400 F, a Critical MD5 signature finding, an expired certificate and a weak RSA key](../images/tunala-before.png)](../samples/cryptographic-discovery/before.pdf)
-
-| Finding | What to check | What to change if the service uses it |
+| Export | Original | Replacement |
 | --- | --- | --- |
-| Critical · CWE-328 | The issuer signed the certificate with MD5. | Request a new certificate with a supported signature algorithm. |
-| High · CWE-326 | The subject's RSA key is 1,024 bits. | Generate a new key pair. Renewing with the same key leaves this finding open. |
-| High · Expired | The certificate's validity ended on January 14, 2012. | Deploy a currently valid certificate and check the renewal process. |
-
-If a demo file reached the image by mistake, exclude it from the build
-and rescan the resulting image. If the application loads it, identify the
-owner and replace the certificate and key through the service's normal
-issuance process.
-
-## 3. Verify the replacement
-
-We issued a lab leaf for `tunala-server.invalid` with a new RSA-3072 key
-and a SHA-256 signature. OpenSSL verified the chain against the lab CA and checked the
-hostname at capture time. We then gave QuReddy just the leaf, as in the
-original scan.
-
-| Result | Original | Lab replacement |
-| --- | --- | --- |
-| [Certificate QuScore](../quscore-methods.md#5-offline-certificates) | **400 F** | **650 C** |
-| Critical / High / Info | 1 / 2 / 2 | 0 / 0 / 2 |
-| Report | [PDF](../samples/cryptographic-discovery/before.pdf) · [JSON](../samples/cryptographic-discovery/before.json) | [PDF](../samples/cryptographic-discovery/after.pdf) · [JSON](../samples/cryptographic-discovery/after.json) |
+| Assessment | [JSON](../samples/cryptographic-discovery/before.json) | [JSON](../samples/cryptographic-discovery/after.json) |
 | Inventory | [CycloneDX](../samples/cryptographic-discovery/before.cdx.json) | [CycloneDX](../samples/cryptographic-discovery/after.cdx.json) |
 | DefectDojo import | [Nuclei JSONL](../samples/cryptographic-discovery/before.nuclei.jsonl) | [Nuclei JSONL](../samples/cryptographic-discovery/after.nuclei.jsonl) |
 
-[![Replacement certificate report showing 650 C, RSA-3072, SHA-256 and two informational observations](../images/tunala-after.png)](../samples/cryptographic-discovery/after.pdf)
+</details>
 
-**Why a C?** The leaf shows the subject's key size. It does not establish
-the issuer's key size. QuReddy gave the signature 40 points for the
-algorithm family. The signature remains classical. The score adds 300 base
-points, 110 for the key, 40 for the signature and 100 each for usage and
-validity.
+## 3. Could the next certificate have the same problem?
 
-For a deployed service, compare the replacement's SHA-256 fingerprint
-with the leaf observed by a [TLS scan](../how-to/scan-tls.md). A proxy
-or a mounted secret can change which certificate clients see.
+You replace the file by hand. Three months later, the renewal job runs.
+If it still selects MD5, the Critical finding comes right back. Where
+would you look before the next renewal?
 
-## 4. Check the source code
-
-A certificate tells you how its issuer signed it. To find a code path that
-can issue another weak certificate, inspect signing calls separately.
-
+We scanned 1,106 C and header files from the [OpenSSL release archive](https://openssl-library.org/source/old/1.0.2/).
+Theia returned three material records and **zero algorithm records**.
 A separate Tree-sitter query found [six direct digest selections](../samples/cryptographic-discovery/demo-calls.json)
-in the demo C files. Two examples show why the surrounding function matters.
+in the demos. Two calls show why the distinction matters.
 
-| Source | Call | Review question |
+- [`X509_sign(x, pk, EVP_md5())`](https://github.com/openssl/openssl/blob/e818b74be2170fbe957a07b0da4401c2b694b3b8/demos/selfsign.c#L168)
+  signs a new certificate. Check whether your issuance job builds or invokes this code.
+- [`EVP_VerifyInit(&md_ctx, EVP_sha1())`](https://github.com/openssl/openssl/blob/e818b74be2170fbe957a07b0da4401c2b694b3b8/demos/sign/sign.c#L149)
+  starts a verification operation. Changing it could affect which existing signatures your application accepts.
+
+We found no evidence linking either demo to the creation of `A-server.pem`.
+Trace the actual issuance job before assigning the fix.
+
+## 4. Why did our Linux image contain three copies of OpenSSL 1.0.2u?
+
+We knew exactly where to look. Our [runtime build](../../Dockerfile.openssl-runtime)
+puts a legacy OpenSSL helper in `/opt/openssl-legacy/`. Yet among **10,935
+components** in a separate QuReddy image, the file inventory showed only
+`ssl/openssl.cnf` under that directory.
+
+[Syft's binary inventory](../samples/cryptographic-discovery/syft-openssl.json)
+found OpenSSL 1.0.2u at **three paths**. We copied each executable out of
+the Linux ARM64 image (`8017a2c7ea65`) and checked it with `file`.
+
+| Location | File format | What to do |
 | --- | --- | --- |
-| [selfsign.c, line 168](https://github.com/openssl/openssl/blob/e818b74be2170fbe957a07b0da4401c2b694b3b8/demos/selfsign.c#L168) | `X509_sign(x, pk, EVP_md5())` | Can this code issue a new MD5-signed certificate? |
-| [sign.c, line 149](https://github.com/openssl/openssl/blob/e818b74be2170fbe957a07b0da4401c2b694b3b8/demos/sign/sign.c#L149) | `EVP_VerifyInit(&md_ctx, EVP_sha1())` | Which existing signatures does the application verify? |
+| `/opt/openssl-legacy/bin/openssl` | Linux ELF, ARM64 | Review which legacy protocol checks depend on this helper before removing it. |
+| `_vendor/openssl-legacy/1.0.2u/arm64/bin/openssl` | macOS Mach-O, ARM64 | Exclude from the Linux package. |
+| `_vendor/openssl-legacy/1.0.2u/x86_64/bin/openssl` | macOS Mach-O, x86-64 | Exclude from the Linux package. |
 
-Theia returned three material records and zero algorithm records from
-the 1,106 C and header files in the [release archive](https://openssl-library.org/source/old/1.0.2/).
-Its file inventory cannot establish which calls run or which program
-created `A-server.pem`.
+Upgrading only the primary executable at `/opt/openssl/bin/openssl`
+(3.5.8 in this build) would leave all three copies in place. The
+[platform check](../../src/qureddy/scanners/tls/openssl_probe/resolver.py#L239-L245)
+selects the packaged copies only on macOS. Give those two paths to the
+packaging owner and the Linux helper to the team that maintains the probes.
 
-## 5. Check what ships in the image
+<details>
+<summary>Compare the file and binary inventories for the same image</summary>
 
-Use `scan image` for a Docker or OCI image. A GitHub Container Registry
-reference such as `ghcr.io/owner/image:tag` identifies a built image.
-A GitHub repository URL identifies source to check out in section 1.
-
-For this separate packaging check we used a local ARM64 QuReddy image,
-Docker and Syft 1.38.2. Follow the [local build guide](../how-to/docker.md#8-build-locally)
-or set `image` to an image you maintain. Record its ID so both tools
-inspect the same build.
+Use a [local build](../how-to/docker.md#8-build-locally) or an image you
+maintain. For GitHub Container Registry, pull the chosen `ghcr.io` image
+first. We used Syft 1.38.2.
 
 ```bash
 image=qureddy-local:latest
-docker image inspect --format '{{.Id}}' "$image"
+docker image inspect --format '{{.Os}} {{.Architecture}} {{.Id}}' "$image"
 qureddy scan image "docker:$image" --timeout 300 --output image.cdx.json
 jq -r '.components[] | .evidence.occurrences[]?.location
   | select(startswith("/opt/openssl-legacy/"))' image.cdx.json | sort -u
-syft scan "docker:$image" -q -o json | jq -r '
-  .artifacts[] | select(.name == "openssl")
-  | [.version, .foundBy, .locations[0].path] | @tsv'
+syft scan "docker:$image" -q -o json > packages.json
+jq -r '.artifacts[] | select(.name == "openssl" and .foundBy == "binary-classifier-cataloger")
+  | .version as $version | .locations[] | [$version, .path] | @tsv' packages.json
 ```
 
-The recorded image (`8017a2c7ea65`) produced **10,935 components**.
-Under `/opt/openssl-legacy/` the CBOM listed only `ssl/openssl.cnf`.
-[Syft's binary inventory](../samples/cryptographic-discovery/syft-openssl.json)
-identified two different executables.
+To inspect one path, copy it from a stopped container. Repeat for each
+reported path and compare the output with the image's OS and architecture.
 
-| Executable | Version | Purpose in this build |
-| --- | --- | --- |
-| `/opt/openssl/bin/openssl` | 3.5.8 | Primary OpenSSL runtime |
-| `/opt/openssl-legacy/bin/openssl` | 1.0.2u | Isolated helper for legacy protocol evidence |
+```bash
+container=$(docker create --pull=never "$image" /unused)
+docker cp "$container:/opt/openssl-legacy/bin/openssl" - | tar -xOf - | file -
+docker rm "$container"
+```
 
-The [runtime build](../../Dockerfile.openssl-runtime) deliberately separates
-the helper. For your own image, check which executable the application
-invokes, remove unnecessary copies, rebuild and compare the inventories.
-An empty file inventory alone cannot rule out an old binary.
+</details>
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Masterclasses](README.md)

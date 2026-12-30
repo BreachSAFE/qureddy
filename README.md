@@ -421,10 +421,11 @@ docker run --rm --pull=always --network none \
 In the Nginx image, **ISRG Root X1 appeared at 12 paths**, including its
 individual PEM file and the system CA bundle.
 
-Use the recorded file locations to identify where a certificate ships.
-Compare certificate fingerprints to count distinct certificates.
+Compare fingerprints to count distinct certificates. In our [release lab](docs/masterclasses/cryptographic-discovery.md),
+a replacement cleared three findings, but the image still contained the
+expired certificate. How would you catch that before shipping?
 
-[Find and fix weak cryptography](docs/masterclasses/cryptographic-discovery.md) · [Reproduce these inventories](docs/reports/sample-output.md#6-trace-certificates-in-container-images) · [Scan a container image](docs/getting-started/docker.md#scan-a-container-image)
+[Reproduce these inventories](docs/reports/sample-output.md#6-trace-certificates-in-container-images) · [Scan a container image](docs/getting-started/docker.md#scan-a-container-image)
 
 ### 3.6 Post-quantum certificates
 

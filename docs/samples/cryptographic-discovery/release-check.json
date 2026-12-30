@@ -1,0 +1,58 @@
+{
+  "qureddy": "0.15.13",
+  "dockerfile": [
+    "FROM scratch",
+    "COPY A-server.pem /certs/A-server.pem"
+  ],
+  "working_directory_after_replacement": {
+    "scan_time": "2026-12-30T02:33:26.806011Z",
+    "sha256_fingerprint": "e336d623984ddda02c8ae935c1a6ce970950b12b8207929f48c23868ae7ac04b",
+    "certificate_score": 650,
+    "rating": "C",
+    "findings": {
+      "info": 2
+    }
+  },
+  "original_image": {
+    "image_id": "sha256:47f5eeb482860787ff7feac65f236b60673a345bfea17732079764343766c87c",
+    "components": 6,
+    "path": "/certs/A-server.pem",
+    "subject": "tunala-server",
+    "expires": "2012-01-14T05:14:06Z",
+    "algorithms": [
+      "RSA-PKCS1-1.5-MD5",
+      "RSA-1024"
+    ],
+    "extracted_certificate": {
+      "scan_time": "2026-12-30T02:33:27.427756Z",
+      "sha256_fingerprint": "0d78a3134df7600c202d5b517eaba5b5ff757d6e2633857b4faaf229c1d4bec9",
+      "certificate_score": 400,
+      "rating": "F",
+      "findings": {
+        "critical": 1,
+        "high": 2,
+        "info": 2
+      }
+    }
+  },
+  "rebuilt_image": {
+    "image_id": "sha256:ad1fbe16b02f6932082a0c2b5f15e1b7f2f13b4fb723cbb6823bff2c0358265d",
+    "components": 6,
+    "path": "/certs/A-server.pem",
+    "subject": "tunala-server",
+    "expires": "2027-03-30T02:19:54Z",
+    "algorithms": [
+      "RSA-PKCS1-1.5-SHA-256",
+      "RSA-3072"
+    ],
+    "extracted_certificate": {
+      "scan_time": "2026-12-30T02:33:29.273880Z",
+      "sha256_fingerprint": "e336d623984ddda02c8ae935c1a6ce970950b12b8207929f48c23868ae7ac04b",
+      "certificate_score": 650,
+      "rating": "C",
+      "findings": {
+        "info": 2
+      }
+    }
+  }
+}

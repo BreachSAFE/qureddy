@@ -85,8 +85,9 @@ Explore the [certificate and algorithm graph](images/badssl-kryptonite-graph.png
   [generate a CycloneDX CBOM](reports/cbom.md) and [open it in CRYPT](reports/sample-output.md#4-save-a-cbom-in-crypt).
 
 The [masterclasses](masterclasses/README.md) follow a BadSSL finding, a signed mail
-delivery and three IKE replies from observation to report. To investigate a codebase,
-[trace a weak certificate from a GitHub checkout to a verified replacement](masterclasses/cryptographic-discovery.md).
+delivery and three IKE replies from observation to report. In the [cryptographic discovery lab](masterclasses/cryptographic-discovery.md),
+a developer fixes a certificate and the release image still contains the
+expired one. Decide which build to approve.
 
 ## 3. How QuReddy works
 
