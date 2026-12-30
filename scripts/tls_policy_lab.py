@@ -187,12 +187,7 @@ def verify_failure(
     """Distinguish the intended verification error from a generic outage."""
     if error.verify_code != expected:
         raise error
-    event = {
-        "request": request,
-        "role": role,
-        "code": error.verify_code,
-        "reason": error.verify_message,
-    }
+    event = {"request": request, "role": role, "code": expected, "reason": error.verify_message}
     with (OUT / "rejections.jsonl").open("a") as stream:
         print(json.dumps(event), file=stream)
     print(f"{request:16} {role} rejected peer ({error.verify_code}) {error.verify_message}")
@@ -213,6 +208,16 @@ def blocked(
         raise RuntimeError(f"{request} reached HTTP")
 
 
+def matched(sent: Receipt, received: Receipt, peer: Endpoint) -> bool:
+    """The request direction and TLS parameters must agree for either HTTP outcome."""
+    return (
+        sent.destination == peer.port
+        and sent.protocol == "TLSv1.3"
+        and sent.group == peer.group
+        and sent == replace(received, role=sent.role)
+    )
+
+
 def outcome(rows: list[Receipt], edge: Endpoint, origin: Endpoint, request: str) -> str:
     """Require a matching sender and receiver for each leg of the same request."""
     actors = {row.role: row for row in rows}
@@ -222,16 +227,10 @@ def outcome(rows: list[Receipt], edge: Endpoint, origin: Endpoint, request: str)
         ("client", "gateway-in", edge, request == "resume"),
         ("gateway-out", "origin", origin, False),
     ):
-        expected = replace(
-            actors[sender],
-            request=request,
-            destination=target.port,
-            protocol="TLSv1.3",
-            group=target.group,
-            resumed=reuse,
-            status=HTTPStatus.NO_CONTENT,
-        )
-        if actors[sender] != expected or actors[receiver] != replace(expected, role=receiver):
+        sent = actors[sender]
+        if sent.request != request or sent.resumed != reuse or sent.status != HTTPStatus.NO_CONTENT:
+            return "unresolved"
+        if not matched(sent, actors[receiver], target):
             return "unresolved"
     return "delivered"
 
@@ -266,17 +265,11 @@ def check_rejections(
     blocked(expired, expired.client(), "expired", EXPIRED)
     start = len(receipts)
     fetch(edge, client, "upstream-name")
-    rows = receipts[start:]
-    gateway, client_response = rows
-    expected = replace(
-        gateway,
-        request="upstream-name",
-        role="gateway-in",
-        destination=edge.port,
-        status=HTTPStatus.BAD_GATEWAY,
-    )
-    if gateway != expected or client_response != replace(expected, role="client"):
-        raise RuntimeError(f"Unexpected upstream delivery: {rows}")
+    gateway, response = receipts[start:]
+    if (gateway.role, response.role, response.request) != ("gateway-in", "client", "upstream-name"):
+        raise RuntimeError("Unexpected HTTP receipt after rejection")
+    if response.status != HTTPStatus.BAD_GATEWAY or not matched(response, gateway, edge):
+        raise RuntimeError("Missing matching gateway and client 502 responses")
     print("upstream-name    HTTP 502 at gateway · no origin HTTP request")
 
 
@@ -284,11 +277,8 @@ def verify_scan(output: Path, target: Endpoint) -> dict[str, str | int]:
     """Require a measured group, explicit rejection and a verified local identity."""
     data = json.loads((output / "scan.json").read_text())
     rows = data["evidence"]
-    if (
-        data["scan"]["status"] != "completed"
-        or not data["coverage"]
-        or any(c["state"] != "complete" for c in data["coverage"])
-    ):
+    states = {c["state"] for c in data["coverage"]}
+    if data["scan"]["status"] != "completed" or states != {"complete"}:
         raise RuntimeError(f"{output.name} scan coverage incomplete")
     if data["target"]["port"] != target.port or data["target"]["host"] != LOOPBACK:
         raise RuntimeError("Scan target differs from lab listener")
@@ -335,17 +325,11 @@ def verify_score(
         if props["qureddy:scan.quscore" + suffix] != str(score[field]):
             raise RuntimeError(f"{output.name} CBOM differs on {field}")
     (pdf,) = output.glob("*.pdf")
-    with pdf.open("rb") as report:
-        header = report.read(5)
-    if header != b"%PDF-":
+    if not pdf.read_bytes().startswith(b"%PDF-"):
         raise RuntimeError(f"Missing PDF header in {pdf.name}")
     print(f"{output.name:16} {score['score']} {score['rating']} ({score['scope']}) · {pdf.name}")
-    return {
-        "port": target.port,
-        "group": target.group,
-        "pdf": pdf.name,
-        **{key: score[key] for key in ("score", "rating", "scope")},
-    }
+    fields = {key: score[key] for key in ("score", "rating", "scope")}
+    return {"port": target.port, "group": target.group, "pdf": pdf.name, **fields}
 
 
 def scan(target: Endpoint, label: str) -> dict[str, str | int]:
@@ -354,32 +338,27 @@ def scan(target: Endpoint, label: str) -> dict[str, str | int]:
     print(f"QuReddy TLS scan of {label} on loopback port {target.port}")
     command = ["/usr/local/bin/qureddy", "scan", "tls", f"{LOOPBACK}:{target.port}"]
     command.extend(["--sni", "localhost", "--format", "pdf", "--output-dir", str(output)])
-    result = subprocess.run(  # noqa: S603 - fixed CLI and kernel-assigned loopback port
+    subprocess.run(  # noqa: S603 - fixed CLI and kernel-assigned loopback port
         [*command, "--timeout", "3"],
         env={**os.environ, "SSL_CERT_FILE": str(target.cert)},
         timeout=120,
-        check=False,
+        check=True,
         capture_output=True,
-        text=True,
     )
-    if result.returncode:
-        raise RuntimeError(f"QuReddy exited {result.returncode}: {result.stderr[:500]}")
-
     return verify_scan(output, target)
 
 
 def main() -> None:
     """Keep the listeners alive until both the application and CLI finish."""
     os.umask(0o077)
-    with TemporaryDirectory() as work:
-        root = Path(work)
-        with (
-            listener(root, "origin", ORIGIN) as origin,
-            listener(root, "gateway", EDGE, origin=origin) as edge,
-            listener(root, "expired", EDGE, expired=True) as expired,
-        ):
-            exercise(edge, origin, expired)
-            reports = {"gateway": scan(edge, "gateway"), "origin": scan(origin, "origin")}
+    with (
+        TemporaryDirectory() as work,
+        listener(Path(work), "origin", ORIGIN) as origin,
+        listener(Path(work), "gateway", EDGE, origin=origin) as edge,
+        listener(Path(work), "expired", EDGE, expired=True) as expired,
+    ):
+        exercise(edge, origin, expired)
+        reports = {"gateway": scan(edge, "gateway"), "origin": scan(origin, "origin")}
     (OUT / "summary.json").write_text(json.dumps(reports, indent=2) + "\n")
     print("PASS · 2 deliveries · 4 certificate rejections · 2 verified listener reports")
 
