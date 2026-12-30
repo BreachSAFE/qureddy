@@ -14,10 +14,6 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Masterclasses](README.md)
 
-A bank can replace a certificate overnight. It can retire a gateway and
-rotate every key. A foreign intelligence service that recorded customer
-traffic on the way to that gateway keeps its copy through every change.
-
 **When a quantum adversary can defeat X25519, it will be able to read
 traffic it records today from X25519-only sessions, even while AES-256
 remains secure.** This assumes a complete recording of a full TLS 1.3
