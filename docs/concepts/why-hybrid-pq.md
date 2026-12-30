@@ -14,17 +14,18 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Concepts](README.md)
 
-The [compatibility report](../samples/tls/hybrid-optional.pdf) and the
-[hybrid-only report](../samples/tls/hybrid-required.pdf) show the same
-certificate, TLS 1.3 cipher and negotiated hybrid group. One listener
-policy also let an X25519-only client send data. The other refused the
-connection. That difference determines what happens when an old client
-connects or an adversary changes a client’s effective policy.
+**Two TLS 1.3 sessions negotiated X25519MLKEM768 and AES-256-GCM.
+Only one server policy required hybrid key exchange.** A separate
+connection from an X25519-only client revealed the difference.
+
+[Hybrid required · 765 A (PDF)](../samples/tls/hybrid-required.pdf) ·
+[Hybrid optional · 689 B (PDF)](../samples/tls/hybrid-optional.pdf)
 
 ## Contents
 
 1. [Why combine two mechanisms](#1-why-combine-two-mechanisms)
    - [Where AES fits](#where-aes-fits)
+   - [Reading the X25519MLKEM768 report](#reading-the-x25519mlkem768-report)
 2. [Where confidentiality can fail](#2-where-confidentiality-can-fail)
 3. [If a quantum adversary can defeat RSA and X25519](#3-if-a-quantum-adversary-can-defeat-rsa-and-x25519)
 4. [How to establish the scope of exposure](#4-how-to-establish-the-scope-of-exposure)
@@ -65,6 +66,32 @@ secure. The [two-session illustration](../diagrams/explanation/tls-record-protec
 shows why identical AES cipher names can conceal different exposures.
 See [RFC 9846 §5.2](https://www.rfc-editor.org/rfc/rfc9846.html#section-5.2)
 and [RFC 9958 §13.1](https://www.rfc-editor.org/rfc/rfc9958.html#section-13.1).
+
+### Reading the X25519MLKEM768 report
+
+In the [hybrid-only lab run](../samples/tls/hybrid-required.pdf),
+the client and server contributed both X25519 and ML-KEM-768 to the
+same key exchange. The separate classical control tested whether a
+client could still connect without ML-KEM.
+
+[![QuReddy PDF, page one. The listener negotiated X25519MLKEM768, rejected X25519 alone and verified the ML-DSA-87 lab certificate. QuScore 765 A.](../images/hybrid-required-pdf.png)](../samples/tls/hybrid-required.pdf)
+
+| Evidence in each PDF | [Hybrid required · 765 A](../samples/tls/hybrid-required.pdf) | [Hybrid optional · 689 B](../samples/tls/hybrid-optional.pdf) |
+| --- | --- | --- |
+| `evidence/0000` · Selected group | X25519MLKEM768 | X25519MLKEM768 |
+| `evidence/0006` · Standalone X25519 | **Rejected** | **Accepted** |
+| `evidence/0013` · Leaf issuer | ML-DSA-87 | ML-DSA-87 |
+| Harvest-now exposure in the CBOM | [`protected`](../samples/tls/hybrid-required.cdx.json) | [`protected_defeasible`](../samples/tls/hybrid-optional.cdx.json) |
+
+**Start with the classical control.** The two primary handshakes earned
+the same points. The compatibility policy let an X25519-only client
+complete a second handshake. That observation triggered the 30-point
+deduction and the [689-point ceiling](../reports/quscore-methods.md#why-735-points-can-produce-689-b).
+
+The lab trusted the same local certificate in both runs. ML-DSA-87
+authenticated the handshake. The selected group identifies the key
+exchange. In the [pure ML-KEM-1024 run](../masterclasses/tls-security.md#reading-the-ml-kem-1024-lab-report),
+the certificate stayed fixed while the key exchange changed.
 
 ## 2. Where confidentiality can fail
 
@@ -201,12 +228,6 @@ connection. It cannot establish a remote module's FIPS validation.
 The [SSH scanner](../scans/ssh.md) reads the server's advertised
 algorithm lists. A hybrid offer describes an option available to clients.
 The scanner stops before it can observe a client's selection.
-
-The [mixed-policy lab CBOM](../samples/tls/hybrid-optional.cdx.json)
-records `protected_defeasible` for harvest-now exposure. Its
-[hybrid-only counterpart](../samples/tls/hybrid-required.cdx.json)
-records `protected`. The listener admitted the classical control only
-in the first run. [Compare the evidence and scoring](../masterclasses/tls-security.md#6-enforcing-hybrid-key-exchange).
 
 The [posture model](posture-status-model.md#1-the-status-circuit) gives
 a hybrid finding backed by negotiated or observed evidence priority
