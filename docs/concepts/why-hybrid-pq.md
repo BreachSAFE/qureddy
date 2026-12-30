@@ -401,22 +401,33 @@ will need new credentials and which clients will need new trust anchors.
 
 ## 4. How to establish the scope of exposure
 
-**Start with what the adversary could retain.** An endpoint log can
-identify a connection that used X25519 alone. A packet archive may also
-contain the encrypted records. Determine how long those records must
-remain confidential and which network paths carried them.
+**One classical handshake. How many sensitive requests crossed it?**
+The [lab trace](#read-the-four-connections-in-qureddy-app) gives an exact
+answer. The clients sent none. A production connection can carry many
+requests, and a gateway can reuse one origin connection for many clients.
+The incident team needs a request count and a confidentiality lifetime
+for each class of data.
+
+Two dates bound the risk for each record. The first is when it crossed
+the network. The second is when disclosure would cease to cause harm.
+A connection log can establish the first. The data owner supplies the
+second.
+
+<details>
+<summary>Historical example · Delayed access to diplomatic traffic</summary>
 
 The [US National Archives](https://www.archives.gov/files/iwg/declassified-records/rg-263-cia-records/)
 holds translations of intercepted Soviet diplomatic telegrams. The
 [NSA’s VENONA history](https://www.nsa.gov/Helpful-Links/NSA-FOIA/Declassification-Transparency-Initiatives/Historical-Releases/Venona/)
-records nearly two years of analysis before the first successes. It
-illustrates why delayed access can still have intelligence value.
+records nearly two years of analysis before the first successes.
+The delay still left intelligence analysts with material worth translating.
+
+</details>
 
 ### What a TLS metadata archive reveals
 
-In the
-[NDSS interception study](https://www.icir.org/vern/papers/tls-interception-ndss17.pdf#page=4),
-researchers observed **4.36 billion connections** to a Firefox update
+The [NDSS interception study](https://www.icir.org/vern/papers/tls-interception-ndss17.pdf#page=4) examined
+**4.36 billion connections** to a Firefox update
 server from February 14 to 26, 2016. The authors compared observed hellos with
 those expected from the Firefox versions using the service.
 
@@ -437,13 +448,14 @@ independent evidence. Each percentage belongs to its own population.
 | Endpoint and gateway logs | Completed connections and their verified peers | Which requests traversed each leg unless the logs correlate them |
 
 Correlate **opaque request IDs** with both connection IDs at the gateway.
-[Classify each request once](../masterclasses/tls-security.md#7-establishing-assurance-across-the-infrastructure)
+[Classify each request once](../masterclasses/tls-security.md#75-count-each-request-once)
 as *verified*, *exposed* or *unresolved*. A confirmed prohibited exchange
 on any leg makes the request **exposed**, even if another leg lacks evidence.
 
-A gateway with plaintext access changes the scope to the requests it
-handled during the exposure window. Exclude payloads, session secrets
-and authentication tokens from that inventory.
+If a gateway itself was compromised, include the requests it handled
+during the compromise window in the investigation. Retain timestamps,
+route IDs and policy revisions. Exclude payloads, session secrets and
+authentication tokens from the inventory.
 
 ## 5. Measuring hybrid enforcement with QuReddy
 
@@ -534,6 +546,12 @@ resumption state and time for each connection. Connection pooling can
 map many inbound requests to one outbound TLS session. Preserve that
 relationship when counting affected requests.
 
+A cached response raises another possibility. The edge can serve a
+request without opening an origin connection. In Cloudflare logs,
+[`OriginTLSKeyExchangeGroup = UNK`](../masterclasses/tls-security.md#73-interpret-missing-origin-evidence)
+also covers a fetch whose exchange is unknown. Confirm whether a fetch
+occurred before assigning a missing origin record to the incident.
+
 ## 7. Migration and acceptance criteria
 
 **Approve key establishment and authentication independently.** In
@@ -553,25 +571,37 @@ used ML-KEM-1024 and the signature used ML-DSA-87 under local trust.
 | Handle resumed sessions | Record [resumption](https://www.rfc-editor.org/rfc/rfc9846.html#section-2.2) and [early data](https://www.rfc-editor.org/rfc/rfc9846.html#section-2.3) separately. The early keys depend on the pre-shared key. A subsequent hybrid selection cannot protect bytes already sent. |
 | Investigate exceptions | Capture the client build, effective policy, owner, affected data class and retirement date. Repeat both controls after removal. |
 
-A **timeout** leaves the control *unresolved*. A fatal alert alongside a
-successful approved handshake narrows the cause. Confirm the server’s
-policy or rejection log before attributing a production failure to a
-specific group.
+**Was the refusal deliberate?** A timeout leaves that question open.
+A fatal alert alongside a successful approved handshake narrows the
+cause. Confirm the rejection reason against the listener policy or
+the server log.
+
+A successful exchange check can also hide a failed identity check. In
+a [separate lab assessment](../masterclasses/tls-security.md#76-a-higher-score-with-a-failed-trust-check),
+the listener refused X25519 and scored **710 B+**. The client still
+could not verify the chain. Keep the trust decision open until an
+intended client authenticates the service.
 
 ## 8. Continuous verification
 
-**Measure how often the service actually selects a hybrid group.**
-[Cloudflare’s origin rollout](https://blog.cloudflare.com/automatic-key-exchange-for-origins/)
-shows how easily two deployment figures can be mistaken for the
-share of connections using hybrid key exchange.
+**Cloudflare reported that 99.2% of its post-quantum TLS 1.3
+connections to the studied origins completed without a retry.** An
+adoption dashboard that displays 99.2% would give the wrong answer.
+The [rollout report](https://blog.cloudflare.com/automatic-key-exchange-for-origins/)
+used a different population for each measurement.
 
 [![Cloudflare initially preferred X25519 for about 64 percent of domains, X25519MLKEM768 for 33 percent and other classical curves for 3 percent. Among post-quantum TLS 1.3 origin connections, 99.2 percent completed without a retry.](../diagrams/explanation/tls-origin-rollout.svg)](../diagrams/explanation/tls-origin-rollout.svg)
 
-The **33%** figure counted domains with a hybrid preference. **99.2%**
-counted connections already using post-quantum TLS 1.3 that completed
-without a `HelloRetryRequest`. To measure actual adoption, use one
-reporting interval and count completed handshakes by selected group.
-Track *pure post-quantum* groups separately from *hybrid* groups.
+| Published observation | Population | What changed |
+| --- | --- | --- |
+| About **33%** preferred X25519MLKEM768 | Domains in the initial rollout | Cloudflare selected a hybrid preference for about one domain in three. |
+| About **25 billion → 45 billion** per day | Post-quantum connections to the studied origins | Daily volume grew by roughly 20 billion connections. |
+| **0% → 99.2%** completed without a retry | Post-quantum TLS 1.3 connections to those origins | Almost all completed without a `HelloRetryRequest`, saving a round trip. |
+
+Measure each connection leg over the same interval. Count pure
+post-quantum groups separately from hybrid groups. To estimate
+the effect on confidential data, switch the unit from handshakes
+to requests.
 
 ### Measuring usage and retest coverage
 
@@ -594,3 +624,9 @@ Treat a **newly accepted prohibited group** as a regression even if the
 primary handshake still selects X25519MLKEM768. Repeat both controls
 after client, certificate, proxy or routing changes. A timeout reduces
 coverage and leaves that listener’s status unresolved.
+
+Return to the [four lab attempts](#packet-evidence-from-both-listeners).
+Both listeners accepted the hybrid client. Counting only successful
+hybrid checks gives **2 of 2**. Counting listeners that also refused
+the X25519-only client gives **1 of 2**. The second measure identifies
+the policy difference that the first one misses.
