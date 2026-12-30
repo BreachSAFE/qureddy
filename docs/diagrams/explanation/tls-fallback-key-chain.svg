@@ -392,9 +392,8 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text x="62" y="144" class="cap green">STREAM 0  /  FIRST PROTECTED RECORD</text>
 <text x="62" y="180" class="code green">AES-256-GCM tag rejected</text>
 <text x="726" y="30" class="cap green">04 / THE OUTCOME</text>
-<text x="726" y="73" class="name">The group decides the verdict</text>
-<text x="726" y="114" class="sub">Stream 1 gives up its request and its</text>
-<text x="726" y="147" class="sub">bearer token. Stream 0 holds, and</text>
-<text x="726" y="180" class="sub">AES-256-GCM was never attacked.</text>
+<text x="726" y="73" class="name">AES-256-GCM was never attacked</text>
+<text x="726" y="124" class="sub">Both sessions used the same cipher.</text>
+<text x="726" y="157" class="sub">The group list decided the outcome.</text>
 </g>
 </svg>
