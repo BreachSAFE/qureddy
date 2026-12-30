@@ -383,7 +383,7 @@ secret and fails at the first protected record.
 | | 🔴 Stream 1 · X25519 | 🟢 Stream 0 · X25519MLKEM768 |
 | --- | --- | --- |
 | Secret the adversary recovers | **32 of 32 bytes** | 32 of 64 bytes |
-| Server `Finished` MAC | Verified | Never reached |
+| Server `Finished` MAC | Verified | Decryption stops first |
 | First protected record | Decrypted | **Tag rejected** |
 | Recorded request and response | **Readable** | Ciphertext |
 

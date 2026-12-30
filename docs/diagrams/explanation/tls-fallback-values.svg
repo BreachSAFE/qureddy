@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1552" viewBox="0 0 1200 1552" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
 <title id="title">From one private key to the recorded request</title>
-<desc id="desc">Four stacked panels for stream 1 of the lab capture. The first holds the two public key shares from frames 31 and 33. The second holds the client X25519 private key, the one value a quantum attack supplies. The third holds the shared secret, the handshake secret and the two AES-256-GCM application write keys, all computed with HKDF-SHA384. The fourth holds the request recovered from frame 43 and notes that AES-256-GCM was never attacked.</desc>
+<desc id="desc">Four stacked panels for stream 1 of the lab capture. The first holds the two public key shares from frames 31 and 33. The second holds the client X25519 private key, the one value a quantum attack supplies. The third holds the shared secret, the handshake secret and the two AES-256-GCM application write keys, all computed with HKDF-SHA384. The fourth holds the request recovered from frame 43 and states that the session is compromised.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
