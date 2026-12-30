@@ -1,0 +1,94 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="904" viewBox="0 0 1200 904" role="img" aria-labelledby="title desc">
+<title id="title">One private key, two recordings</title>
+<desc id="desc">Two lanes compare the same attack on two recorded TLS 1.3 sessions. In the X25519-only session the recovered private key yields the full 32-byte secret, the AES-256-GCM keys and the decrypted request in frame 43. In the X25519MLKEM768 session the same attack yields 32 of 64 secret bytes, the ML-KEM secret stays unknown and AES-256-GCM rejects the authentication tag.</desc>
+<rect width="1200" height="904" fill="#0f161d"/>
+<text x="40" y="46" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#e6edf3" text-anchor="start">One private key, two recordings</text>
+<text x="40" y="76" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#93a4b3" text-anchor="start">The same quantum attack on the X25519 share of each session. Values are from the lab capture.</text>
+<rect x="40" y="96" width="540" height="784" rx="10" fill="#121a22" stroke="#ff6b6b" stroke-width="2"/>
+<text x="64" y="134" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#ff6b6b" text-anchor="start">Stream 1 · X25519 alone</text>
+<text x="64" y="160" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#93a4b3" text-anchor="start">Port 4443 accepted the classical-only client</text>
+<rect x="64" y="184" width="492" height="102" rx="10" fill="#17202a" stroke="#58a6ff" stroke-width="2"/>
+<text x="82" y="214" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#58a6ff" text-anchor="start">Recorded public shares</text>
+<rect x="406" y="196" width="132" height="27" rx="13.5" fill="#58a6ff"/>
+<text x="472.0" y="215" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#0b1117" text-anchor="middle">IN CAPTURE</text>
+<text x="82" y="242" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start">frame 31 client  8752a239…6b595c75</text>
+<text x="82" y="266" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start">frame 33 server  2af12b25…3a9a0d06</text>
+<path d="M310.0 288V303" stroke="#ff6b6b" stroke-width="3" fill="none"/>
+<path d="M302.0 301L310.0 312L318.0 301Z" fill="#ff6b6b"/>
+<rect x="64" y="314" width="492" height="78" rx="10" fill="#17202a" stroke="#ff6b6b" stroke-width="2"/>
+<text x="82" y="344" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#ff6b6b" text-anchor="start">Client private key</text>
+<rect x="450" y="326" width="88" height="27" rx="13.5" fill="#ff6b6b"/>
+<text x="494.0" y="345" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#0b1117" text-anchor="middle">ATTACK</text>
+<text x="82" y="372" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start">9834a992…54fb0273</text>
+<path d="M310.0 394V409" stroke="#f0a94a" stroke-width="3" fill="none"/>
+<path d="M302.0 407L310.0 418L318.0 407Z" fill="#f0a94a"/>
+<rect x="64" y="420" width="492" height="78" rx="10" fill="#17202a" stroke="#f0a94a" stroke-width="2"/>
+<text x="82" y="450" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#f0a94a" text-anchor="start">Key exchange secret · 32 of 32 bytes</text>
+<rect x="428" y="432" width="110" height="27" rx="13.5" fill="#f0a94a"/>
+<text x="483.0" y="451" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#0b1117" text-anchor="middle">COMPLETE</text>
+<text x="82" y="478" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start">X25519 secret  5948fb5f…1ba3ee0d</text>
+<path d="M310.0 500V515" stroke="#f0a94a" stroke-width="3" fill="none"/>
+<path d="M302.0 513L310.0 524L318.0 513Z" fill="#f0a94a"/>
+<rect x="64" y="526" width="492" height="102" rx="10" fill="#17202a" stroke="#f0a94a" stroke-width="2"/>
+<text x="82" y="556" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#f0a94a" text-anchor="start">TLS 1.3 key schedule · HKDF-SHA384</text>
+<rect x="439" y="538" width="99" height="27" rx="13.5" fill="#f0a94a"/>
+<text x="488.5" y="557" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#0b1117" text-anchor="middle">DERIVED</text>
+<text x="82" y="584" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start">client AES-256-GCM key  9803f0eb…8562672f</text>
+<text x="82" y="608" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start">server AES-256-GCM key  88d34867…b91b495f</text>
+<path d="M310.0 630V645" stroke="#ff6b6b" stroke-width="3" fill="none"/>
+<path d="M302.0 643L310.0 654L318.0 643Z" fill="#ff6b6b"/>
+<rect x="64" y="656" width="492" height="102" rx="10" fill="#17202a" stroke="#ff6b6b" stroke-width="2"/>
+<text x="82" y="686" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#ff6b6b" text-anchor="start">Frame 43 decrypts</text>
+<text x="82" y="714" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start">GET /statement.json</text>
+<text x="82" y="738" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start">Authorization: Bearer LAB-ONLY-TOKEN-7f3c9a</text>
+<path d="M310.0 760V775" stroke="#ff6b6b" stroke-width="3" fill="none"/>
+<path d="M302.0 773L310.0 784L318.0 773Z" fill="#ff6b6b"/>
+<rect x="64" y="786" width="492" height="78" rx="10" fill="#ff6b6b" stroke="#ff6b6b" stroke-width="0"/>
+<text x="310.0" y="820" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="800" fill="#0b1117" text-anchor="middle">RECORDING READABLE</text>
+<text x="310.0" y="846" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="600" fill="#0b1117" text-anchor="middle">AES-256-GCM worked as designed</text>
+<rect x="620" y="96" width="540" height="784" rx="10" fill="#121a22" stroke="#56d4bc" stroke-width="2"/>
+<text x="644" y="134" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#56d4bc" text-anchor="start">Stream 0 · X25519MLKEM768</text>
+<text x="644" y="160" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#93a4b3" text-anchor="start">Same listener, hybrid client</text>
+<rect x="644" y="184" width="492" height="102" rx="10" fill="#17202a" stroke="#58a6ff" stroke-width="2"/>
+<text x="662" y="214" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#58a6ff" text-anchor="start">Recorded public shares</text>
+<rect x="986" y="196" width="132" height="27" rx="13.5" fill="#58a6ff"/>
+<text x="1052.0" y="215" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#0b1117" text-anchor="middle">IN CAPTURE</text>
+<text x="662" y="242" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start">frame 5 client   1,216 bytes</text>
+<text x="662" y="266" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start">frame 7 server   1,120 bytes</text>
+<path d="M890.0 288V303" stroke="#ff6b6b" stroke-width="3" fill="none"/>
+<path d="M882.0 301L890.0 312L898.0 301Z" fill="#ff6b6b"/>
+<rect x="644" y="314" width="492" height="78" rx="10" fill="#17202a" stroke="#ff6b6b" stroke-width="2"/>
+<text x="662" y="344" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#ff6b6b" text-anchor="start">Client X25519 private key</text>
+<rect x="1030" y="326" width="88" height="27" rx="13.5" fill="#ff6b6b"/>
+<text x="1074.0" y="345" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#0b1117" text-anchor="middle">ATTACK</text>
+<text x="662" y="372" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start">788857c7…84421852</text>
+<path d="M890.0 394V409" stroke="#f0a94a" stroke-width="3" fill="none"/>
+<path d="M882.0 407L890.0 418L898.0 407Z" fill="#f0a94a"/>
+<rect x="644" y="420" width="492" height="78" rx="10" fill="#17202a" stroke="#f0a94a" stroke-width="2"/>
+<text x="662" y="450" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#f0a94a" text-anchor="start">Key exchange secret · 32 of 64 bytes</text>
+<rect x="1052" y="432" width="66" height="27" rx="13.5" fill="#f0a94a"/>
+<text x="1085.0" y="451" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#0b1117" text-anchor="middle">HALF</text>
+<text x="662" y="478" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start">X25519 secret  295f74bd…79e2c63e</text>
+<path d="M890.0 500V515" stroke="#6e7f8f" stroke-width="3" fill="none"/>
+<path d="M882.0 513L890.0 524L898.0 513Z" fill="#6e7f8f"/>
+<rect x="644" y="526" width="492" height="102" rx="10" fill="#17202a" stroke="#6e7f8f" stroke-width="2"/>
+<text x="662" y="556" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#6e7f8f" text-anchor="start">ML-KEM-768 secret · 32 bytes</text>
+<rect x="1019" y="538" width="99" height="27" rx="13.5" fill="#6e7f8f"/>
+<text x="1068.5" y="557" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#0b1117" text-anchor="middle">MISSING</text>
+<text x="662" y="584" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#93a4b3" text-anchor="start">unknown to the adversary</text>
+<text x="662" y="608" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#93a4b3" text-anchor="start">the capture holds only its 1,088-byte ciphertext</text>
+<path d="M890.0 630V645" stroke="#56d4bc" stroke-width="3" fill="none"/>
+<path d="M882.0 643L890.0 654L898.0 643Z" fill="#56d4bc"/>
+<rect x="644" y="656" width="492" height="78" rx="10" fill="#17202a" stroke="#56d4bc" stroke-width="2"/>
+<text x="662" y="686" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#56d4bc" text-anchor="start">First protected record</text>
+<text x="662" y="714" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start">AES-256-GCM authentication tag rejected</text>
+<path d="M890.0 736V751" stroke="#56d4bc" stroke-width="3" fill="none"/>
+<path d="M882.0 749L890.0 760L898.0 749Z" fill="#56d4bc"/>
+<rect x="644" y="762" width="492" height="78" rx="10" fill="#56d4bc" stroke="#56d4bc" stroke-width="0"/>
+<text x="890.0" y="796" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="800" fill="#0b1117" text-anchor="middle">RECORDING STAYS CLOSED</text>
+<text x="890.0" y="822" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="600" fill="#0b1117" text-anchor="middle">ML-KEM still protects the session</text>
+</svg>

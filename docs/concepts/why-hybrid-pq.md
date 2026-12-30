@@ -32,6 +32,13 @@ adversary’s hands. For financial records, health information and other
 long-lived secrets, the [harvest now, decrypt later risk](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
 lasts as long as the information remains sensitive.
 
+**We recorded the second kind of connection and opened it.** One
+32-byte private key turned the capture below from ciphertext into a
+request with its bearer token. [Follow the six steps](#open-the-recorded-x25519-session).
+
+[![Two QuReddy App Wire Trace views of the same recorded frames. As recorded, frames 41, 43 and 45 read Application Data. With one X25519 private key added, frame 43 reads GET /statement.json and the dissection shows the Authorization bearer token.](../images/tls-fallback-before-after.png)](#open-the-recorded-x25519-session)
+
+[**Open the recorded session**](#open-the-recorded-x25519-session) ·
 [Read the Wire Trace](#read-the-four-connections-in-qureddy-app) ·
 [Compare the ServerHello fields](#read-the-serverhello-bytes) ·
 [Hybrid required · 765 A (PDF)](../samples/tls/hybrid-required.pdf) ·
@@ -44,7 +51,7 @@ lasts as long as the information remains sensitive.
    - [B. When the server accepts X25519 alone](#b-when-the-server-accepts-x25519-alone)
    - [Packet evidence from both listeners](#packet-evidence-from-both-listeners)
    - [Read the four connections in QuReddy App](#read-the-four-connections-in-qureddy-app)
-   - [Follow the X25519 secret to the AES-256 keys](#follow-the-x25519-secret-to-the-aes-256-keys)
+   - [Open the recorded X25519 session](#open-the-recorded-x25519-session)
    - [What forward secrecy covers](#what-forward-secrecy-covers)
 2. [Where confidentiality fails](#2-where-confidentiality-fails)
    - [Passive collection on carrier networks](#passive-collection-on-carrier-networks)
@@ -149,7 +156,8 @@ the traffic with keys derived from this connection’s secrets.
 
 **B5 · Forward secrecy.** When an adversary can defeat X25519, the TLS
 records in a complete capture of this session lose confidentiality.
-AES-256-GCM can continue to work exactly as designed.
+AES-256-GCM can continue to work exactly as designed. The lab
+[opens such a recording](#open-the-recorded-x25519-session) below.
 
 **B6 · Server enforcement.** The listener on **port 4444** rejected
 the X25519-only client before it could send application data.
@@ -209,123 +217,119 @@ The [listener comparison](#three-completed-handshakes-and-one-refusal) explains 
 the fourth connection failed. To establish who authorized the client’s group list, review
 [the client policy and change history](../masterclasses/tls-security.md#did-a-downgrade-occur).
 
-### Follow the X25519 secret to the AES-256 keys
+### Open the recorded X25519 session
 
-**One 32-byte number separates the recording from the plaintext.** The
-first capture carried zero requests and kept no keys. A [second capture](../samples/tls/fallback/tls-fallback.pcapng)
-repeats the four connections with a [lab client](../samples/tls/fallback/lab_client.py)
-that sends one request and writes its ephemeral X25519 private key to
+**B5 makes a claim: the recording of an X25519-only session loses
+confidentiality while AES-256-GCM stays secure.** This section tests
+it. We recorded that session, gave the observer the single number a
+quantum computer would compute, and read the traffic.
+
+> [!NOTE]
+> **A second capture.** The first capture carried zero requests and
+> kept no keys. [`tls-fallback.pcapng`](../samples/tls/fallback/tls-fallback.pcapng)
+> repeats the same four connections with one request each. Its frame
+> numbers differ. The X25519-only session is **TCP stream 1**: frame
+> **31** is the ClientHello, **33** the ServerHello, **43** the
+> request and **85** the refusal on port 4444.
+
+**1. The observer holds a complete recording.** Every protected frame
+in stream 1 reads `Application Data`. Frames 31 and 33 also carry the
+two 32-byte X25519 public shares in the clear.
+
+[![QuReddy App Wire Trace showing stream 1 as recorded. Frames 35, 36, 37, 41 and 43 are labelled Application Data. Frame 43 is selected.](../images/tls-fallback-recorded.png)](../images/tls-fallback-recorded.png)
+
+**2. One number is missing.** The session keys follow from the private
+key behind either public share. A classical computer cannot recover it
+in useful time. [Shor’s algorithm](https://csrc.nist.gov/pubs/ir/8105/final)
+on a large quantum computer can. The [lab client](../samples/tls/fallback/lab_client.py)
+stands in for that attack: it saved its ephemeral private key to
 [a file](../samples/tls/fallback/client-x25519.json). A production
-client erases that key. In this lab the file stands in for the result
-of a quantum attack on the public share in frame 31.
+client erases it.
 
-```text
-frame 31  client share (public)   8752a239...6b595c75 ─┐
-                                                        ├─ quantum attack (lab: the saved key file)
-          client private key      9834a992...54fb0273 ◄─┘
-frame 33  server share (public)   2af12b25...3a9a0d06
-                    │
-                    ▼  X25519(private, server share)
-          shared secret           5948fb5f...1ba3ee0d      32 bytes, the sole key exchange input
-                    │
-                    ▼  HKDF-SHA384 with the hello transcript (public)
-          handshake secret        9117c920...7947df07
-                    │
-                    ▼  HKDF-SHA384 with the handshake transcript (now readable)
-          client AES-256-GCM key  9803f0eb...8562672f
-          server AES-256-GCM key  88d34867...b91b495f
-                    │
-                    ▼  AES-256-GCM, working as designed
-frame 43  GET /statement.json, Authorization: Bearer LAB-ONLY-TOKEN-7f3c9a
-frame 45  {"account":"LAB-0001","balance":"18250.00", ...}
-```
-
-**Every input except the private key is in the capture.** The
-[TLS 1.3 key schedule](https://www.rfc-editor.org/rfc/rfc9846.html#section-7.1)
-is public arithmetic. The [recovery script](../samples/tls/fallback/recover_session.py)
-takes the capture, a TCP stream number and the private key. Run it from
-`docs/samples/tls/fallback` with Python 3.15 and `cryptography`.
+**3. Every other input is public.** The [recovery script](../samples/tls/fallback/recover_session.py)
+takes the capture, the stream number and the private key. It confirms
+that the key matches the share in frame 31, then runs the
+[TLS 1.3 key schedule](https://www.rfc-editor.org/rfc/rfc9846.html#section-7.1).
 
 ```sh
 python recover_session.py tls-fallback.pcapng 1 \
   9834a99298999965edf8cfc6d33fb81c22abc704e02124019205d6ac54fb0273 recovered.keylog
 ```
 
-| Step | Value | Source |
+| | Value | Where it comes from |
 | --- | --- | --- |
-| 1 · Client share | `8752a239…6b595c75` | Frame 31, `key_share`, 32 bytes |
-| 1 · Server share | `2af12b25…3a9a0d06` | Frame 33, `key_share`, 32 bytes |
-| 2 · Client private key | `9834a992…54fb0273` | Key file. Multiplying it by the base point reproduces the frame 31 share. |
-| 3 · Shared secret | `5948fb5f…1ba3ee0d` | X25519 of the private key and the frame 33 share |
-| 4 · Handshake secret | `9117c920…7947df07` | HKDF-SHA384 over the shared secret |
-| 5 · Server `Finished` | MAC verified | Proves the derived handshake keys are the session's keys |
-| 6 · Client AES-256-GCM key | `9803f0eb…8562672f` | Derived from the client application traffic secret |
-| 6 · Server AES-256-GCM key | `88d34867…b91b495f` | Derived from the server application traffic secret |
-| 7 · Frames 43 and 45 | Request, bearer token and account record | Decrypted offline |
+| 🔵 Client share | `8752a239…6b595c75` | Frame 31, in the capture |
+| 🔵 Server share | `2af12b25…3a9a0d06` | Frame 33, in the capture |
+| 🔴 Client private key | `9834a992…54fb0273` | The attack. In the lab, the key file |
+| 🟠 X25519 shared secret | `5948fb5f…1ba3ee0d` | Private key and frame 33 share |
+| 🟠 Handshake secret | `9117c920…7947df07` | HKDF-SHA384 over the shared secret |
+| 🟠 Client AES-256-GCM key | `9803f0eb…8562672f` | Key schedule and the transcript |
+| 🟠 Server AES-256-GCM key | `88d34867…b91b495f` | Key schedule and the transcript |
 
-**Two independent checks confirm the derivation.** The four traffic
-secrets the script writes equal the four lines OpenSSL logged for this
-connection with `s_server -keylogfile`. TShark also accepts the
-[recovered key log](../samples/tls/fallback/recovered-stream1.keylog)
-and decodes frame 43 as HTTP.
-
-```sh
-tshark -n -r tls-fallback.pcapng -o tls.keylog_file:recovered-stream1.keylog \
-  -Y 'tcp.stream == 1 && (tls || http)'
-```
-
-**The same frames in QuReddy App, before and after.** Both screenshots
-show TCP stream 1 in Wire Trace, filtered on client port `54279`. The
-first run holds the capture as the observer recorded it. Frames 35 to
-43 read `Application Data`.
-
-[![QuReddy App Wire Trace showing stream 1 as recorded. Frames 35, 36, 37, 41 and 43 are labelled Application Data.](../images/tls-fallback-recorded.png)](../images/tls-fallback-recorded.png)
-
-The second run holds the same capture with the recovered key log
-embedded. The same frames now read Certificate, Certificate Verify,
-Finished and `GET /statement.json HTTP/1.1`.
+**4. The recording opens.** With the recovered keys, the same frames
+read Certificate, Certificate Verify, Finished and an HTTP request.
 
 [![QuReddy App Wire Trace showing stream 1 with the recovered keys. Frames 35 to 41 are Certificate, Certificate Verify and Finished. Frame 43 is an HTTP GET for statement.json.](../images/tls-fallback-recovered.png)](../images/tls-fallback-recovered.png)
 
-Frame 43 still carries the ciphertext. Below it, the dissection shows
-the request and the bearer token the client sent.
+Frame 43 still carries the same ciphertext. Below it, the dissection
+shows what the client sent: the request path and a bearer token.
 
 [![QuReddy App dissection of frame 43. The TLS record holds encrypted application data. The decrypted HTTP request shows GET /statement.json and an Authorization bearer token.](../images/tls-fallback-request.png)](../images/tls-fallback-request.png)
 
-**Run the same attack on the hybrid connection.** Stream 0 used
-X25519MLKEM768 on the same listener. Its X25519 private key is in the
-same key file, and the script accepts it.
+> [!CAUTION]
+> **AES-256 was never attacked.** The observer computed the same keys
+> the endpoints used, and the cipher decrypted for a third key holder.
+> A 256-bit cipher protects a session only as far as the exchange that
+> produced its key.
 
-```sh
-python recover_session.py tls-fallback.pcapng 0 \
-  788857c7caab4ab3bd9b144977e1448494692fd5089c6040a3cecd1884421852
-```
+**5. The same attack stops at the hybrid session.** Stream 0 used
+X25519MLKEM768 on the same listener, and its X25519 private key is in
+the same key file. The script accepts the key, computes the X25519
+secret and fails at the first protected record.
 
-The private key matches the X25519 share in frame 5. The script computes
-the X25519 secret, `295f74bd…79e2c63e`. The key schedule for this group
-takes **64 bytes**: the ML-KEM secret followed by the X25519 secret. The
-capture holds the 1,088-byte ML-KEM ciphertext, and the 32-byte ML-KEM
-secret stays with the endpoints. AES-256-GCM rejects the authentication
-tag of the first protected record and the script exits with status 1.
+[![Two lanes compare one attack on two recordings. With X25519 alone the recovered key yields the full secret, the AES-256-GCM keys and the decrypted request. With X25519MLKEM768 the adversary holds 32 of 64 secret bytes and AES-256-GCM rejects the authentication tag.](../diagrams/explanation/tls-fallback-key-chain.svg)](../diagrams/explanation/tls-fallback-key-chain.svg)
 
-| | Stream 1 · X25519 | Stream 0 · X25519MLKEM768 |
+| | 🔴 Stream 1 · X25519 | 🟢 Stream 0 · X25519MLKEM768 |
 | --- | --- | --- |
-| Secret the adversary recovers | 32 of 32 bytes | 32 of 64 bytes |
+| Secret the adversary recovers | **32 of 32 bytes** | 32 of 64 bytes |
 | Server `Finished` MAC | Verified | Never reached |
 | First protected record | Decrypted | **Tag rejected** |
 | Recorded request and response | **Readable** | Ciphertext |
 
-**AES-256 was never attacked.** In stream 1 the adversary computed the
-same keys the endpoints used, so the cipher decrypted for a third
-holder of the key. A 256-bit cipher protects a session only as far as
-the exchange that produced its key. Port 4444 refused the same client
-in frame 85, so that listener leaves an observer with ciphertext only.
+**6. The listener decides which recording an observer gets.** Port
+4443 accepted the X25519-only client, and that session is the one that
+opened. Port 4444 refused the same client in frame 85.
 
-To reproduce both views, [load the capture](../samples/tls/fallback/load_wiretrace.py)
+> [!TIP]
+> **Refuse the classical offer.** A listener that requires
+> X25519MLKEM768 leaves an observer with ciphertext only, including
+> after X25519 falls.
+
+<details>
+<summary>How we know the derivation is correct</summary>
+
+- The private key multiplied by the X25519 base point equals the share
+  in frame 31.
+- The server `Finished` MAC verifies under the derived handshake keys.
+- The four traffic secrets equal the four lines OpenSSL logged for this
+  connection with `s_server -keylogfile`.
+- TShark accepts the [recovered key log](../samples/tls/fallback/recovered-stream1.keylog)
+  and decodes frame 43 as HTTP.
+
+```sh
+tshark -n -r tls-fallback.pcapng -o tls.keylog_file:recovered-stream1.keylog \
+  -Y 'tcp.stream == 1 && (tls || http)'
+python recover_session.py tls-fallback.pcapng 0 \
+  788857c7caab4ab3bd9b144977e1448494692fd5089c6040a3cecd1884421852   # exits 1
+```
+
+To reproduce the screenshots, [load the capture](../samples/tls/fallback/load_wiretrace.py)
 into QuReddy App twice: once as recorded and once with the recovered
 key log embedded. [`run_lab.sh`](../samples/tls/fallback/run_lab.sh)
 regenerates the capture with fresh keys, so the values above change on
 each run.
+
+</details>
 
 ### What forward secrecy covers
 
