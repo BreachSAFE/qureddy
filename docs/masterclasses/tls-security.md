@@ -44,12 +44,14 @@ that recording intact.
 1. [Nation-state collection and the exposure window](#1-nation-state-collection-and-the-exposure-window)
 2. [Interception and the software supply chain](#2-interception-and-the-software-supply-chain)
 3. [TLS key establishment and forward secrecy](#3-tls-key-establishment-and-forward-secrecy)
+   - [Client compromise and classical fallback](#client-compromise-and-classical-fallback)
    - [Handshake integrity](#handshake-integrity)
    - [Wire evidence](#wire-evidence)
    - [Authentication and resumption](#authentication-and-resumption)
 4. [Cloudflare Research and classical fallback](#4-cloudflare-research-and-classical-fallback)
 5. [TLS reports from the PQC lab, Cloudflare and BadSSL](#5-tls-reports-from-the-pqc-lab-cloudflare-and-badssl)
 6. [Enforcing hybrid key exchange](#6-enforcing-hybrid-key-exchange)
+   - [Reading the ML-KEM-1024 lab report](#reading-the-ml-kem-1024-lab-report)
 7. [Production verification](#7-production-verification)
 
 ## 1. Nation-state collection and the exposure window
@@ -127,10 +129,13 @@ exchange that establishes key material. Two connections can both use
 `TLS_AES_256_GCM_SHA384` and present the same certificate while providing
 different protection against future quantum attacks.
 
-| Full TLS 1.3 handshake | Consequence if a future quantum computer defeats X25519 |
-| --- | --- |
-| **X25519** | A sufficiently complete recording of the handshake and encrypted traffic could expose the plaintext. AES-256-GCM relies on traffic keys derived from the vulnerable exchange. |
-| **X25519MLKEM768** | The ML-KEM-768 contribution continues to protect the traffic keys if ML-KEM and the hybrid implementation remain secure. |
+[![Both sessions use AES-256-GCM. If X25519 fails, the classical session is at risk. The hybrid session retains the ML-KEM contribution while that mechanism and the implementation remain secure.](../diagrams/explanation/tls-record-protection.svg)](../diagrams/explanation/tls-record-protection.svg)
+
+**AES-256-GCM has no independent secret that can rescue an exposed
+traffic key.** Each direction uses its own key. If an adversary obtains
+the keying material for one direction and key period, the corresponding
+records lose confidentiality. Exposure of a client’s outbound records
+alone leaves the server’s response under a different key.
 
 Both cases assume certificate authentication without a pre-shared key.
 The exposure is specific to the recorded connection. Acceptance of a
@@ -146,6 +151,34 @@ different part of the protocol. Replacing the certificate cannot change
 the group that protected a recorded session.
 [RFC 9846, Appendix F.1](https://www.rfc-editor.org/rfc/rfc9846.html#appendix-F.1)
 defines the assumptions behind forward secrecy.
+
+### Client compromise and classical fallback
+
+Consider a service that prefers `X25519MLKEM768` and accepts `X25519`
+for compatibility. An adversary has control over the effective TLS
+policy on a subset of clients. Those clients now offer only X25519.
+The server accepts the offer. TLS 1.3, AES-256-GCM and certificate
+verification can all remain unchanged. **The missing control is a
+server policy that rejects classical-only connections.**
+
+Client compromise is the assumption in this scenario. The
+[controlled lab](#6-enforcing-hybrid-key-exchange) tests the server’s
+response to a classical-only client.
+
+| Adversary access | When confidentiality could fail |
+| --- | --- |
+| Access to application plaintext on a compromised endpoint | During the transaction, even with hybrid TLS |
+| Control of the client’s group policy, plus a recording of an accepted X25519-only session | When the adversary can defeat that exchange and recover the session’s traffic keys |
+| A trusted intermediary that terminates TLS | While processing the data between the two TLS sessions |
+
+If a capable quantum system already exists when collection starts,
+the interval between collection and disclosure could shrink. Processing
+time and capacity determine whether that interval approaches real time.
+A scan measures neither. The affected population consists of sessions
+that actually used the exposed path.
+
+[Trace the exposure step by step](../concepts/why-hybrid-pq.md#2-where-confidentiality-can-fail),
+including [the different consequences of losing RSA and X25519](../concepts/why-hybrid-pq.md#3-if-a-quantum-adversary-can-defeat-rsa-and-x25519).
 
 ### Handshake integrity
 
@@ -312,17 +345,10 @@ cannot distinguish those three outcomes.
 | [![Lab PDF showing ML-KEM-1024 key exchange, ML-DSA-87 signatures and rejection of standalone X25519.](../images/pqc-lab-pdf.png)](../samples/tls/pqc-lab.pdf) | [![Cloudflare report showing hybrid TLS 1.3, a separate classical control and three legacy deductions.](../images/cloudflare-pq-pdf.png)](../samples/tls/pq.cloudflareresearch.com.pdf) | [![BadSSL report showing an accepted TLS 1.2 offer, a verified certificate and three legacy deductions.](../images/badssl-pdf.png)](../samples/tls/badssl.com.pdf) |
 | [PQC lab CBOM](../samples/tls/pqc-lab.cdx.json) | [Cloudflare CBOM](../samples/tls/pq.cloudflareresearch.com.cdx.json) | [BadSSL CBOM](../samples/tls/badssl.com.cdx.json) |
 
-**The lab tested both confidentiality and authentication.** In the
-[PQC lab report](../samples/tls/pqc-lab.pdf), `evidence/0005` records a
-TLS 1.3 handshake with ML-KEM-1024 for key establishment and ML-DSA-87
-for the handshake signature. The certificate also carried an ML-DSA-87
-signature (`evidence/0013`). QuReddy verified `localhost` using the
-lab’s trust configuration for that run.
-
-The separate X25519 control received an explicit rejection
-(`evidence/0006`). The listener also rejected TLS 1.0, 1.1 and 1.2.
-These observations support the `protected` assessment in the
-[lab’s CycloneDX CBOM](../samples/tls/pqc-lab.cdx.json).
+The [full-page lab report](#reading-the-ml-kem-1024-lab-report)
+separates ML-KEM-1024 key establishment from ML-DSA-87 authentication.
+The certificates in both public reports carried classical signatures.
+Both assessments also recorded 3DES support on separate connections.
 
 [BreachSAFE’s TLS scoring rules](../reports/quscore-methods.md#negotiated-paths-and-offers)
 use a complete alternate negotiation when the primary probe lacks a
@@ -380,31 +406,54 @@ An RSA certificate alone cannot tell you which suite succeeded.
 
 ## 6. Enforcing hybrid key exchange
 
-On a TLS 1.3 listener, the service owner can exclude classical-only
-key exchange by restricting the accepted groups. Clients that lack an
-approved group will lose access. Identify those clients before rollout
-and account for every route that handles the protected data.
+**Requiring a hybrid exchange blocks a classical-only client before it
+can send application data in a full handshake.** We ran QuReddy against one isolated TLS 1.3 listener
+with three group policies. The address, port, ML-DSA-87 certificate,
+trust configuration and AES-256-GCM cipher stayed fixed. All seven
+coverage checks completed in each run.
 
-To isolate the effect of the group policy, we used a separate Docker
-listener with hybrid `X25519MLKEM768`. We ran QuReddy twice, changing
-only the allowed groups. The certificate, cipher and scanner image
-stayed fixed. All seven coverage checks completed
-in both runs.
+| Listener policy | Selected group | X25519-only control | QuScore and PDF | Inventory |
+| --- | --- | --- | ---: | --- |
+| Hybrid preferred, X25519 allowed | `X25519MLKEM768` | Negotiated | [**689 B**](../samples/tls/hybrid-optional.pdf) | [CBOM](../samples/tls/hybrid-optional.cdx.json) |
+| Hybrid required | `X25519MLKEM768` | Rejected | [**765 A**](../samples/tls/hybrid-required.pdf) | [CBOM](../samples/tls/hybrid-required.cdx.json) |
+| Pure ML-KEM required | `ML-KEM-1024` | Rejected | [**820 A+**](../samples/tls/pqc-lab.pdf) | [CBOM](../samples/tls/pqc-lab.cdx.json) |
 
-| Measurement | Before | After |
-| --- | --- | --- |
-| Allowed groups | `X25519MLKEM768:X25519` | `X25519MLKEM768` |
-| Hybrid handshake | Negotiated | Negotiated |
-| X25519 control | Negotiated | Server declined the group |
-| Classical deduction | −30 | 0 |
-| **TLS session QuScore** | **680 B** | **710 B+** |
-| Certificate trust | Self-signed leaf | Self-signed leaf |
+**The first two runs isolate the effect of allowing standalone X25519.** Both primary
+probes negotiated the same group, protocol and cipher. In the first run, the separate X25519 control succeeded. QuReddy
+deducted 30 points from 765 and applied the
+[B ceiling](../reports/quscore-methods.md#why-735-points-can-produce-689-b)
+to the raw score of 735. Requiring the hybrid group removed both
+adjustments. A client restricted to X25519 could no longer connect.
+The published score rose 76 points even though the primary connection
+already used hybrid exchange.
 
-The control changed from `negotiated` to `not_offered`. QuReddy recorded
-`server declined offered group X25519`. Both reports carried the same
-leaf fingerprint and flagged the self-signed certificate. The group
-restriction passed. **Peer authentication still failed** with the lab
-trust store, so a production release under that policy would remain blocked.
+**The third run changes the exchange itself.** The alternate probe
+negotiated ML-KEM-1024. QuReddy awarded 180 exchange points in place
+of 125. The 55-point increase reflects the product’s scoring policy.
+Deployment also depends on support in the client population.
+
+### Reading the ML-KEM-1024 lab report
+
+[![Page one of the local TLS lab PDF. QuScore 820 A+, ML-KEM-1024 key establishment, X25519 rejected and ML-DSA-87 handshake and certificate signatures.](../images/pqc-lab-pdf.png)](../samples/tls/pqc-lab.pdf)
+
+[Open the full PDF](../samples/tls/pqc-lab.pdf) ·
+[Inspect the CycloneDX inventory](../samples/tls/pqc-lab.cdx.json)
+
+1. **Post-quantum exchange · `evidence/0005`.** The TLS 1.3 handshake
+   selected ML-KEM-1024 for key establishment. AES-256-GCM protected
+   application records. The handshake signature used ML-DSA-87.
+2. **Classical fallback · `evidence/0006`.** The server explicitly
+   rejected the standalone X25519 control. A timeout would leave this
+   question open. The report also records rejection of TLS 1.0–1.2.
+3. **Certificate and trust · `evidence/0013`.** The leaf public key and
+   issuer signature both used ML-DSA-87. The scanner trusted the local
+   certificate for these runs and verified `localhost`. Compare the leaf
+   SHA-256 fingerprint across all three PDFs to confirm the certificate
+   stayed fixed.
+
+An offline certificate assessment can establish the signing algorithm.
+Only the TLS observations establish which exchange succeeded and which
+alternative the server refused.
 
 ## 7. Production verification
 
