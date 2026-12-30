@@ -29,7 +29,7 @@ For a walkthrough with no installation, start with the
 | Course | Question to answer | Material |
 | --- | --- | --- |
 | [Product architecture](architecture.md) | Where did a finding's six references come from? | BadSSL screenshots, a certificate bundle and field-level comparisons |
-| [TLS security architecture and quantum exposure](tls-security.md) | Where can an adversary collect traffic or gain access to plaintext? | Interception cases, TLS trust boundaries, Cloudflare and BadSSL reports, hybrid enforcement lab |
+| [Understanding TLS security as threats to classical cryptography evolve](tls-security.md) | Where can an adversary collect traffic or gain access to plaintext? | Interception cases, TLS trust boundaries, Cloudflare and BadSSL reports, hybrid enforcement lab |
 | [DNS security](dns-security.md) | Can the team retire a gateway that still receives mail? | DNS answers, signed routes, a certificate mismatch and a delivery investigation |
 | [Email security](email-security.md) | Can a message have a classical signature and hybrid transport? | Message, DKIM key, delivery evidence and [saved exports](../../tests/artifacts/reports/) |
 | [IKE and IPsec](ike.md) | How do three replies become one finding and no tunnel grade? | A strongSwan capture explained by mode, notification and confidence |
