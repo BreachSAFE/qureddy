@@ -118,3 +118,40 @@ def test_session_exports_bind_one_ike_and_esp_selection_to_each_attempt(tmp_path
     for path in tmp_path.glob("scan.*"):
         assert b"client.invalid" not in path.read_bytes()
         assert b"responder.invalid" not in path.read_bytes()
+
+
+def test_swan_v2_psk_on_custom_port_requires_authenticated_peer(tmp_path: Path) -> None:
+    """The local PSK line reports intent. The remote success and both SAs prove completion."""
+    log = _DATA / "strongswan-v2-psk.txt"
+    args = _args(log)
+    assert CliRunner().invoke(app, args).exit_code == 4
+    args[2] = f"{_TARGET}:1501"
+    result = CliRunner().invoke(app, args)
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.stdout)
+    (record,) = [r for r in data["evidence"] if r.get("ike_session")]
+    assert record["ike_exchange_mode"] == "ikev2"
+    assert record["ike_session"]["peer_authentication"] == "PSK"
+    assert record["ike_session"]["esp_proposal"] == "AES_GCM_16_256/NO_EXT_SEQ"
+    assert "client.invalid" not in result.stdout
+    assert "gateway.invalid" not in result.stdout
+    incomplete = tmp_path / "incomplete.txt"
+    incomplete.write_text(log.read_text().replace("pre-shared key successful", "pre-shared key"))
+    args[-1] = str(incomplete)
+    rejected = CliRunner().invoke(app, args)
+    assert rejected.exit_code == 4
+    assert rejected.stdout == ""
+
+
+@pytest.mark.parametrize(
+    ("preamble", "exit_code"),
+    [('[IKE] sending cert request for "CN=Lab CA"', 0), ("[IKE] unrelated session", 4)],
+)
+def test_swan_aggressive_only_allows_certificate_request_preamble(
+    tmp_path: Path, preamble: str, exit_code: int
+) -> None:
+    log = tmp_path / "aggressive.txt"
+    log.write_text(preamble + "\n" + _LOGS[1].read_text())
+    result = CliRunner().invoke(app, _args(log))
+    assert result.exit_code == exit_code
+    assert "Lab CA" not in result.output

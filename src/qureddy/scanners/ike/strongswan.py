@@ -24,6 +24,7 @@ _MAX_LINE = 4096
 _EXPECTED_POLICIES = 2
 _MAX_SESSIONS = 16
 _UDP_ENCAPSULATION = 4500
+_CERT_REQUEST = re.compile(r'\[IKE\] sending cert request for "[^"]+"')
 _START = re.compile(
     r"\[IKE\] initiating (Main Mode |Aggressive Mode |)IKE_SA (\S+\[\d+\]) to (\S+)"
 )
@@ -44,9 +45,14 @@ _GROUPS = {
 _PACKET = re.compile(
     r"\[NET\] (sending|received) packet: from (\S+)\[(\d+)\] to (\S+)\[(\d+)\] \(\d+ bytes\)"
 )
-_PEER = re.compile(r"\[IKE\] authentication of '([^']+)' with ([A-Z0-9_]{1,64}) successful")
+_PSK_METHOD = "pre-shared key"
+_PEER = re.compile(
+    rf"\[IKE\] authentication of '([^']+)' with ([A-Z0-9_]{{1,64}}|{_PSK_METHOD}) successful"
+)
+# swanctl announces local PSK use before IKE_AUTH. Only the peer reports success.
 _LOCAL = re.compile(
-    r"\[IKE\] authentication of '([^']+)' \(myself\)(?: with [A-Z0-9_]+)? successful"
+    r"\[IKE\] authentication of '([^']+)' \(myself\)"
+    rf"(?:(?: with [A-Z0-9_]+)? successful| with {_PSK_METHOD})"
 )
 _ESTABLISHED = re.compile(
     r"\[IKE\] IKE_SA (\S+) established between ([^\[]+)\[(.*?)\]\.\.\.([^\[]+)\[(.*?)\]"
@@ -106,6 +112,9 @@ def _ports(lines: list[str], local: str, peer: str, port: int) -> bool:
 def _exchange(lines: list[str], target: ScanTarget) -> tuple[IKEMode, bool, str, int]:
     """Require mode-specific replies and successful authentication on both sides."""
     start, initial = _one(_START, lines)
+    # A configured CA can produce certificate requests before initiation.
+    if any(not _CERT_REQUEST.fullmatch(line) for line in lines[:start]):
+        raise ValueError("Unexpected event before initiation")
     mode, label = _MODES[initial[1]]
     ike, established = _one(_ESTABLISHED, lines)
     name, local, own_id, peer, peer_id = established.groups()
@@ -169,7 +178,7 @@ def _validate_transcript(lines: list[str]) -> None:
     """Reject failed, mixed or oversized transcripts without echoing any input."""
     if not lines or max(map(len, lines)) > _MAX_LINE:
         raise ValueError("Invalid transcript")
-    if not _START.fullmatch(lines[0]) or any("failed" in line.casefold() for line in lines):
+    if any("failed" in line.casefold() for line in lines):
         raise ValueError("Expected one successful initiation")
     if sum(line.startswith("[CFG] selected proposal:") for line in lines) != _EXPECTED_POLICIES:
         raise ValueError("Expected one IKE selection and one ESP selection")
@@ -199,7 +208,7 @@ def _session(path: Path, target: ScanTarget) -> Session:
         log_sha256=hashlib.sha256(raw).hexdigest(),
         ike_proposal=ike,
         esp_proposal=esp,
-        peer_authentication=auth,
+        peer_authentication="PSK" if auth == _PSK_METHOD else auth,
     )
     return Session(_response(mode, ike), facts, uses_4500, target.locator)
 

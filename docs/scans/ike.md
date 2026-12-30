@@ -28,6 +28,7 @@ a gateway you are authorized to test. To review the evidence offline,
    1. [Trace the selection in KRYPTONITE](#71-trace-the-selection-in-kryptonite)
 8. [Check the tunnels](#8-check-the-tunnels)
    1. [Review strongSwan sessions offline](#81-review-strongswan-sessions-offline)
+   2. [Compare two tunnels in KRYPTONITE](#82-compare-two-tunnels-in-kryptonite)
 9. [Import findings into DefectDojo](#9-import-findings-into-defectdojo)
 10. [Related documentation](#10-related-documentation)
 
@@ -291,6 +292,35 @@ The report time is the time of the review. The transcript supplies the
 session history. UDP 4500 records IKE transport and can also appear with
 MOBIKE. Check the [installed Child SA and traffic counters](https://docs.strongswan.org/docs/latest/swanctl/swanctlListSas.html)
 on both peers to verify encapsulation and traffic.
+
+### 8.2 Compare two tunnels in KRYPTONITE
+
+**Both tunnels carried traffic with AES-256-GCM. Why did only one earn 300 F?**
+The gateway on UDP 1502 accepted IKEv1 Aggressive Mode. QuReddy scores
+that exposure even when ESP uses the same cipher as the IKEv2 tunnel.
+
+[![KRYPTONITE compares the IKEv2 session on UDP 1501 with the IKEv1 Aggressive Mode session on UDP 1502.](../images/ike/ike-v2-vs-aggressive.png)](../images/ike/ike-v2-vs-aggressive.png)
+
+| Lab endpoint | Peer authentication | Highest severity | Open the evidence |
+| --- | --- | --- | --- |
+| 192.0.2.20:1501 · IKEv2 | Pre-shared key (PSK) | Low · Classical key exchange, ECP 384 | [Graph](../images/ike/ike-1501-graph.png) · [PDF](../samples/ike/ikev2-psk.pdf) · [CBOM](../samples/ike/ikev2-psk.cdx.json) |
+| 192.0.2.21:1502 · IKEv1 Aggressive Mode | RSA certificate | High · Deprecated IKEv1 | [Graph](../images/ike/ike-1502-graph.png) · [PDF](../samples/ike/ikev1-aggressive-rsa.pdf) · [CBOM](../samples/ike/ikev1-aggressive-rsa.cdx.json) |
+
+[Save both CBOMs in CRYPT](../reports/sample-output.md#4-save-a-cbom-in-crypt).
+In **KRYPTONITE → Compare**, select the two endpoints above. Open **Explore**
+for UDP 1502 and follow the [CWE-327 path](../images/ike/ike-1502-cwe.png).
+The [Main Mode comparison](../images/ike/ike-main-vs-aggressive.png) shows
+how the same IKEv1 score can accompany different exchange evidence.
+
+Each authenticated tunnel carried two echo requests and two replies.
+Both peers counted 168 bytes in each direction. The IKEv2 report leaves
+the IKEv1 exposure score unassigned. Its Low finding describes the
+classical key exchange. The assessment does not rate the PSK's strength.
+
+A separate IKEv1 Aggressive Mode attempt with a PSK returned
+`AUTHENTICATION_FAILED`. The responder logged `Aggressive Mode PSK disabled
+for security reasons`. The responder kept that restriction. The successful
+IKEv1 report above covers certificate authentication.
 
 ## 9. Import findings into DefectDojo
 

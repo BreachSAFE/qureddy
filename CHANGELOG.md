@@ -169,6 +169,9 @@ flowchart TD
 
 ### Fixed
 
+- QuReddy now accepts completed strongSwan sessions with a pre-shared key
+  and certificate requests that precede the opening exchange. [Compare
+  the two lab reports](docs/scans/ike.md#82-compare-two-tunnels-in-kryptonite).
 - IKE reports name all three failed modes only when each attempt has its own
   proposal rejection. Main Mode transforms require a matching sender record
   for `negotiated` status. The IKEv1 exposure grade still uses the handshake.
