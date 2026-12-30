@@ -22,7 +22,7 @@ Start with [your first scan](getting-started/first-scan.md) or open the [BadSSL 
 | [Getting started](getting-started/README.md) | Install with Docker or a signed package and verify your first result |
 | [Scans](scans/README.md) | Choose the right input for each of the nine commands |
 | [Reports](reports/README.md) | Check a QuScore, compare configurations and export evidence |
-| [Masterclasses](masterclasses/README.md) | Work through DNS, email, IPsec and product architecture with recorded evidence |
+| [Masterclasses](masterclasses/README.md) | Work through container image security, DNS, email, IPsec and product architecture with recorded evidence |
 | [Architecture](architecture/README.md) | Follow the path from input to collector, assessment and report |
 | [Concepts](concepts/README.md) | Understand hybrid key exchange, signatures, DNSSEC and threat models |
 | [Reference](reference/README.md) | Look up [CLI flags](reference/cli.md), fields, exit codes and [standards](reference/standards.md) |
@@ -85,9 +85,10 @@ Explore the [certificate and algorithm graph](images/badssl-kryptonite-graph.png
   [generate a CycloneDX CBOM](reports/cbom.md) and [open it in CRYPT](reports/sample-output.md#4-save-a-cbom-in-crypt).
 
 The [masterclasses](masterclasses/README.md) follow a BadSSL finding, a signed mail
-delivery and three IKE replies from observation to report. In the [cryptographic discovery lab](masterclasses/cryptographic-discovery.md),
-a developer fixes a certificate and the release image still contains the
-expired one. Decide which build to approve.
+delivery and three IKE replies from observation to report. New to containers?
+Start with [container image security for beginners](masterclasses/cryptographic-discovery.md).
+Learn what an image contains, compare two certificate reports and decide
+what to check when a customer still sees an expiry warning.
 
 ## 3. How QuReddy works
 

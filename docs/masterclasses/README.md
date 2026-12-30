@@ -29,7 +29,7 @@ For a walkthrough with no installation, start with the
 | Course | Question to answer | Material |
 | --- | --- | --- |
 | [Product architecture](architecture.md) | Where did a finding's six references come from? | BadSSL screenshots, a certificate bundle and field-level comparisons |
-| [Cryptographic discovery](cryptographic-discovery.md) | The new report cleared three findings. Why is the expired certificate still in the image? | Two Docker builds, certificate reports and three copies of OpenSSL 1.0.2u |
+| [Container image security for beginners](cryptographic-discovery.md) | The developer replaced the certificate. Why does the customer still see an expiry warning? | A browser-only lesson, two saved reports and an [optional Docker lab](../scans/check-image-contents.md) |
 | [DNS security](dns-security.md) | Can the team retire a gateway that still receives mail? | DNS answers, signed routes, a certificate mismatch and a delivery investigation |
 | [Email security](email-security.md) | Can a message have a classical signature and hybrid transport? | Message, DKIM key, delivery evidence and [saved exports](../../tests/artifacts/reports/) |
 | [IKE and IPsec](ike.md) | How do three replies become one finding and no tunnel grade? | A strongSwan capture explained by mode, notification and confidence |

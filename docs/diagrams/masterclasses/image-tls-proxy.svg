@@ -1,0 +1,163 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="662" viewBox="0 0 1160 662" role="img" aria-labelledby="title description" stroke-linejoin="round" stroke-linecap="round">
+<title id="title">Which certificate reaches the browser?</title>
+<desc id="description">A direct connection gets its certificate from the application. When a proxy terminates TLS, it presents its own certificate to the browser. A stale proxy can keep serving the old certificate after the application is rebuilt.</desc>
+<defs>
+<radialGradient id="shade"><stop stop-color="#16242f"/><stop offset="1" stop-color="#0b1016"/></radialGradient>
+<linearGradient id="panel" x2="0" y2="1"><stop stop-color="#253747"/><stop offset="1" stop-color="#14212d"/></linearGradient>
+<pattern id="grid" width="96" height="56" patternUnits="userSpaceOnUse"><path d="M0 0 96 56M0 56 96 0" fill="none" stroke="#7e9fb9" stroke-opacity=".055"/></pattern>
+</defs>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}.mono{font-family:"JetBrains Mono",Menlo,Consolas,monospace}</style>
+<rect x="0" y="0" width="1160" height="662" rx="18" fill="url(#shade)" stroke="none" stroke-width="1.6"/>
+<rect x="0" y="0" width="1160" height="662" rx="18" fill="url(#grid)" stroke="none" stroke-width="1.6"/>
+<text x="36" y="44" fill="#78dacc" font-size="20" font-weight="600" text-anchor="start" class="mono">BREACHSAFE / QUREDDY</text>
+<text x="1124" y="44" fill="#a4b9cb" font-size="20" font-weight="600" text-anchor="end" class="mono">04 / DEPLOYMENT     •     EXAMPLE</text>
+<text x="34" y="101" fill="#f1f7ff" font-size="42" font-weight="700" text-anchor="start">Which certificate reaches the browser?</text>
+<path d="M36 130H1124" fill="none" stroke="#354857" stroke-width="2" />
+<text x="36" y="175" fill="#88caff" font-size="20" font-weight="600" text-anchor="start" class="mono">DIRECT CONNECTION</text>
+<g transform="translate(140 248) scale(1)">
+<rect x="-52" y="-37" width="104" height="74" rx="7" fill="url(#panel)" stroke="#6994ac" stroke-width="2"/>
+<path d="M-51 -16H51" fill="none" stroke="#6994ac" stroke-width="2" />
+<circle cx="-40" cy="-26" r="2.7" fill="#78dacc"/>
+<circle cx="-30" cy="-26" r="2.7" fill="#88caff"/>
+<circle cx="-20" cy="-26" r="2.7" fill="#bda6ff"/>
+<path d="M-35 0H28M-35 12H12M-35 23H-6" fill="none" stroke="#88caff" stroke-width="3" />
+</g>
+<text x="140" y="322" fill="#f1f7ff" font-size="23" font-weight="600" text-anchor="middle">Browser</text>
+<g transform="translate(1006 248) scale(0.91)">
+<g transform="translate(0 -30) scale(1)">
+<path d="M-51 -6 -34 -21H35L51 -6Z" fill="#2a3e50" stroke="#587183" stroke-width="1.5"/>
+<rect x="-51" y="-6" width="102" height="24" rx="4" fill="url(#panel)" stroke="#587183" stroke-width="1.6"/>
+<circle cx="-38" cy="6" r="3" fill="#78dacc"/>
+<circle cx="-27" cy="6" r="2.5" fill="#78dacc"/>
+<path d="M12 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M18 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M24 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M30 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M36 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+</g>
+<g transform="translate(0 -3) scale(1)">
+<path d="M-51 -6 -34 -21H35L51 -6Z" fill="#2a3e50" stroke="#587183" stroke-width="1.5"/>
+<rect x="-51" y="-6" width="102" height="24" rx="4" fill="url(#panel)" stroke="#587183" stroke-width="1.6"/>
+<circle cx="-38" cy="6" r="3" fill="#78dacc"/>
+<circle cx="-27" cy="6" r="2.5" fill="#78dacc"/>
+<path d="M12 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M18 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M24 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M30 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M36 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+</g>
+<g transform="translate(0 24) scale(1)">
+<path d="M-51 -6 -34 -21H35L51 -6Z" fill="#2a3e50" stroke="#587183" stroke-width="1.5"/>
+<rect x="-51" y="-6" width="102" height="24" rx="4" fill="url(#panel)" stroke="#587183" stroke-width="1.6"/>
+<circle cx="-38" cy="6" r="3" fill="#78dacc"/>
+<circle cx="-27" cy="6" r="2.5" fill="#78dacc"/>
+<path d="M12 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M18 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M24 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M30 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M36 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+</g>
+</g>
+<text x="1006" y="322" fill="#f1f7ff" font-size="23" font-weight="600" text-anchor="middle">Application</text>
+<path d="M941 257H221" fill="none" stroke="#78dacc" stroke-width="3" />
+<path d="M212 257l15 -8v16Z" fill="#78dacc" stroke="none" stroke-width="1.5"/>
+<text x="575" y="234" fill="#78dacc" font-size="25" font-weight="600" text-anchor="middle">The application presents its certificate</text>
+<text x="575" y="298" fill="#78dacc" font-size="21" font-weight="600" text-anchor="middle" class="mono">Replacement certificate</text>
+<path d="M36 350H1124" fill="none" stroke="#354857" stroke-width="1.5" />
+<text x="36" y="390" fill="#88caff" font-size="20" font-weight="600" text-anchor="start" class="mono">PROXY HANDLES TLS</text>
+<g transform="translate(140 455) scale(1)">
+<rect x="-52" y="-37" width="104" height="74" rx="7" fill="url(#panel)" stroke="#6994ac" stroke-width="2"/>
+<path d="M-51 -16H51" fill="none" stroke="#6994ac" stroke-width="2" />
+<circle cx="-40" cy="-26" r="2.7" fill="#78dacc"/>
+<circle cx="-30" cy="-26" r="2.7" fill="#88caff"/>
+<circle cx="-20" cy="-26" r="2.7" fill="#bda6ff"/>
+<path d="M-35 0H28M-35 12H12M-35 23H-6" fill="none" stroke="#88caff" stroke-width="3" />
+</g>
+<text x="140" y="526" fill="#f1f7ff" font-size="23" font-weight="600" text-anchor="middle">Browser</text>
+<g transform="translate(1006 455) scale(0.91)">
+<g transform="translate(0 -30) scale(1)">
+<path d="M-51 -6 -34 -21H35L51 -6Z" fill="#2a3e50" stroke="#587183" stroke-width="1.5"/>
+<rect x="-51" y="-6" width="102" height="24" rx="4" fill="url(#panel)" stroke="#587183" stroke-width="1.6"/>
+<circle cx="-38" cy="6" r="3" fill="#78dacc"/>
+<circle cx="-27" cy="6" r="2.5" fill="#78dacc"/>
+<path d="M12 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M18 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M24 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M30 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M36 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+</g>
+<g transform="translate(0 -3) scale(1)">
+<path d="M-51 -6 -34 -21H35L51 -6Z" fill="#2a3e50" stroke="#587183" stroke-width="1.5"/>
+<rect x="-51" y="-6" width="102" height="24" rx="4" fill="url(#panel)" stroke="#587183" stroke-width="1.6"/>
+<circle cx="-38" cy="6" r="3" fill="#78dacc"/>
+<circle cx="-27" cy="6" r="2.5" fill="#78dacc"/>
+<path d="M12 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M18 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M24 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M30 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M36 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+</g>
+<g transform="translate(0 24) scale(1)">
+<path d="M-51 -6 -34 -21H35L51 -6Z" fill="#2a3e50" stroke="#587183" stroke-width="1.5"/>
+<rect x="-51" y="-6" width="102" height="24" rx="4" fill="url(#panel)" stroke="#587183" stroke-width="1.6"/>
+<circle cx="-38" cy="6" r="3" fill="#78dacc"/>
+<circle cx="-27" cy="6" r="2.5" fill="#78dacc"/>
+<path d="M12 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M18 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M24 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M30 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M36 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+</g>
+</g>
+<text x="1006" y="526" fill="#f1f7ff" font-size="23" font-weight="600" text-anchor="middle">Application</text>
+<g transform="translate(585 455) scale(0.91)">
+<g transform="translate(0 -30) scale(1)">
+<path d="M-51 -6 -34 -21H35L51 -6Z" fill="#2a3e50" stroke="#587183" stroke-width="1.5"/>
+<rect x="-51" y="-6" width="102" height="24" rx="4" fill="url(#panel)" stroke="#587183" stroke-width="1.6"/>
+<circle cx="-38" cy="6" r="3" fill="#ffca74"/>
+<circle cx="-27" cy="6" r="2.5" fill="#ffca74"/>
+<path d="M12 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M18 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M24 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M30 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M36 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+</g>
+<g transform="translate(0 -3) scale(1)">
+<path d="M-51 -6 -34 -21H35L51 -6Z" fill="#2a3e50" stroke="#587183" stroke-width="1.5"/>
+<rect x="-51" y="-6" width="102" height="24" rx="4" fill="url(#panel)" stroke="#587183" stroke-width="1.6"/>
+<circle cx="-38" cy="6" r="3" fill="#ffca74"/>
+<circle cx="-27" cy="6" r="2.5" fill="#ffca74"/>
+<path d="M12 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M18 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M24 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M30 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M36 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+</g>
+<g transform="translate(0 24) scale(1)">
+<path d="M-51 -6 -34 -21H35L51 -6Z" fill="#2a3e50" stroke="#587183" stroke-width="1.5"/>
+<rect x="-51" y="-6" width="102" height="24" rx="4" fill="url(#panel)" stroke="#587183" stroke-width="1.6"/>
+<circle cx="-38" cy="6" r="3" fill="#ffca74"/>
+<circle cx="-27" cy="6" r="2.5" fill="#ffca74"/>
+<path d="M12 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M18 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M24 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M30 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M36 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+</g>
+</g>
+<text x="585" y="526" fill="#ffca74" font-size="23" font-weight="600" text-anchor="middle">Proxy</text>
+<path d="M526 456H221" fill="none" stroke="#ffca74" stroke-width="3" />
+<path d="M212 456l15 -8v16Z" fill="#ffca74" stroke="none" stroke-width="1.5"/>
+<text x="367" y="438" fill="#ffca74" font-size="23" font-weight="600" text-anchor="middle">Proxy certificate</text>
+<text x="367" y="494" fill="#ffca74" font-size="21" font-weight="600" text-anchor="middle" class="mono">Expired</text>
+<path d="M652 456H936" fill="none" stroke="#708292" stroke-width="2.7" stroke-dasharray="9 8"/>
+<text x="791" y="437" fill="#ccdae7" font-size="22" font-weight="500" text-anchor="middle">Separate connection</text>
+<text x="791" y="493" fill="#ccdae7" font-size="22" font-weight="500" text-anchor="middle">to the application</text>
+<path d="M36 580H1124" fill="none" stroke="#354857" stroke-width="2" />
+<rect x="36" y="606" width="6" height="30" rx="3" fill="#ffca74" stroke="none" stroke-width="1.6"/>
+<text x="59" y="630" fill="#f1f7ff" font-size="24" font-weight="600" text-anchor="start">Check the system that answers the browser’s TLS handshake.</text>
+</svg>

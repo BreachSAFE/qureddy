@@ -1,0 +1,125 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="939" viewBox="0 0 1160 939" role="img" aria-labelledby="title description" stroke-linejoin="round" stroke-linecap="round">
+<title id="title">How a browser checks a website</title>
+<desc id="description">Successful TLS 1.3 connection with certificate-based server authentication. ClientHello goes to the server. The server sends ServerHello, then encrypted settings, certificate, key proof and Finished. The client verifies them and sends Finished followed by an encrypted request.</desc>
+<defs>
+<radialGradient id="shade"><stop stop-color="#16242f"/><stop offset="1" stop-color="#0b1016"/></radialGradient>
+<linearGradient id="panel" x2="0" y2="1"><stop stop-color="#253747"/><stop offset="1" stop-color="#14212d"/></linearGradient>
+<pattern id="grid" width="96" height="56" patternUnits="userSpaceOnUse"><path d="M0 0 96 56M0 56 96 0" fill="none" stroke="#7e9fb9" stroke-opacity=".055"/></pattern>
+</defs>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}.mono{font-family:"JetBrains Mono",Menlo,Consolas,monospace}</style>
+<rect x="0" y="0" width="1160" height="939" rx="18" fill="url(#shade)" stroke="none" stroke-width="1.6"/>
+<rect x="0" y="0" width="1160" height="939" rx="18" fill="url(#grid)" stroke="none" stroke-width="1.6"/>
+<text x="36" y="44" fill="#78dacc" font-size="20" font-weight="600" text-anchor="start" class="mono">BREACHSAFE / QUREDDY</text>
+<text x="1124" y="44" fill="#a4b9cb" font-size="20" font-weight="600" text-anchor="end" class="mono">03 / TLS 1.3     •     EXAMPLE</text>
+<text x="34" y="101" fill="#f1f7ff" font-size="42" font-weight="700" text-anchor="start">How a browser checks a website</text>
+<path d="M36 130H1124" fill="none" stroke="#354857" stroke-width="2" />
+<g transform="translate(139 194) scale(0.78)">
+<rect x="-52" y="-37" width="104" height="74" rx="7" fill="url(#panel)" stroke="#6994ac" stroke-width="2"/>
+<path d="M-51 -16H51" fill="none" stroke="#6994ac" stroke-width="2" />
+<circle cx="-40" cy="-26" r="2.7" fill="#78dacc"/>
+<circle cx="-30" cy="-26" r="2.7" fill="#88caff"/>
+<circle cx="-20" cy="-26" r="2.7" fill="#bda6ff"/>
+<path d="M-35 0H28M-35 12H12M-35 23H-6" fill="none" stroke="#88caff" stroke-width="3" />
+</g>
+<g transform="translate(628 197) scale(0.73)">
+<g transform="translate(0 -30) scale(1)">
+<path d="M-51 -6 -34 -21H35L51 -6Z" fill="#2a3e50" stroke="#587183" stroke-width="1.5"/>
+<rect x="-51" y="-6" width="102" height="24" rx="4" fill="url(#panel)" stroke="#587183" stroke-width="1.6"/>
+<circle cx="-38" cy="6" r="3" fill="#78dacc"/>
+<circle cx="-27" cy="6" r="2.5" fill="#78dacc"/>
+<path d="M12 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M18 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M24 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M30 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M36 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+</g>
+<g transform="translate(0 -3) scale(1)">
+<path d="M-51 -6 -34 -21H35L51 -6Z" fill="#2a3e50" stroke="#587183" stroke-width="1.5"/>
+<rect x="-51" y="-6" width="102" height="24" rx="4" fill="url(#panel)" stroke="#587183" stroke-width="1.6"/>
+<circle cx="-38" cy="6" r="3" fill="#78dacc"/>
+<circle cx="-27" cy="6" r="2.5" fill="#78dacc"/>
+<path d="M12 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M18 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M24 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M30 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M36 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+</g>
+<g transform="translate(0 24) scale(1)">
+<path d="M-51 -6 -34 -21H35L51 -6Z" fill="#2a3e50" stroke="#587183" stroke-width="1.5"/>
+<rect x="-51" y="-6" width="102" height="24" rx="4" fill="url(#panel)" stroke="#587183" stroke-width="1.6"/>
+<circle cx="-38" cy="6" r="3" fill="#78dacc"/>
+<circle cx="-27" cy="6" r="2.5" fill="#78dacc"/>
+<path d="M12 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M18 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M24 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M30 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+<path d="M36 2v8" fill="none" stroke="#657e92" stroke-width="2" />
+</g>
+</g>
+<text x="139" y="266" fill="#88caff" font-size="25" font-weight="600" text-anchor="middle">Browser</text>
+<text x="628" y="266" fill="#78dacc" font-size="25" font-weight="600" text-anchor="middle">Web server</text>
+<text x="728" y="255" fill="#a4b9cb" font-size="20" font-weight="600" text-anchor="start" class="mono">WHAT THIS TELLS YOU</text>
+<path d="M139 286V833 M628 286V833" fill="none" stroke="#506578" stroke-width="2.5" stroke-dasharray="6 8"/>
+<path d="M707 163V828" fill="none" stroke="#354857" stroke-width="1.6" />
+<text x="42" y="326" fill="#a4b9cb" font-size="19" font-weight="600" text-anchor="start" class="mono">01</text>
+<text x="384" y="313" fill="#88caff" font-size="23" font-weight="600" text-anchor="middle" class="mono">ClientHello</text>
+<circle cx="139" cy="331" r="5" fill="#88caff"/>
+<path d="M139 331H619" fill="none" stroke="#88caff" stroke-width="3" />
+<path d="M628 331l-15 -8v16Z" fill="#88caff" stroke="none" stroke-width="1.5"/>
+<text x="728" y="312" fill="#ccdae7" font-size="22" font-weight="450" text-anchor="start">The browser offers ways</text>
+<text x="728" y="339" fill="#ccdae7" font-size="22" font-weight="450" text-anchor="start">to secure the connection.</text>
+<text x="42" y="394" fill="#a4b9cb" font-size="19" font-weight="600" text-anchor="start" class="mono">02</text>
+<text x="384" y="381" fill="#78dacc" font-size="23" font-weight="600" text-anchor="middle" class="mono">ServerHello</text>
+<circle cx="628" cy="399" r="5" fill="#78dacc"/>
+<path d="M628 399H148" fill="none" stroke="#78dacc" stroke-width="3" />
+<path d="M139 399l15 -8v16Z" fill="#78dacc" stroke="none" stroke-width="1.5"/>
+<text x="728" y="380" fill="#ccdae7" font-size="22" font-weight="450" text-anchor="start">The server chooses settings.</text>
+<text x="728" y="407" fill="#ccdae7" font-size="22" font-weight="450" text-anchor="start">Both sides derive keys.</text>
+<rect x="34" y="424" width="1092" height="43" rx="6" fill="#182f39" stroke="none" stroke-width="1.6"/>
+<text x="580" y="453" fill="#78dacc" font-size="20" font-weight="600" text-anchor="middle" class="mono">THE REMAINING MESSAGES ARE ENCRYPTED</text>
+<text x="42" y="518" fill="#a4b9cb" font-size="19" font-weight="600" text-anchor="start" class="mono">03</text>
+<text x="384" y="505" fill="#78dacc" font-size="23" font-weight="600" text-anchor="middle" class="mono">EncryptedExtensions</text>
+<circle cx="628" cy="523" r="5" fill="#78dacc"/>
+<path d="M628 523H148" fill="none" stroke="#78dacc" stroke-width="3" />
+<path d="M139 523l15 -8v16Z" fill="#78dacc" stroke="none" stroke-width="1.5"/>
+<text x="728" y="516" fill="#ccdae7" font-size="22" font-weight="450" text-anchor="start">More connection settings.</text>
+<text x="42" y="581" fill="#a4b9cb" font-size="19" font-weight="600" text-anchor="start" class="mono">04</text>
+<text x="384" y="568" fill="#ffca74" font-size="23" font-weight="600" text-anchor="middle" class="mono">Certificate</text>
+<circle cx="628" cy="586" r="5" fill="#ffca74"/>
+<path d="M628 586H148" fill="none" stroke="#ffca74" stroke-width="3" />
+<path d="M139 586l15 -8v16Z" fill="#ffca74" stroke="none" stroke-width="1.5"/>
+<text x="728" y="567" fill="#ccdae7" font-size="22" font-weight="450" text-anchor="start">The server sends its certificate</text>
+<text x="728" y="594" fill="#ccdae7" font-size="22" font-weight="450" text-anchor="start">and supporting certificates.</text>
+<text x="42" y="646" fill="#a4b9cb" font-size="19" font-weight="600" text-anchor="start" class="mono">05</text>
+<text x="384" y="633" fill="#ffca74" font-size="23" font-weight="600" text-anchor="middle" class="mono">CertificateVerify</text>
+<circle cx="628" cy="651" r="5" fill="#ffca74"/>
+<path d="M628 651H148" fill="none" stroke="#ffca74" stroke-width="3" />
+<path d="M139 651l15 -8v16Z" fill="#ffca74" stroke="none" stroke-width="1.5"/>
+<text x="728" y="632" fill="#ccdae7" font-size="22" font-weight="450" text-anchor="start">A signature proves control</text>
+<text x="728" y="659" fill="#ccdae7" font-size="22" font-weight="450" text-anchor="start">of the matching private key.</text>
+<text x="42" y="708" fill="#a4b9cb" font-size="19" font-weight="600" text-anchor="start" class="mono">06</text>
+<text x="384" y="695" fill="#78dacc" font-size="23" font-weight="600" text-anchor="middle" class="mono">Finished</text>
+<circle cx="628" cy="713" r="5" fill="#78dacc"/>
+<path d="M628 713H148" fill="none" stroke="#78dacc" stroke-width="3" />
+<path d="M139 713l15 -8v16Z" fill="#78dacc" stroke="none" stroke-width="1.5"/>
+<text x="728" y="706" fill="#ccdae7" font-size="22" font-weight="450" text-anchor="start">Server confirms the exchange.</text>
+<text x="42" y="767" fill="#a4b9cb" font-size="19" font-weight="600" text-anchor="start" class="mono">07</text>
+<text x="384" y="754" fill="#88caff" font-size="23" font-weight="600" text-anchor="middle" class="mono">Finished</text>
+<circle cx="139" cy="772" r="5" fill="#88caff"/>
+<path d="M139 772H619" fill="none" stroke="#88caff" stroke-width="3" />
+<path d="M628 772l-15 -8v16Z" fill="#88caff" stroke="none" stroke-width="1.5"/>
+<text x="728" y="765" fill="#ccdae7" font-size="22" font-weight="450" text-anchor="start">Browser confirms the exchange.</text>
+<text x="42" y="825" fill="#a4b9cb" font-size="19" font-weight="600" text-anchor="start" class="mono">08</text>
+<text x="384" y="812" fill="#88caff" font-size="23" font-weight="600" text-anchor="middle" class="mono">Page request</text>
+<circle cx="139" cy="830" r="5" fill="#88caff"/>
+<path d="M139 830H619" fill="none" stroke="#88caff" stroke-width="3" />
+<path d="M628 830l-15 -8v16Z" fill="#88caff" stroke="none" stroke-width="1.5"/>
+<text x="728" y="823" fill="#ccdae7" font-size="22" font-weight="450" text-anchor="start">The browser asks for the page.</text>
+<path d="M36 857H1124" fill="none" stroke="#354857" stroke-width="2" />
+<rect x="36" y="883" width="6" height="30" rx="3" fill="#ffca74" stroke="none" stroke-width="1.6"/>
+<text x="59" y="907" fill="#f1f7ff" font-size="24" font-weight="600" text-anchor="start">An expired certificate can stop the browser before it requests the sign-in page.</text>
+</svg>

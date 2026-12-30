@@ -1,0 +1,65 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="655" viewBox="0 0 1160 655" role="img" aria-labelledby="title description" stroke-linejoin="round" stroke-linecap="round">
+<title id="title">Why one file produced six inventory items</title>
+<desc id="description">The certificate points to its issuer signature and its public key. The signature depends on RSA and MD5. The key points to an RSA-1024 algorithm record. All six records came from the same file.</desc>
+<defs>
+<radialGradient id="shade"><stop stop-color="#16242f"/><stop offset="1" stop-color="#0b1016"/></radialGradient>
+<linearGradient id="panel" x2="0" y2="1"><stop stop-color="#253747"/><stop offset="1" stop-color="#14212d"/></linearGradient>
+<pattern id="grid" width="96" height="56" patternUnits="userSpaceOnUse"><path d="M0 0 96 56M0 56 96 0" fill="none" stroke="#7e9fb9" stroke-opacity=".055"/></pattern>
+</defs>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}.mono{font-family:"JetBrains Mono",Menlo,Consolas,monospace}</style>
+<rect x="0" y="0" width="1160" height="655" rx="18" fill="url(#shade)" stroke="none" stroke-width="1.6"/>
+<rect x="0" y="0" width="1160" height="655" rx="18" fill="url(#grid)" stroke="none" stroke-width="1.6"/>
+<text x="36" y="44" fill="#78dacc" font-size="20" font-weight="600" text-anchor="start" class="mono">BREACHSAFE / QUREDDY</text>
+<text x="1124" y="44" fill="#a4b9cb" font-size="20" font-weight="600" text-anchor="end" class="mono">02 / IMAGE A     •     RECORDED</text>
+<text x="34" y="101" fill="#f1f7ff" font-size="42" font-weight="700" text-anchor="start">Why one file produced six inventory items</text>
+<path d="M36 130H1124" fill="none" stroke="#354857" stroke-width="2" />
+<text x="36" y="177" fill="#a4b9cb" font-size="20" font-weight="600" text-anchor="start" class="mono">FILE</text>
+<text x="121" y="177" fill="#78dacc" font-size="23" font-weight="600" text-anchor="start" class="mono">/certs/A-server.pem</text>
+<text x="1124" y="177" fill="#ccdae7" font-size="20" font-weight="600" text-anchor="end" class="mono">1 CERTIFICATE  +  1 KEY  +  4 ALGORITHMS</text>
+<path d="M307 354H327Q343 354 343 338V279Q343 264 358 264H373 M327 354Q343 354 343 370V442Q343 457 358 457H373" fill="none" stroke="#78dacc" stroke-width="3" />
+<path d="M384 264l-15 -8v16Z" fill="#78dacc" stroke="none" stroke-width="1.5"/>
+<path d="M384 457l-15 -8v16Z" fill="#78dacc" stroke="none" stroke-width="1.5"/>
+<path d="M698 264H750Q764 264 764 250V248Q764 232 780 232H814 M750 264Q764 264 764 280V338Q764 352 779 352H814" fill="none" stroke="#ffca74" stroke-width="3" />
+<path d="M826 232l-15 -8v16Z" fill="#ffca74" stroke="none" stroke-width="1.5"/>
+<path d="M826 352l-15 -8v16Z" fill="#ffca74" stroke="none" stroke-width="1.5"/>
+<path d="M697 457H817" fill="none" stroke="#88caff" stroke-width="3" />
+<path d="M826 457l-15 -8v16Z" fill="#88caff" stroke="none" stroke-width="1.5"/>
+<rect x="36" y="244" width="270" height="220" rx="13" fill="url(#panel)" stroke="#78dacc" stroke-width="1.6"/>
+<g transform="translate(171 308) scale(1)">
+<path d="M-32 -41H15L32 -24V41H-32Z" fill="#1b303f" stroke="#78dacc" stroke-width="2.4"/>
+<path d="M15 -40v17h16 M-20 -11h36 M-20 -1H4 M-20 9H0" fill="none" stroke="#78dacc" stroke-width="2.5" />
+<path d="M6 24 4 45 14 39 22 45 20 24Z" fill="#183846" stroke="#78dacc" stroke-width="2"/>
+<circle cx="13" cy="19" r="15" fill="#78dacc"/>
+<circle cx="13" cy="19" r="12" fill="#16333c"/>
+<path d="M7 19l4 4 9 -9" fill="none" stroke="#78dacc" stroke-width="2.7" />
+</g>
+<text x="171" y="394" fill="#f1f7ff" font-size="25" font-weight="600" text-anchor="middle">Certificate</text>
+<text x="171" y="432" fill="#78dacc" font-size="24" font-weight="600" text-anchor="middle" class="mono">tunala-server</text>
+<rect x="393" y="210" width="305" height="108" rx="11" fill="url(#panel)" stroke="#354857" stroke-width="1.5"/>
+<rect x="394" y="225" width="5" height="78" rx="2.5" fill="#ffca74" stroke="none" stroke-width="1.6"/>
+<text x="415" y="249" fill="#ccdae7" font-size="22" font-weight="500" text-anchor="start">Issuer signature</text>
+<text x="415" y="290" fill="#ffca74" font-size="23" font-weight="600" text-anchor="start" class="mono">RSA-PKCS1-1.5-MD5</text>
+<rect x="393" y="403" width="305" height="108" rx="11" fill="url(#panel)" stroke="#354857" stroke-width="1.5"/>
+<rect x="394" y="418" width="5" height="78" rx="2.5" fill="#88caff" stroke="none" stroke-width="1.6"/>
+<text x="415" y="442" fill="#ccdae7" font-size="22" font-weight="500" text-anchor="start">Public key material</text>
+<text x="415" y="483" fill="#88caff" font-size="24" font-weight="600" text-anchor="start" class="mono">RSA-1024</text>
+<rect x="835" y="182" width="289" height="108" rx="11" fill="url(#panel)" stroke="#354857" stroke-width="1.5"/>
+<rect x="836" y="197" width="5" height="78" rx="2.5" fill="#ffca74" stroke="none" stroke-width="1.6"/>
+<text x="857" y="221" fill="#ccdae7" font-size="22" font-weight="500" text-anchor="start">Signature method</text>
+<text x="857" y="262" fill="#ffca74" font-size="25" font-weight="600" text-anchor="start" class="mono">RSA</text>
+<rect x="835" y="300" width="289" height="108" rx="11" fill="url(#panel)" stroke="#354857" stroke-width="1.5"/>
+<rect x="836" y="315" width="5" height="78" rx="2.5" fill="#ffca74" stroke="none" stroke-width="1.6"/>
+<text x="857" y="339" fill="#ccdae7" font-size="22" font-weight="500" text-anchor="start">Digest method</text>
+<text x="857" y="380" fill="#ffca74" font-size="25" font-weight="600" text-anchor="start" class="mono">MD5</text>
+<rect x="835" y="418" width="289" height="108" rx="11" fill="url(#panel)" stroke="#354857" stroke-width="1.5"/>
+<rect x="836" y="433" width="5" height="78" rx="2.5" fill="#88caff" stroke="none" stroke-width="1.6"/>
+<text x="857" y="457" fill="#ccdae7" font-size="22" font-weight="500" text-anchor="start">Key type and size</text>
+<text x="857" y="498" fill="#88caff" font-size="25" font-weight="600" text-anchor="start" class="mono">RSA-1024</text>
+<path d="M36 573H1124" fill="none" stroke="#354857" stroke-width="2" />
+<rect x="36" y="599" width="6" height="30" rx="3" fill="#78dacc" stroke="none" stroke-width="1.6"/>
+<text x="59" y="623" fill="#f1f7ff" font-size="24" font-weight="600" text-anchor="start">Count certificates by fingerprint. Several records can describe a single file.</text>
+</svg>

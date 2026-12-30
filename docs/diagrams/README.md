@@ -50,6 +50,12 @@ earned 750 (A).
 
 ## Architecture
 
+The [container image security lesson](../masterclasses/cryptographic-discovery.md)
+follows a [Docker build](masterclasses/image-build-path.svg) and
+[one certificate in its inventory](masterclasses/image-certificate-records.svg)
+through to the [TLS handshake](masterclasses/image-tls-handshake.svg).
+Compare [direct and proxied connections](masterclasses/image-tls-proxy.svg).
+
 - [From scan to report](architecture/result-paths.svg) · [Compare native scans and file inventories](../architecture/README.md#two-result-paths)
 - [Scanner and service map](architecture/scanner-service-map.svg)
 - [PostgreSQL QuScore before and after hybrid key exchange](architecture/postgres-quscore.svg)

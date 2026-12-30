@@ -45,6 +45,8 @@ Follow a gateway replacement in the [DNS security masterclass](../masterclasses/
 | Public address | [Inspect a wallet address](wallet.md) | Address type and any public evidence the provider returned |
 | Directory or container image | [Inventory packaged cryptography](files-and-images.md) | Which cryptographic files Theia identified and where they occur |
 
+[Build two images and compare the certificates they contain](check-image-contents.md) to verify a replacement before release.
+
 ## Choose a report
 
 [Read QuScore](../reports/quscore.md) to interpret an assessment, [trace a finding](../reports/trace-a-finding.md) to the source observation or [choose an export](../reports/README.md#choose-a-format) for another tool.
