@@ -1,19 +1,29 @@
-# Understanding QuScore™
+# QuScore™ — Quantum Threat Exposure Score
 
 [QuReddy](../README.md) › [Documentation](README.md) › [Example reports](how-to/sample-output.md)
 
-**Why did a server that negotiated hybrid TLS 1.3 earn a B?** In the
-[BreachSAFE report](samples/tls/breachsafe.io.pdf), the first connection
-used X25519MLKEM768. The server accepted X25519 alone on a second
-connection. That fallback cost 30 points, bringing the score from
-710 to **680 B**.
+**How prepared is your system for quantum threats?** BreachSAFE’s QuScore
+helps you identify which connections could expose recorded traffic to
+future decryption, which signatures need migration and whether a
+configuration change reduced exposure.
+
+**Higher is better.** QuScore ranges from 300 to 850. A higher score
+indicates better preparedness within the scope of the assessment.
+Read the label beside the number to see what QuReddy measured.
 
 [![Three TLS results. BadSSL scored 398 F for an accepted offer, BreachSAFE 680 B for a hybrid session with classical fallback, and the local PQC lab 820 A+ for a pure post-quantum probe.](diagrams/reporting/read-quscore.svg)](#7-example-scores)
 
-QuScore grades the evidence for **one assessment** on a 300–850 scale.
-Higher scores mean stronger results within that assessment. Start with
-the label beside the number. A TLS session, an SSH offer and an email
-policy each answer a different question.
+**Why did BreachSAFE earn 680 B and still need action?** The recorded
+*Quantum Threat Exposure Report* ([PDF](samples/tls/breachsafe.io.pdf) ·
+[HTML](samples/tls/breachsafe.io.html)) shows two TLS 1.3 connections.
+The first used the hybrid group X25519MLKEM768. The second succeeded
+with X25519 alone. That fallback cost 30 points and left traffic on
+classical-only connections exposed to [harvest now, decrypt later](../README.md#5-harvest-now-decrypt-later).
+
+For data that must stay confidential for years, identify clients that
+still need classical fallback. Once those clients support hybrid exchange,
+require it on the server. Repeat the assessment to verify that the hybrid
+connection succeeds and the server rejects X25519 alone.
 
 [Read a grade](#3-score-range-and-qurating) · [Check deductions](#5-negotiated-vs-offered) · [Verify the arithmetic](#8-cli-usage) · [Explain a missing grade](#1-overview)
 
@@ -39,6 +49,11 @@ policy each answer a different question.
 ## 1. Overview
 
 ### What did QuReddy grade?
+
+Each score answers one question. A TLS session can show which exchange
+protected a connection. A DNS or email policy score shows which controls
+a domain publishes. Neither policy score establishes that a message
+traveled over a quantum-resistant connection.
 
 | Command | Scored evidence | Method |
 | --- | --- | --- |
@@ -71,9 +86,14 @@ gateway leaves support unknown.
 
 ## 2. NIST categories and QuScore
 
-A NIST category describes an algorithm parameter set. BreachSAFE defines
-the points, deductions and grade limits. A category 5 signature can appear
-on a connection that used classical key exchange.
+[NIST’s post-quantum transition guidance](https://csrc.nist.gov/pubs/ir/8547/final)
+covers both key establishment and digital signatures. QuReddy reports
+these roles separately. A category 5 signature can appear on a connection
+that used classical key exchange.
+
+**BreachSAFE defines the QuScore weights, deductions and grade limits.**
+NIST security categories describe individual algorithm parameter sets.
+A QuScore does not establish FIPS validation or regulatory compliance.
 
 [![The negotiated group identifies key establishment. The issuer signature identifies how the certificate was signed. The subject key has its own algorithm and permitted uses.](diagrams/reference/algorithm-roles.svg)](diagrams/reference/algorithm-roles.svg)
 
@@ -83,9 +103,11 @@ on a connection that used classical key exchange.
 | [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) | ML-DSA-44, 65, 87 | 2, 3, 5 |
 | [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) | SLH-DSA 128, 192, 256, including s and f variants | 1, 3, 5 |
 
-For a hybrid exchange, the category applies to the post-quantum component.
-QuReddy records recognized classical observations as **0**. An unknown
-level stays `null`. Module validation requires a separate check against the
+These are the categories claimed for the parameter sets. For a hybrid
+exchange, the category applies to the post-quantum component. QuReddy
+uses **0** for recognized classical algorithms. NIST categories start
+at **1**. An unknown level stays `null`. Verify module validation
+separately against the
 [NIST CMVP records](https://csrc.nist.gov/projects/cryptographic-module-validation-program/validated-modules).
 
 ### How to read signature risk
@@ -144,6 +166,10 @@ band also requires the points for that band and all preceding conditions.
 | **B+** | TLS 1.3, an exchange matching category 3 or 5, AES-GCM or ChaCha20-Poly1305, and no confirmed standalone classical TLS 1.3 alternative. |
 | **A** | ML-DSA-87 for the handshake signature, leaf public key and issuer signature. |
 | **A+** | Pure ML-KEM-1024, AES-256-GCM and confirmed rejection of TLS 1.0, 1.1 and 1.2. |
+
+[FIPS 203 §8](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf#page=49)
+recommends ML-KEM-768 as the default parameter set. Requiring pure
+ML-KEM-1024 for an A+ is BreachSAFE’s grading policy.
 
 **Does A+ prove that X25519 was rejected?** No. The current method
 deducts points for confirmed classical acceptance. A missing classical
