@@ -109,7 +109,9 @@ or open a specific piece of evidence.
 | [One delivery, two cryptographic risks](explanation/delivery-risks.svg) | [Harvest now, decrypt later](../concepts/hndl.md#2-read-a-real-delivery-report) |
 | [Two scans of the same directory](explanation/directory-inventories.svg) | [Directory inventories](../concepts/architecture.md#1-how-a-scan-reaches-a-report) |
 | [Where endpoint data enters the report](explanation/protocol-boundary.svg) | [Threat model and scope](../concepts/threat-model.md#4-target-assumptions) |
-| [Inside a hybrid TLS session](explanation/hybrid-session.svg) | [Why hybrid post-quantum key exchange](../concepts/why-hybrid-pq.md#1-why-combine-two-mechanisms) |
+| [Inside a hybrid TLS session](explanation/hybrid-session.svg) | [How hybrid key exchange protects TLS traffic](../concepts/why-hybrid-pq.md#1-why-combine-two-mechanisms) |
+| [Same AES cipher, different quantum exposure](explanation/tls-record-protection.svg) | [How TLS keys protect recorded traffic](../masterclasses/tls-security.md#3-tls-key-establishment-and-forward-secrecy) |
+| [Where TLS confidentiality can fail](explanation/tls-client-trust.svg) | [Client compromise, tampering and trusted interception](../concepts/why-hybrid-pq.md#2-where-confidentiality-can-fail) |
 
 ## Reference
 
