@@ -15,7 +15,8 @@ from qureddy.core.email_routes import mx_routes, smtp_owners
 from qureddy.core.errors import TargetParseError
 from qureddy.core.target_models import is_fqdn
 from qureddy.scanners.common.dns_query import resolve_record
-from qureddy.scanners.common.dns_resolver import mail_resolver, ordinary_name
+from qureddy.scanners.common.dns_resolver import ordinary_name
+from qureddy.scanners.common.dns_unbound import live_resolver
 
 if TYPE_CHECKING:
     from qureddy.core.dns import DNSRecord
@@ -58,7 +59,11 @@ def mail_records(host: str) -> tuple[DNSRecord, ...]:
     """Resolve a validated domain or an explicitly configured test zone."""
     if not mail_domain(host):
         raise TargetParseError("expected a fully qualified mail domain")
-    resolver = mail_resolver(host)
+    with live_resolver(host) as resolver:
+        return _records(host, resolver)
+
+
+def _records(host: str, resolver: LoopbackResolver | None) -> tuple[DNSRecord, ...]:
     if resolver is not None and not resolver.allows_routes(host):
         raise TargetParseError("expected an exact configured .test mail domain")
     owners = (host, dmarc_owner(host), *transport_owners(host))

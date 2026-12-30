@@ -31,10 +31,16 @@ Start with the resolver that supplied the response. A successful lookup can leav
 
 | Mode | How to select it | Trust boundary |
 | --- | --- | --- |
-| System DNS | Ordinary domain with default settings | Responses remain `indeterminate`. |
+| Scan-local Unbound | Docker uses public recursion. Native `auto` uses Unbound when installed. | The resolver validates the chain from the root. QuReddy pins its temporary TLS certificate. |
+| System DNS | `QUREDDY_DNS_MODE=system` or native `auto` without Unbound | Responses remain `indeterminate`. |
 | [Trusted validator](../reference/email-profiles.md#use-a-trusted-dns-validator) | `dns-validator.json` for ordinary names | QuReddy verifies the loopback resolver's TLS identity. The resolver validates the chain. |
 | [Lab zone](../reference/email-profiles.md#configure-a-loopback-mail-zone) | `test-dns.json` for a configured `.test` zone | Loopback only. Select plain DNS, a pinned `dnskey` or a trusted `validator_name`. |
 | Snapshot | File input | The importer performs zero resolver requests. |
+
+QuReddy reads `test-dns.json` for lab zones and gives `dns-validator.json`
+priority for ordinary names. Otherwise the [resolver mode](../reference/email-profiles.md#use-a-trusted-dns-validator)
+selects the network path. The [Unbound adapter](../../src/qureddy/scanners/common/dns_unbound.py)
+starts a scan-local validator with the [IANA root trust anchor](https://www.iana.org/dnssec/files).
 
 A failed request to the configured validator never falls back to system DNS. If every verdict
 is `indeterminate`, check `source` and the validation receipts before changing

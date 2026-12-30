@@ -227,11 +227,14 @@ def _reason(rows: _Index, domain: str, gaps: list[str], *, live: bool) -> str:
     if not live:
         details.append("Saved DNSSEC claims cannot establish validation.")
     elif "dnssec" in gaps:
-        details.append("DNSSEC requires authenticated answers or proof of delegation.")
+        if any(row.source == "system-resolver" for _, row in rows.values()):
+            details.append("Use Unbound or configure a trusted DNS validator for DNSSEC and DANE.")
+        else:
+            details.append("DNSSEC requires authenticated answers or proof of delegation.")
     mx = rows.get((domain, "MX"))
     if mx and mx[1].publication and mx[1].publication.state == "null_mx":
         details.append("Null MX makes SMTP DANE inapplicable.")
-    details.append("Direct DNS publication only. No local chain, SMTP peer or delivery check.")
+    details.append("This score covers DNS publication. SMTP and delivery checks run separately.")
     return " ".join(details)
 
 

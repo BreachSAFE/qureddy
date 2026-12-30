@@ -202,7 +202,7 @@ def dns_collection_coverage(
         delegated = [record for record in records if record.source == VALIDATOR_SOURCE]
         if delegated:
             yield _validator_coverage(delegated)
-            reason = "Validation delegated to the configured resolver. No local chain check."
+            reason = "The validating resolver checks the DNSSEC chain on behalf of QuReddy."
     reason += _denial_limit(records)
     yield CoverageReceipt(
         collector="DNSSEC", scope=_LOCAL_CHAIN, state=CoverageState.NOT_RUN, reason=reason

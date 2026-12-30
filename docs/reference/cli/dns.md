@@ -59,10 +59,11 @@ Omit credentials, ports, other paths, query strings and fragments.
 
 ## Resolver configuration
 
-Ordinary domains use system DNS by default. A result of `indeterminate`
-describes the available trust evidence. For delegated DNSSEC validation,
-[configure the trusted loopback resolver](../email-profiles.md#use-a-trusted-dns-validator)
-in `dns-validator.json`. Look for `loopback-validating-resolver` in
+Docker uses Unbound for public DNS. For private zones, set
+`QUREDDY_DNS_MODE=forward` when starting the container. Native scans
+use Unbound with the network's DNS servers when installed. An explicit
+`dns-validator.json` overrides the [resolver mode](../email-profiles.md#use-a-trusted-dns-validator)
+for ordinary domains. Look for `loopback-validating-resolver` in
 `evidence[].dns.source` and `Validating resolver` in `coverage[]`.
 Failures stay with that resolver.
 

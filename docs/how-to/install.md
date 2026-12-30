@@ -140,6 +140,11 @@ Open a new terminal if `qureddy` is not found after `pipx ensurepath`.
 
 The [Windows instructions](#5-install-on-windows) use the Python launcher.
 
+For [live DNSSEC validation](../reference/email-profiles.md#use-a-trusted-dns-validator),
+install Unbound with `brew install unbound` on macOS or `sudo apt install unbound`
+on Debian. QuReddy starts its own process for the scan. You can also use the
+Docker image or configure an existing validator.
+
 ## 3. Install on macOS
 
 Install Python and pipx with Homebrew.

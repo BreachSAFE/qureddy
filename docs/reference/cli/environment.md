@@ -30,6 +30,7 @@ Set paths and providers in the environment of the process that runs QuReddy. The
 | `QUREDDY_EMAIL_DIR` | Directory of [domain profiles](../email-profiles.md#choose-the-input) and optional public keys |
 | `QUREDDY_EMAIL_INBOX` | Dedicated MailHog or IMAPS inbox URL |
 | `QUREDDY_EMAIL_USER` | IMAPS login. Enter the app password at the terminal prompt. |
+| `QUREDDY_DNS_MODE` | [Resolver mode](../email-profiles.md#use-a-trusted-dns-validator) for live DNS and email checks. Choose `auto`, `recursive`, `forward` or `system`. |
 | `XDG_CONFIG_HOME` | Base for `qureddy/dns-validator.json` and `qureddy/test-dns.json`. Defaults to the user's `.config` directory. |
 
 ## OpenSSL selection

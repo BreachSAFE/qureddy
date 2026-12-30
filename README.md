@@ -232,6 +232,8 @@ assets, identity infrastructure and software distribution.
 - **IKE and VPN gateways** — Identify observed IKE versions, exchange modes
   and supported transforms.
 - **DNS** — Assess seven publication controls, including DNSSEC, DANE and CAA.
+  Docker includes a [DNSSEC validator](docs/reference/email-profiles.md#use-a-trusted-dns-validator).
+  Set `QUREDDY_DNS_MODE=forward` for private DNS in Docker.
 - **Email** — Inspect domain security policies, DKIM signatures, SMTP
   transport, recorded deliveries and supported provider reports.
 - **Certificates** — Examine X.509 certificates, PEM chains, DER files,

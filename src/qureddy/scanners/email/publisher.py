@@ -16,9 +16,9 @@ from qureddy.core.errors import TargetParseError
 from qureddy.core.models import EmailDomainTarget
 from qureddy.scanners.common.dmarc import policy_owners, policy_search_complete
 from qureddy.scanners.common.dns_query import resolve_record
-from qureddy.scanners.common.dns_resolver import mail_resolver
 from qureddy.scanners.common.dns_routes import mail_domain, mail_routes
 from qureddy.scanners.common.dns_txt import resolve_txt
+from qureddy.scanners.common.dns_unbound import live_resolver
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -41,7 +41,8 @@ def policy_target(domain: str) -> EmailDomainTarget:
 def published_policy(domain: str) -> tuple[EmailDomainTarget, EmailReceipt]:
     """Reuse the same owner syntax and policy interpretation as saved DNS snapshots."""
     target = policy_target(domain)
-    records = policy_records(target.host, mail_resolver(target.host))
+    with live_resolver(target.host) as resolver:
+        records = policy_records(target.host, resolver)
     return target, EmailReceipt(domain=target.host, dns=records)
 
 

@@ -34,7 +34,10 @@ direct policy TXT records, CAA, MX and up to eight SMTP TLSA questions.
 [`dns_evidence`](../../src/qureddy/scanners/common/dns_evidence.py) retains
 the question, response state and derived facts while excluding raw TXT values.
 
-- The system resolver leaves trust indeterminate. A configured test zone
+- The [Unbound adapter](../../src/qureddy/scanners/common/dns_unbound.py)
+  forwards queries through network DNS servers on native installs and uses
+  public recursion in Docker. Direct system DNS leaves trust indeterminate.
+  A configured test zone
   can [verify a direct positive answer](../../src/qureddy/scanners/common/dns_verify.py)
   against a pinned DNSKEY.
 - A [configured validator](../../src/qureddy/scanners/common/dns_validator.py)

@@ -24,9 +24,9 @@ if TYPE_CHECKING:
     from qureddy.scanners.common.dns_resolver import LoopbackResolver
 
 
-def _tls_context() -> ssl.SSLContext:
-    """Use the runtime CA store and require a matching DNS subject alternative name."""
-    context = ssl.create_default_context()
+def validator_tls(*, certificate: str | None = None) -> ssl.SSLContext:
+    """Trust only the ephemeral certificate when supplied, otherwise use the runtime CA store."""
+    context = ssl.create_default_context(cadata=certificate)
     context.hostname_checks_common_name = False
     context.set_alpn_protocols(["dot"])
     return context
@@ -45,7 +45,7 @@ def validator_reply(name: str, kind: str, local: LoopbackResolver) -> dns.messag
         "127.0.0.1",
         port=local.port,
         server_hostname=local.validator_name,
-        ssl_context=_tls_context(),
+        ssl_context=local.validator_context or validator_tls(),
         timeout=1.5,
     )
     return _bound_reply(question, response)

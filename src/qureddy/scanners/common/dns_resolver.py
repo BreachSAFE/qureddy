@@ -9,6 +9,7 @@ trust scopes. Once selected, neither can retry through the system resolver.
 from __future__ import annotations
 
 import os
+import ssl
 from pathlib import Path
 from typing import Literal
 
@@ -84,6 +85,7 @@ class LoopbackResolver(dns.resolver.Resolver):
         self.delegation_expiry: dict[str, tuple[float, DenialKind | None]] = {}
         self.dnskey_queries: list[str] = []
         self.validator_name: str | None = None
+        self.validator_context: ssl.SSLContext | None = None
         self.dnskey: str | None = None
         self.sts_port: int | None = None
         if isinstance(config, dict):
