@@ -23,6 +23,7 @@ from qureddy.core.models import (
     ObservationType,
     Readiness,
     ScanResult,
+    ScanSummary,
     ScanTarget,
     Severity,
 )
@@ -96,6 +97,9 @@ def _wallet_result(*, with_key: bool) -> ScanResult:
     return base.model_copy(
         update={
             "target": target,
+            "summary": ScanSummary(
+                target=target.locator, finding_count=0, readiness=Readiness.UNKNOWN
+            ),
             "assets": (asset,),
             "evidence": tuple(evidence),
             "findings": (),
@@ -178,7 +182,14 @@ def _wallet_script_result(script: str) -> ScanResult:
         confidence="high",  # type: ignore[arg-type]
         protocol="btc",
     )
-    return result.model_copy(update={"findings": (finding,)})
+    summary = result.summary.model_copy(
+        update={
+            "finding_count": 1,
+            "highest_severity": finding.severity,
+            "readiness": finding.readiness,
+        }
+    )
+    return result.model_copy(update={"findings": (finding,), "summary": summary})
 
 
 def test_taproot_inventory_includes_tagged_hash() -> None:

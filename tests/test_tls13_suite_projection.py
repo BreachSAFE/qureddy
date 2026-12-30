@@ -61,16 +61,13 @@ def _suite_evidence(
 
 
 def _result_with_suite_rows() -> ScanResult:
-    result = _build_result()
-    evidence = (
+    return _build_result(
         _suite_evidence("suite-128", "TLS_AES_128_GCM_SHA256", ObservationType.NEGOTIATED),
         _suite_evidence("suite-256", "TLS_AES_256_GCM_SHA384", ObservationType.OBSERVED),
         _suite_evidence("suite-cha", "TLS_CHACHA20_POLY1305_SHA256", ObservationType.NOT_OFFERED),
         _suite_evidence("suite-test", "TLS_AES_128_GCM_SHA256", ObservationType.NOT_TESTABLE),
         _suite_evidence("suite-offered", "TLS_CHACHA20_POLY1305_SHA256", ObservationType.OFFERED),
     )
-    finding = result.findings[0].model_copy(update={"evidence_ids": ("suite-128",)})
-    return result.model_copy(update={"evidence": evidence, "findings": (finding,)})
 
 
 def test_json_projects_all_suite_states_and_iana_ids() -> None:
