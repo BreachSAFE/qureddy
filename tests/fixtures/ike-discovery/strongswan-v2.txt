@@ -1,0 +1,19 @@
+[IKE] initiating IKE_SA v2[12] to 192.0.2.20
+[ENC] generating IKE_SA_INIT request 0 [ SA KE No N(NATD_S_IP) N(NATD_D_IP) N(FRAG_SUP) N(HASH_ALG) N(REDIR_SUP) ]
+[NET] sending packet: from 192.0.2.10[500] to 192.0.2.20[500] (296 bytes)
+[NET] received packet: from 192.0.2.20[500] to 192.0.2.10[500] (304 bytes)
+[ENC] parsed IKE_SA_INIT response 0 [ SA KE No N(NATD_S_IP) N(NATD_D_IP) N(FRAG_SUP) N(HASH_ALG) N(CHDLESS_SUP) N(MULT_AUTH) ]
+[CFG] selected proposal: IKE:AES_GCM_16_256/PRF_HMAC_SHA2_384/ECP_384
+[IKE] authentication of 'client.invalid' (myself) with RSA_EMSA_PKCS1_SHA2_256 successful
+[IKE] establishing CHILD_SA lab{12}
+[ENC] generating IKE_AUTH request 1 [ IDi N(INIT_CONTACT) IDr AUTH SA TSi TSr N(MOBIKE_SUP) N(NO_ADD_ADDR) N(MULT_AUTH) N(EAP_ONLY) N(MSG_ID_SYN_SUP) ]
+[NET] sending packet: from 192.0.2.10[4500] to 192.0.2.20[4500] (644 bytes)
+[NET] received packet: from 192.0.2.20[4500] to 192.0.2.10[4500] (590 bytes)
+[ENC] parsed IKE_AUTH response 1 [ IDr AUTH SA TSi TSr N(MOBIKE_SUP) N(NO_ADD_ADDR) ]
+[CFG]   using trusted certificate "CN=responder.invalid"
+[IKE] authentication of 'responder.invalid' with RSA_EMSA_PKCS1_SHA2_256 successful
+[IKE] peer supports MOBIKE
+[IKE] IKE_SA v2[12] established between 192.0.2.10[client.invalid]...192.0.2.20[responder.invalid]
+[CFG] selected proposal: ESP:AES_GCM_16_256/NO_EXT_SEQ
+[IKE] CHILD_SA lab{12} established with SPIs 00000001_i 00000002_o and TS 192.0.2.1/32 === 192.0.2.2/32
+initiate completed successfully

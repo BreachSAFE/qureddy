@@ -151,7 +151,7 @@ are null. The endpoint defaults below apply only to connection targets.
 
 TLS records the primary OpenSSL runtime and the legacy helper when applicable.
 Certificate imports record the local executable without inspecting TLS groups.
-IKE records `ike-scan`. SSH emits an empty array.
+Live IKE discovery records `ike-scan`. Offline strongSwan review and SSH emit an empty array.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -290,6 +290,14 @@ introducing an IKE-only output model. It is absent from TLS, SSH, and IKE
 records where the tool did not report an identifier. Stock
 `ike-scan` observations are lower-trust discovery evidence: they do not prove
 peer authentication, IKE_AUTH completion, Child-SA creation, or an installed SA.
+
+With [`--strongswan-log`](../scans/ike.md#81-review-strongswan-sessions-offline),
+each mode record includes `ike_session`. Its `ike_proposal`, `esp_proposal` and
+`peer_authentication` fields preserve the selected values. The `log_sha256`
+field identifies the supplied bytes. Input order sets `attempt_number`.
+`probe_result`, process timing and exit code are null. JSONL includes the
+same session in `ike_probes`. CBOM metadata uses the exchange prefix to
+keep each session’s two policies together.
 
 The JSONL bundle summary preserves the same failed-collection context in
 `ike_probes` and reports each dependency as `available` or `failed` in

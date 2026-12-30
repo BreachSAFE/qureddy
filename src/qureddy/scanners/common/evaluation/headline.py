@@ -31,8 +31,21 @@ def ike_priority(
             "Migrate clients and peers to IKEv2, verify connectivity, then disable IKEv1.",
             None,
         )
+    if "ike.v2.session" in rules:
+        return (
+            "strongSwan recorded an IKEv2 session.",
+            rule_text("ike.v2.session", "remediation"),
+            None,
+        )
     if not eligible or "ike.v2.tool_reported" in rules:
         return None
+    return _ike_reply_priority(rules, codes)
+
+
+def _ike_reply_priority(
+    rules: set[str], codes: tuple[str, ...]
+) -> tuple[str, str, str | None] | None:
+    """Choose guidance for a reply when neither version has a session finding."""
     if "ike_all_proposals_rejected" in codes:
         return (
             rule_text(REJECTION, "headline"),

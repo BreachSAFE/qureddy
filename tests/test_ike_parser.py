@@ -120,3 +120,26 @@ def test_zero_responder_identity_cannot_prove_a_handshake(mode: IKEMode, fixture
     assert response.integrity == ()
     assert response.dh_groups == ()
     assert not response.identity_exposed
+
+
+@pytest.mark.parametrize(
+    ("mode", "banner"),
+    [
+        (IKEMode.IKEV1_MAIN, "IKEv2 SA_INIT"),
+        (IKEMode.IKEV1_MAIN, "Aggressive Mode"),
+        (IKEMode.IKEV1_AGGRESSIVE, "Main Mode"),
+        (IKEMode.IKEV1_AGGRESSIVE, "IKEv2 SA_INIT"),
+        (IKEMode.IKEV2, "Main Mode"),
+        (IKEMode.IKEV2, "Aggressive Mode"),
+        (IKEMode.IKEV2, "IKEv2 SA_INIT Handshake returned\nlab\tIKEv2 SA_INIT"),
+    ],
+)
+def test_conflicting_or_repeated_reply_cannot_prove_protocol_support(
+    mode: IKEMode, banner: str
+) -> None:
+    """Prevent a reply from another mode from triggering an erroneous IKEv1 grade."""
+    text = f"lab\t{banner} Handshake returned\n\tSA=(Enc=AES Group=14:modp2048)"
+    reply = parse_ike_scan_output(mode, text=text)
+    assert reply.status is IKEParseStatus.UNBOUND
+    assert not reply.encryption
+    assert not reply.dh_groups

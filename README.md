@@ -341,6 +341,10 @@ compares those six tunnel tests with five QuReddy scans. QuReddy grades
 [IKEv1 exposure](docs/reports/quscore-methods.md#7-ikev1-exposure) from the
 handshake. The peers supply the traffic counters.
 
+**Already have strongSwan logs?** [Review all three modes offline](docs/scans/ike.md#81-review-strongswan-sessions-offline)
+with `--strongswan-log`. The [one-page report](docs/samples/ike/strongswan-sessions.pdf)
+pairs each authenticated IKE exchange with its ESP Child SA.
+
 [Explore all five scans](docs/scans/ike.md#7-verify-against-a-local-responder) ·
 [Inspect the CBOM](docs/samples/ike/strongswan-confirmed.cdx.json) ·
 [Import findings into DefectDojo](docs/samples/ike/strongswan-confirmed.nuclei.jsonl)

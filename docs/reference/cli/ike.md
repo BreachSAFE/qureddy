@@ -41,6 +41,7 @@ The [shared options](../cli.md#shared-scan-options) apply.
 
 | Option | Default | Effect |
 | --- | --- | --- |
+| `--strongswan-log FILE` | Off | [Review one completed strongSwan session](../../scans/ike.md#81-review-strongswan-sessions-offline) per file. Repeat for the same target IP and initial port. Offline input excludes live probe settings. |
 | `--ike-scan PATH` | `ike-scan` | Select the stock executable by name or path |
 | `--timeout SECONDS` | `8` | Allow 1 to 300 seconds per probe |
 | `--source-port PORT` | `0` | Pass a value from 0 to 65535 to `ike-scan --sport`. Zero requests an ephemeral port. |

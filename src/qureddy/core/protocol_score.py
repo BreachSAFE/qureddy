@@ -51,19 +51,23 @@ class ProtocolScore(BaseModel):
         return rating_from_score(self.score)
 
 
+def _confirmed_ikev1(row: Evidence) -> bool:
+    """Limit the exposure score to a responder in one of the two IKEv1 modes."""
+    return (
+        row.protocol == "ike"
+        and row.evidence_type == "ike.mode.responded"
+        and row.observation_type is ObservationType.OBSERVED
+        and row.failure_category is None
+        and row.protocol_version == "IKEv1"
+        and row.ike_exchange_mode in (IkeExchangeMode.IKEV1_MAIN, IkeExchangeMode.IKEV1_AGGRESSIVE)
+        and row.probe_state in (IkeProbeState.NEGOTIATED, IkeProbeState.OFFERED)
+    )
+
+
 def score_ike_exposure(evidence: Sequence[Evidence]) -> tuple[ProtocolScore | None, str]:
     """RFC 9395 §3 deprecates IKEv1. A confirmed response earns no credit above the base."""
     for row in evidence:
-        if (
-            row.protocol == "ike"
-            and row.evidence_type == "ike.mode.responded"
-            and row.observation_type is ObservationType.OBSERVED
-            and row.failure_category is None
-            and row.protocol_version == "IKEv1"
-            and row.ike_exchange_mode
-            in (IkeExchangeMode.IKEV1_MAIN, IkeExchangeMode.IKEV1_AGGRESSIVE)
-            and row.probe_state in (IkeProbeState.NEGOTIATED, IkeProbeState.OFFERED)
-        ):
+        if _confirmed_ikev1(row):
             factor = ScoreFactor(
                 category=ScoreCategory.PROTOCOL,
                 factor="Protocol · IKEv1 deprecated (RFC 9395 §3)",
@@ -72,6 +76,10 @@ def score_ike_exposure(evidence: Sequence[Evidence]) -> tuple[ProtocolScore | No
             )
             return (
                 ProtocolScore(method="ike-exposure-v1", scope="ikev1", factors=[factor]),
-                "IKEv1 support sets the score to the minimum. Tunnel authentication was not assessed.",
+                "The recorded IKEv1 session sets the exposure score to the minimum."
+                if row.ike_session
+                else "IKEv1 support sets the score to the minimum. Tunnel authentication was not assessed.",
             )
+    if any(row.ike_session for row in evidence):
+        return None, "The IKEv1 exposure score applies only to confirmed IKEv1 sessions."
     return None, "IKE observations do not establish an authenticated tunnel grade."

@@ -105,6 +105,7 @@ def _print_observations(console: Console, index: RenderIndex, verbosity: int) ->
         _print_optional_table(console, tlsa_publication(result, detail=detail))
     for table in email_tables(result, detail=detail):
         console.print(table)
+    _print_optional_table(console, _ike_sessions(result))
     _print_optional_table(console, wallet_summary_table(result))
     console.print(observation_table(index, verbosity=verbosity))
     _print_optional_table(console, tls13_suite_table(result))
@@ -183,6 +184,26 @@ def _print_run_details(
         _print_optional_table(console, commands_table(index.result))
     _print_optional_table(console, errors_table(index.result))
     console.print(_run_table(index, verbosity))
+
+
+def _ike_sessions(result: ScanResult) -> Table | None:
+    """Keep peer authentication and ESP alongside the IKE exchange that set them up."""
+    sessions = [row for row in result.evidence if row.ike_session]
+    if not sessions:
+        return None
+    table = Table(title="strongSwan · established Child SAs", show_lines=True, expand=True)
+    for label in ("Exchange", "Peer authentication", "IKE proposal", "ESP proposal"):
+        table.add_column(label, overflow="fold")
+    for row in sessions:
+        session = row.ike_session
+        if session and row.ike_exchange_mode:
+            table.add_row(
+                row.ike_exchange_mode.value,
+                session.peer_authentication,
+                session.ike_proposal.replace("/", " / "),
+                session.esp_proposal.replace("/", " / "),
+            )
+    return table
 
 
 def _print_optional_table(console: Console, table: Table | None) -> None:

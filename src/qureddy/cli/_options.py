@@ -303,6 +303,14 @@ NatTOpt = Annotated[
         ),
     ),
 ]
+StrongSwanLogsOpt = Annotated[
+    list[Path] | None,
+    typer.Option(
+        "--strongswan-log",
+        metavar="FILE",
+        help="Read a completed swanctl --initiate transcript offline. Repeat for separate sessions on the same peer IP.",
+    ),
+]
 VerifyMainOpt = Annotated[
     bool,
     typer.Option(

@@ -158,6 +158,8 @@
     .report-table.ike th:nth-child(2) { width: 12%; }
     .report-table.ike th:nth-child(3) { width: 38%; }
     .report-table.ike th:last-child { width: 22%; }
+    .report-table.ike .session td { text-align: left; font-size: 11px; overflow-wrap: anywhere; }
+    .report-table.ike .session strong { color: var(--muted); }
     .report-table.findings th:first-child { width: 43%; }
     .report-table.findings th:nth-child(2) { width: 14%; }
     .report-table.findings td:first-child { font-weight: normal; }
@@ -414,11 +416,15 @@
 
     {{with .IKEExchanges}}
     <section>
-      <div class="report-line"><h2>Exchange results</h2><small>Before peer authentication</small></div>
+      <div class="report-line"><h2>Exchange results</h2><small>{{if (index . 0).IKE}}Recorded strongSwan sessions{{else}}Before peer authentication{{end}}</small></div>
       <table class="report-table ike">
         <thead><tr><th>Exchange</th><th>Path</th><th>Response</th><th>Evidence ID</th></tr></thead>
         <tbody>{{range .}}
           <tr><td>{{.Mode}}</td><td>{{.Transport}}</td><td>{{.Response}}</td><td><code>{{.Evidence}}</code></td></tr>
+          {{if .IKE}}<tr class="session"><td colspan="4">
+            <strong>IKE</strong> {{.IKE}}<br>
+            <strong>ESP</strong> {{.ESP}} &nbsp; <strong>Peer authentication</strong> {{.Authentication}}
+          </td></tr>{{end}}
         {{end}}</tbody>
       </table>
     </section>

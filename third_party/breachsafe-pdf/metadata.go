@@ -34,6 +34,7 @@ func (rd *ReportData) addDNSObservation(value string) error {
 // Each exchange cites the notification when available, otherwise its mode record.
 type ikeExchange struct {
 	Mode, Transport, Response, Evidence string
+	IKE, ESP, Authentication            string
 }
 
 func ikeExchanges(props map[string]string) []ikeExchange {
@@ -50,8 +51,16 @@ func ikeExchanges(props map[string]string) []ikeExchange {
 			continue
 		}
 		key := strings.TrimSuffix(name, "outcome")
-		row := ikeExchange{modes[parts[1]], transports[parts[2]], outcomes[outcome], props[key+"evidence_id"]}
-		if parts[1] == "ikev1_main" && outcome == "responded" && props[key+"probe_state"] == "negotiated" {
+		row := ikeExchange{Mode: modes[parts[1]], Transport: transports[parts[2]], Response: outcomes[outcome], Evidence: props[key+"evidence_id"]}
+		if props[key+"esp_proposal"] != "" && props[key+"peer_authentication"] != "" && outcome == "responded" {
+			row.Response = "ESP Child SA established"
+			row.IKE = strings.ReplaceAll(props[key+"ike_proposal"], "/", " / ")
+			row.ESP = strings.ReplaceAll(props[key+"esp_proposal"], "/", " / ")
+			row.Authentication = props[key+"peer_authentication"]
+			if parts[2] == "nat_t" {
+				row.Transport = "UDP 4500"
+			}
+		} else if parts[1] == "ikev1_main" && outcome == "responded" && props[key+"probe_state"] == "negotiated" {
 			row.Response = "Phase 1 policy selected"
 		}
 		if notification := props[key+"notification"]; notification != "" && (outcome == "rejected" || outcome == "notified") {

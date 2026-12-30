@@ -212,3 +212,20 @@ def test_prohibited_group_and_empty_finding_guard() -> None:
             severity=weak.severity,
             readiness=weak.readiness,
         )
+
+
+def test_discovery_retains_both_versions_without_claiming_an_authenticated_session() -> None:
+    rows = [
+        Evidence(
+            id=version,
+            asset_id="asset-ike",
+            protocol="ike",
+            protocol_version=version,
+            evidence_type="ike.mode.responded",
+            observation_type=ObservationType.OBSERVED,
+            source="ike-scan/1.9.5",
+        )
+        for version in ("IKEv1", "IKEv2")
+    ]
+    findings = {item.rule_id: item.evidence_ids for item in classify_ike(_asset(), rows)}
+    assert findings == {"ike.v1.present": ("IKEv1",), "ike.v2.tool_reported": ("IKEv2",)}

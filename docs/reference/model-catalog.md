@@ -172,7 +172,7 @@ base class to find all three record types.
 | [`EmailReceipt`](../../src/qureddy/core/email.py) | `DNSRecord[]`, `MailDelivery`, `MailDelivery[]`, `PostmasterReport` | — |
 | [`EmailScore`](../../src/qureddy/core/email_score.py) | `ScoreFactor[]` | — |
 | [`EntryKind`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
-| [`Evidence`](../../src/qureddy/core/models.py) | `CertificateDetails`, `DNSObservation`, `ProbeResult`, `RegistryIdentifier[]` | `Confidence`, `CryptoClassificationStatus`, `FailureCategory`, `IkeExchangeMode`, `IkeProbeState`, `IkeTransport`, `ObservationType`, `ProbeRole` |
+| [`Evidence`](../../src/qureddy/core/models.py) | `CertificateDetails`, `DNSObservation`, `IkeSession`, `ProbeResult`, `RegistryIdentifier[]` | `Confidence`, `CryptoClassificationStatus`, `FailureCategory`, `IkeExchangeMode`, `IkeProbeState`, `IkeTransport`, `ObservationType`, `ProbeRole` |
 | [`ExternalToolDependency`](../../src/qureddy/core/probe_models.py) | — | `FailureCategory` |
 | [`FailureCategory`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
 | [`Finding`](../../src/qureddy/core/models.py) | `DKIMAssessment`, `PostmasterAssessment`, `RegistryIdentifier[]` | `Confidence`, `CryptoClassificationStatus`, `IkeExchangeMode`, `IkeExchangeMode[]`, `IkeProbeState`, `IkeTransport`, `Readiness`, `Severity` |
@@ -187,6 +187,7 @@ base class to find all three record types.
 | [`IkeProbeResult`](../../src/qureddy/scanners/ike/adapter.py) | `CollectionFailure`, `Evidence[]` | — |
 | [`IkeProbeState`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
 | [`IkeScanAdapter`](../../src/qureddy/scanners/ike/adapter.py) | — | — |
+| [`IkeSession`](../../src/qureddy/core/models.py) | — | — |
 | [`IkeTransport`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
 | [`InterpretationDisplay`](../../src/qureddy/core/evaluation.py) | `PostureEvaluation` | — |
 | [`InvalidEsploraResponse`](../../src/qureddy/scanners/wallet/esplora.py) | — | — |
@@ -284,6 +285,7 @@ base class to find all three record types.
 | [`ScoreFactor`](../../src/qureddy/core/quscore_factors.py) | — | `ScoreCategory` |
 | [`SelectedFiles`](../../src/qureddy/cli/_options.py) | — | `OutputFormat[]` |
 | [`SemanticSignal`](../../src/qureddy/core/signals.py) (enum) | — | — |
+| [`Session`](../../src/qureddy/scanners/ike/strongswan.py) | `IkeSession`, `ParsedIKEResponse` | — |
 | [`Severity`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
 | [`Signature`](../../src/qureddy/scanners/wallet/indexer.py) | — | — |
 | [`SignatureExposure`](../../src/qureddy/core/signature_exposure.py) | `_Status` | — |

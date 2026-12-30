@@ -24,6 +24,7 @@ from qureddy.scanners.ike.types import IKEParseStatus
 
 if TYPE_CHECKING:
     from qureddy.scanners.ike.parser import ParsedIKEResponse
+    from qureddy.scanners.ike.strongswan import Session
 
 
 def _transport(nat_t: bool) -> IkeTransport:
@@ -148,31 +149,24 @@ def _reported_transforms(
     )
 
 
-def _algorithm_evidence(
-    response: ParsedIKEResponse,
-    *,
-    asset_id: str,
-    source: str,
-    probe_result: ProbeResult,
-    nat_t: bool,
-    state: IkeProbeState,
-) -> list[Evidence]:
-    """Distinguish the selected Phase 1 tuple from generic proposal inventory."""
-    probe = _probe_fields(
-        response,
-        source=source,
-        probe_result=probe_result,
-        nat_t=nat_t,
-        state=state,
-    )
-    selected = probe.probe_state is IkeProbeState.NEGOTIATED
+def _selection_note(mode: Evidence) -> str:
+    if mode.ike_session:
+        return "IKE proposal selected in the recorded strongSwan session"
+    if mode.probe_state is IkeProbeState.NEGOTIATED:
+        return "Main Mode policy selection before authentication"
+    return "tool-reported transform identifier"
+
+
+def _algorithm_evidence(response: ParsedIKEResponse, mode: Evidence) -> list[Evidence]:
+    """Bind transforms to the mode record that supplied them."""
+    selected = mode.probe_state is IkeProbeState.NEGOTIATED
     return [
         Evidence(
             id=new_id("ev"),
-            asset_id=asset_id,
+            asset_id=mode.asset_id,
             evidence_type=evidence_type,
             observation_type=ObservationType.NEGOTIATED if selected else ObservationType.OFFERED,
-            source=source,
+            source=mode.source,
             protocol="ike",
             protocol_version=response.protocol_version,
             algorithm=name,
@@ -183,19 +177,14 @@ def _algorithm_evidence(
                 name, evidence_type.removeprefix("ike.")
             ),
             key_bits=modp_group_bits(name) if group_id is not None else None,
-            ike_exchange_mode=probe.ike_exchange_mode,
-            transport=probe.transport,
-            probe_state=probe.probe_state,
-            attempt_number=probe.attempt_number,
-            return_code=probe.return_code,
-            duration_ms=probe.duration_ms,
-            probe_identity=probe.probe_identity,
-            notes=(
-                "Main Mode policy selection before authentication"
-                if selected
-                else "tool-reported transform identifier",
-                *probe.context_notes,
-            ),
+            ike_exchange_mode=mode.ike_exchange_mode,
+            transport=mode.transport,
+            probe_state=mode.probe_state,
+            attempt_number=mode.attempt_number,
+            return_code=mode.return_code,
+            duration_ms=mode.duration_ms,
+            probe_identity=mode.probe_identity,
+            notes=(_selection_note(mode), *mode.notes),
         )
         for evidence_type, group_id, name in _reported_transforms(response)
     ]
@@ -315,6 +304,30 @@ def _exposure_evidence(
     return records
 
 
+def session_evidence(session: Session, asset_id: str, number: int) -> list[Evidence]:
+    """Represent one recorded session, keeping the ESP selection outside IKE transforms."""
+    response = session.response
+    transport = _transport(session.uses_4500)
+    mode = Evidence(
+        id=new_id("ev"),
+        asset_id=asset_id,
+        protocol="ike",
+        source="strongSwan/swanctl",
+        evidence_type="ike.mode.responded",
+        observation_type=ObservationType.OBSERVED,
+        protocol_version=response.protocol_version,
+        confidence=Confidence.MEDIUM,
+        ike_exchange_mode=IkeExchangeMode(response.mode.value),
+        transport=transport,
+        probe_state=IkeProbeState.NEGOTIATED,
+        attempt_number=number,
+        probe_identity=f"swanctl:{session.facts.log_sha256}",
+        ike_session=session.facts,
+        notes=(f"exchange_mode={response.mode.value}", f"transport={transport.value}"),
+    )
+    return [mode, *_algorithm_evidence(response, mode)]
+
+
 def response_evidence(
     response: ParsedIKEResponse,
     *,
@@ -342,16 +355,7 @@ def response_evidence(
         )
     if response.status is not IKEParseStatus.RESPONDED:
         return records
-    records.extend(
-        _algorithm_evidence(
-            response,
-            asset_id=asset_id,
-            source=source,
-            probe_result=probe_result,
-            nat_t=nat_t,
-            state=mode.probe_state or IkeProbeState.FAILED,
-        )
-    )
+    records.extend(_algorithm_evidence(response, mode))
     records.extend(
         _exposure_evidence(
             response,

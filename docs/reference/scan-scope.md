@@ -33,7 +33,7 @@ accepts legacy TLS versions.
 | --- | --- | --- |
 | [`scan tls`](cli/tls.md) | Negotiated and accepted groups, versions, cipher suites and certificate chain | [TLS path](../reports/quscore-methods.md#what-did-qureddy-grade) with a measured protocol, accepted suite and identifiable endpoint leaf |
 | [`scan ssh`](cli/ssh.md) | Pre-login key exchanges, host keys, ciphers and MACs for SSH and SFTP | [Server offers](../reports/quscore-methods.md#3-ssh-offers) with a classified host key and at least one exchange with a recorded level |
-| [`scan ike`](cli/ike.md) | IKEv1 Main, IKEv1 Aggressive and IKEv2 discovery | [Gateway replies and findings](../masterclasses/architecture.md#ssh-offers-and-ike-replies), 300 (F) only for confirmed IKEv1 support |
+| [`scan ike`](cli/ike.md) | IKEv1 Main, IKEv1 Aggressive and IKEv2 discovery or [offline strongSwan review](../scans/ike.md#81-review-strongswan-sessions-offline) | [Gateway replies and findings](../masterclasses/architecture.md#ssh-offers-and-ike-replies), 300 (F) only for confirmed IKEv1 support |
 | [`scan cert`](cli/cert.md) | Keys, issuer signatures, usage and validity in PEM chains, DER files or directories | [One certificate](../reports/quscore-methods.md#5-offline-certificates) per grade. Bundles and directories yield inventories. |
 | [`scan wallet`](cli/wallet.md) | Public account and signing evidence, plus the provider’s TLS connection | [Account and provider findings](../masterclasses/architecture.md#certificate-and-wallet-identities), ungraded |
 | [`scan dns`](cli/dns.md) | Live DNS answers or a [saved snapshot](cli/dns-snapshots.md#saved-dns-snapshots) | [Domain policy](../reports/quscore-methods.md#6-standalone-dns). One to six measured controls give a provisional score. All seven are required for a grade. |
@@ -59,7 +59,8 @@ shows the effect of enabling hybrid key exchange in a local source build.
 
 | Boundary | What leaves QuReddy | What comes back |
 | --- | --- | --- |
-| [TLS](../concepts/legacy-openssl.md) and [IKE](../masterclasses/ike.md) | Local OpenSSL and `ike-scan` processes receive probe arguments and contact the target. | Parsed handshake or proposal evidence, tool details and coverage gaps |
+| [Recorded IKE sessions](../scans/ike.md#81-review-strongswan-sessions-offline) | QuReddy reads local client transcripts offline. | IKE and ESP proposals, peer authentication method and input digest |
+| [TLS](../concepts/legacy-openssl.md) and [live IKE](../masterclasses/ike.md) | Local OpenSSL and `ike-scan` processes receive probe arguments and contact the target. | Parsed handshake or proposal evidence, tool details and coverage gaps |
 | [SSH](../engineering/endpoint-scanners.md#ssh) | A socket connection exchanges protocol identification with the server. | The server banner and pre-login algorithm offers |
 | [Wallet providers](../concepts/wallet-evidence.md#4-trust-boundaries) | An indexer or RPC provider receives the public account identifier. | Account observations. A separate connection supplies provider certificate evidence. |
 | [DNS and email](../concepts/dns-evidence.md#shared-collection) | Live requests depend on the selected source, from DNS questions to a verified SMTP connection. | Publication records, message evidence or transport observations with separate scopes |

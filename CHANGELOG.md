@@ -134,6 +134,9 @@ flowchart TD
 
 ### Changed
 
+- `qureddy scan ike --strongswan-log` reads completed IKEv1 Main Mode,
+  Aggressive Mode and IKEv2 sessions offline. Reports separate the IKE and
+  ESP policies. Mixed results retain IKEv2 alongside the IKEv1 finding.
 - IKE reports show the response, path and evidence reference for each exchange.
   `--verify-main` checks a local IKEv1 Main Mode selection against the sender’s
   proposals on loopback. The PDF identifies a verified Phase 1 selection.

@@ -50,7 +50,14 @@ def _probe_values(evidence: Evidence, ref: str, *, reproducible: bool) -> Iterat
         yield "transport", _text(evidence.transport)
         yield "probe_state", _text(evidence.probe_state)
         yield "attempt_number", _text(evidence.attempt_number)
-        yield "return_code", _text(evidence.return_code)
+        if evidence.ike_session:
+            session = evidence.ike_session
+            yield "log_sha256", session.log_sha256
+            yield "ike_proposal", session.ike_proposal
+            yield "esp_proposal", session.esp_proposal
+            yield "peer_authentication", session.peer_authentication
+        else:
+            yield "return_code", _text(evidence.return_code)
         yield "probe_identity", evidence.probe_identity or "unknown"
         if not reproducible and evidence.duration_ms is not None:
             yield "duration_ms", str(evidence.duration_ms)

@@ -34,6 +34,11 @@ class ParsedIKEResponse:
         return "IKEv2" if self.mode is IKEMode.IKEV2 else "IKEv1"
 
 
+_HANDSHAKE_BANNERS = {
+    "Main Mode": IKEMode.IKEV1_MAIN,
+    "Aggressive Mode": IKEMode.IKEV1_AGGRESSIVE,
+    "IKEv2 SA_INIT": IKEMode.IKEV2,
+}
 _DH_GROUP = re.compile(r"(?:DH_)?Group=(\d+):([A-Za-z0-9_.+\-]+)")
 _ENCRYPTION = re.compile(r"Encr?=([A-Za-z0-9_.+\-]+)")
 _KEY_LENGTH = re.compile(r"(?:^|[,\s]+)KeyLength=(\d+)")
@@ -116,13 +121,23 @@ def _identity_exposed(mode: IKEMode, text: str) -> bool:
     )
 
 
+def _unbound_reply(mode: IKEMode, text: str) -> bool:
+    """Exclude requests, duplicate replies and handshakes labelled for another mode."""
+    if _is_request(mode, text) or text.count("Handshake returned") > 1:
+        return True
+    return any(
+        expected is not mode and f"{label} Handshake returned" in text
+        for label, expected in _HANDSHAKE_BANNERS.items()
+    )
+
+
 def parse_ike_scan_output(
     mode: IKEMode,
     *,
     text: str,
 ) -> ParsedIKEResponse:
     """Classify one completed process result without size-based crypto inference."""
-    if _is_request(mode, text):
+    if _unbound_reply(mode, text):
         return ParsedIKEResponse(mode=mode, status=IKEParseStatus.UNBOUND)
     notification = _notification_response(mode, text)
     if notification is not None:

@@ -27,6 +27,7 @@ def _ike_probe_record(evidence: Evidence) -> dict[str, Any]:
         raise ValueError("IKE probe has no exchange mode")
     return {
         "evidence_id": evidence.id,
+        **({"ike_session": evidence.ike_session.model_dump()} if evidence.ike_session else {}),
         "evidence_type": evidence.evidence_type,
         "observation_type": evidence.observation_type.value,
         "confidence": evidence.confidence.value,

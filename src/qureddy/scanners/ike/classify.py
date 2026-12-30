@@ -154,28 +154,30 @@ def _protocol_findings(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
                 rule_id="ike.v1.present",
                 finding_type="ike.protocol.historic",
                 title="Deprecated IKEv1 supported",
-                description="The gateway responded using IKEv1 before peer authentication.",
+                description="The recorded exchange confirms IKEv1 support.",
                 severity=Severity.HIGH,
                 readiness=Readiness.CLASSICALLY_WEAK,
             )
         )
-    if ikev2 and not ikev1:
-        findings.append(
-            _finding(
-                asset,
-                ikev2,
-                rule_id="ike.v2.tool_reported",
-                finding_type="ike.responder.tool_reported",
-                title="IKEv2 responder detected by ike-scan",
-                description=(
-                    "Stock ike-scan reported an IKEv2 response. Its IKEv2 sender is experimental "
-                    "and sends only its default proposal, so this finding makes no readiness claim."
-                ),
-                severity=Severity.INFO,
-                readiness=Readiness.UNKNOWN,
-            )
-        )
+    if ikev2:
+        findings.append(_v2_finding(asset, ikev2))
     return findings
+
+
+def _v2_finding(asset: Asset, rows: list[Evidence]) -> Finding:
+    """Preserve IKEv2 alongside IKEv1 and label the source of the positive evidence."""
+    recorded = all(row.ike_session for row in rows)
+    rule = "ike.v2.session" if recorded else "ike.v2.tool_reported"
+    return _finding(
+        asset,
+        rows,
+        rule_id=rule,
+        finding_type="ike.session" if recorded else "ike.responder.tool_reported",
+        title="IKEv2 Child SA established" if recorded else "IKEv2 responder detected by ike-scan",
+        description=rule_text(rule, "description"),
+        severity=Severity.INFO,
+        readiness=Readiness.UNKNOWN,
+    )
 
 
 def _identity_finding(asset: Asset, evidence: list[Evidence]) -> Finding | None:
@@ -344,11 +346,7 @@ def _classical_dh_finding(asset: Asset, records: list[Evidence]) -> Finding | No
         rule_id="ike.kex.classical",
         finding_type="ike.kex.classical",
         title=f"Classical IKE key exchange reported ({', '.join(identifiers)})",
-        description=(
-            "The responder transform reported a classical Diffie-Hellman group. A quantum "
-            "computer could break recorded classical key establishment; authenticated tunnel "
-            "posture remains outside this unauthenticated probe."
-        ),
+        description="The recorded IKE policy includes a classical Diffie-Hellman group. Review additional key exchanges and rekeying before assessing traffic protection.",
         severity=Severity.LOW,
         readiness=Readiness.QUANTUM_VULNERABLE,
     )

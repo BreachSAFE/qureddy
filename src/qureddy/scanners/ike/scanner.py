@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from qureddy.core.contracts import (
     Capability,
@@ -31,24 +32,35 @@ from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.common.process import shutdown_requested
 from qureddy.scanners.ike.adapter import IkeScanAdapter
 from qureddy.scanners.ike.classify import classify_ike, responding_modes
+from qureddy.scanners.ike.evidence import session_evidence
 from qureddy.scanners.ike.types import IKEMode
+
+if TYPE_CHECKING:
+    from qureddy.scanners.ike.strongswan import Session
 
 _MODES = (IKEMode.IKEV1_MAIN, IKEMode.IKEV1_AGGRESSIVE, IKEMode.IKEV2)
 _NAT_T_PORT = 4500
 
 
 class IKEScanner:
-    """Collect lower-trust IKE observations through one external-tool adapter."""
+    """Keep live discovery and recorded session evidence in separate assessments."""
 
     scanner_name = "ike"
     collector_name = "ike-scan"
     collector_version = "1"
     capabilities = frozenset({Capability.IKE_ENDPOINT})
 
-    def __init__(self, adapter: IkeScanAdapter | None = None, *, nat_t: bool = False) -> None:
+    def __init__(
+        self,
+        adapter: IkeScanAdapter | None = None,
+        *,
+        nat_t: bool = False,
+        sessions: tuple[Session, ...] = (),
+    ) -> None:
         """Configure the tool adapter and optional NAT-T pass."""
         self._adapter = adapter or IkeScanAdapter()
         self._nat_t = nat_t
+        self._sessions = sessions
 
     def collect(self, source: ScanSource, *, timeout_seconds: int) -> CollectionResult:
         """Collect a complete endpoint result through the canonical collector seam."""
@@ -72,11 +84,25 @@ class IKEScanner:
         """Scan one IKE endpoint and assemble the shared result contract."""
         started = datetime.now(UTC)
         asset = build_endpoint_asset(subject, asset_type="ike.endpoint", protocol="ike")
-        evidence, categories, attempts = self._collect(
-            subject, asset_id=asset.id, timeout_seconds=timeout_seconds
-        )
+        if self._sessions:
+            if any(item.endpoint != subject.locator for item in self._sessions):
+                raise ValueError("Recorded session endpoint differs from scan target")
+            evidence = [
+                row
+                for n, session in enumerate(self._sessions, 1)
+                for row in session_evidence(session, asset.id, n)
+            ]
+            attempts = len(self._sessions)
+            failure = None
+            dependencies: tuple[ExternalToolDependency, ...] = ()
+        else:
+            evidence, categories, attempts = self._collect(
+                subject, asset_id=asset.id, timeout_seconds=timeout_seconds
+            )
+            dependency = self._adapter.dependency()
+            failure = _summary_failure(evidence, categories, dependency=dependency)
+            dependencies = (dependency,)
         findings = classify_ike(asset, evidence)
-        failure = _summary_failure(evidence, categories, dependency=self._adapter.dependency())
         status = _scan_status(evidence, failure)
         return canonicalize_scan_result(
             ScanResult(
@@ -88,7 +114,7 @@ class IKEScanner:
                     total_attempts=attempts,
                 ),
                 target=subject,
-                dependencies=(self._adapter.dependency(),),
+                dependencies=dependencies,
                 assets=(asset,),
                 evidence=tuple(evidence),
                 findings=tuple(findings),

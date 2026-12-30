@@ -115,6 +115,17 @@ class Asset(BaseModel):
     )
 
 
+class IkeSession(BaseModel):
+    """Non-identifying facts from one completed strongSwan client log."""
+
+    model_config = FROZEN
+
+    log_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    ike_proposal: str = Field(pattern=r"^[A-Z0-9_/]+$", max_length=256)
+    esp_proposal: str = Field(pattern=r"^[A-Z0-9_/]+$", max_length=256)
+    peer_authentication: str = Field(pattern=r"^[A-Z0-9_]+$", max_length=64)
+
+
 class Evidence(BaseModel):
     """Observation supporting a finding, including optional typed protocol details."""
 
@@ -160,6 +171,7 @@ class Evidence(BaseModel):
     protocol_identifiers: tuple[RegistryIdentifier, ...] = Field(
         default_factory=tuple, exclude_if=operator.not_
     )
+    ike_session: IkeSession | None = _optional_metadata_field()
     ike_notify_code: int | None = Field(
         default=None, ge=0, le=65535, exclude_if=lambda value: value is None
     )

@@ -47,6 +47,16 @@ def _hndl_risk(facts: PostureFacts) -> str:
 
 
 def _summary(facts: PostureFacts) -> str:
+    """A session log establishes authentication while traffic needs separate evidence."""
+    if facts.ike_sessions:
+        return (
+            "The strongSwan logs record peer authentication and ESP Child SA establishment. "
+            "Check IPsec counters on both peers to confirm traffic."
+        )
+    return _discovery_summary(facts)
+
+
+def _discovery_summary(facts: PostureFacts) -> str:
     protocol = facts.protocol.upper()
     if facts.account_without_key:
         return _no_key_summary(facts)
@@ -169,19 +179,27 @@ def _hardening(facts: PostureFacts) -> str:
     return "Hardening posture could not be assessed"
 
 
-def build_evaluation(
-    facts: PostureFacts, *, priority_action: str | None = None
-) -> PostureEvaluation:
-    """Build CISO language from normalized protocol facts."""
-    protocol = facts.protocol.upper()
+def _exchange_observations(facts: PostureFacts, protocol: str) -> list[str]:
+    """Keep a completed session distinct from a pre-authentication selection."""
     observed: list[str] = []
-    if facts.negotiated_algorithm and facts.protocol not in SIGNATURE_ONLY_PROTOCOLS:
+    if facts.ike_sessions:
+        observed.append(f"Established sessions in strongSwan logs: {facts.ike_sessions}")
+    elif facts.negotiated_algorithm and facts.protocol not in SIGNATURE_ONLY_PROTOCOLS:
         if protocol == "IKE":
             observed.append(
                 f"IKE Main Mode selected {facts.negotiated_algorithm} before authentication"
             )
         else:
             observed.append(f"{protocol} negotiated {facts.negotiated_algorithm}")
+    return observed
+
+
+def build_evaluation(
+    facts: PostureFacts, *, priority_action: str | None = None
+) -> PostureEvaluation:
+    """Build CISO language from normalized protocol facts."""
+    protocol = facts.protocol.upper()
+    observed = _exchange_observations(facts, protocol)
     if facts.classical_alternative:
         observed.append(f"Classical alternative accepted: {facts.classical_alternative}")
     if facts.certificate_chain_signature:

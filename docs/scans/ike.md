@@ -27,10 +27,14 @@ a gateway you are authorized to test. To review the evidence offline,
 7. [Verify against a local responder](#7-verify-against-a-local-responder)
    1. [Trace the selection in KRYPTONITE](#71-trace-the-selection-in-kryptonite)
 8. [Check the tunnels](#8-check-the-tunnels)
+   1. [Review strongSwan sessions offline](#81-review-strongswan-sessions-offline)
 9. [Import findings into DefectDojo](#9-import-findings-into-defectdojo)
 10. [Related documentation](#10-related-documentation)
 
 ## 1. Prerequisites
+
+With saved strongSwan initiator logs, [go straight to offline review](#81-review-strongswan-sessions-offline).
+Only live discovery needs `ike-scan`.
 
 The [Docker image](../getting-started/docker.md) includes `ike-scan`. For a native installation,
 install [QuReddy](../getting-started/install.md) and stock `ike-scan`. Check both executables.
@@ -244,6 +248,49 @@ The scanner and the peers answered different questions. A rejection
 describes the proposal that reached the gateway. An installed Child SA
 with increasing packet counters shows that the configured peers exchanged
 protected traffic. [Trace the evidence](../masterclasses/ike.md#3-distinguish-offers-from-selections).
+
+### 8.1 Review strongSwan sessions offline
+
+**Which modes actually established a Child SA?** Open the [three-mode PDF](../samples/ike/strongswan-sessions.pdf).
+Each exchange lists the IKE policy that authenticated the peers and the
+separate ESP policy for data traffic.
+
+From the repository root, replay three sanitized transcripts from the lab.
+
+```bash
+logs=tests/fixtures/ike-discovery
+qureddy scan ike 192.0.2.20 \
+  --strongswan-log "$logs/strongswan-main.txt" \
+  --strongswan-log "$logs/strongswan-aggressive.txt" \
+  --strongswan-log "$logs/strongswan-v2.txt" \
+  --format pdf --format nuclei --output-dir ike-sessions
+```
+
+| Client log | IKE selection | ESP selection |
+| --- | --- | --- |
+| [Main Mode](../../tests/fixtures/ike-discovery/strongswan-main.txt) | AES-256-CBC, SHA-256, MODP 2048 | AES-256-GCM |
+| [Aggressive Mode](../../tests/fixtures/ike-discovery/strongswan-aggressive.txt) | AES-256-CBC, SHA-256, MODP 2048 | AES-256-GCM |
+| [IKEv2](../../tests/fixtures/ike-discovery/strongswan-v2.txt) | AES-256-GCM, SHA-384 PRF, ECP 384 | AES-256-GCM |
+
+The [inventory](../samples/ike/strongswan-sessions.cdx.json) contains nine
+components. The [three findings](../samples/ike/strongswan-sessions.nuclei.jsonl)
+cover deprecated IKEv1, a recorded IKEv2 session and classical key exchange.
+The IKEv1 exposure score remains **300 F**. Use the IKEv2 log alone to
+review that session separately.
+
+For your own review, supply one complete English
+[`swanctl --initiate` transcript](https://docs.strongswan.org/docs/latest/swanctl/swanctlInitiate.html)
+per file. Use the responder IP and initial port recorded in the transcript.
+Include the network and exchange events, selected policies, successful
+authentication for both peers and the completion line. QuReddy accepts up
+to 16 files of 256 KiB each. A duplicate, incomplete or mismatched record
+stops the whole import. Keep the original logs private. The report stores
+a SHA-256 digest for each input and omits peer identities and SPIs.
+
+The report time is the time of the review. The transcript supplies the
+session history. UDP 4500 records IKE transport and can also appear with
+MOBIKE. Check the [installed Child SA and traffic counters](https://docs.strongswan.org/docs/latest/swanctl/swanctlListSas.html)
+on both peers to verify encapsulation and traffic.
 
 ## 9. Import findings into DefectDojo
 
