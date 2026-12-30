@@ -3,8 +3,8 @@ SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="957" viewBox="0 0 1200 957" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
-<title id="title">Who answers a DNS lookup for example.org?</title>
-<desc id="desc">A sending mail server asks its recursive resolver for the mail exchangers of example.org. With an empty cache the resolver follows referrals from the root to .org and then to the example.org servers. The authoritative answer prefers mx1.example.org over mx2.example.org. A cached answer can serve the next request.</desc>
+<title id="title">Who answers a DNS lookup for ietf.org?</title>
+<desc id="desc">A sending mail server asks its recursive resolver for the mail exchangers of ietf.org. With an empty cache the resolver follows referrals from the root to .org and then to the ietf.org servers. The authoritative answer names mx.ietf.org. A cached answer can serve the next request.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -411,8 +411,8 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <ellipse cx="600" cy="431" rx="830" ry="622" fill="url(#vign)"/>
 <rect width="1200" height="957" fill="url(#grid)" mask="url(#gridMask)"/>
 <text x="40" y="43" font-size="19" fill="#78dacc" font-weight="700" text-anchor="start" class="mono">BREACHSAFE / QUREDDY / DNS</text>
-<text x="1160" y="43" font-size="19" fill="#9baec0" font-weight="700" text-anchor="end" class="mono">ILLUSTRATIVE RECORDS</text>
-<text x="38" y="97" font-size="42" fill="#edf4fb" font-weight="700" text-anchor="start">Who receives mail for example.org?</text>
+<text x="1160" y="43" font-size="19" fill="#9baec0" font-weight="700" text-anchor="end" class="mono">PUBLIC MX  /  IETF.ORG</text>
+<text x="38" y="97" font-size="42" fill="#edf4fb" font-weight="700" text-anchor="start">Who receives mail for ietf.org?</text>
 <path d="M38 124L1162 124" fill="none" stroke="#354654" stroke-width="1.6"/>
 <path d="M155 259L1020 259" fill="none" stroke="#04070a" stroke-width="19"/><path d="M155 259L1020 259" fill="none" stroke="#2f414d" stroke-width="14"/><path d="M155 259L1020 259" fill="none" stroke="#0a131a" stroke-width="12"/><path d="M155 259L1020 259" fill="none" stroke="#23333d" stroke-width="7"/><path d="M155 259L1020 259" fill="none" stroke="#0d1921" stroke-width="4"/><path d="M155 259L1020 259" fill="none" stroke="#acd3fa" stroke-width="9" stroke-dasharray="23 173" opacity=".2" class="packet"/><path d="M155 259L1020 259" fill="none" stroke="#acd3fa" stroke-width="3.5" stroke-dasharray="23 173" class="packet"/><g transform="translate(631 259) rotate(0) scale(1)"><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#0b1016" stroke-width="9"/><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#acd3fa" stroke-width="3.6"/></g>
 <path d="M1020 306L155 306" fill="none" stroke="#04070a" stroke-width="19"/><path d="M1020 306L155 306" fill="none" stroke="#2f414d" stroke-width="14"/><path d="M1020 306L155 306" fill="none" stroke="#0a131a" stroke-width="12"/><path d="M1020 306L155 306" fill="none" stroke="#23333d" stroke-width="7"/><path d="M1020 306L155 306" fill="none" stroke="#0d1921" stroke-width="4"/><path d="M1020 306L155 306" fill="none" stroke="#78dacc" stroke-width="9" stroke-dasharray="23 173" opacity=".2" class="packet"/><path d="M1020 306L155 306" fill="none" stroke="#78dacc" stroke-width="3.5" stroke-dasharray="23 173" class="packet"/><g transform="translate(631 306) rotate(180) scale(1)"><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#0b1016" stroke-width="9"/><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#78dacc" stroke-width="3.6"/></g>
@@ -420,9 +420,8 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <use href="#resolver" transform="translate(1020 279.5) scale(0.6631)"/>
 <text x="160" y="390" font-size="28" fill="#edf4fb" font-weight="700" text-anchor="middle">Mail sender</text>
 <text x="1020" y="390" font-size="28" fill="#edf4fb" font-weight="700" text-anchor="middle">Recursive resolver</text>
-<text x="590" y="230" font-size="25" fill="#acd3fa" font-weight="700" text-anchor="middle" class="mono">MX example.org.</text>
-<text x="590" y="350" font-size="22" fill="#78dacc" font-weight="700" text-anchor="middle" class="mono">10 mx1.example.org.</text>
-<text x="590" y="380" font-size="22" fill="#78dacc" font-weight="700" text-anchor="middle" class="mono">20 mx2.example.org.</text>
+<text x="590" y="230" font-size="25" fill="#acd3fa" font-weight="700" text-anchor="middle" class="mono">MX ietf.org.</text>
+<text x="590" y="354" font-size="25" fill="#78dacc" font-weight="700" text-anchor="middle" class="mono">0 mx.ietf.org.</text>
 <path d="M42 443L42 460" fill="none" stroke="#19383d" stroke-width="13"/>
 <path d="M42 443L42 460" fill="none" stroke="#78dacc" stroke-width="5"/>
 <text x="64" y="458" font-size="22" fill="#78dacc" font-weight="700" text-anchor="start" class="mono">Cache miss</text>
@@ -441,15 +440,15 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text x="190" y="845" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">to the .org servers.</text>
 <text x="600" y="736" font-size="21" fill="#acd3fa" font-weight="700" text-anchor="middle" class="mono">02   /   .ORG</text>
 <text x="600" y="777" font-size="28" fill="#edf4fb" font-weight="700" text-anchor="middle">Parent zone</text>
-<text x="600" y="814" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">Delegate example.org</text>
+<text x="600" y="814" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">Delegate ietf.org</text>
 <text x="600" y="845" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">to its name servers.</text>
-<text x="1010" y="736" font-size="21" fill="#78dacc" font-weight="700" text-anchor="middle" class="mono">03   /   EXAMPLE.ORG</text>
+<text x="1010" y="736" font-size="21" fill="#78dacc" font-weight="700" text-anchor="middle" class="mono">03   /   IETF.ORG</text>
 <text x="1010" y="777" font-size="28" fill="#edf4fb" font-weight="700" text-anchor="middle">Domain zone</text>
-<text x="1010" y="814" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">Return both MX records</text>
-<text x="1010" y="845" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">with a TTL of 300 seconds.</text>
+<text x="1010" y="814" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">Return one MX record</text>
+<text x="1010" y="845" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">at preference zero.</text>
 <path d="M38 870L1162 870" fill="none" stroke="#354654" stroke-width="1.6"/>
 <text x="40" y="904" font-size="20" fill="#78dacc" font-weight="700" text-anchor="start" class="mono">CACHE HIT</text>
 <text x="226" y="904" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="start">The resolver can reuse the MX answer until its TTL expires.</text>
 <text x="40" y="936" font-size="20" fill="#acd3fa" font-weight="700" text-anchor="start" class="mono">NEXT QUERY</text>
-<text x="226" y="936" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="start">Look up the IPv4 or IPv6 address of mx1.example.org.</text>
+<text x="226" y="936" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="start">Look up the IPv4 or IPv6 address of mx.ietf.org.</text>
 </svg>

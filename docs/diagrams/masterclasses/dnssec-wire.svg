@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1300" viewBox="0 0 1200 1300" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
 <title id="title">DNSSEC on the wire</title>
-<desc id="desc">Illustrative sequence for example.org. A recursive resolver with a root trust anchor authenticates the .org and example.org key sets, then validates the MX answer. It returns authenticated data to the client.</desc>
+<desc id="desc">Illustrative sequence for ietf.org. A recursive resolver with a root trust anchor authenticates the .org and ietf.org key sets, then validates the MX answer. It returns authenticated data to the client.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -462,7 +462,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <ellipse cx="600" cy="585" rx="830" ry="845" fill="url(#vign)"/>
 <rect width="1200" height="1300" fill="url(#grid)" mask="url(#gridMask)"/>
 <text x="40" y="43" font-size="19" fill="#78dacc" font-weight="700" text-anchor="start" class="mono">BREACHSAFE / QUREDDY / DNS</text>
-<text x="1160" y="43" font-size="19" fill="#9baec0" font-weight="700" text-anchor="end" class="mono">COLD CACHE  /  EXAMPLE.ORG</text>
+<text x="1160" y="43" font-size="19" fill="#9baec0" font-weight="700" text-anchor="end" class="mono">IETF.ORG  /  COLD CACHE EXAMPLE</text>
 <text x="38" y="97" font-size="42" fill="#edf4fb" font-weight="700" text-anchor="start">DNSSEC on the wire</text>
 <path d="M38 124L1162 124" fill="none" stroke="#354654" stroke-width="1.6"/>
 <use href="#ssh" transform="translate(119 251.0) scale(0.5547)"/>
@@ -485,9 +485,9 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text x="869" y="191" font-size="24" fill="#edf4fb" font-weight="700" text-anchor="middle">Parent</text>
 <text x="869" y="219" font-size="19" fill="#acd3fa" font-weight="600" text-anchor="middle" class="mono">.org</text>
 <text x="1081" y="191" font-size="24" fill="#edf4fb" font-weight="700" text-anchor="middle">Child</text>
-<text x="1081" y="219" font-size="19" fill="#acd3fa" font-weight="600" text-anchor="middle" class="mono">example.org</text>
+<text x="1081" y="219" font-size="19" fill="#acd3fa" font-weight="600" text-anchor="middle" class="mono">ietf.org</text>
 <path d="M124 300L394 300" fill="none" stroke="#354757" stroke-width="4"/><path d="M124 300L394 300" fill="none" stroke="#78dacc" stroke-width="1.5"/><path d="M124 300L394 300" fill="none" stroke="#78dacc" stroke-width="4" stroke-dasharray="23 173" opacity=".2" class="packet"/><path d="M124 300L394 300" fill="none" stroke="#78dacc" stroke-width="2" stroke-dasharray="23 173" class="packet"/><g transform="translate(385 300) rotate(0) scale(0.75)"><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#0b1016" stroke-width="9"/><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#78dacc" stroke-width="3.6"/></g>
-<text x="259" y="289" font-size="23" fill="#78dacc" font-weight="600" text-anchor="middle" class="mono">MX example.org</text>
+<text x="259" y="289" font-size="23" fill="#78dacc" font-weight="600" text-anchor="middle" class="mono">MX ietf.org</text>
 <text x="455" y="283" font-size="20" fill="#78dacc" font-weight="700" class="mono">RD=1   DO=1   CD=0</text>
 <text x="455" y="311" font-size="21" fill="#c4d2df">Ask for DNSSEC data and leave validation enabled.</text>
 <rect x="31" y="337" width="1138" height="44" fill="#182530"/><path d="M33 341v36" stroke="#78dacc" stroke-width="4"/>
@@ -514,15 +514,15 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text x="49" y="715" font-size="20" fill="#78dacc" font-weight="700" class="mono">02   /   AUTHENTICATE THE CHILD</text>
 <text x="1149" y="715" font-size="20" fill="#c4d2df" text-anchor="end">Repeat the DS → DNSKEY check at the next delegation.</text>
 <path d="M404 775L864 775" fill="none" stroke="#354757" stroke-width="4"/><path d="M404 775L864 775" fill="none" stroke="#acd3fa" stroke-width="1.5"/><path d="M404 775L864 775" fill="none" stroke="#acd3fa" stroke-width="4" stroke-dasharray="23 173" opacity=".2" class="packet"/><path d="M404 775L864 775" fill="none" stroke="#acd3fa" stroke-width="2" stroke-dasharray="23 173" class="packet"/><g transform="translate(855 775) rotate(0) scale(0.75)"><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#0b1016" stroke-width="9"/><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#acd3fa" stroke-width="3.6"/></g>
-<text x="634" y="764" font-size="21" fill="#acd3fa" font-weight="600" text-anchor="middle" class="mono">NS example.org.</text>
+<text x="634" y="764" font-size="21" fill="#acd3fa" font-weight="600" text-anchor="middle" class="mono">NS ietf.org.</text>
 <path d="M864 820L404 820" fill="none" stroke="#354757" stroke-width="4"/><path d="M864 820L404 820" fill="none" stroke="#78dacc" stroke-width="1.5"/><path d="M864 820L404 820" fill="none" stroke="#78dacc" stroke-width="4" stroke-dasharray="23 173" opacity=".2" class="packet"/><path d="M864 820L404 820" fill="none" stroke="#78dacc" stroke-width="2" stroke-dasharray="23 173" class="packet"/><g transform="translate(413 820) rotate(180) scale(0.75)"><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#0b1016" stroke-width="9"/><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#78dacc" stroke-width="3.6"/></g>
 <text x="634" y="809" font-size="22" fill="#78dacc" font-weight="600" text-anchor="middle">NS + DS + RRSIG¹</text>
 <path d="M404 866L1076 866" fill="none" stroke="#354757" stroke-width="4"/><path d="M404 866L1076 866" fill="none" stroke="#acd3fa" stroke-width="1.5"/><path d="M404 866L1076 866" fill="none" stroke="#acd3fa" stroke-width="4" stroke-dasharray="23 173" opacity=".2" class="packet"/><path d="M404 866L1076 866" fill="none" stroke="#acd3fa" stroke-width="2" stroke-dasharray="23 173" class="packet"/><g transform="translate(1067 866) rotate(0) scale(0.75)"><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#0b1016" stroke-width="9"/><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#acd3fa" stroke-width="3.6"/></g>
-<text x="740" y="855" font-size="21" fill="#acd3fa" font-weight="600" text-anchor="middle" class="mono">DNSKEY example.org.</text>
+<text x="740" y="855" font-size="21" fill="#acd3fa" font-weight="600" text-anchor="middle" class="mono">DNSKEY ietf.org.</text>
 <path d="M1076 911L404 911" fill="none" stroke="#354757" stroke-width="4"/><path d="M1076 911L404 911" fill="none" stroke="#78dacc" stroke-width="1.5"/><path d="M1076 911L404 911" fill="none" stroke="#78dacc" stroke-width="4" stroke-dasharray="23 173" opacity=".2" class="packet"/><path d="M1076 911L404 911" fill="none" stroke="#78dacc" stroke-width="2" stroke-dasharray="23 173" class="packet"/><g transform="translate(413 911) rotate(180) scale(0.75)"><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#0b1016" stroke-width="9"/><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#78dacc" stroke-width="3.6"/></g>
 <text x="740" y="900" font-size="22" fill="#78dacc" font-weight="600" text-anchor="middle">Child keys + RRSIG over DNSKEY</text>
 <path d="M404 958L1076 958" fill="none" stroke="#354757" stroke-width="4"/><path d="M404 958L1076 958" fill="none" stroke="#acd3fa" stroke-width="1.5"/><path d="M404 958L1076 958" fill="none" stroke="#acd3fa" stroke-width="4" stroke-dasharray="23 173" opacity=".2" class="packet"/><path d="M404 958L1076 958" fill="none" stroke="#acd3fa" stroke-width="2" stroke-dasharray="23 173" class="packet"/><g transform="translate(1067 958) rotate(0) scale(0.75)"><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#0b1016" stroke-width="9"/><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#acd3fa" stroke-width="3.6"/></g>
-<text x="740" y="947" font-size="21" fill="#acd3fa" font-weight="600" text-anchor="middle" class="mono">MX example.org.</text>
+<text x="740" y="947" font-size="21" fill="#acd3fa" font-weight="600" text-anchor="middle" class="mono">MX ietf.org.</text>
 <path d="M1076 1003L404 1003" fill="none" stroke="#354757" stroke-width="4"/><path d="M1076 1003L404 1003" fill="none" stroke="#78dacc" stroke-width="1.5"/><path d="M1076 1003L404 1003" fill="none" stroke="#78dacc" stroke-width="4" stroke-dasharray="23 173" opacity=".2" class="packet"/><path d="M1076 1003L404 1003" fill="none" stroke="#78dacc" stroke-width="2" stroke-dasharray="23 173" class="packet"/><g transform="translate(413 1003) rotate(180) scale(0.75)"><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#0b1016" stroke-width="9"/><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#78dacc" stroke-width="3.6"/></g>
 <text x="740" y="992" font-size="22" fill="#78dacc" font-weight="600" text-anchor="middle">MX set + RRSIG over MX</text>
 <rect x="38" y="755" width="298" height="180" rx="4" fill="#101921"/><path d="M38 755v180" stroke="#acd3fa" stroke-width="3"/>

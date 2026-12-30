@@ -1,0 +1,196 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="865" viewBox="0 0 1200 865" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Why did the MX lookup fail?</title>
+<desc id="desc">The parent DS still identifies key A. A child publishing only B leaves the validator without a matching key. A coordinated rollover maintains a verified path throughout the change.</desc>
+<defs>
+<linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
+<stop stop-color="#3e5060"/>
+<stop offset=".52" stop-color="#31404f"/>
+<stop offset="1" stop-color="#25313d"/>
+</linearGradient>
+<linearGradient id="l" x2="0" y2="1">
+<stop stop-color="#24313e"/>
+<stop offset="1" stop-color="#17202a"/>
+</linearGradient>
+<linearGradient id="r" x2="0" y2="1">
+<stop stop-color="#1c2631"/>
+<stop offset="1" stop-color="#10161e"/>
+</linearGradient>
+<radialGradient id="vign">
+<stop stop-color="#162531" stop-opacity="0.64"/>
+<stop offset="1" stop-color="#162531" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="shade">
+<stop stop-color="#000000" stop-opacity="0.92"/>
+<stop offset="1" stop-color="#000000" stop-opacity="0"/>
+</radialGradient>
+<pattern id="grid" width="104" height="60" patternUnits="userSpaceOnUse">
+<path d="M0 0 104 60M0 60 104 0" stroke="#647787" stroke-opacity=".115" stroke-width="1"/>
+<circle cx="52" cy="30" r="1.45" fill="#546b79" fill-opacity=".24"/>
+</pattern>
+<radialGradient id="fade">
+<stop stop-color="#fff"/>
+<stop offset=".7" stop-color="#fff" stop-opacity=".72"/>
+<stop offset="1" stop-color="#fff" stop-opacity="0"/>
+</radialGradient>
+<mask id="gridMask">
+<rect width="1200" height="865" fill="url(#fade)"/>
+</mask>
+<g id="key">
+<ellipse cx="0" cy="10" rx="161.28" ry="85.68" fill="url(#shade)" stroke="none" stroke-width="1"/>
+<g transform="translate(6 9)">
+<path d="M0,-65.5L113.45,0L0,65.5L-113.45,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<path d="M-102.19,-8L0,51L0,59L-102.19,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,51L102.19,-8L102.19,0L0,59Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-67L102.19,-8L0,51L-102.19,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-109.12,-17L0,46L0,55L-109.12,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,46L109.12,-17L109.12,-8L0,55Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-80L109.12,-17L0,46L-109.12,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-103.92,-20L0,40L0,43L-103.92,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,40L103.92,-20L103.92,-17L0,43Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,-80L103.92,-20L0,40L-103.92,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16"/>
+<path d="M-109.12,-29L0,34L0,43L-109.12,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,34L109.12,-29L109.12,-20L0,43Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-92L109.12,-29L0,34L-109.12,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M0,-87L100.46,-29L0,29L-100.46,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -29)">
+<ellipse cx="-53" cy="53" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-53" cy="53" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-54,53L-52,53" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="53" cy="53" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="53" cy="53" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M52,53L54,53" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="-53" cy="-53" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-53" cy="-53" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-54,-53L-52,-53" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="53" cy="-53" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="53" cy="-53" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M52,-53L54,-53" fill="none" stroke="#111b22" stroke-width="1.2"/>
+</g>
+<g transform="matrix(.94 .37 0 1 -62 -224)">
+<path d="M0 0H96L132 36V166H0Z" fill="#263747" stroke="#8193a5" stroke-width="2"/>
+<path d="M96 0V36H132" fill="#405769" stroke="#99aaba" stroke-width="1.7"/>
+<rect x="12" y="13" width="59" height="5" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
+<g transform="translate(66 85) rotate(-34)" fill="none" stroke="#ffbc60" stroke-width="6"><circle cx="-24" r="16"/><path d="M-8 0H35V12M21 0V11"/></g>
+<rect x="20" y="133" width="90" height="4" rx="2" fill="#688695" stroke="none" stroke-width="1"/>
+</g>
+</g>
+<g id="scan-result">
+<ellipse cx="0" cy="10" rx="186.88" ry="99.28" fill="url(#shade)" stroke="none" stroke-width="1"/>
+<g transform="translate(6 9)">
+<path d="M0,-75.5L130.77,0L0,75.5L-130.77,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<path d="M-119.51,-8L0,61L0,69L-119.51,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,61L119.51,-8L119.51,0L0,69Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-77L119.51,-8L0,61L-119.51,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-126.44,-17L0,56L0,65L-126.44,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,56L126.44,-17L126.44,-8L0,65Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-90L126.44,-17L0,56L-126.44,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-121.24,-20L0,50L0,53L-121.24,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,50L121.24,-20L121.24,-17L0,53Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,-90L121.24,-20L0,50L-121.24,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16"/>
+<path d="M-126.44,-29L0,44L0,53L-126.44,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,44L126.44,-29L126.44,-20L0,53Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-102L126.44,-29L0,44L-126.44,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M0,-97L117.78,-29L0,39L-117.78,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -29)">
+<ellipse cx="-63" cy="63" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-63" cy="63" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-64,63L-62,63" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="63" cy="63" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="63" cy="63" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M62,63L64,63" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="-63" cy="-63" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-63" cy="-63" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-64,-63L-62,-63" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="63" cy="-63" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="63" cy="-63" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M62,-63L64,-63" fill="none" stroke="#111b22" stroke-width="1.2"/>
+</g>
+<path d="M-107.39,-42L6.93,24L6.93,32L-107.39,-34Z" fill="url(#l)" stroke="#546679" stroke-width="1.08"/>
+<path d="M6.93,24L107.39,-34L107.39,-26L6.93,32Z" fill="url(#r)" stroke="#546679" stroke-width="1.08"/>
+<path d="M-6.93,-100L107.39,-34L6.93,24L-107.39,-42Z" fill="url(#top)" stroke="#546679" stroke-width="1.16"/>
+<path d="M-107.39,-52L6.93,14L6.93,22L-107.39,-44Z" fill="url(#l)" stroke="#546679" stroke-width="1.08"/>
+<path d="M6.93,14L107.39,-44L107.39,-36L6.93,22Z" fill="url(#r)" stroke="#546679" stroke-width="1.08"/>
+<path d="M-6.93,-110L107.39,-44L6.93,14L-107.39,-52Z" fill="url(#top)" stroke="#546679" stroke-width="1.16"/>
+<path d="M-107.39,-62L6.93,4L6.93,12L-107.39,-54Z" fill="url(#l)" stroke="#546679" stroke-width="1.08"/>
+<path d="M6.93,4L107.39,-54L107.39,-46L6.93,12Z" fill="url(#r)" stroke="#546679" stroke-width="1.08"/>
+<path d="M-6.93,-120L107.39,-54L6.93,4L-107.39,-62Z" fill="url(#top)" stroke="#546679" stroke-width="1.16"/>
+<path d="M-107.39,-72L6.93,-6L6.93,2L-107.39,-64Z" fill="url(#l)" stroke="#546679" stroke-width="1.08"/>
+<path d="M6.93,-6L107.39,-64L107.39,-56L6.93,2Z" fill="url(#r)" stroke="#546679" stroke-width="1.08"/>
+<path d="M-6.93,-130L107.39,-64L6.93,-6L-107.39,-72Z" fill="url(#top)" stroke="#546679" stroke-width="1.16"/>
+<path d="M-107.39,-82L6.93,-16L6.93,-8L-107.39,-74Z" fill="url(#l)" stroke="#546679" stroke-width="1.08"/>
+<path d="M6.93,-16L107.39,-74L107.39,-66L6.93,-8Z" fill="url(#r)" stroke="#546679" stroke-width="1.08"/>
+<path d="M-6.93,-140L107.39,-74L6.93,-16L-107.39,-82Z" fill="url(#top)" stroke="#546679" stroke-width="1.16"/>
+<path d="M-6.5,-136.75L101.76,-74.25L6.5,-19.25L-101.76,-81.75Z" fill="#243947" stroke="#78dacc" stroke-width="2.1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -78)">
+<rect x="-49" y="-44" width="47" height="5" rx="1.5" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="-50" y="-25" width="13" height="5" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="-30" y="-25" width="77" height="4" rx="1.5" fill="#8495a5" stroke="none" stroke-width="1"/>
+<rect x="-50" y="-11" width="13" height="5" rx="2" fill="#f0ba69" stroke="none" stroke-width="1"/>
+<rect x="-30" y="-11" width="61" height="4" rx="1.5" fill="#8495a5" stroke="none" stroke-width="1"/>
+<rect x="-50" y="3" width="13" height="5" rx="2" fill="#e57d78" stroke="none" stroke-width="1"/>
+<rect x="-30" y="3" width="68" height="4" rx="1.5" fill="#8495a5" stroke="none" stroke-width="1"/>
+<rect x="-50" y="17" width="13" height="5" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="-30" y="17" width="53" height="4" rx="1.5" fill="#8495a5" stroke="none" stroke-width="1"/>
+<rect x="-50" y="31" width="13" height="5" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="-30" y="31" width="79" height="4" rx="1.5" fill="#8495a5" stroke="none" stroke-width="1"/>
+</g>
+</g>
+</defs>
+<style>
+  text {font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif}
+  .mono {font-family: "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace}
+  @media (prefers-reduced-motion: no-preference) {
+    .packet {animation: flow 3.2s linear infinite}
+  }
+  @keyframes flow {to {stroke-dashoffset: -196}}
+</style>
+<rect width="1200" height="865" rx="20" fill="#0b1016"/>
+<ellipse cx="600" cy="389" rx="830" ry="562" fill="url(#vign)"/>
+<rect width="1200" height="865" fill="url(#grid)" mask="url(#gridMask)"/>
+<text x="40" y="43" font-size="19" fill="#78dacc" font-weight="700" text-anchor="start" class="mono">BREACHSAFE / QUREDDY / DNS</text>
+<text x="1160" y="43" font-size="19" fill="#9baec0" font-weight="700" text-anchor="end" class="mono">BANK EXERCISE  /  KEY ROTATION</text>
+<text x="38" y="97" font-size="42" fill="#edf4fb" font-weight="700" text-anchor="start">Why did the MX lookup fail?</text>
+<path d="M38 124L1162 124" fill="none" stroke="#354654" stroke-width="1.6"/>
+<path d="M42 157L42 174" fill="none" stroke="#19383d" stroke-width="13"/>
+<path d="M42 157L42 174" fill="none" stroke="#78dacc" stroke-width="5"/>
+<text x="64" y="172" font-size="22" fill="#78dacc" font-weight="700" text-anchor="start" class="mono">Check the delegation before changing the gateway</text>
+<text x="1159" y="172" font-size="19" fill="#9baec0" font-weight="700" text-anchor="end" class="mono">ONE SUPPORTED DS</text>
+<path d="M38 191L1162 191" fill="none" stroke="#354654" stroke-width="1.6"/>
+<text x="310" y="244" font-size="29" fill="#edf4fb" font-weight="700" text-anchor="middle">Before rotation</text>
+<path d="M166 398L454 398" fill="none" stroke="#04070a" stroke-width="19"/><path d="M166 398L454 398" fill="none" stroke="#2f414d" stroke-width="14"/><path d="M166 398L454 398" fill="none" stroke="#0a131a" stroke-width="12"/><path d="M166 398L454 398" fill="none" stroke="#23333d" stroke-width="7"/><path d="M166 398L454 398" fill="none" stroke="#0d1921" stroke-width="4"/><path d="M166 398L454 398" fill="none" stroke="#78dacc" stroke-width="9" stroke-dasharray="23 173" opacity=".2" class="packet"/><path d="M166 398L454 398" fill="none" stroke="#78dacc" stroke-width="3.5" stroke-dasharray="23 173" class="packet"/><g transform="translate(310 398) rotate(0) scale(1)"><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#0b1016" stroke-width="9"/><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#78dacc" stroke-width="3.6"/></g>
+<use href="#key" transform="translate(166 414.3) scale(0.5429)"/>
+<use href="#scan-result" transform="translate(454 403.0) scale(0.6377)"/>
+<text x="166" y="505" font-size="21" fill="#acd3fa" font-weight="700" text-anchor="middle" class="mono">PARENT</text>
+<text x="454" y="505" font-size="21" fill="#acd3fa" font-weight="700" text-anchor="middle" class="mono">CHILD</text>
+<text x="166" y="547" font-size="26" fill="#edf4fb" font-weight="700" text-anchor="middle">DS for A</text>
+<text x="454" y="547" font-size="26" fill="#edf4fb" font-weight="700" text-anchor="middle">DNSKEY A</text>
+<text x="310" y="615" font-size="31" fill="#78dacc" font-weight="700" text-anchor="middle">SECURE</text>
+<text x="310" y="660" font-size="23" fill="#c4d2df" font-weight="400" text-anchor="middle">The DS digest matches key A.</text>
+<text x="310" y="697" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">The resolver can verify the MX set.</text>
+<text x="888" y="244" font-size="29" fill="#edf4fb" font-weight="700" text-anchor="middle">After early removal</text>
+<path d="M744 398L1032 398" fill="none" stroke="#04070a" stroke-width="19"/><path d="M744 398L1032 398" fill="none" stroke="#2f414d" stroke-width="14"/><path d="M744 398L1032 398" fill="none" stroke="#0a131a" stroke-width="12"/><path d="M744 398L1032 398" fill="none" stroke="#23333d" stroke-width="7"/><path d="M744 398L1032 398" fill="none" stroke="#0d1921" stroke-width="4"/><path d="M744 398L1032 398" fill="none" stroke="#ff918e" stroke-width="9" stroke-dasharray="23 173" opacity=".2" class="packet"/><path d="M744 398L1032 398" fill="none" stroke="#ff918e" stroke-width="3.5" stroke-dasharray="23 173" class="packet"/><g transform="translate(888 398) rotate(0) scale(1)"><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#0b1016" stroke-width="9"/><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#ff918e" stroke-width="3.6"/></g>
+<use href="#key" transform="translate(744 414.3) scale(0.5429)"/>
+<use href="#scan-result" transform="translate(1032 403.0) scale(0.6377)"/>
+<text x="744" y="505" font-size="21" fill="#acd3fa" font-weight="700" text-anchor="middle" class="mono">PARENT</text>
+<text x="1032" y="505" font-size="21" fill="#acd3fa" font-weight="700" text-anchor="middle" class="mono">CHILD</text>
+<text x="744" y="547" font-size="26" fill="#edf4fb" font-weight="700" text-anchor="middle">DS for A</text>
+<text x="1032" y="547" font-size="26" fill="#edf4fb" font-weight="700" text-anchor="middle">DNSKEY B</text>
+<text x="888" y="615" font-size="31" fill="#ff918e" font-weight="700" text-anchor="middle">BOGUS</text>
+<text x="888" y="660" font-size="23" fill="#c4d2df" font-weight="400" text-anchor="middle">The DS still points to A.</text>
+<text x="888" y="697" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">A validator can return SERVFAIL.</text>
+<path d="M876 386L900 410" fill="none" stroke="#0b1016" stroke-width="11"/>
+<path d="M876 410L900 386" fill="none" stroke="#0b1016" stroke-width="11"/>
+<path d="M877 387L899 409" fill="none" stroke="#ff918e" stroke-width="5"/>
+<path d="M877 409L899 387" fill="none" stroke="#ff918e" stroke-width="5"/>
+<path d="M600 222L600 716" fill="none" stroke="#354654" stroke-width="1.6"/>
+<path d="M38 748L1162 748" fill="none" stroke="#354654" stroke-width="1.6"/>
+<text x="42" y="797" font-size="20" fill="#78dacc" font-weight="700" text-anchor="start" class="mono">ROLLOVER</text>
+<text x="218" y="797" font-size="23" fill="#c4d2df" font-weight="400" text-anchor="start">Keep a verified path while old DS and DNSKEY sets remain cached.</text>
+<text x="218" y="829" font-size="23" fill="#c4d2df" font-weight="400" text-anchor="start">Test the new path through the parent before removing the old key.</text>
+</svg>

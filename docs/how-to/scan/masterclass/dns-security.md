@@ -14,37 +14,51 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../../../README.md) › [Documentation](../../../README.md) › [How-to guides](../../README.md)
 
-A bank moves its mail gateway on Friday. On Monday, some partners still
-deliver to the old gateway. Others queue their messages. The new gateway
-has a valid certificate, and the bank’s own test message arrived.
+On Friday a bank switches mail gateways. On Monday one partner still sends
+statements to the retiring server. Another has a queue of undelivered mail.
+The bank’s test message arrived. **Can the team shut down the old gateway?**
 
-Three pieces of evidence can explain the split. **Which destination did
-each sender learn from DNS? Who authenticated that answer? Which key did
-the gateway present when the sender connected?**
+Start with each partner’s **DNS answer** to find the route it learned.
+Check the **DNS signatures** to establish who vouched for that answer.
+Then read the **delivery log** to see which gateway the sender reached
+and how it authenticated the connection.
 
-Work through the change using the illustrative domain `example.org`.
-Sections 1–5 cover the protocols and require no software. Sections 6–11
-use QuReddy reports for Cloudflare, BadSSL and a signed test domain to
-show how to investigate the bank’s symptoms. You can also
-[browse the diagrams](../../../diagrams/guides.md#masterclasses).
+Start with two public domains. Both publish a mail preference of zero.
+**One lists a gateway. The other explicitly refuses mail.** Then follow a
+single gateway through DNSSEC and TLS before investigating a domain with four.
+
+| Investigation | Where to start |
+| --- | --- |
+| Learn the protocols without installing anything | [Read the IETF and Null MX answers](#1-follow-a-dns-lookup) |
+| Reproduce the DNS assessments | [Run QuReddy and compare the reports](#6-compare-three-dns-reports) |
+| Inspect the bytes or challenge a grade | [Decode the Cloudflare reply](#decode-the-dns-messages) · [Investigate a failed key match](#when-an-a-mail-route-fails-authentication) |
+| Decide whether to retire the old gateway | [Review the bank’s evidence](#resolve-the-banks-monday-incident) |
+
+The bank and its `bank.example` hosts form a fictional exercise.
+The public records below are captures that can change. The signed lab
+uses a separate test gateway. [Open the illustrated guide](../../../diagrams/guides.md#masterclasses).
 
 ## Contents
 
 1. [Follow a DNS lookup](#1-follow-a-dns-lookup)
+   - [Read the records](#read-the-records)
+   - [Predict the result of a change](#predict-the-result-of-a-change)
 2. [Protect the domain, the query and the answer](#2-protect-the-domain-the-query-and-the-answer)
    - [Keys, signatures and certificates](#keys-signatures-and-certificates)
    - [Locate the trust boundaries](#locate-the-trust-boundaries)
 3. [Validate a DNSSEC chain](#3-validate-a-dnssec-chain)
    - [DNSSEC on the wire](#dnssec-on-the-wire)
    - [Interpret the resolver’s verdict](#interpret-the-resolvers-verdict)
+   - [Diagnose a failed key rotation](#diagnose-a-failed-key-rotation)
    - [Prove that a record is absent](#prove-that-a-record-is-absent)
 4. [Authenticate the receiving gateway](#4-authenticate-the-receiving-gateway)
    - [Follow a TLS handshake](#follow-a-tls-handshake)
    - [DANE binds the gateway to a certificate or key](#dane-binds-the-gateway-to-a-certificate-or-key)
    - [MTA-STS names the gateways a sender may use](#mta-sts-names-the-gateways-a-sender-may-use)
+   - [Compare delivery policies](#compare-delivery-policies)
 5. [Verify who can send as the domain](#5-verify-who-can-send-as-the-domain)
    - [Work through a third-party sender](#work-through-a-third-party-sender)
-6. [Compare two DNS reports](#6-compare-two-dns-reports)
+6. [Compare three DNS reports](#6-compare-three-dns-reports)
    - [Read a report in Docker](#read-a-report-in-docker)
    - [Repeat with a validating resolver](#repeat-with-a-validating-resolver)
    - [How the resolver feeds the report](#how-the-resolver-feeds-the-report)
@@ -54,83 +68,116 @@ show how to investigate the bank’s symptoms. You can also
    - [Read the TLSA record](#read-the-tlsa-record)
    - [When an A+ mail route fails authentication](#when-an-a-mail-route-fails-authentication)
 8. [Find the gap in the BadSSL mail route](#8-find-the-gap-in-the-badssl-mail-route)
+   - [What would the sending server do?](#what-would-the-sending-server-do)
 9. [Explain the QuScore to a security review board](#9-explain-the-quscore-to-a-security-review-board)
+   - [How can an A-rated domain authorize every sender?](#how-can-an-a-rated-domain-authorize-every-sender)
+   - [Why two domains can both show 644](#why-two-domains-can-both-show-644)
+   - [What does an A+ mean for quantum security?](#what-does-an-a-mean-for-quantum-security)
 10. [Trace a finding through KRYPTONITE](#10-trace-a-finding-through-kryptonite)
+    - [Identify the signing keys](#identify-the-signing-keys)
+    - [Count TLSA associations and distinct digests](#count-tlsa-associations-and-distinct-digests)
+    - [Follow a route in the saved graph](#follow-a-route-in-the-saved-graph)
+    - [Verify both findings from the command line](#verify-both-findings-from-the-command-line)
 11. [Close the gap and prove the fix](#11-close-the-gap-and-prove-the-fix)
+    - [Resolve the bank’s Monday incident](#resolve-the-banks-monday-incident)
+    - [Assign each change](#assign-each-change)
+    - [Retest the backup route](#retest-the-backup-route)
 
 ## 1. Follow a DNS lookup
 
-The **Domain Name System (DNS)** distributes responsibility for names.
-A browser asks for the address of `www.example.org`. A mail server sending
-to `alice@example.org` first asks for the **mail exchangers (MX)** of
-`example.org`. Changing the website’s address can leave mail routing
-exactly as it was.
+The **Domain Name System (DNS)** lets a sender ask which server accepts
+mail for a domain. The answer is a set of **mail exchanger (MX)** records.
+Here are two public answers. Which one gives the sender a destination?
 
-[![On a cache miss, the recursive resolver follows referrals from the root to .org and then asks the domain’s authoritative server for its MX records.](../../../diagrams/masterclasses/dns-lookup.svg)](../../../diagrams/masterclasses/dns-lookup.svg)
+```text
+ietf.org.      IN  MX  0  mx.ietf.org.
+example.org.   IN  MX  0  .
+```
 
-The sender hands the question to a **recursive resolver**. The resolver
-looks for a cached answer. On a cold start it follows a series of referrals.
+**Read the last field.** The first answer names `mx.ietf.org.`. The final
+dot completes the name. In the second answer the dot stands alone. This
+is a **Null MX**. The domain explicitly accepts no mail. The zero in both
+rows is a preference value. A sender tries lower values first.
 
-1. A **root server** directs it to the name servers for `.org`.
-2. A **.org server** returns the name servers responsible for `example.org`.
-   This handoff is a **delegation**. The parent publishes the child’s
-   name server records (`NS`).
-3. An **authoritative server** for `example.org` answers from its **zone**,
-   the portion of DNS it manages. The resolver returns the answer to the sender.
+With `dig` installed, compare the current answers. The short form prints
+only the preference and destination.
+
+```sh
+dig +short MX ietf.org
+dig +short MX example.org
+```
 
 ### Read the records
 
-Suppose the bank publishes these records. The addresses are reserved for
-documentation. The final dot marks a complete DNS name.
+Who told the sender to use `mx.ietf.org`? The sender asks a **recursive
+resolver**. With an empty cache the resolver follows two referrals.
 
-```text
-Name                     TTL   Class  Type   Data
-example.org.             300   IN     MX     10 mx1.example.org.
-example.org.             300   IN     MX     20 mx2.example.org.
-mx1.example.org.          60   IN     A      192.0.2.10
-mx1.example.org.          60   IN     AAAA   2001:db8::10
+[![The root directs the resolver to .org. The .org servers delegate ietf.org. The domain supplies one destination, mx.ietf.org, at preference zero.](../../../diagrams/masterclasses/dns-lookup.svg)](../../../diagrams/masterclasses/dns-lookup.svg)
+
+1. A **root server** directs the resolver to the name servers for `.org`.
+2. The **parent** `.org` delegates `ietf.org` to its name servers through
+   **NS** records. A delegation assigns responsibility for that part of DNS.
+3. An **authoritative server** answers from the `ietf.org` **zone**, the
+   records it manages. The sender then needs the address of `mx.ietf.org`.
+
+```sh
+dig +short A mx.ietf.org
+dig +short AAAA mx.ietf.org
 ```
 
-- **IN** is the Internet class. The two MX records share a name, class and
-  type. Together they form a **record set (RRset)**.
-- **10 and 20** are preferences. The sender tries the lower value first.
-  If the preferred gateway is unreachable, the backup can receive mail.
-- **A** supplies an IPv4 address. **AAAA** supplies an IPv6 address.
-  The sender resolves the chosen host before opening a connection.
-- **TTL** is the time to live in seconds. The resolver caches the MX
-  and address sets independently.
+| Name | Type | Captured answer | What it supplies |
+| --- | --- | --- | --- |
+| `ietf.org.` | MX | `0 mx.ietf.org.` | Preferred gateway |
+| `mx.ietf.org.` | A | `104.211.48.202` | IPv4 address |
+| `mx.ietf.org.` | AAAA | `2603:1030:20e:31::53` | IPv6 address |
 
-Two other record types help when answers disagree. A **CNAME** points an
-alias such as `www.example.org` at another name. Follow the alias to find
-the address record that supplies the final destination. The **Start of
-Authority (SOA)** record carries the zone’s serial number. Compare it across
-authoritative servers to see whether they are serving different revisions.
+Records with the same name, class (`IN` for Internet) and type form a
+**record set (RRset)**. Each set has a **time to live (TTL)** in seconds.
+A resolver can refresh the address while it still remembers the old gateway
+name. The same distinction applies to a website reached through a **CNAME**,
+an alias whose target has its own address records.
 
 ### Predict the result of a change
 
-At 09:00 a resolver caches the MX set above. At 09:01 the bank replaces
-`mx1` with `mx3`. At 09:02 that resolver can still return `mx1` for another
-three minutes while a resolver with an empty cache learns `mx3`. Refreshing
-the address of `mx1` leaves the cached MX choice intact.
+The bank has two gateways. On Friday it replaces the preferred `mx1`
+with `mx3`. The backup stays in service.
 
-**By Monday, that five-minute cache entry should have expired.** Compare
-the answers on each authoritative server. Check for a different internal
-DNS view or a resolver serving stale data during an outage.
+```text
+Before                                        After
+bank.example. 300 IN MX 10 mx1.bank.example.  →  10 mx3.bank.example.
+bank.example. 300 IN MX 20 mx2.bank.example.  →  20 mx2.bank.example.
+```
+
+| Friday | Resolver A | Resolver B |
+| --- | --- | --- |
+| 09:00 | Caches the original set for 300 seconds | Empty cache |
+| 09:01 | Keeps the old set | Still empty when the bank publishes the change |
+| 09:02 | Can still return `mx1` for three minutes | Asks the updated server and learns `mx3` |
+
+**Could that five-minute entry alone explain Monday?** Its normal lifetime
+ended at 09:05 on Friday. Ask every authoritative server for its MX set and
+its **Start of Authority (SOA)** serial, the zone’s revision number. One
+outdated server can keep supplying fresh copies of the old route. Also check
+for different internal views and stale answers served during an outage.
 
 See [DNS terminology](https://www.rfc-editor.org/rfc/rfc9499.html),
-[SMTP route selection](https://www.rfc-editor.org/rfc/rfc5321.html#section-5.1)
+[SMTP route selection](https://www.rfc-editor.org/rfc/rfc5321.html#section-5.1),
+[Null MX](https://www.rfc-editor.org/rfc/rfc7505.html#section-3),
+[reserved names](https://www.rfc-editor.org/rfc/rfc2606.html#section-2)
 and [serving stale DNS data](https://www.rfc-editor.org/rfc/rfc8767.html).
 
 ## 2. Protect the domain, the query and the answer
 
-Suppose an unexpected MX record appears. The right response depends on
-where it entered the lookup.
+**Can a correctly signed answer send mail to the wrong gateway?** Suppose
+a DNS operator accidentally republishes Friday’s old route. The signer
+can authenticate that change. Compare the signed answer with the gateway list in
+the approved change ticket.
 
 ### Keys, signatures and certificates
 
-The bank uses cryptography twice. Its DNS provider signs a list of mail
-servers. Later, a server proves its identity to the sender. The two systems
-usually use different keys.
+The bank’s DNS provider signs the list of mail servers. When a sender
+connects, the gateway proves its identity with a different key. The
+operator investigating the outage needs to know which key to check.
 
 | Building block | What it does | Example in the bank’s deployment |
 | --- | --- | --- |
@@ -157,10 +204,9 @@ publishes the child zone. The resolver checks both sides of that handoff.
 
 [![The registry and DNS operator publish different records. A validating resolver checks them. The DNS client and receiving mail gateway use separate protected connections.](../../../diagrams/masterclasses/dns-security-boundaries.svg)](../../../diagrams/masterclasses/dns-security-boundaries.svg)
 
-Read the diagram from the top down. A change at the registry can redirect
-the lookup. A change at the DNS provider can replace an answer and sign
-the replacement. Even a valid signature needs an operational check against
-the approved change.
+Follow the two paths into the resolver. The registry can redirect a
+lookup to another operator. The DNS provider can publish and sign a
+different answer. Which change log should the bank request first?
 
 | Where the change occurs | What can go wrong | Evidence and control |
 | --- | --- | --- |
@@ -180,7 +226,7 @@ did TLS authenticate? The resolver’s. Establishing who published the answer
 requires evidence about the zone.
 
 **Certificate Authority Authorization (CAA)** controls another decision.
-For example, `example.org. 300 IN CAA 0 issue "ca.example"` names an issuer
+For example, `bank.example. 300 IN CAA 0 issue "ca.example"` names an issuer
 for ordinary certificates. A certification authority checks the applicable
 CAA policy before issuance. An existing certificate can remain valid after
 a CAA change. A name with no direct CAA record can inherit restrictions
@@ -201,7 +247,7 @@ zone then authenticates a key for the next child.
 
 [![A resolver verifies the parent’s delegation signer record, the child’s key set and the signature on the mail records.](../../../diagrams/architecture/dnssec-chain.svg)](../../../diagrams/architecture/dnssec-chain.svg)
 
-Follow the last handoff from `.org` to `example.org`.
+Follow the last handoff from `.org` to `ietf.org`.
 
 1. **DS — delegation signer.** The parent signs a record containing a
    digest calculated from the child’s name and one of its public keys.
@@ -213,6 +259,20 @@ Follow the last handoff from `.org` to `example.org`.
    signature over the child’s DNSKEY set. A trusted key from that set
    verifies the signature over the MX set, including its validity period.
 
+**Read the IETF signatures.** The QuReddy capture shows three different
+jobs. The key tag identifies a candidate within the signer’s zone.
+
+| Signed set | Signer | Signing key tag | What the validated set establishes |
+| --- | --- | ---: | --- |
+| DS for `ietf.org` | `org.` | 11859 | The delegation identifies child key 2371, algorithm 13, digest type 2 |
+| DNSKEY | `ietf.org.` | 2371 | The authenticated key set includes key 34505 |
+| MX | `ietf.org.` | 34505 | The published route names `mx.ietf.org.` |
+
+The DS digest in this capture starts with `b1ae88af`. The resolver
+compares the **full digest** of the canonical owner name and DNSKEY data.
+[Inspect the key tags in JSON](#identify-the-signing-keys) or see
+[the DS digest definition](https://www.rfc-editor.org/rfc/rfc4034.html#section-5.1.4).
+
 ### DNSSEC on the wire
 
 The application’s local DNS client, called a **stub resolver**, asks a
@@ -220,7 +280,7 @@ recursive resolver to find the answer. The recursive resolver does the
 work of contacting the authoritative servers. The diagram follows a cold
 cache with a root trust anchor already installed.
 
-[![Illustrative sequence showing the stub, validating resolver, root, .org and example.org exchanging DNSKEY sets, referrals, signed DS records and the final signed MX answer.](../../../diagrams/masterclasses/dnssec-wire.svg)](../../../diagrams/masterclasses/dnssec-wire.svg)
+[![Illustrative sequence showing the stub, validating resolver, root, .org and ietf.org exchanging DNSKEY sets, referrals, signed DS records and the final signed MX answer.](../../../diagrams/masterclasses/dnssec-wire.svg)](../../../diagrams/masterclasses/dnssec-wire.svg)
 
 **Read down the validator’s column.** A referral supplies name servers
 to contact and, for a signed delegation, a signed DS set to check.
@@ -254,11 +314,19 @@ Rely on the AD bit only from a trusted resolver
 over a protected path. A clear AD bit alone leaves several possibilities,
 including a resolver that never attempted validation.
 
-**A common outage during key rotation.** The bank removes a key while the
-parent still points only to that key. A validating resolver may return
-`SERVFAIL`, while a resolver that skips validation still returns the MX
-answer. Check the DS against the current DNSKEY set before changing mail
-servers. `SERVFAIL` alone has several possible causes.
+### Diagnose a failed key rotation
+
+The bank’s DNS operator replaces its signing key. Some senders get
+`SERVFAIL` while others still receive an MX answer. Which record should
+the operator compare with the new DNSKEY set?
+
+[![The parent DS still identifies key A. A child publishing only B leaves the validator without a matching key. A coordinated rollover maintains a verified path throughout the change.](../../../diagrams/masterclasses/dnssec-rollover.svg)](../../../diagrams/masterclasses/dnssec-rollover.svg)
+
+Compare the parent’s DS with the child’s active keys. In this example the
+parent still references only A and the child has removed A. Validation
+fails as cached keys expire. A `SERVFAIL` response alone cannot identify
+the cause. Check the keys, signature dates and resolver logs before
+changing the mail gateways. See [key signing key rollovers](https://www.rfc-editor.org/rfc/rfc6781.html#section-4.1.2).
 
 ### Prove that a record is absent
 
@@ -273,9 +341,9 @@ check claims of absence. An NSEC3 **Opt-Out** interval may omit unsigned
 delegations, so a signed interval can leave an individual delegation
 unauthenticated.
 
-**Try the distinction.** A mail domain with no MX records can have an
-implicit route through its own address records. An explicit `MX 0 .`
-(**Null MX**) declares that the domain accepts no mail. A temporary lookup
+**Try the distinction.** A domain with no MX records can have an
+implicit route through its own address records. The explicit `MX 0 .`
+we saw at `example.org` rules out that fallback. A temporary lookup
 failure requires a retry. These three results demand different decisions.
 
 See [DNSSEC validation states](https://www.rfc-editor.org/rfc/rfc4033.html#section-5),
@@ -287,7 +355,12 @@ and [Null MX](https://www.rfc-editor.org/rfc/rfc7505.html).
 
 ## 4. Authenticate the receiving gateway
 
-The sender opens a TCP connection to `mx1.example.org` on port 25.
+The IETF MX answer gives the sender a name. Which key should it trust
+when it reaches that server? Follow an illustrative SMTP connection to
+`mx.ietf.org` on port 25. The public captures in this lesson cover DNS.
+The [signed lab](#when-an-a-mail-route-fails-authentication) supplies the live handshake comparison.
+
+The sender opens a Transmission Control Protocol (TCP) connection.
 **Simple Mail Transfer Protocol (SMTP)** governs what the two servers say
 to each other. The sender uses `EHLO` to introduce itself and discover
 the gateway’s capabilities. The gateway advertises `STARTTLS`, which lets
@@ -327,12 +400,25 @@ and the [TLS 1.3 handshake](https://www.rfc-editor.org/rfc/rfc9846.html#section-
 
 **DNS-Based Authentication of Named Entities (DANE)** uses DNSSEC to
 authenticate a **TLSA** record containing a certificate association.
-For the bank’s first gateway, the sender needs two authenticated answers.
+For `ietf.org` the sender needs two authenticated record sets.
 
-| Lookup | Decision |
-| --- | --- |
-| `example.org. MX` | The bank selected `mx1.example.org` to receive mail. |
-| `_25._tcp.mx1.example.org. TLSA` | The gateway operator published an association for SMTP on TCP port 25. |
+| Lookup | Captured answer | Decision |
+| --- | --- | --- |
+| `ietf.org. MX` | `0 mx.ietf.org.` | The domain directs mail to this gateway. |
+| `_25._tcp.mx.ietf.org. TLSA` | Two `3 1 1` associations | The gateway key can match either usable association. |
+
+```sh
+dig +short TLSA _25._tcp.mx.ietf.org
+```
+
+Compare the first three fields, then the digests. We joined the hex
+groups and used lowercase for readability. The values come from DNS.
+[Check the validation result](#identify-the-signing-keys) before trusting them.
+
+```text
+3 1 1 292481eee04f9f5ce0dc1728488dee2510053af6d62f4e7cdef8c82d811a5ae9
+3 1 1 e3008a5c0bc1e088455ec997da389d31d2b379f76727bcb6594316f6058e6190
+```
 
 Read the three fields in a `3 1 1` association from left to right.
 **3** selects the gateway’s own certificate, **1** selects the public key
@@ -345,7 +431,7 @@ the identity check. The sender matches the presented certificate or
 key according to the TLSA fields. [RFC 7672 §3.2.1](https://www.rfc-editor.org/rfc/rfc7672.html#section-3.2.1)
 excludes the separate certificate name check in this case.
 
-**Predict the failure.** The bank deploys a new key on Friday. The only
+**Predict the failure.** The bank deploys a new key on `mx3` on Friday. The only
 authenticated TLSA record still identifies the old key. Both DNS answers
 validate. A sender enforcing DANE must skip that gateway when authentication
 fails. It can try a backup or queue the message. This explains why some
@@ -353,13 +439,14 @@ partners might defer mail while others deliver.
 
 ### MTA-STS names the gateways a sender may use
 
-**Mail Transfer Agent Strict Transport Security (MTA-STS)** lets a domain
+Return to the bank’s migration. One partner still enforces a cached list
+of gateways. **Mail Transfer Agent Strict Transport Security (MTA-STS)** lets a domain
 require encrypted delivery to specified hosts. A sender enforcing that
 policy checks both the permitted MX name and a trusted certificate chain
 for the gateway’s hostname.
 
-1. A TXT record at `_mta-sts.example.org` announces the policy and its ID.
-2. The sender retrieves `https://mta-sts.example.org/.well-known/mta-sts.txt`
+1. A TXT record at `_mta-sts.bank.example` announces the policy and its ID.
+2. The sender retrieves `https://mta-sts.bank.example/.well-known/mta-sts.txt`
    over authenticated HTTPS and caches the policy for its stated lifetime.
 3. In `enforce` mode the sender requires an allowed MX hostname, STARTTLS
    and a valid certificate for that host. In `testing` mode failures can
@@ -372,9 +459,24 @@ that has never obtained the policy has a different starting point from one
 that already holds an enforce policy.
 
 **SMTP TLS reporting (TLS-RPT)** uses a TXT record at
-`_smtp._tls.example.org` to tell participating senders where to send
+`_smtp._tls.bank.example` to tell participating senders where to send
 aggregate results. Look for failures by receiving host during the change.
 Use the sending server’s logs to investigate a particular message.
+
+### Compare delivery policies
+
+**A partner sees `mx3.bank.example` and a valid public certificate. Will it
+deliver?** Assume the certificate matches the hostname, the sender’s
+cached MTA-STS policy lists only `mx1` and `mx2`, and the signed TLSA set
+for `mx3` still identifies its old key. Compare three senders, each applying
+the policy shown.
+
+[![The new gateway offers TLS. An opportunistic sender can deliver. A sender enforcing the old MTA-STS allowlist skips the new name. A DANE sender skips the host when the key fails to match.](../../../diagrams/masterclasses/smtp-delivery-policy.svg)](../../../diagrams/masterclasses/smtp-delivery-policy.svg)
+
+Ask the partner for the **gateway name, policy in effect and authentication
+result** from its delivery log. An excluded name and a mismatched key
+require different changes. A sender can try another eligible destination
+before it queues mail.
 
 See [SMTP DANE](https://www.rfc-editor.org/rfc/rfc7672.html#section-3.2),
 [MTA-STS policy validation](https://www.rfc-editor.org/rfc/rfc8461.html#section-4)
@@ -383,25 +485,38 @@ and [TLS reporting](https://www.rfc-editor.org/rfc/rfc8460.html).
 ## 5. Verify who can send as the domain
 
 Now reverse the direction. A customer receives a payment notice with
-`From: accounts@example.org`. The bank’s MX records told other servers
+`From: accounts@bank.example`. The bank’s MX records told other servers
 where to send mail **to** the bank. The customer’s receiving server needs
 evidence about mail **from** the bank.
 
 | Protocol | What the receiver checks | Where DNS enters |
 | --- | --- | --- |
 | **SPF** · Sender Policy Framework | Does the connecting IP have permission to use the envelope sender’s domain? | Read the domain’s SPF policy in TXT. Evaluate mechanisms in order. |
-| **DKIM** · DomainKeys Identified Mail | Does a signature verify over the signed headers and body content? | Use the signature’s selector and signing domain to retrieve a public key, for example `s1._domainkey.example.org`. |
-| **DMARC** · Domain-based Message Authentication, Reporting and Conformance | Did SPF or DKIM pass for a domain aligned with the visible From domain? | Look for policy at `_dmarc.example.org` and apply the policy discovery rules. |
+| **DKIM** · DomainKeys Identified Mail | Does a signature verify over the signed headers and body content? | Use the signature’s selector and signing domain to retrieve a public key, for example `s1._domainkey.bank.example`. |
+| **DMARC** · Domain-based Message Authentication, Reporting and Conformance | Did SPF or DKIM pass for a domain aligned with the visible From domain? | Look for policy at `_dmarc.bank.example` and apply the policy discovery rules. |
 
 ### Work through a third-party sender
 
-The bank uses a billing provider. The visible From domain is `example.org`.
-The envelope sender uses `billing.example.net`, and SPF passes for that
-provider. Does the message pass DMARC?
+The bank uses a billing provider. The visible From domain is `bank.example`.
+Read this illustrative excerpt from the customer’s receiving server.
+Why did the receiver report an SPF pass and a DMARC failure on the same
+message?
 
-[![SPF passes for the billing provider but fails alignment with example.org. An aligned DKIM signature gives a DMARC pass. If that signature fails, DMARC fails.](../../../diagrams/masterclasses/sender-alignment.svg)](../../../diagrams/masterclasses/sender-alignment.svg)
+```text
+From: Accounts <accounts@bank.example>
+Return-Path: <bounce@billing.provider.example>
+Authentication-Results: mx.customer.example;
+  spf=pass smtp.mailfrom=billing.provider.example;
+  dkim=fail header.d=bank.example;
+  dmarc=fail header.from=bank.example
+```
 
-- **With a valid DKIM signature from `example.org`**, DMARC passes through
+The SPF result belongs to the provider. The signature from the bank failed.
+Read the two branches below and predict what changes if that signature verifies.
+
+[![SPF passes for the billing provider but fails alignment with bank.example. An aligned DKIM signature gives a DMARC pass. If that signature fails, DMARC fails.](../../../diagrams/masterclasses/sender-alignment.svg)](../../../diagrams/masterclasses/sender-alignment.svg)
+
+- **With a valid DKIM signature from `bank.example`**, DMARC passes through
   the aligned signature.
 - **With only the provider’s SPF pass**, DMARC fails. The provider domain
   and the bank’s visible From domain are unrelated.
@@ -412,55 +527,71 @@ receivers to reject mail that fails. The receiver makes the final delivery
 decision. Check its authentication results when testing the change.
 
 **Why permissive SPF matters.** If the bank publishes `v=spf1 +all`,
-an unauthorized sender using `example.org` for both the envelope and
+an unauthorized sender using `bank.example` for both the envelope and
 visible From can obtain an aligned SPF pass. DMARC can then pass even
 without a valid DKIM signature.
 
+For the incident review, keep inbound routing and outbound sender checks
+separate. A successful notice from the billing provider tells the team
+nothing about which gateway received the bank’s own test message.
+
+Use [authentication results from a trusted receiver](https://www.rfc-editor.org/rfc/rfc8601.html#section-1.2).
 See [SPF evaluation order](https://www.rfc-editor.org/rfc/rfc7208.html#section-4.6.2),
 [DKIM verification](https://www.rfc-editor.org/rfc/rfc6376.html#section-6)
 and [DMARC alignment](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.4).
 
-## 6. Compare two DNS reports
+## 6. Compare three DNS reports
 
-Use `qureddy scan dns` to check what the domain publishes. Start with the
-MX answer, its DNSSEC verdict and the TLSA records for the selected hosts.
-Then read the sender and certificate policies.
+**How can a domain with a fully authenticated mail route earn a D?**
+In the recursive QuReddy captures, every domain returned an MX answer.
+The DNS QuScore combines seven controls. Read the route and the grade
+side by side.
 
-| Evidence you need | Where to look |
-| --- | --- |
-| Published records and DNSSEC validation | `scan dns` covers SPF, DMARC, MTA-STS, TLS-RPT, CAA, DNSSEC and DANE publication. |
-| Inherited DMARC policy or the MTA-STS document | [Check domain email policy](../../../explanation/email-policy.md) with `scan email`. |
-| The certificate and key exchange used on one connection | [Check a live SMTP connection](email-security.md#check-a-live-smtp-connection) and match the peer against the applicable policy. |
-| How a receiver authenticated a specific message | Inspect [message evidence](email-security.md#1-choose-the-evidence) and trusted receiver logs. |
+| Domain | MX trust | Gateways | Usable authenticated TLSA associations on those routes | Controls assessed | DNS QuScore |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `ietf.org` | Secure | 1 | 2 | 7/7 | **506 D** |
+| `cloudflare.com` | Secure | 4 | 38 | 7/7 | **850 A+** |
+| `badssl.com` | Insecure | 5 | 0 | 7/7 | **300 F** |
+
+[![QuReddy DNS report for ietf.org. DNSSEC and TLSA authenticated. QuReddy assessed all seven controls and reported a DNS QuScore of 506 D.](../../../images/dns/ietf-report.png)](../../../images/dns/ietf-report.png)
+
+The IETF result earned **100 DNSSEC units** and **125 DANE units**.
+The validator authenticated all 11 answers or proofs of absence. For
+example, it verified that `_smtp._tls.ietf.org` had no TXT record. That
+explains how the validator could succeed while the TLS reporting control
+earned zero.
+
+The bank’s mail team needs two decisions. **Where can each partner deliver?**
+Look at the MX and TLSA evidence. **Which policies need attention?**
+[Read the seven score factors](#9-explain-the-quscore-to-a-security-review-board).
 
 ### Read a report in Docker
 
-With Docker and network access, run both commands. Each prints a terminal
-report. Public records can change between runs.
+Run any command independently with Docker and network access. Public records
+can change. Check **Coverage** before comparing a new result with the table.
 
 ```sh
+docker run --rm docker.io/breachsafe/qureddy:latest scan dns ietf.org --format rich
 docker run --rm docker.io/breachsafe/qureddy:latest scan dns cloudflare.com --format rich
 docker run --rm docker.io/breachsafe/qureddy:latest scan dns badssl.com --format rich
 ```
 
-Start with **Coverage**. Our Docker runs assessed **5/7** controls and
-left DNSSEC and DANE open. Check the resolver before changing the zone.
-The [resolver guide](../../../reference/email-profiles.md#use-a-trusted-dns-validator)
-explains how to supply a trusted validator.
+Our Docker runs assessed **5/7** controls. DNSSEC and DANE remained open.
+The IETF report showed **ungraded**. To reproduce the full comparison, use
+a [trusted validator](../../../reference/email-profiles.md#use-a-trusted-dns-validator)
+or the recursive setup below.
 
 ### Repeat with a validating resolver
 
-For the full exercise, use the CLI built from the same checkout as this
-guide. Our installed release returned **5/7** for Cloudflare even with
-`recursive` set. The build from this checkout started a local Unbound
-validator and assessed all seven controls. Public recursion sends queries
-to external DNS servers. Use the [private DNS settings](../../../reference/email-profiles.md#use-a-trusted-dns-validator)
-for internal names.
+<details>
+<summary>Set up a fresh checkout, QuReddy and Unbound</summary>
 
-In a fresh checkout with [the project prerequisites](../../install.md#1-prerequisites)
-and `uv`, run these commands at the repository root in a POSIX shell.
-Install [Unbound](../../install.md#2-install-with-pipx) and allow outbound
-UDP and TCP port 53. Keep this shell open for section 10.
+Install [the project prerequisites](../../install.md#1-prerequisites)
+and [Unbound](../../install.md#2-install-with-pipx). Allow outbound UDP and
+TCP port 53. Recursive mode contacts external DNS servers. For internal
+domains, review the [private DNS settings](../../../reference/email-profiles.md#use-a-trusted-dns-validator).
+
+From the repository root in a POSIX shell, run the following commands.
 
 ```sh
 uv venv
@@ -468,19 +599,26 @@ uv venv
 uv pip install .
 ```
 
+</details>
+
+With the checkout’s CLI and Unbound available, run these commands in one
+shell. Keep the shell open for the [evidence exercise](#10-trace-a-finding-through-kryptonite).
+
 ```sh
 export QUREDDY_DNS_MODE=recursive
+qureddy scan dns ietf.org --format rich
 qureddy scan dns cloudflare.com --format rich
 qureddy scan dns badssl.com --format rich
 ```
 
-In the two captures below, the resolver returned MX answers for both
-domains. Only Cloudflare’s MX answer authenticated.
+Look for these lines from the IETF capture.
 
-| Domain | MX response | DNSSEC verdict | Routes | Coverage | DNS QuScore |
-| --- | --- | --- | ---: | --- | --- |
-| `cloudflare.com` | `answer` | `secure` | 4 | 7/7 | **850 A+** |
-| `badssl.com` | `answer` | `insecure` | 5 | 7/7 | **300 F** |
+```text
+QuScore              506 (D) · DNS policy
+DNS policy           Signed TLSA records on the mail route
+Direct publication   0/375 units · 0/5 criteria fully met
+Coverage             7/7 controls assessed
+```
 
 ### How the resolver feeds the report
 
@@ -498,7 +636,7 @@ The DNS observation records its source and validation result. A score
 factor can cite the observation even when it produces no finding. A
 finding can link back to that same evidence ID.
 
-The next view compares the saved reports in BreachSAFE’s KRYPTONITE
+The next view compares the Cloudflare and BadSSL reports in BreachSAFE’s KRYPTONITE
 graph. The DNS evidence establishes which routes have authenticated
 TLSA records. The gateway still has to present a matching certificate.
 
@@ -506,26 +644,16 @@ TLSA records. The gateway still has to present a matching certificate.
 
 ## 7. Trace Cloudflare’s mail route
 
+The bank’s partner uses an outside mail provider. Who controls the route
+when the domain and the gateway are in different DNS zones?
+
 Take one of Cloudflare’s four destinations,
 `mxa.global.inbound.cf-emailsecurity.net`. Two DNS branches have to validate
 before a sender can use DANE to authenticate the route for Cloudflare.
 
 [![Cloudflare scored 850 A+ with signed TLSA records on all four mail routes and seven controls assessed.](../../../images/dns/cloudflare-report.png)](../../../images/dns/cloudflare-report.png)
 
-```text
-Trusted DNS root
-  │
-  ├── .com
-  │    └── cloudflare.com
-  │         ├── Parent DS matches DNSKEY 2371
-  │         ├── Key 2371 signs the DNSKEY set
-  │         └── Key 34505 signs the MX records
-  │              └── mxa.global.inbound.cf-emailsecurity.net
-  │
-  └── .net
-       └── cf-emailsecurity.net
-            └── Signs the TLSA records for that mail server
-```
+[![The .com branch authenticates Cloudflare’s MX selection. The .net branch authenticates the TLSA associations for the selected host. A separate SMTP connection supplies the gateway key.](../../../diagrams/masterclasses/dns-route-branches.svg)](../../../diagrams/masterclasses/dns-route-branches.svg)
 
 The `.com` branch answers **“Where should mail for Cloudflare go?”**
 The `.net` branch answers **“Which certificate or public key should the
@@ -624,6 +752,20 @@ The DNSKEY fingerprint shown in the graph hashes the key data alone.
 Follow `matchesKeyDigest` to see how the DS, which also covers the name,
 binds the key to this domain.
 
+**Why does 2371 look familiar?** Compare the two captures. QuReddy found
+the same full key fingerprint for tag 2371 in both zones. Each parent
+published a different DS digest. Prefixes are shown here for readability.
+
+| Zone | Key fingerprint | DS digest |
+| --- | --- | --- |
+| `ietf.org` | `098f7012a6bc…` | `b1ae88aff068…` |
+| `cloudflare.com` | `098f7012a6bc…` | `32996839a6d8…` |
+
+The domain name is part of the DS input. A shared tag alone would only
+identify candidates. Compare the fingerprints and verify the full DS
+against the correct owner. For the bank, include the **zone name** in
+every DNS signing key inventory entry.
+
 See the [DNSSEC trust chain](../../../explanation/dnssec.md),
 [RRSIG data layout](https://www.rfc-editor.org/rfc/rfc4034.html#section-3.1),
 [Cloudflare’s delegation walkthrough](https://developers.cloudflare.com/dns/dnssec/troubleshooting/)
@@ -661,7 +803,9 @@ and [QuReddy’s DANE coverage guide](../../../explanation/smtp-dane.md).
 
 ### When an A+ mail route fails authentication
 
-We ran the same single-gateway lab twice. Each run used a fresh certificate
+Could the bank’s DNS team earn full credit while a partner still
+queues mail? We ran a **separate single-gateway lab** twice to find out.
+Each run used a fresh certificate
 and one signed `3 1 1` association. We collected the gateway’s certificate
 over SMTP STARTTLS and compared the full SHA-256 digests. The selector
 `1` means the input is the certificate’s public key and algorithm
@@ -683,6 +827,9 @@ intervals before deployment. Check every gateway against the published
 set before retiring the old association. See [RFC 7671 §8.1](https://www.rfc-editor.org/rfc/rfc7671.html#section-8.1).
 
 ## 8. Find the gap in the BadSSL mail route
+
+The bank’s incident team has a certificate from the server a partner
+reached. How can it establish that this was an authorized destination?
 
 BadSSL’s MX answer listed five Google destinations. The first question for
 a sender is whether it can authenticate **BadSSL’s choice of Google**.
@@ -722,6 +869,11 @@ checks the parent’s authenticated DNSKEY set and verifies signatures on
 the SOA and NSEC3 records. The narrower claim is that the signed interval
 covers this name. The `unsigned_delegation` field stays empty.
 
+For the bank, compare the partner’s recorded destination with the
+approved MX list at the time of delivery. A missing trust chain leaves
+the selection open to question. To establish that a route actually
+changed, obtain the historical answer or a delivery log.
+
 ### What would the sending server do?
 
 | Evidence available to the sender | Delivery decision |
@@ -746,17 +898,25 @@ QuScore measures how much of the DNS policy the domain satisfied. Severity
 applies to an individual finding. BadSSL earned zero of the 600 available
 policy units.
 
-| Control | What earned full credit in the Cloudflare scan | Cloudflare | BadSSL |
-| --- | --- | ---: | ---: |
-| SPF | Senders reaching the final `-all` mechanism receive a hard fail | 100 | 0 |
-| DMARC | The domain requests rejection of messages that fail DMARC | 150 | 0 |
-| MTA-STS | A policy indicator is published | 25 | 0 |
-| TLS-RPT | A destination for TLS reports is published | 50 | 0 |
-| CAA | The domain directly restricts certificate issuance | 50 | 0 |
-| DNSSEC | The resolver authenticated the policy responses | 100 | 0 |
-| DANE | Every selected route has usable, authenticated TLSA records | 125 | 0 |
-| **Policy units** | | **600** | **0** |
-| **DNS QuScore** | **7 of 7 controls assessed** | **850 A+** | **300 F** |
+The bank’s review board asks how `ietf.org` could have an authenticated
+route and still score **506 D**. Read down the IETF column. Both trust
+controls earned full credit. The other five publication checks earned zero.
+
+| Control | What QuReddy credited | IETF | Cloudflare | BadSSL |
+| --- | --- | ---: | ---: | ---: |
+| SPF | Hard-fail fallback after evaluating the preceding mechanisms | 0 | 100 | 0 |
+| DMARC | Direct policy requests rejection | 0 | 150 | 0 |
+| MTA-STS | Policy indicator published | 0 | 25 | 0 |
+| TLS-RPT | Destination for TLS reports published | 0 | 50 | 0 |
+| CAA | Direct certificate issuance restriction | 0 | 50 | 0 |
+| DNSSEC | Resolver authenticated the policy responses | 100 | 100 | 0 |
+| DANE | Usable authenticated TLSA records for every selected route | 125 | 125 | 0 |
+| **Policy units** | | **225** | **600** | **0** |
+| **DNS QuScore** | **All seven assessed** | **506 D** | **850 A+** | **300 F** |
+
+QuReddy found no SPF hard-fail fallback for `ietf.org` and read a direct
+DMARC policy of `none`. The MTA-STS indicator, TLS reporting destination
+and direct CAA restriction were absent at the queried names. All five controls were assessed.
 
 QuReddy maps 600 units onto a scale from 300 to 850. It rounds to the
 nearest whole point, with halves rounded up.
@@ -764,6 +924,11 @@ nearest whole point, with halves rounded up.
 ```text
 QuScore = 300 + round_half_up(550 × earned units / 600)
 ```
+
+For the IETF capture, `550 × 225 / 600 = 206.25`. Adding 206 to the
+base of 300 gives **506**. For the bank, decide which missing controls
+matter to the change under review. An SPF change cannot repair a
+gateway key mismatch.
 
 ### How can an A-rated domain authorize every sender?
 
@@ -805,16 +970,36 @@ inspect the score and the open controls.
 
 ### What does an A+ mean for quantum security?
 
-Cloudflare earned every DNS policy unit. The signature on its MX records
-used **ECDSA P-256 with SHA-256**. A team planning post-quantum migration
-should keep that signing dependency in its inventory.
+Cloudflare earned every DNS policy unit. Its captured MX signature
+used **ECDSA P-256 with SHA-256**. The bank’s review board needs to
+distinguish the risk of a forged route from the risk that recorded
+mail traffic could be decrypted in the future.
 
-DNSSEC authenticates the published route. The SMTP handshake determines how
-the connection protects message contents. To assess the long-term
-confidentiality of a delivery, examine the key exchange negotiated on each
-[recorded hop](email-security.md#check-a-live-smtp-connection).
+[![DNSSEC signatures authenticate the published route. The SMTP certificate and handshake authenticate the gateway. The negotiated key exchange on each hop determines which sessions to review for long-term confidentiality.](../../../diagrams/masterclasses/dns-quantum-evidence.svg)](../../../diagrams/masterclasses/dns-quantum-evidence.svg)
+
+- **Route authenticity.** Inventory each signing algorithm, the zone it
+  protects and the provider responsible for changing it. A future ability
+  to forge signatures would put the authenticity of new answers at risk.
+- **Gateway identity.** Record the certificate key and handshake signature.
+  A TLSA digest alone does not identify the negotiated key exchange.
+- **Long-term confidentiality.** An adversary could retain encrypted
+  sessions for later decryption. For each [recorded hop](email-security.md#check-a-live-smtp-connection),
+  obtain the negotiated group and handshake mode from the actual delivery.
+  Flag classical-only exchanges for migration review. A successful hybrid
+  test today cannot establish how Friday’s messages travelled.
+
+For the bank’s change ticket, record **which deliveries have session
+evidence** and who can supply the remaining logs. See [NIST’s guidance on
+post-quantum migration](https://csrc.nist.gov/faq#pqc)
+and [TLS key establishment](https://www.rfc-editor.org/rfc/rfc9846.html#section-2).
 
 ## 10. Trace a finding through KRYPTONITE
+
+**An auditor wants the DNS answer behind BadSSL’s zero DANE credit.**
+Will the evidence point to the gateway’s key or the choice of gateway?
+First establish what a validated path looks like, then follow the
+failed decision to its source. The bank can use the same procedure
+when a partner disputes the destination in a delivery log.
 
 Use the shell from section 6 and a fresh folder for each domain. These
 commands save a terminal report, JSON evidence, a CycloneDX cryptography
@@ -823,6 +1008,10 @@ For a printable copy, [install the PDF converter](../../../reference/cli/documen
 and add `--format pdf` to the format list.
 
 ```sh
+qureddy scan dns ietf.org \
+  --format rich --format json --format cbom --format nuclei \
+  -o ietf-dns
+
 qureddy scan dns cloudflare.com \
   --format rich --format json --format cbom --format nuclei \
   -o cloudflare-dns
@@ -833,6 +1022,27 @@ qureddy scan dns badssl.com \
 ```
 
 ### Identify the signing keys
+
+Start with the single IETF route. Which zone signed the TLSA set?
+Compare these rows with the [DNSSEC sequence](#dnssec-on-the-wire).
+
+```sh
+jq -r '.evidence[].dns as $r
+  | $r.details[]?
+  | select(.rrtype == "RRSIG")
+  | select(.type_covered | IN("DS", "DNSKEY", "MX", "TLSA"))
+  | [.type_covered, .signer, .key_tag, $r.dnssec] | @tsv' ietf-dns/scan.json
+```
+
+```text
+TLSA    ietf.org  34505  secure
+DNSKEY  ietf.org  2371   secure
+DS      org       11859  secure
+MX      ietf.org  34505  secure
+```
+
+The same IETF zone signed the MX and TLSA sets. For Cloudflare, follow
+the MX destination into a second zone before looking for TLSA signatures.
 
 Use the signatures in `scan.json` to reconstruct the last three steps
 of the trust chain. Read the covered record type, signer, key tag and
@@ -858,6 +1068,10 @@ different key, `34505`, to sign the mail routes.
 
 ### Count TLSA associations and distinct digests
 
+If the mail provider rotates one key, which gateways need a retest?
+A digest published on several routes gives the team a list of candidates.
+Check the live key on each before retiring an association.
+
 The Cloudflare scan had no findings, so `scan.nuclei.jsonl` was empty.
 The DNS inventory is in `scan.cdx.json`. Count each digest once in the
 native report to see how many distinct values the gateways published.
@@ -878,8 +1092,8 @@ jq '[.evidence[].dns.tlsa[]?.association_digest]
 
 With access to BreachSAFE CRYPT, [save each CBOM](../../sample-output.md#4-save-a-cbom-in-crypt)
 from `scan.cdx.json`. In **Reporting**, open the Cloudflare assessment,
-select **Explore in KRYPTONITE** and compare it with BadSSL. The guide’s
-opening screenshot shows this comparison. You can also
+select **Explore in KRYPTONITE** and compare it with BadSSL. See the
+[saved comparison](#how-the-resolver-feeds-the-report) or
 [verify the findings from JSON](#verify-both-findings-from-the-command-line)
 with the CLI files alone.
 
@@ -956,23 +1170,34 @@ The two rows call for different owners.
 
 ### Resolve the bank’s Monday incident
 
-Return to the bank’s gateway change. In this exercise the operations team
-collected three observations. Each one narrows the decision.
+**Keep the old gateway under the bank’s control.** The test message
+reached the backup and one authoritative server still advertises the
+old host. Disconnecting it now could interrupt deliveries. Releasing a
+destination while senders still select it puts confidential mail at risk.
+
+[![In the bank exercise one authority still publishes mx1, the new mx3 key fails the TLSA check, and the successful test reached backup mx2. Check each route independently before retiring mx1.](../../../diagrams/masterclasses/dns-gateway-cutover.svg)](../../../diagrams/masterclasses/dns-gateway-cutover.svg)
+
+Use the three observations to decide which failure each team can
+reproduce and where the investigation still needs a partner’s log.
 
 | Observation | Diagnosis | Proof of recovery |
 | --- | --- | --- |
 | One authoritative server still publishes `mx1`. The others publish `mx3`. | Clients can repopulate their caches with the old route. Compare the zone revision (SOA serial) and the actual MX sets on every server. | Each server publishes the approved set. Independent resolvers agree after the previous TTL expires. |
-| The new gateway presents a key that matches none of its usable signed TLSA records. | Senders enforcing DANE skip that gateway. The backup’s availability determines whether mail queues. | The gateway presents an approved key matching a current association. A DANE sender authenticates a test delivery. |
+| The new gateway presents a key that matches none of its usable signed TLSA records. | Senders enforcing DANE skip that gateway. Check the partner’s queue log for its attempt to reach the backup. | The gateway presents an approved key matching a current association. A DANE sender authenticates a test delivery. |
 | The bank’s own message arrived through `mx2`. | The successful test used the backup. The preferred route still needs a separate check. | Delivery logs identify the gateway and authentication result for each tested route. |
 
 These observations are illustrative. The [signed lab](#when-an-a-mail-route-fails-authentication)
 isolates the key mismatch and shows why the DNS score can stay at 850.
 
+**One question remains.** Why did a partner queue the message when the
+bank’s test reached `mx2`? Obtain the partner’s attempt log for `mx2`,
+including the time, connection result and policy in force. Without it,
+the team can explain the rejected primary but cannot close the queue incident.
+
 ### Assign each change
 
-Ask the mail team for the full list of
-gateways, including backup destinations and any provider that filters mail
-before it reaches the mailbox.
+Ask the mail team for all gateways, including backups and any provider
+that filters mail before it reaches a mailbox.
 
 | Step | Owner | Change | Evidence to collect |
 | --- | --- | --- | --- |
@@ -994,18 +1219,19 @@ and [DMARC alignment](https://www.rfc-editor.org/rfc/rfc9989.html).
 
 ### Retest the backup route
 
-Suppose a domain has four mail gateways. Three have authenticated TLSA
-records. The fourth is a backup that receives mail only during outages.
+Test `mx2` separately from `mx3`. A successful connection to the preferred
+gateway can hide a broken backup until the next outage. Confirm from the
+partner’s log that a previously queued message reached an approved gateway.
 
-Keep the finding open until you can verify the backup. Check its DNSSEC
-chain, confirm the TLSA association matches its active key and check a
-delivery through that route.
-If the gateway is retired, remove it from the MX set and confirm the change
-after cached answers expire.
-
+For each gateway, verify the DNSSEC chain, match the active key against
+the authenticated TLSA set and confirm a delivery through that route.
 Save the new CBOM and compare both revisions in KRYPTONITE. Follow each
-`selectedRoute` from the MX record. For every destination, retain the
-authenticated TLSA result and the corresponding SMTP evidence.
+`selectedRoute` from the MX record and retain the corresponding SMTP log.
+
+**Retire `mx1` only after** all authorities publish the approved routes,
+the old MX TTL has elapsed, independent resolvers agree and partner logs
+show successful delivery through the replacements. Check the remaining
+queues and the old host’s traffic before releasing the address.
 
 The final review should answer three questions.
 

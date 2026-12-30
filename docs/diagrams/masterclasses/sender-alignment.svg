@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="965" viewBox="0 0 1200 965" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
 <title id="title">Which domain passed authentication?</title>
-<desc id="desc">A bill from accounts@example.org uses a third-party envelope sender at billing.example.net. SPF passes for that unrelated domain. An aligned DKIM signature for example.org lets the message pass DMARC. If that signature fails there is no aligned pass.</desc>
+<desc id="desc">A bill from accounts@bank.example uses a third-party envelope sender at billing.provider.example. SPF passes for that unrelated domain. An aligned DKIM signature for bank.example lets the message pass DMARC. If that signature fails there is no aligned pass.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -201,27 +201,27 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <ellipse cx="600" cy="434" rx="830" ry="627" fill="url(#vign)"/>
 <rect width="1200" height="965" fill="url(#grid)" mask="url(#gridMask)"/>
 <text x="40" y="43" font-size="19" fill="#78dacc" font-weight="700" text-anchor="start" class="mono">BREACHSAFE / QUREDDY / DNS</text>
-<text x="1160" y="43" font-size="19" fill="#9baec0" font-weight="700" text-anchor="end" class="mono">SENDER IDENTITY  /  DMARC</text>
+<text x="1160" y="43" font-size="19" fill="#9baec0" font-weight="700" text-anchor="end" class="mono">BANK EXERCISE  /  DMARC</text>
 <text x="38" y="97" font-size="42" fill="#edf4fb" font-weight="700" text-anchor="start">Which domain passed authentication?</text>
 <path d="M38 124L1162 124" fill="none" stroke="#354654" stroke-width="1.6"/>
 <path d="M600 254L280 427" fill="none" stroke="#04070a" stroke-width="19"/><path d="M600 254L280 427" fill="none" stroke="#2f414d" stroke-width="14"/><path d="M600 254L280 427" fill="none" stroke="#0a131a" stroke-width="12"/><path d="M600 254L280 427" fill="none" stroke="#23333d" stroke-width="7"/><path d="M600 254L280 427" fill="none" stroke="#0d1921" stroke-width="4"/><path d="M600 254L280 427" fill="none" stroke="#ffbc60" stroke-width="9" stroke-dasharray="23 173" opacity=".2" class="packet"/><path d="M600 254L280 427" fill="none" stroke="#ffbc60" stroke-width="3.5" stroke-dasharray="23 173" class="packet"/><g transform="translate(421 351) rotate(151.60323575643196) scale(1)"><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#0b1016" stroke-width="9"/><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#ffbc60" stroke-width="3.6"/></g>
 <path d="M600 254L920 427" fill="none" stroke="#04070a" stroke-width="19"/><path d="M600 254L920 427" fill="none" stroke="#2f414d" stroke-width="14"/><path d="M600 254L920 427" fill="none" stroke="#0a131a" stroke-width="12"/><path d="M600 254L920 427" fill="none" stroke="#23333d" stroke-width="7"/><path d="M600 254L920 427" fill="none" stroke="#0d1921" stroke-width="4"/><path d="M600 254L920 427" fill="none" stroke="#78dacc" stroke-width="9" stroke-dasharray="23 173" opacity=".2" class="packet"/><path d="M600 254L920 427" fill="none" stroke="#78dacc" stroke-width="3.5" stroke-dasharray="23 173" class="packet"/><g transform="translate(779 351) rotate(28.396764243568057) scale(1)"><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#0b1016" stroke-width="9"/><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#78dacc" stroke-width="3.6"/></g>
 <use href="#email" transform="translate(600 275.7) scale(0.6353)"/>
 <text x="44" y="202" font-size="20" fill="#acd3fa" font-weight="700" text-anchor="start" class="mono">VISIBLE FROM</text>
-<text x="44" y="248" font-size="31" fill="#edf4fb" font-weight="700" text-anchor="start">accounts@example.org</text>
+<text x="44" y="248" font-size="31" fill="#edf4fb" font-weight="700" text-anchor="start">accounts@bank.example</text>
 <text x="44" y="287" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="start">The bank’s address on the bill.</text>
 <text x="796" y="202" font-size="20" fill="#78dacc" font-weight="700" text-anchor="start" class="mono">ALIGNMENT TARGET</text>
-<text x="796" y="248" font-size="31" fill="#edf4fb" font-weight="700" text-anchor="start">example.org</text>
+<text x="796" y="248" font-size="31" fill="#edf4fb" font-weight="700" text-anchor="start">bank.example</text>
 <text x="796" y="287" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="start">Domain in the From header.</text>
 <use href="#scan-result" transform="translate(280 430.2) scale(0.7005)"/>
 <use href="#key" transform="translate(920 447.6) scale(0.5464)"/>
 <text x="280" y="541" font-size="21" fill="#ffbc60" font-weight="700" text-anchor="middle" class="mono">SPF  /  MAIL FROM</text>
-<text x="280" y="585" font-size="30" fill="#edf4fb" font-weight="700" text-anchor="middle">billing.example.net</text>
+<text x="280" y="585" font-size="30" fill="#edf4fb" font-weight="700" text-anchor="middle">billing.provider.example</text>
 <text x="280" y="628" font-size="23" fill="#c4d2df" font-weight="400" text-anchor="middle">Check the sending IP against SPF.</text>
 <text x="280" y="687" font-size="27" fill="#ffbc60" font-weight="700" text-anchor="middle">Pass  ·  unrelated domain</text>
 <text x="280" y="725" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">The provider’s SPF pass is unaligned.</text>
 <text x="920" y="541" font-size="21" fill="#78dacc" font-weight="700" text-anchor="middle" class="mono">DKIM  /  SIGNATURE DOMAIN</text>
-<text x="920" y="585" font-size="30" fill="#edf4fb" font-weight="700" text-anchor="middle">d=example.org</text>
+<text x="920" y="585" font-size="30" fill="#edf4fb" font-weight="700" text-anchor="middle">d=bank.example</text>
 <text x="920" y="628" font-size="23" fill="#c4d2df" font-weight="400" text-anchor="middle">Verify the signature with the DNS key.</text>
 <text x="920" y="687" font-size="27" fill="#78dacc" font-weight="700" text-anchor="middle">Pass  ·  aligned domain</text>
 <text x="920" y="725" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="middle">The bank’s signature satisfies DMARC.</text>
@@ -230,6 +230,6 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text x="42" y="822" font-size="20" fill="#78dacc" font-weight="700" text-anchor="start" class="mono">DMARC PASS</text>
 <text x="296" y="822" font-size="23" fill="#edf4fb" font-weight="400" text-anchor="start">One aligned pass is sufficient. The bank’s DKIM signature supplies it.</text>
 <text x="42" y="879" font-size="20" fill="#ffbc60" font-weight="700" text-anchor="start" class="mono">IF DKIM FAILS</text>
-<text x="296" y="879" font-size="23" fill="#edf4fb" font-weight="400" text-anchor="start">DMARC fails because the remaining SPF pass belongs to billing.example.net.</text>
+<text x="296" y="879" font-size="23" fill="#edf4fb" font-weight="400" text-anchor="start">DMARC fails because the remaining SPF pass belongs to the billing provider.</text>
 <text x="296" y="919" font-size="22" fill="#c4d2df" font-weight="400" text-anchor="start">The receiver applies the published policy and its own delivery rules.</text>
 </svg>

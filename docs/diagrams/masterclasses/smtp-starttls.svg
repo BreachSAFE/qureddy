@@ -277,7 +277,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <ellipse cx="600" cy="640" rx="830" ry="924" fill="url(#vign)"/>
 <rect width="1200" height="1422" fill="url(#grid)" mask="url(#gridMask)"/>
 <text x="40" y="43" font-size="19" fill="#78dacc" font-weight="700" text-anchor="start" class="mono">BREACHSAFE / QUREDDY / DNS</text>
-<text x="1160" y="43" font-size="19" fill="#9baec0" font-weight="700" text-anchor="end" class="mono">SMTP  /  TCP PORT 25</text>
+<text x="1160" y="43" font-size="19" fill="#9baec0" font-weight="700" text-anchor="end" class="mono">SMTP EXAMPLE  /  TCP PORT 25</text>
 <text x="38" y="97" font-size="42" fill="#edf4fb" font-weight="700" text-anchor="start">Where TLS starts in a mail delivery</text>
 <path d="M38 124L1162 124" fill="none" stroke="#354654" stroke-width="1.6"/>
 <path d="M152 268L691 268" fill="none" stroke="#04070a" stroke-width="19"/><path d="M152 268L691 268" fill="none" stroke="#2f414d" stroke-width="14"/><path d="M152 268L691 268" fill="none" stroke="#0a131a" stroke-width="12"/><path d="M152 268L691 268" fill="none" stroke="#23333d" stroke-width="7"/><path d="M152 268L691 268" fill="none" stroke="#0d1921" stroke-width="4"/><path d="M152 268L691 268" fill="none" stroke="#78dacc" stroke-width="9" stroke-dasharray="23 173" opacity=".2" class="packet"/><path d="M152 268L691 268" fill="none" stroke="#78dacc" stroke-width="3.5" stroke-dasharray="23 173" class="packet"/><g transform="translate(422 268) rotate(0) scale(1)"><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#0b1016" stroke-width="9"/><path d="M-10 -8L-2 0L-10 8M1 -8L9 0L1 8" fill="none" stroke="#78dacc" stroke-width="3.6"/></g>

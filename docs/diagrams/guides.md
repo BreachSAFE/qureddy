@@ -58,16 +58,21 @@ or open a specific piece of evidence.
 
 | DNS and mail security | Diagram | Lesson |
 | --- | --- | --- |
-| Resolution | [Root, parent and authoritative servers](masterclasses/dns-lookup.svg) | [Follow a lookup](../how-to/scan/masterclass/dns-security.md#1-follow-a-dns-lookup) |
+| Resolution | [Follow ietf.org from root to MX](masterclasses/dns-lookup.svg) | [Follow a lookup](../how-to/scan/masterclass/dns-security.md#1-follow-a-dns-lookup) |
 | Architecture | [Who can change the answer?](masterclasses/dns-security-boundaries.svg) | [Trust boundaries](../how-to/scan/masterclass/dns-security.md#locate-the-trust-boundaries) |
-| DNSSEC | [Cold-cache message sequence](masterclasses/dnssec-wire.svg) | [Read the flags](../how-to/scan/masterclass/dns-security.md#dnssec-on-the-wire) |
+| DNSSEC | [Cold-cache lookup for ietf.org](masterclasses/dnssec-wire.svg) | [Read the flags](../how-to/scan/masterclass/dns-security.md#dnssec-on-the-wire) |
+| Key rotation | [When the parent still trusts the old key](masterclasses/dnssec-rollover.svg) | [Diagnose a failed key rotation](../how-to/scan/masterclass/dns-security.md#diagnose-a-failed-key-rotation) |
 | SMTP | [STARTTLS and the TLS handshake](masterclasses/smtp-starttls.svg) | [Follow the connection](../how-to/scan/masterclass/dns-security.md#follow-a-tls-handshake) |
+| SMTP | [Three senders, one gateway](masterclasses/smtp-delivery-policy.svg) | [Compare delivery policies](../how-to/scan/masterclass/dns-security.md#compare-delivery-policies) |
 | Sender identity | [Two domains, one aligned pass](masterclasses/sender-alignment.svg) | [Billing provider example](../how-to/scan/masterclass/dns-security.md#work-through-a-third-party-sender) |
 | QuReddy | [Unbound, evidence and reports](masterclasses/dns-evidence-flow.svg) | [Trace a scan](../how-to/scan/masterclass/dns-security.md#how-the-resolver-feeds-the-report) |
+| Cloudflare | [One route across two DNS branches](masterclasses/dns-route-branches.svg) | [7. Trace Cloudflare’s mail route](../how-to/scan/masterclass/dns-security.md#7-trace-cloudflares-mail-route) |
 | Cloudflare | [Captured query and reply](masterclasses/dnssec-message.svg) | [Decode the wire bytes](../how-to/scan/masterclass/dns-security.md#decode-the-dns-messages) |
 | Cloudflare | [DS, DNSKEY and MX signatures](masterclasses/dnssec-signatures.svg) | [Match the keys](../how-to/scan/masterclass/dns-security.md#match-each-signature-to-a-key) |
 | DANE | [Published and live keys](masterclasses/dane-key-match.svg) | [Investigate a stale association](../how-to/scan/masterclass/dns-security.md#when-an-a-mail-route-fails-authentication) |
 | BadSSL | [Exact denial, Opt-Out and missing proof](masterclasses/dnssec-denial.svg) | [Follow the delegation](../how-to/scan/masterclass/dns-security.md#8-find-the-gap-in-the-badssl-mail-route) |
+| Quantum exposure | [Route signatures, gateway identity and session keys](masterclasses/dns-quantum-evidence.svg) | [What does an A+ mean for quantum security?](../how-to/scan/masterclass/dns-security.md#what-does-an-a-mean-for-quantum-security) |
+| Incident review | [Which gateway took the message?](masterclasses/dns-gateway-cutover.svg) | [Resolve the bank’s Monday incident](../how-to/scan/masterclass/dns-security.md#resolve-the-banks-monday-incident) |
 
 | Illustration | Guide |
 | --- | --- |
