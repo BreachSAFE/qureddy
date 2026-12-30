@@ -223,8 +223,13 @@ and [service identity checks](https://www.rfc-editor.org/rfc/rfc9525.html#sectio
 
 ### Wire evidence
 
+[Inspect the lab capture, frames 7 and 31](../concepts/why-hybrid-pq.md#read-the-serverhello-bytes)
+to compare the two group encodings in Wireshark. The lab used local TLS
+listeners. The following table maps the same fields to the separate
+Cloudflare assessment.
+
 The final `ServerHello` identifies the selected version, cipher suite and
-group. These wire values correspond to the [two Cloudflare negotiations](#4-cloudflare-research-and-classical-fallback).
+group in each [negotiation](#4-cloudflare-research-and-classical-fallback).
 
 | ServerHello field | Hybrid connection | Classical connection |
 | --- | --- | --- |
