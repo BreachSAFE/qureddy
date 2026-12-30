@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 
-# Read a DNS report
+# Scan a mail domain and check DNSSEC
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
@@ -27,11 +27,24 @@ decision open. Use the evidence ID to see which happened.
 
 ## Contents
 
-1. [Replay a snapshot](#replay-a-snapshot)
-2. [Read the four outcomes](#read-the-four-outcomes)
-3. [Inspect each question](#inspect-each-question)
-4. [Trace a score factor](#trace-a-score-factor)
-5. [Reproduce a catch-all SPF finding](#reproduce-a-catch-all-spf-finding)
+1. [Check a live domain](#check-a-live-domain)
+2. [Replay a snapshot](#replay-a-snapshot)
+3. [Read the four outcomes](#read-the-four-outcomes)
+4. [Inspect each question](#inspect-each-question)
+5. [Trace a score factor](#trace-a-score-factor)
+6. [Reproduce a catch-all SPF finding](#reproduce-a-catch-all-spf-finding)
+
+## Check a live domain
+
+```sh
+docker run --rm docker.io/breachsafe/qureddy:latest scan dns cloudflare.com --format rich
+```
+
+In the recorded run, QuReddy assessed **7/7 controls** and found signed TLSA records on **all four mail routes**. The DNS policy earned **600/600 units**, or **850 (A+)**. Compare your own coverage and route count with the records returned by your resolver.
+
+[![How seven DNS controls share 600 units and why a missing response leaves a provisional score.](../diagrams/architecture/dns-score.svg)](../diagrams/architecture/dns-score.svg)
+
+To check the certificate a gateway presents, follow the [SMTP procedure](../reference/cli/smtp.md). To see what happens when six controls remain open, replay the small snapshot below.
 
 ## Replay a snapshot
 

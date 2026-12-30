@@ -17,13 +17,16 @@ Start with [your first scan](getting-started/first-scan.md) or open the [BadSSL 
 2. [Read and share results](#2-read-and-share-results)
 3. [How QuReddy works](#3-how-qureddy-works)
 
-| Task | Start here |
+| Start here | What you’ll find |
 | --- | --- |
-| Install QuReddy | [Docker](getting-started/docker.md) · [Verify and install the CLI](getting-started/install.md) · [![Latest release](https://img.shields.io/github/v/release/BreachSAFE/qureddy?display_name=tag&style=flat-square)](https://github.com/BreachSAFE/qureddy/releases/latest) |
-| Run a scan | [First scan](getting-started/first-scan.md) · [How-to guides](scans/README.md) · [Command reference](reference/cli.md) |
-| Read an assessment | [Sample reports](reports/sample-output.md) · [QuScore](reports/quscore.md) · [Explanations](concepts/README.md) |
-| Look up fields and formats | [Reference](reference/README.md) · [Report files](reference/cli/output.md) |
-| Follow the implementation | [Architecture](architecture/README.md) · [Engineering](engineering/README.md) |
+| [Getting started](getting-started/README.md) | Install with Docker or a signed package and verify your first result |
+| [Scans](scans/README.md) | Choose the right input for each of the nine commands |
+| [Reports](reports/README.md) | Check a QuScore, compare configurations and export evidence |
+| [Masterclasses](masterclasses/README.md) | Work through DNS, email, IPsec and product architecture with recorded evidence |
+| [Architecture](architecture/README.md) | Follow the path from input to collector, assessment and report |
+| [Concepts](concepts/README.md) | Understand hybrid key exchange, signatures, DNSSEC and threat models |
+| [Reference](reference/README.md) | Look up [CLI flags](reference/cli.md), fields, exit codes and [standards](reference/standards.md) |
+| [Engineering](engineering/README.md) | Develop a scanner, verify an export or prepare a release |
 
 ## 1. Choose a scan
 
@@ -40,12 +43,12 @@ inside an image. [QuScore](reports/quscore.md) explains which results earn a gra
 | [TLS and STARTTLS](scans/tls.md) | [`scan tls`](reference/cli/tls.md) | Negotiated group, accepted cipher suites, certificate chain and [server name](scans/tls-sni.md) |
 | [SSH and SFTP](scans/ssh.md) | [`scan ssh`](reference/cli/ssh.md) | Key exchange, host keys, ciphers and MACs offered before login |
 | [IKE gateway](scans/ike.md) | [`scan ike`](reference/cli/ike.md) | [Confirmed IKEv1 exposure](reports/quscore-methods.md#7-ikev1-exposure), replies and rejected proposals |
-| [Mail domain](masterclasses/dns-security.md) | [`scan dns`](reference/cli/dns.md) | [Published controls](concepts/dns-evidence.md), [DNSSEC](concepts/dnssec.md) and [SMTP DANE](concepts/smtp-dane.md) |
-| [Email](masterclasses/email-security.md) | [`scan email`](reference/cli/email.md) | [Domain policy](concepts/email-policy.md), [SMTP transport](reference/cli/smtp.md), signatures or [saved receipts](reference/cli/saved-email.md) |
-| [X.509 certificates](reports/sample-output.md#5-compare-certificate-and-tls-results) | [`scan cert`](reference/cli/cert.md) | Public keys, signatures, validity and permitted use |
-| Public wallet | [`scan wallet`](reference/cli/wallet.md) | Address type, public account details and [provider evidence](concepts/wallet-evidence.md) |
-| Directory | [`scan dir`](reference/cli/artifacts.md#directory-input) | Cryptographic files in a local tree |
-| Container image | [`scan image`](reference/cli/artifacts.md#image-reference-and-access) | Cryptographic files packaged in an OCI image |
+| [Mail domain](scans/dns.md) | [`scan dns`](reference/cli/dns.md) | [Published controls](concepts/dns-evidence.md), [DNSSEC](concepts/dnssec.md) and [SMTP DANE](concepts/smtp-dane.md) |
+| [Email](scans/email.md) | [`scan email`](reference/cli/email.md) | [Domain policy](concepts/email-policy.md), [SMTP transport](reference/cli/smtp.md), signatures or [saved receipts](reference/cli/saved-email.md) |
+| [X.509 certificates](scans/certificates.md) | [`scan cert`](reference/cli/cert.md) | Public keys, signatures, validity and permitted use |
+| [Public wallet](scans/wallet.md) | [`scan wallet`](reference/cli/wallet.md) | Address type, public account details and [provider evidence](concepts/wallet-evidence.md) |
+| [Directory](scans/files-and-images.md) | [`scan dir`](reference/cli/artifacts.md#directory-input) | Cryptographic files in a local tree |
+| [Container image](scans/files-and-images.md) | [`scan image`](reference/cli/artifacts.md#image-reference-and-access) | Cryptographic files packaged in an OCI image |
 
 [Compare scanner scopes](reference/scan-scope.md) · [Choose a DNS, email or STARTTLS check](reference/cli/email.md#choose-the-mail-check)
 

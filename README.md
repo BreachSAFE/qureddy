@@ -944,7 +944,7 @@ Modification, repackaging, rebranding and resale require separate permission.
 
 | Resource | Description |
 | --- | --- |
-| [Documentation](docs/README.md) | Product documentation and guides |
+| [Documentation](docs/README.md) | [Getting started](docs/getting-started/README.md) · [Scan guides](docs/scans/README.md) · [Reports](docs/reports/README.md) |
 | [Architecture](docs/architecture/README.md) | Scanner architecture, evidence collection and reporting |
 | [Diagram library](docs/diagrams/README.md) | Illustrated technical workflows |
 | [CLI reference](docs/reference/cli.md) | Commands, arguments and output options |

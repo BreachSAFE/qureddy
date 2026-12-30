@@ -42,7 +42,7 @@ Seven scanners return a `ScanResult`. The directory and image commands return a 
 - **Which key exchange did the service negotiate?** `scan tls` records the handshake. The [CLI writers](report-publication.md#writer-inputs) can use the same observations for a terminal report, a PDF and a CycloneDX CBOM. The [MCP tools](../../src/qureddy/mcp/_server.py) return structured TLS or SSH results to the caller.
 - **Which certificates ship in the image?** `scan image` passes the image reference to [CBOMkit Theia](../../src/qureddy/cli/artifact.py). The CLI writes the inventory directly to stdout or the file selected with `--output`. Use `scan dir` for a local build directory.
 
-To verify which certificate reached production, compare the SHA-256 fingerprint of the packaged certificate with the leaf fingerprint from the TLS scan. A match identifies the same certificate in both places.
+Use the [inventory paths](../scans/files-and-images.md#4-inspect-a-container-image) to locate the packaged certificate. Run `scan cert` on that file and compare `certificate.sha256_fingerprint` with the leaf fingerprint in the TLS report. A match identifies the same certificate in both places.
 
 ## Related documentation
 

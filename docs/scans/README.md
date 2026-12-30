@@ -1,4 +1,4 @@
-# How-to guides
+# Choose a scan by target
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
@@ -9,44 +9,44 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-[Install the CLI](../getting-started/install.md) or [run it with Docker](../getting-started/docker.md).
-For a first run, [grade a bundled certificate](../getting-started/first-scan.md)
-and trace its points to the public key. To work without an installation,
-[open a saved delivery report](../reports/html-and-pdf.md#1-open-a-saved-report)
-or [compare two PostgreSQL scans](../reports/compare-scans.md#3-compare-two-scans).
+Use **TLS**, **SSH** or **IKE** to inspect a running service. For mail, choose **DNS** to verify published policy and **email** to inspect a gateway, message or delivery. To check what you ship, start with a certificate, directory or container image.
 
 ## Contents
 
-1. [Guides](#guides)
-2. [Choose a report](#choose-a-report)
+1. [Services and gateways](#services-and-gateways)
+2. [DNS and email](#dns-and-email)
+3. [Certificates, wallets and files](#certificates-wallets-and-files)
+4. [Choose a report](#choose-a-report)
 
-## Guides
+## Services and gateways
 
-| Task | Guide |
-| --- | --- |
-| Explain why a completed scan shows a provisional score | [Read a DNS report](dns.md) |
-| Match a finding across exports | [Trace a finding from JSON to a downstream tool](../reports/trace-a-finding.md) |
-| Audit a mail domain | [DNS security masterclass](../masterclasses/dns-security.md) · [Check DNS policy](../reference/cli/dns.md#mail-domain-dns), [configure DNSSEC validation](../reference/email-profiles.md#use-a-trusted-dns-validator) and [interpret TLSA](../concepts/smtp-dane.md#reading-smtp-dane-coverage) |
-| Investigate a delivery | [Read the original message](../masterclasses/email-security.md#2-verify-a-message-and-change-one-line), [collect mail from an inbox](../masterclasses/email-security.md#5-collect-an-original-from-an-inbox) or [check one SMTP connection](../masterclasses/email-security.md#check-a-live-smtp-connection) |
-| Examine a service | [TLS and STARTTLS](tls.md), [IP with a custom SNI](tls-sni.md), [SSH and SFTP](ssh.md) or [IKE](ike.md) |
-| Inventory files | [Certificate examples](../reports/sample-output.md#5-compare-certificate-and-tls-results), [directories](../reference/cli/artifacts.md#directory-input) and [container images](../reference/cli/artifacts.md#image-reference-and-access) |
-| Check a public wallet | [Choose an address and an indexer](../reference/cli/wallet.md) |
-| Automate a scan | [Read JSON in CI](../reports/ci.md) or [generate a CBOM](../reports/cbom.md) |
-| Review and share results | [Read sample output](../reports/sample-output.md), [use a GUI](../reports/html-and-pdf.md) or [compare examples](../reports/compare-scans.md) |
+| Question | Guide | Evidence to inspect |
+| --- | --- | --- |
+| What protects an HTTPS session? | [TLS](tls.md) · [IP with a specific server name](tls-sni.md) | Selected group, cipher suite and certificate chain |
+| Can a cleartext service upgrade to TLS? | [STARTTLS](tls.md#3-scan-a-starttls-endpoint) · [PostgreSQL comparison](../reference/starttls-profiles.md#32-postgresql-comparison) | Protocol upgrade and negotiated group |
+| What does an SSH server offer before login? | [SSH and SFTP](ssh.md) | Key exchanges, host keys, ciphers and MACs |
+| Did a VPN gateway respond to IKEv1? | [IKE](ike.md) · [IPsec masterclass](../masterclasses/ike.md) | Accepted proposals, rejections and unanswered probes |
 
-For a complete mail investigation, the [email security masterclass](../masterclasses/email-security.md)
-follows a signed message through verification, reporting and import.
+[![Choose among seven native scans and two file inventory commands.](../diagrams/guides/choose-a-scan.svg)](../diagrams/guides/choose-a-scan.svg)
+
+## DNS and email
+
+1. **Find the published route.** [Scan the mail domain](dns.md) to identify its MX hosts and check DNSSEC and TLSA records.
+2. **Verify the gateway.** [Check the SMTP endpoint](../reference/cli/smtp.md) and compare the certificate with the association for that host.
+3. **Verify the message.** [Inspect a signature or delivery receipt](email.md) to distinguish the sender’s DKIM signature from the connection that carried the message.
+
+Follow a gateway replacement in the [DNS security masterclass](../masterclasses/dns-security.md) or change a signed message in the [email security masterclass](../masterclasses/email-security.md).
+
+## Certificates, wallets and files
+
+| Input | Guide | What you can establish |
+| --- | --- | --- |
+| Public certificate | [Compare RSA and ML-DSA certificates](certificates.md) | Subject key, issuer signature, validity and usage |
+| Public address | [Inspect a wallet address](wallet.md) | Address type and any public evidence the provider returned |
+| Directory or container image | [Inventory packaged cryptography](files-and-images.md) | Which cryptographic files Theia identified and where they occur |
 
 ## Choose a report
 
-| Task | Format | Example |
-| --- | --- | --- |
-| Check a grade and its limits | Rich | [Read the terminal assessment](../reports/quscore-usage.md#1-read-the-terminal-output) |
-| Share a report | PDF or HTML | [Compare three TLS reports](../reports/quscore.md#4-what-do-the-reports-show) |
-| Trace a finding to its evidence | JSON | [Read fields with jq](../reports/ci.md#4-read-fields-with-jq) |
-| Import findings into DefectDojo | Nuclei JSONL | [Create import files](../reports/sample-output.md#3-create-files-for-import) |
-| Review cryptographic assets | CycloneDX CBOM | [Generate and validate a CBOM](../reports/cbom.md) |
+[Read QuScore](../reports/quscore.md) to interpret an assessment, [trace a finding](../reports/trace-a-finding.md) to the source observation or [choose an export](../reports/README.md#choose-a-format) for another tool.
 
-Request multiple formats in one scan to keep the results comparable.
-[See where each report gets its data](../images/report-outputs.svg)
-or [compare filenames and CLI options](../reference/cli/output.md).
+[Command reference](../reference/cli.md) · [Scanner scope](../reference/scan-scope.md) · [How the scanners work](../architecture/README.md)

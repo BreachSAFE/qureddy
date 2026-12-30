@@ -241,7 +241,7 @@ to observations. Native JSONL includes the final summary. Nuclei JSONL
 exports individual findings for DefectDojo and omits the summary.
 HTML and PDF use the same CycloneDX inventory.
 
-[Choose a report for your task](../scans/README.md#choose-a-report).
+[Choose a report for your task](../reports/README.md#choose-a-format).
 
 ### 7.10 Worked example
 
