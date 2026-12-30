@@ -101,6 +101,18 @@ under [DANE](smtp-dane.md#decide-the-dane-contribution).
 
 ## A zero and a gap
 
+**5/7 controls assessed** means five decisions. Read the **Result** column
+to see how many earned credit. For example, DMARC reject, an MTA-STS
+indicator and a TLS-RPT destination can earn 150 + 25 + 50 units. If SPF
+and CAA earn zero, all five publication checks still count. The publication
+subtotal is **225/375**. The overall score uses **225/600** while DANE and
+DNSSEC remain unresolved.
+
+**Partial credit** also counts as assessed. DMARC quarantine earns 100 of
+150 units. A dash in **Units** means QuReddy assigned no value. Follow the
+[DNS observations](dnssec.md#from-dns-query-to-pdf) for an **Unresolved**
+check. **Not applicable** for DANE means the domain published a Null MX.
+
 Suppose the other six controls earned their full 550 units.
 Only the CAA observation changes.
 

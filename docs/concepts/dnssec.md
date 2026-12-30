@@ -18,15 +18,73 @@ Start with the resolver that supplied the response. A successful lookup can leav
 
 ## Contents
 
-1. [Resolver selection](#resolver-selection)
-2. [Direct signatures](#direct-signatures)
-3. [Authenticated data](#authenticated-data)
-4. [Aliases and negative answers](#aliases-and-negative-answers)
-5. [Missing AD and proof queries](#missing-ad-and-proof-queries)
-6. [Exact unsigned delegation](#exact-unsigned-delegation)
-7. [NSEC3 Opt-Out](#nsec3-opt-out)
-8. [Extended DNS Errors](#extended-dns-errors)
-9. [How DNSSEC authenticates mail routes](#how-dnssec-authenticates-mail-routes)
+1. [From DNS query to PDF](#from-dns-query-to-pdf)
+2. [Resolver selection](#resolver-selection)
+3. [Direct signatures](#direct-signatures)
+4. [Authenticated data](#authenticated-data)
+5. [Aliases and negative answers](#aliases-and-negative-answers)
+6. [Missing AD and proof queries](#missing-ad-and-proof-queries)
+7. [Exact unsigned delegation](#exact-unsigned-delegation)
+8. [NSEC3 Opt-Out](#nsec3-opt-out)
+9. [Extended DNS Errors](#extended-dns-errors)
+10. [How DNSSEC authenticates mail routes](#how-dnssec-authenticates-mail-routes)
+
+## From DNS query to PDF
+
+A report can show a **secure MX** and **unresolved DNSSEC** together.
+MX tells a sender where to try delivery. QuReddy needs trust decisions
+for six questions to assess DNSSEC. A signed denial can establish that
+a record is absent, so even a `nodata` response can be `secure`.
+
+```text
+[Public DNS servers or forwarders]
+        | records, signatures and denial proofs
+- - - - | - - - - - - - - - - - - - - - - network boundary
+        v
+(Local Unbound validates the chain from the root trust anchor)
+        ^                                  |
+        | question                         | reply with AD verdict
+- - - - | - - - - - - - - - - - - - - - - | - loopback DNS over TLS
+        |                                  v
+(QuReddy asks)                  (Check question and complete reply)
+                                           |
+                                           v
+                               (Record trust for each question)
+                                           |
+          +------------------------+-------+----------------+
+          | four TXT, CAA, MX      | MX, route TLSA         | TXT, CAA
+          v                        v                        v
+   (Assess DNSSEC)           (Assess DANE)        (Score publications)
+          | trust                  | route coverage         | five results
+          +------------------------+-------+----------------+
+                                           v
+                         (Build ScanResult and export CBOM)
+                                           | scores and observations
+                                           v
+                             (Render HTML or PDF) ---> [Reader]
+```
+
+On the [Unbound path](../../src/qureddy/scanners/common/dns_unbound.py),
+QuReddy authenticates the resolver with a temporary certificate.
+The [reply checks](../../src/qureddy/scanners/common/dns_validator.py)
+reject mismatched questions, truncated replies and responses with checking
+disabled. For a complete reply, the [trust decision](../../src/qureddy/scanners/common/dns_query.py)
+uses the resolver's Authenticated Data (AD) flag. With AD clear, QuReddy
+looks for [delegation evidence](#missing-ad-and-proof-queries).
+Without a verified proof, trust stays `indeterminate`.
+
+The [scoring code](../../src/qureddy/core/dns_score.py) selects one
+example per recommended action. The [CBOM exporter](../../src/qureddy/output/cbom_email.py)
+keeps those instructions in `qureddy:dns.report` and the measured factors
+in `qureddy:dns.policy_factors`. The [HTML and PDF template](../../third_party/breachsafe-pdf/template.html)
+shows the selected examples above the complete observation table.
+
+In **DNS observations**, match the owner and record type to the action.
+For example, an `answer` at `_dmarc.shop.test` can publish `p=reject`
+while its trust remains `indeterminate`. Check that TXT record and any
+alias target through the same validator. A `TLSA` error identifies the failed DNS
+lookup for a gateway. Retry that lookup before concluding the record
+is missing. See [how the seven controls earn credit](dns-score.md#a-zero-and-a-gap).
 
 ## Resolver selection
 
@@ -122,7 +180,27 @@ The finding carries zero email score weight. See
 ## How DNSSEC authenticates mail routes
 
 When a sender looks up a domain's mail servers, the MX records give the
-destinations. DNSSEC lets the sender's resolver verify who published them.
+destinations. DNSSEC lets the resolver check that the signed zone
+authorized those records. The hostname can suggest a gateway operator.
+
+```text
+shop.test.  IN  MX   0  filter.vendor.test.
+shop.test.  IN  MX  10  mail.provider.test.
+```
+
+A sender prefers the lower number. Here `filter.vendor.test` is the
+first choice and `mail.provider.test` is an alternative. The two lines
+describe delivery options. They cannot establish where the mailboxes
+live or which servers handled a particular message. Compare hostnames
+with the provider's documentation and confirm delivery in the receiving
+system's message trace. See [RFC 5321 §5.1](https://www.rfc-editor.org/rfc/rfc5321.html#section-5.1).
+
+To check current preferences, run `dig +dnssec example.org MX` with your
+own domain and a trusted validating resolver. `+dnssec` requests DNSSEC
+data. Check the resolver's `ad` flag [over a trusted channel](#authenticated-data).
+QuReddy's [MX publication](../../src/qureddy/scanners/common/dns_publication.py)
+stores digests of expected TLSA names. The `_25._tcp.` rows identify
+queried gateways, but their display order carries no MX preference.
 
 [![The resolver follows the root key to a parent DS, verifies the domain's DNSKEY set, then checks the signature on the MX records.](../diagrams/architecture/dnssec-chain.svg)](../diagrams/architecture/dnssec-chain.svg)
 
