@@ -32,8 +32,7 @@ adversary’s hands. For financial records, health information and other
 long-lived secrets, the [harvest now, decrypt later risk](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
 lasts as long as the information remains sensitive.
 
-[Read the Wire Trace](#read-the-four-connections-in-qureddy-app) ·
-[Compare the ServerHello fields](#read-the-serverhello-bytes) ·
+[Open the packet analysis](#3-when-a-quantum-adversary-can-defeat-rsa-and-x25519) ·
 [Hybrid required · 765 A (PDF)](../samples/tls/hybrid-required.pdf) ·
 [Hybrid optional · 689 B (PDF)](../samples/tls/hybrid-optional.pdf)
 
@@ -43,7 +42,6 @@ lasts as long as the information remains sensitive.
    - [A. How hybrid TLS protects a recording](#a-how-hybrid-tls-protects-a-recording)
    - [B. When the server accepts X25519 alone](#b-when-the-server-accepts-x25519-alone)
    - [Packet evidence from both listeners](#packet-evidence-from-both-listeners)
-   - [Read the four connections in QuReddy App](#read-the-four-connections-in-qureddy-app)
    - [What forward secrecy covers](#what-forward-secrecy-covers)
 2. [Where confidentiality fails](#2-where-confidentiality-fails)
    - [Passive collection on carrier networks](#passive-collection-on-carrier-networks)
@@ -59,7 +57,7 @@ lasts as long as the information remains sensitive.
    - [What a TLS metadata archive reveals](#what-a-tls-metadata-archive-reveals)
    - [Which requests crossed an exposed connection?](#which-requests-crossed-an-exposed-connection)
 5. [Measuring hybrid enforcement with QuReddy](#5-measuring-hybrid-enforcement-with-qureddy)
-   - [Three completed handshakes and one refusal](#three-completed-handshakes-and-one-refusal)
+   - [Two listeners, four handshakes](#two-listeners-four-handshakes)
    - [Compare the saved handshakes in TShark](#compare-the-saved-handshakes-in-tshark)
    - [Reading the X25519MLKEM768 report](#reading-the-x25519mlkem768-report)
 6. [TLS termination and the origin connection](#6-tls-termination-and-the-origin-connection)
@@ -74,11 +72,8 @@ A passive observer can copy encrypted traffic while both endpoints
 report success. Which records would remain confidential if the classical
 exchange failed? The lab compared two full handshakes on the same
 listener, each without a pre-shared key.
-The [lab capture](../samples/tls/tls-policy.pcap) contains **84 loopback
-packets** across four connection attempts. Three handshakes completed.
-The fourth ended in a fatal alert. The clients sent **zero application
-requests**. The diagrams extend those handshakes to illustrate what
-would happen to a request and a copy held by a passive observer.
+The packet capture records negotiation. The diagrams also illustrate
+how each connection would protect application traffic.
 
 ### A. How hybrid TLS protects a recording
 
@@ -155,58 +150,37 @@ the X25519-only client before it could send application data.
 
 ### Packet evidence from both listeners
 
-At the first listener, both clients connected. At the second, the hybrid
-client still connected and the classical client received an alert.
-The hybrid client acts as a control for availability on both ports.
+Both listeners selected **X25519MLKEM768** for the hybrid client.
+Compare the two rows where the client offered *X25519 alone*.
 
-| Listener | Hybrid client | X25519-only client |
+| Client offer | Server response | Result |
 | --- | --- | --- |
-| **4443** · hybrid preferred | 5 → 7 · accepted | 29 → 31 · **accepted** |
-| **4444** · hybrid required | 53 → 55 · accepted | 77 → 79 · **fatal alert** |
+| Frame 5 · Hybrid | Frame 7 · Hybrid | Accepted on 4443 |
+| Frame 29 · X25519 | Frame 31 · X25519 | **Accepted on 4443** |
+| Frame 53 · Hybrid | Frame 55 · Hybrid | Accepted on 4444 |
+| Frame 77 · X25519 | Frame 79 · Fatal alert 40 | **Rejected on 4444** |
 
-### Read the four connections in QuReddy App
+<details>
+<summary>Frames 7 and 31 · Compare the ServerHello bytes</summary>
 
-**Four ClientHellos, three ServerHellos.** Where did the fourth
-connection end? These screenshots follow the [saved lab capture](../samples/tls/tls-policy.pcap)
-in BreachSAFE QuReddy App’s Wire Trace viewer. We loaded a copy into
-an isolated run directory for offline review.
+[![Annotated bytes from two ServerHello records. Both select TLS 1.3 and TLS_AES_256_GCM_SHA384. At frame offset 115 the hybrid group is 11 ec and standalone X25519 is 00 1d.](../diagrams/explanation/tls-adversary-exposure.svg)](../diagrams/explanation/tls-adversary-exposure.svg)
 
-**1. Find the missing reply.** The `hello` filter shows seven of the 84
-packets. Pair each client port with the server reply in the opposite
-direction. The client on port **41194** sent frame **77** to the listener
-on **4444**. Its reply falls outside this filter.
+[Read the fields and offsets](#read-the-serverhello-bytes)
 
-[![QuReddy App Wire Trace filtered to seven hello packets. Frame 77 is the fourth Client Hello. Only three Server Hello rows appear.](../images/tls-wire-hellos.png)](../images/tls-wire-hellos.png)
+</details>
 
-**2. Match the return path.** The `alert` filter shows one row. Frame
-**79** travels from **4444** back to **41194**. That response rules out
-a timeout for this attempt.
+<details>
+<summary>Frames 29 → 31 and 77 → 79 · Compare acceptance and rejection</summary>
 
-[![Wire Trace shows frame 79 from localhost port 4444 to client port 41194. The alert is fatal and the description is Handshake Failure.](../images/tls-wire-alert.png)](../images/tls-wire-alert.png)
+[![Frames 5 and 7 show hybrid success on port 4443. Frames 29 and 31 show X25519 accepted. Frames 53 and 55 show hybrid success on port 4444. Frame 79 rejects the offer in frame 77.](../diagrams/explanation/tls-policy-frames.svg)](../diagrams/explanation/tls-policy-frames.svg)
 
-**3. Read the alert.** The expanded entry identifies TCP stream **3**,
-fatal severity **2** and [handshake failure **40**](https://www.rfc-editor.org/rfc/rfc9846.html#section-6.2).
-The server could not agree on acceptable parameters. The alert leaves
-the specific parameter unnamed.
+[Review the listener policies and alert](#two-listeners-four-handshakes)
 
-[![QuReddy App dissection of frame 79. The TLS record version is 0x0303. The two-byte alert reports fatal handshake failure, code 40.](../images/tls-wire-detail.png)](../images/tls-wire-detail.png)
+</details>
 
-**Why does Wire Trace say TLSv1.2?** The decoder displays the
-[record header’s legacy version](https://www.rfc-editor.org/rfc/rfc9846.html#section-5.1),
-`0x0303`. This attempt ended before a ServerHello selected a protocol
-version. Counting it as a successful TLS 1.2 connection would create
-a false finding.
-
-**4. Check what changed on the successful connections.** Frames **7**
-and **31** both show TLS 1.3, a length of **4,152 bytes** and the same
-summary. Their [selected groups differ](#read-the-serverhello-bytes).
-The words *Application Data* in those rows refer to the
-[outer record type](#where-the-visible-handshake-ends). Counting them
-as HTTP requests would also give the wrong result.
-
-The [listener comparison](#three-completed-handshakes-and-one-refusal) explains why
-the fourth connection failed. To establish who authorized the client’s group list, review
-[the client policy and change history](../masterclasses/tls-security.md#did-a-downgrade-occur).
+The [lab capture](../samples/tls/tls-policy.pcap) records the **offers,
+selections and alert**. The tap and application traffic in diagram B
+illustrate the threat model. The lab sent *no application requests*.
 
 ### What forward secrecy covers
 
@@ -331,9 +305,9 @@ Record **key transport** and **authentication** separately in the inventory.
 ### Read the ServerHello bytes
 
 [Download the four-stream PCAP](../samples/tls/tls-policy.pcap).
-All four connections used the server name `localhost`. The
-[Wire Trace overview](#read-the-four-connections-in-qureddy-app) pairs
-each offer with its reply. The file contains no key log.
+The capture contains **84 packets** from two TLS listeners on loopback,
+with SNI `localhost`. **Three handshakes completed.** The fourth ended in
+an alert. *No application requests were sent.* The file contains no key log.
 
 In Wireshark, decode TCP ports `4443` and `4444` as TLS if needed.
 Select the two replies with this display filter.
@@ -401,33 +375,22 @@ will need new credentials and which clients will need new trust anchors.
 
 ## 4. How to establish the scope of exposure
 
-**One classical handshake. How many sensitive requests crossed it?**
-The [lab trace](#read-the-four-connections-in-qureddy-app) gives an exact
-answer. The clients sent none. A production connection can carry many
-requests, and a gateway can reuse one origin connection for many clients.
-The incident team needs a request count and a confidentiality lifetime
-for each class of data.
-
-Two dates bound the risk for each record. The first is when it crossed
-the network. The second is when disclosure would cease to cause harm.
-A connection log can establish the first. The data owner supplies the
-second.
-
-<details>
-<summary>Historical example · Delayed access to diplomatic traffic</summary>
+**Start with what the adversary could retain.** An endpoint log can
+identify a connection that used X25519 alone. A packet archive may also
+contain the encrypted records. Determine how long those records must
+remain confidential and which network paths carried them.
 
 The [US National Archives](https://www.archives.gov/files/iwg/declassified-records/rg-263-cia-records/)
 holds translations of intercepted Soviet diplomatic telegrams. The
 [NSA’s VENONA history](https://www.nsa.gov/Helpful-Links/NSA-FOIA/Declassification-Transparency-Initiatives/Historical-Releases/Venona/)
-records nearly two years of analysis before the first successes.
-The delay still left intelligence analysts with material worth translating.
-
-</details>
+records nearly two years of analysis before the first successes. It
+illustrates why delayed access can still have intelligence value.
 
 ### What a TLS metadata archive reveals
 
-The [NDSS interception study](https://www.icir.org/vern/papers/tls-interception-ndss17.pdf#page=4) examined
-**4.36 billion connections** to a Firefox update
+In the
+[NDSS interception study](https://www.icir.org/vern/papers/tls-interception-ndss17.pdf#page=4),
+researchers observed **4.36 billion connections** to a Firefox update
 server from February 14 to 26, 2016. The authors compared observed hellos with
 those expected from the Firefox versions using the service.
 
@@ -448,24 +411,22 @@ independent evidence. Each percentage belongs to its own population.
 | Endpoint and gateway logs | Completed connections and their verified peers | Which requests traversed each leg unless the logs correlate them |
 
 Correlate **opaque request IDs** with both connection IDs at the gateway.
-[Classify each request once](../masterclasses/tls-security.md#75-count-each-request-once)
+[Classify each request once](../masterclasses/tls-security.md#7-establishing-assurance-across-the-infrastructure)
 as *verified*, *exposed* or *unresolved*. A confirmed prohibited exchange
 on any leg makes the request **exposed**, even if another leg lacks evidence.
 
-If a gateway itself was compromised, include the requests it handled
-during the compromise window in the investigation. Retain timestamps,
-route IDs and policy revisions. Exclude payloads, session secrets and
-authentication tokens from the inventory.
+A gateway with plaintext access changes the scope to the requests it
+handled during the exposure window. Exclude payloads, session secrets
+and authentication tokens from that inventory.
 
 ## 5. Measuring hybrid enforcement with QuReddy
 
-The server on **4444** refused one client and accepted another.
-The lab configuration explains the difference.
-Both listeners used the same ML-DSA-87 certificate and TLS 1.3 cipher
-suite, `TLS_AES_256_GCM_SHA384`. Port **4443** allowed standalone X25519.
-Port **4444** required X25519MLKEM768. Each client offered one group.
+The [lab PCAP](../samples/tls/tls-policy.pcap) records four independent
+client connections. Both listeners used the same ML-DSA-87 certificate,
+TLS 1.3 and `TLS_AES_256_GCM_SHA384`. Port 4443 allowed standalone
+X25519. Port 4444 required X25519MLKEM768. Each client offered one group.
 
-### Three completed handshakes and one refusal
+### Two listeners, four handshakes
 
 [![Frames 5 and 7 show hybrid success on port 4443. Frames 29 and 31 show X25519 accepted. Frames 53 and 55 show hybrid success on port 4444. Frame 79 rejects the offer in frame 77.](../diagrams/explanation/tls-policy-frames.svg)](../diagrams/explanation/tls-policy-frames.svg)
 
@@ -546,12 +507,6 @@ resumption state and time for each connection. Connection pooling can
 map many inbound requests to one outbound TLS session. Preserve that
 relationship when counting affected requests.
 
-A cached response raises another possibility. The edge can serve a
-request without opening an origin connection. In Cloudflare logs,
-[`OriginTLSKeyExchangeGroup = UNK`](../masterclasses/tls-security.md#73-interpret-missing-origin-evidence)
-also covers a fetch whose exchange is unknown. Confirm whether a fetch
-occurred before assigning a missing origin record to the incident.
-
 ## 7. Migration and acceptance criteria
 
 **Approve key establishment and authentication independently.** In
@@ -571,37 +526,25 @@ used ML-KEM-1024 and the signature used ML-DSA-87 under local trust.
 | Handle resumed sessions | Record [resumption](https://www.rfc-editor.org/rfc/rfc9846.html#section-2.2) and [early data](https://www.rfc-editor.org/rfc/rfc9846.html#section-2.3) separately. The early keys depend on the pre-shared key. A subsequent hybrid selection cannot protect bytes already sent. |
 | Investigate exceptions | Capture the client build, effective policy, owner, affected data class and retirement date. Repeat both controls after removal. |
 
-**Was the refusal deliberate?** A timeout leaves that question open.
-A fatal alert alongside a successful approved handshake narrows the
-cause. Confirm the rejection reason against the listener policy or
-the server log.
-
-A successful exchange check can also hide a failed identity check. In
-a [separate lab assessment](../masterclasses/tls-security.md#76-a-higher-score-with-a-failed-trust-check),
-the listener refused X25519 and scored **710 B+**. The client still
-could not verify the chain. Keep the trust decision open until an
-intended client authenticates the service.
+A **timeout** leaves the control *unresolved*. A fatal alert alongside a
+successful approved handshake narrows the cause. Confirm the server’s
+policy or rejection log before attributing a production failure to a
+specific group.
 
 ## 8. Continuous verification
 
-**Cloudflare reported that 99.2% of its post-quantum TLS 1.3
-connections to the studied origins completed without a retry.** An
-adoption dashboard that displays 99.2% would give the wrong answer.
-The [rollout report](https://blog.cloudflare.com/automatic-key-exchange-for-origins/)
-used a different population for each measurement.
+**Measure how often the service actually selects a hybrid group.**
+[Cloudflare’s origin rollout](https://blog.cloudflare.com/automatic-key-exchange-for-origins/)
+shows how easily two deployment figures can be mistaken for the
+share of connections using hybrid key exchange.
 
 [![Cloudflare initially preferred X25519 for about 64 percent of domains, X25519MLKEM768 for 33 percent and other classical curves for 3 percent. Among post-quantum TLS 1.3 origin connections, 99.2 percent completed without a retry.](../diagrams/explanation/tls-origin-rollout.svg)](../diagrams/explanation/tls-origin-rollout.svg)
 
-| Published observation | Population | What changed |
-| --- | --- | --- |
-| About **33%** preferred X25519MLKEM768 | Domains in the initial rollout | Cloudflare selected a hybrid preference for about one domain in three. |
-| About **25 billion → 45 billion** per day | Post-quantum connections to the studied origins | Daily volume grew by roughly 20 billion connections. |
-| **0% → 99.2%** completed without a retry | Post-quantum TLS 1.3 connections to those origins | Almost all completed without a `HelloRetryRequest`, saving a round trip. |
-
-Measure each connection leg over the same interval. Count pure
-post-quantum groups separately from hybrid groups. To estimate
-the effect on confidential data, switch the unit from handshakes
-to requests.
+The **33%** figure counted domains with a hybrid preference. **99.2%**
+counted connections already using post-quantum TLS 1.3 that completed
+without a `HelloRetryRequest`. To measure actual adoption, use one
+reporting interval and count completed handshakes by selected group.
+Track *pure post-quantum* groups separately from *hybrid* groups.
 
 ### Measuring usage and retest coverage
 
@@ -624,9 +567,3 @@ Treat a **newly accepted prohibited group** as a regression even if the
 primary handshake still selects X25519MLKEM768. Repeat both controls
 after client, certificate, proxy or routing changes. A timeout reduces
 coverage and leaves that listener’s status unresolved.
-
-Return to the [four lab attempts](#packet-evidence-from-both-listeners).
-Both listeners accepted the hybrid client. Counting only successful
-hybrid checks gives **2 of 2**. Counting listeners that also refused
-the X25519-only client gives **1 of 2**. The second measure identifies
-the policy difference that the first one misses.

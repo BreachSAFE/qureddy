@@ -48,7 +48,7 @@ protected connection the service will accept**. Then measure how often
 requests use that connection and how long the information must stay
 confidential.
 
-[QuReddy App · Wire Trace](../concepts/why-hybrid-pq.md#read-the-four-connections-in-qureddy-app) ·
+[QuReddy App · Wire Trace](#qureddy-app-wire-trace) ·
 [PQC lab PDF · 820 A+](../samples/tls/pqc-lab.pdf) ·
 [Cloudflare Research PDF · 600 C](../samples/tls/pq.cloudflareresearch.com.pdf) ·
 [BadSSL PDF · 398 F](../samples/tls/badssl.com.pdf) ·
@@ -97,6 +97,7 @@ confidential.
   - [B6. Enforce the policy on the server](#b6-enforce-the-policy-on-the-server)
 - [Did a downgrade occur?](#did-a-downgrade-occur)
 - [Wire evidence](#wire-evidence)
+- [QuReddy App Wire Trace](#qureddy-app-wire-trace)
 - [When a proxy stalls during negotiation](#when-a-proxy-stalls-during-negotiation)
 - [Resumption and early data](#resumption-and-early-data)
 - [Cloudflare Research and classical fallback](#cloudflare-research-and-classical-fallback)
@@ -588,7 +589,7 @@ whether the same service requires it.
 
 **The second client connected on its first attempt.** It verified
 the same ML-DSA-87 identity as the first client. Both connections
-used TLS 1.3 and AES-256-GCM. In the [Wire Trace packet list](../concepts/why-hybrid-pq.md#read-the-four-connections-in-qureddy-app),
+used TLS 1.3 and AES-256-GCM. In the [Wire Trace packet list](#qureddy-app-wire-trace),
 even the two server replies have the same length, **4,152 bytes**.
 
 The difference is in the server’s selection. **Frame 7** includes
@@ -707,7 +708,7 @@ the time it connected, and what did it actually offer?
    Record the first and last affected requests, the data classes they
    carried and any gaps in coverage. An alert before a request belongs
    in the compatibility assessment.
-5. **Verify the repair.** In the [second listener test](../concepts/why-hybrid-pq.md#three-completed-handshakes-and-one-refusal),
+5. **Verify the repair.** In the [second listener test](../concepts/why-hybrid-pq.md#two-listeners-four-handshakes),
    client A connected and B received alert 40. That closes the tested
    X25519-only path. Check [other permitted classical groups](#a-rejected-x25519-connection-still-leaves-a-question)
    before approving the listener.
@@ -732,6 +733,36 @@ TLS 1.3 retains `0x0303` in
 The suite `TLS_AES_256_GCM_SHA384` specifies record protection and
 the hash used by the TLS key schedule. Read the group separately in
 the [IANA TLS registries](https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml).
+
+### QuReddy App Wire Trace
+
+**Four ClientHellos. Three ServerHellos.** The fourth
+connection ends in an alert. In QuReddy App, the `hello` filter shows
+seven packets from the [saved loopback capture](../samples/tls/tls-policy.pcap).
+Frame **77** is the last ClientHello, from port **41194** to **4444**.
+
+[![Wire Trace shows four ClientHellos and three ServerHellos. The last client uses port 41194.](../images/tls-wire-hellos.png)](../images/tls-wire-hellos.png)
+
+<details>
+<summary>Follow the reply to port 41194 and read the alert</summary>
+
+The `alert` filter shows the return path. In frame **79**, the listener
+on **4444** replied to **41194** on the same TCP stream.
+
+[![Wire Trace shows a single alert from port 4444 to port 41194 in frame 79.](../images/tls-wire-alert.png)](../images/tls-wire-alert.png)
+
+The decoder shows **fatal** severity and [handshake failure, code 40](https://www.rfc-editor.org/rfc/rfc9846.html#section-6.2).
+The peers failed to agree on security parameters. The alert leaves the
+specific parameter unnamed. The controlled [listener comparison](../concepts/why-hybrid-pq.md#two-listeners-four-handshakes)
+supplies that context.
+
+[![Frame 79 on TCP stream 3 shows a two-byte alert with severity 2 and description 40.](../images/tls-wire-detail.png)](../images/tls-wire-detail.png)
+
+The record header contains the [legacy version](https://www.rfc-editor.org/rfc/rfc9846.html#section-5.1)
+`0x0303`. This stream ended before the server selected a protocol version.
+Exclude it from counts of successful TLS 1.2 connections.
+
+</details>
 
 ### When a proxy stalls during negotiation
 
