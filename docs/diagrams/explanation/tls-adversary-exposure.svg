@@ -2,9 +2,9 @@
 SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="966" viewBox="0 0 1200 966" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
-<title id="title">What the adversary can read</title>
-<desc id="desc">Assume a nation-state adversary has archived full handshakes and can defeat RSA and X25519. In sessions without pre-shared keys, RSA key transport and standalone X25519 expose recorded TLS plaintext. X25519MLKEM768 protects those recordings while ML-KEM and symmetric protection hold. A forged RSA signature can still threaten the identity of a peer on a new connection.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1070" viewBox="0 0 1200 1070" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">TLS ServerHello frames 7 and 31, byte by byte</title>
+<desc id="desc">Two ServerHello records select TLS 1.3 and TLS_AES_256_GCM_SHA384. At decimal frame offset 115, frame 7 carries 11 ec for X25519MLKEM768 and frame 31 carries 00 1d for X25519. Public share lengths are 1,120 and 32 bytes. A compatibility record and an encrypted record follow each hello.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -45,82 +45,8 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <stop offset="1" stop-color="#fff" stop-opacity="0"/>
 </radialGradient>
 <mask id="gridMask">
-<rect width="1200" height="966" fill="url(#fade)"/>
+<rect width="1200" height="1070" fill="url(#fade)"/>
 </mask>
-<radialGradient id="alarm">
-  <stop stop-color="#ec6557" stop-opacity=".31"/>
-  <stop offset="1" stop-color="#f16467" stop-opacity="0"/>
-</radialGradient>
-<linearGradient id="hood" x1="0" x2="1" y1="0" y2=".35">
-  <stop stop-color="#a4434b"/><stop offset=".44" stop-color="#652d3e"/>
-  <stop offset="1" stop-color="#281f31"/>
-</linearGradient>
-<g id="adversary">
-  <ellipse cy="-13" rx="146" ry="132" fill="url(#alarm)"/>
-  <g stroke="#fc9384" stroke-width="2.7">
-    <path d="M-100 61 -89 21Q-87 14 -76 9L-44 -6 44 -6 76 9Q87 14 89 21L100 61 70 74H-70Z" fill="url(#hood)"/>
-    <path d="M-54 6 -41 -63Q-37 -80 -12 -92Q0 -99 12 -92Q37 -80 41 -63L54 6 0 34Z" fill="url(#hood)"/>
-    <path d="M-42 -16Q-42 -36 -28 -45L0 -61 28 -45Q42 -36 42 -16L15 17H-15Z" fill="#100f18" stroke="#a24d59"/>
-    <path d="M-38 -35 -22 -49 0 -61 22 -49 38 -35" fill="none"/>
-    <path d="M-27 -26 -8 -21M27 -26 8 -21" fill="none" stroke="#ffb398" stroke-width="4"/>
-    <path d="M-73 20H73L62 83H-62Z" fill="#241d2b"/>
-    <path d="M-90 83H90L80 91H-80Z" fill="#643241"/>
-  </g>
-  <path d="M-24 52Q0 28 24 52Q0 76 -24 52Z" stroke="#ff9184" stroke-width="3.2" fill="#311e2e"/>
-  <circle cy="52" r="7" fill="#ffad96"/>
-</g>
-<linearGradient id="brass" x2="1" y2="0">
-  <stop stop-color="#663f2a"/><stop offset=".19" stop-color="#b47a45"/>
-  <stop offset=".4" stop-color="#f8c980"/><stop offset=".68" stop-color="#ab6c3d"/>
-  <stop offset="1" stop-color="#634332"/>
-</linearGradient>
-<g id="plate" stroke="#f5c885" stroke-width="1.5">
-  <path d="M-92 0v9a92 21 0 0 0 184 0V0" fill="url(#brass)"/>
-  <ellipse rx="92" ry="21" fill="#51392c"/>
-  <ellipse rx="74" ry="16" fill="none" stroke="#bb824e"/>
-  <ellipse rx="40" ry="8" fill="#251c19" stroke="#dba769"/>
-</g>
-<g id="cooler">
-  <ellipse cy="103" rx="135" ry="37" fill="url(#shade)"/>
-  <g fill="none" stroke-linecap="square">
-    <path d="M-75 -76V20M-62 -76V52M-47 -76V66M75 -76V20M62 -76V52M47 -76V66" stroke="#ab9178" stroke-width="5"/>
-    <path d="M-31 -76V77M-21 -76V77M31 -76V77M21 -76V77M-6 -76V101M6 -76V101" stroke="#8f6645" stroke-width="5"/>
-    <path d="M-75 -62Q-98 -48 -69 -28M-57 -14Q-85 -5 -48 26M75 -62Q98 -48 69 -28M57 -14Q85 -5 48 26M-39 24Q-65 55 -29 65M39 24Q65 55 29 65" stroke="#f7c782" stroke-width="2.1"/>
-  </g>
-  <use href="#plate" transform="translate(0 93) scale(.2)"/>
-  <use href="#plate" transform="translate(0 64) scale(.56)"/>
-  <use href="#plate" transform="translate(0 20) scale(.78)"/>
-  <use href="#plate" transform="translate(0 -29) scale(.94)"/>
-  <use href="#plate" transform="translate(0 -83) scale(1.1)"/>
-</g>
-<g id="drive" stroke="#6789a1" stroke-width="1.5">
-  <path d="M-114 -8 0 -63 114 -8V22L0 77 -114 22Z" fill="url(#r)"/>
-  <path d="M-114 -8 0 47V77L-114 22Z" fill="url(#l)"/>
-  <path d="M-114 -8 0 -63 114 -8 0 47Z" fill="url(#top)"/>
-  <path d="M-100 14l13 6M-73 27l7 3M-52 37l7 3" fill="none" stroke="#80e0d3" stroke-width="4"/>
-  <path d="M16 51l65 -31M16 59l65 -31" stroke="#93b5cd" stroke-width="2"/>
-</g>
-<g id="store">
-  <ellipse cy="92" rx="160" ry="58" fill="url(#shade)"/>
-  <use href="#drive" transform="translate(0 31)"/>
-  <use href="#drive" transform="translate(0 -6)"/>
-  <use href="#drive" transform="translate(0 -43)"/>
-  <path d="M-21 -69V-83A21 21 0 0 1 21 -83V-69" fill="none" stroke="#a1cefd" stroke-width="7"/>
-  <rect x="-33" y="-72" width="66" height="51" rx="8" fill="#16222f" stroke="#a1cefd" stroke-width="3"/>
-  <path d="M0 -52v12" stroke="#a1cefd" stroke-width="7"/>
-</g>
-<g id="lock" stroke="currentColor" stroke-width="3.5">
-  <rect x="-25" y="-3" width="50" height="36" rx="7" fill="#152130"/>
-  <path d="M0 11v8" stroke-width="5"/>
-</g>
-<g id="lost" color="#ff9184">
-  <use href="#lock"/>
-  <path d="M-15 -5V-20a15 15 0 0 1 30 0" fill="none" stroke="currentColor" stroke-width="5"/>
-</g>
-<g id="kept" color="#78dacc">
-  <use href="#lock"/>
-  <path d="M-15 -5V-16a15 15 0 0 1 30 0V-5" fill="none" stroke="currentColor" stroke-width="5"/>
-</g>
 </defs>
 <style>
   text {font: 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill:#e9f0f7}
@@ -134,47 +60,76 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
   .green {fill:#78dacc}
   .gold {fill:#ffc069}
   .red {fill:#ff9184}
+  .bytes, .code {font-family:Menlo,Consolas,monospace;font-weight:600}
+  .bytes {font-size:26px}
+  .code {font-size:23px}
+  .muted {fill:#a6bed0}
+  .hair {fill:none;stroke:#3b5162;stroke-width:1.8}
 </style>
-<rect width="1200" height="966" rx="20" fill="#0b1016"/>
-<ellipse cx="600" cy="483" rx="786" ry="714" fill="url(#vign)"/>
-<rect width="1200" height="966" fill="url(#grid)" mask="url(#gridMask)"/>
+<rect width="1200" height="1070" rx="20" fill="#0b1016"/>
+<ellipse cx="600" cy="535" rx="786" ry="791" fill="url(#vign)"/>
+<rect width="1200" height="1070" fill="url(#grid)" mask="url(#gridMask)"/>
 <text x="38" y="48" class="cap green">BREACHSAFE / QUREDDY</text>
-<text x="1162" y="48" class="cap blue" text-anchor="end">QUANTUM THREAT SCENARIO</text>
-<text x="36" y="107" class="title">What the adversary can read</text>
+<text x="1162" y="48" class="cap blue" text-anchor="end">TLS-POLICY.PCAP   /   SERVERHELLO</text>
+<text x="36" y="107" class="title">The same cipher suite, two different key shares</text>
 <path d="M38 138H1162" stroke="#394857" stroke-width="2"/>
-<g transform="translate(600 275)">
-  <g stroke="#ac5455" fill="none" opacity=".66">
-    <circle r="115" stroke-dasharray="2 9" stroke-width="3"/>
-    <circle r="126" stroke-dasharray="72 24 0 300" stroke-width="2"/>
-    <path d="M-250 0H-112M250 0H112" stroke-width="2"/>
-    <path d="M-236 -8H-188M236 -8H188" stroke-width="2"/>
-  </g>
-  <use href="#store" transform="translate(-390 0) scale(.92)"/>
-  <use href="#adversary" transform="scale(1.07)"/>
-  <use href="#cooler" transform="translate(390 0) scale(.92)"/>
-</g>
-<g text-anchor="middle">
-  <text x="210" y="432" class="cap blue">TRAFFIC ARCHIVE</text>
-  <text x="600" y="432" class="cap red">NATION-STATE ADVERSARY</text>
-  <text x="990" y="432" class="cap gold">ASSUMED CAPABILITY</text>
-  <text x="210" y="467" class="sub">Years of recorded sessions</text>
-  <text x="600" y="467" class="sub">Targets bank customers</text>
-  <text x="990" y="467" class="sub">Defeats RSA and X25519</text>
-</g>
-<path d="M38 501H1162M38 815H1162" stroke="#43556a" stroke-width="2"/>
-<text x="38" y="546" class="cap blue">RECORDED CONNECTION</text>
-<text x="677" y="546" class="cap blue">CONFIDENTIALITY IN THIS SCENARIO</text>
-<path d="M38 640H1162M38 721H1162" stroke="#293e51" stroke-width="1.8"/>
-<use href="#lost" transform="translate(71 600) scale(.8)"/>
-<use href="#lost" transform="translate(71 681) scale(.8)"/>
-<use href="#kept" transform="translate(71 762) scale(.8)"/>
-<text x="126" y="610" class="name">TLS 1.2  ·  RSA key transport</text>
-<text x="126" y="691" class="name">TLS 1.3  ·  X25519 alone</text>
-<text x="126" y="772" class="name">TLS 1.3  ·  X25519MLKEM768</text>
-<text x="677" y="610" class="name red">Recorded traffic exposed</text>
-<text x="677" y="691" class="name red">Recorded traffic exposed</text>
-<text x="677" y="772" class="name green">Protected while ML-KEM holds</text>
-<text x="38" y="862" class="cap gold">NEW CONNECTIONS  /  SERVER IDENTITY</text>
-<text x="38" y="906" class="name">A client that accepts a forged RSA signature as proof of identity can send</text>
-<text x="38" y="941" class="name">new data to an impostor even over hybrid TLS.</text>
+<text x="38" y="186" class="cap blue">FRAME OFFSET</text>
+<text x="327" y="186" class="cap green">FRAME 7   /   STREAM 0</text>
+<text x="776" y="186" class="cap gold">FRAME 31   /   STREAM 1</text>
+<path d="M38 206H1162M38 522H1162" class="hair"/>
+<path d="M289 221V505M734 221V505" class="hair"/>
+<text x="40" y="241" class="code muted">+056</text>
+<text x="137" y="241" class="sub">TLS record</text>
+<text x="327" y="241" class="bytes ">16 03 03 04 9a</text>
+<text x="776" y="241" class="bytes ">16 03 03 00 5a</text>
+<text x="40" y="283" class="code muted">+061</text>
+<text x="137" y="283" class="sub">Hello</text>
+<text x="327" y="283" class="bytes ">02 00 04 96</text>
+<text x="776" y="283" class="bytes ">02 00 00 56</text>
+<text x="40" y="325" class="code muted">+065</text>
+<text x="137" y="325" class="sub">Legacy</text>
+<text x="327" y="325" class="bytes ">03 03</text>
+<text x="776" y="325" class="bytes ">03 03</text>
+<text x="40" y="367" class="code muted">+100</text>
+<text x="137" y="367" class="sub">Cipher</text>
+<text x="327" y="367" class="bytes blue">13 02</text>
+<text x="776" y="367" class="bytes blue">13 02</text>
+<text x="40" y="409" class="code muted">+109</text>
+<text x="137" y="409" class="sub">Version</text>
+<text x="327" y="409" class="bytes blue">03 04</text>
+<text x="776" y="409" class="bytes blue">03 04</text>
+<rect x="32" y="422" width="1132" height="41" rx="6" fill="#1b3040"/>
+<text x="40" y="451" class="code muted">+115</text>
+<text x="137" y="451" class="sub">Group</text>
+<text x="327" y="451" class="bytes green">11 ec</text>
+<text x="776" y="451" class="bytes gold">00 1d</text>
+<text x="40" y="493" class="code muted">+117</text>
+<text x="137" y="493" class="sub">Length</text>
+<text x="327" y="493" class="bytes green">04 60   ·   1,120 B</text>
+<text x="776" y="493" class="bytes gold">00 20   ·   32 B</text>
+<text x="38" y="569" class="cap blue">EXTENSION 51  /  KEY_SHARE  /  START OF PUBLIC SHARE AT OFFSET 119</text>
+<text x="38" y="618" class="name green">7</text>
+<text x="105" y="618" class="group green">X25519MLKEM768</text>
+<rect x="380" y="583" width="728" height="50" rx="5" fill="#153d3b" stroke="#78dacc" stroke-width="2"/>
+<rect x="1111" y="583" width="21" height="50" rx="3" fill="#ffc069"/>
+<text x="744" y="616" class="code green" text-anchor="middle">ML-KEM ciphertext  ·  1,088 B</text>
+<text x="38" y="684" class="name gold">31</text>
+<text x="105" y="684" class="group gold">X25519</text>
+<rect x="380" y="650" width="21" height="50" rx="3" fill="#ffc069"/>
+<text x="425" y="683" class="code gold">X25519 share  ·  32 B</text>
+<path d="M1122 640V674H782" fill="none" stroke="#ffc069" stroke-width="2"/>
+<circle cx="782" cy="674" r="4" fill="#ffc069"/>
+<path d="M38 738H1162" class="hair"/>
+<text x="38" y="789" class="cap blue">NEXT RECORDS  /  SAME TCP SEGMENT</text>
+<text x="38" y="842" class="code green">7</text>
+<text x="105" y="842" class="code">+1239  14 03 03 00 01 01</text>
+<text x="609" y="842" class="code">+1245  17 03 03 00 17</text>
+<text x="38" y="887" class="code gold">31</text>
+<text x="105" y="887" class="code">+0151  14 03 03 00 01 01</text>
+<text x="609" y="887" class="code">+0157  17 03 03 00 21</text>
+<text x="105" y="930" class="sub">Compatibility ChangeCipherSpec</text>
+<text x="609" y="930" class="sub">Protected record · outer type 23</text>
+<path d="M38 963H1162" class="hair"/>
+<text x="38" y="1007" class="name">Both sessions select TLS 1.3 (03 04) and TLS_AES_256_GCM_SHA384 (13 02).</text>
+<text x="38" y="1046" class="sub">Offsets are decimal from frame start. Hex values show selected fields in this capture only.</text>
 </svg>

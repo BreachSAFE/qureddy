@@ -109,11 +109,16 @@ or open a specific piece of evidence.
 | [One delivery, two cryptographic risks](explanation/delivery-risks.svg) | [Harvest now, decrypt later](../concepts/hndl.md#2-read-a-real-delivery-report) |
 | [Two scans of the same directory](explanation/directory-inventories.svg) | [Directory inventories](../concepts/architecture.md#1-how-a-scan-reaches-a-report) |
 | [Where endpoint data enters the report](explanation/protocol-boundary.svg) | [Threat model and scope](../concepts/threat-model.md#4-target-assumptions) |
-| [Inside a hybrid TLS session](explanation/hybrid-session.svg) | [How hybrid key exchange protects TLS traffic](../concepts/why-hybrid-pq.md#1-why-combine-two-mechanisms) |
+| [Inside a hybrid TLS session](explanation/hybrid-session.svg) | [How hybrid key exchange protects TLS traffic](../concepts/why-hybrid-pq.md#7-migration-and-acceptance-criteria) |
 | [Same AES cipher, different quantum exposure](explanation/tls-record-protection.svg) | [How TLS keys protect recorded traffic](../masterclasses/tls-security.md#3-tls-key-establishment-and-forward-secrecy) |
 | [HTTPS interception in Kazakhstan](explanation/tls-interception-measurements.svg) | [What researchers measured from two locations](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails) |
-| [Where TLS confidentiality fails](explanation/tls-client-trust.svg) | [Client compromise, tampering and trusted interception](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails) |
-| [What the adversary can read](explanation/tls-adversary-exposure.svg) | [Recorded transactions and the risk to new payments](../concepts/why-hybrid-pq.md#3-if-a-quantum-adversary-can-defeat-rsa-and-x25519) |
+| [One service, four connection paths](explanation/tls-client-trust.svg) | [Direct TLS, fiber collection, interception and restricted clients](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails) |
+| [TLS interception at both endpoints](explanation/tls-interception-peers.svg) | [Certificate and ClientHello observations](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails) |
+| [ServerHello byte comparison](explanation/tls-adversary-exposure.svg) | [Frames 7 and 31](../concepts/why-hybrid-pq.md#read-the-serverhello-bytes) |
+| [Protected record header](explanation/tls-record-boundary.svg) | [Where the visible handshake ends](../concepts/why-hybrid-pq.md#where-the-visible-handshake-ends) |
+| [Historical HTTPS interception measurements](explanation/tls-interception-cohorts.svg) | [How to establish the scope of exposure](../concepts/why-hybrid-pq.md#4-how-to-establish-the-scope-of-exposure) |
+| [Four handshakes and two listener policies](explanation/tls-policy-frames.svg) | [Inspect the capture with Wireshark](../concepts/why-hybrid-pq.md#5-measuring-hybrid-enforcement-with-qureddy) |
+| [Origin preferences and handshake retries](explanation/tls-origin-rollout.svg) | [Continuous verification](../concepts/why-hybrid-pq.md#8-continuous-verification) |
 
 ## Reference
 

@@ -31,7 +31,7 @@ check that client’s connection record.
 | Which policy applies to a message? | [Inherited policy and signatures](email-policy.md) |
 | How did a configuration change affect TLS? | [TLS and STARTTLS comparisons](../reports/compare-scans.md#3-compare-three-postgresql-configurations) |
 | What changes when a signed message is available? | [Mail policy, signatures and transport](../masterclasses/email-security.md#1-choose-the-evidence) |
-| When can a compromised client expose AES-encrypted traffic? | [Client trust, downgrade evidence and the scope of exposure](why-hybrid-pq.md#2-where-confidentiality-fails) |
+| When can a compromised client expose AES-encrypted traffic? | [TLS paths, trust boundaries and packet evidence](why-hybrid-pq.md#2-where-confidentiality-fails) |
 | How do fallback paths affect a TLS result? | [Harvest now, decrypt later](hndl.md) and [hybrid key exchange](why-hybrid-pq.md) |
 | How does evidence become an assessment? | [Posture and status](posture-status-model.md) and [scoring methods](../reports/quscore-methods.md) |
 | How does a report preserve evidence? | [CBOM design](cbom-design.md) and [Markdown report design](markdown-output-architecture.md) |

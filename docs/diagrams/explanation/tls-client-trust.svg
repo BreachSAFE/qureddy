@@ -2,9 +2,9 @@
 SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1040" viewBox="0 0 1200 1040" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
-<title id="title">Where TLS confidentiality fails</title>
-<desc id="desc">Four distinct TLS 1.3 cases. Application compromise exposes local plaintext. Correct verification detects an altered handshake between honest peers. An adversary controls client policy. The server accepts an X25519-only session and the recorded traffic lacks hybrid protection. A trusted proxy handles plaintext between two TLS sessions.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1210" viewBox="0 0 1200 1210" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">One service, four views of the connection</title>
+<desc id="desc">Direct TLS has one transcript. A passive fiber tap adds a copy of the encrypted stream. A trusted TLS intermediary terminates two connections and sees the TLS payload. In the lab an X25519-only client negotiates a classical exchange in frames 29 and 31.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -45,7 +45,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <stop offset="1" stop-color="#fff" stop-opacity="0"/>
 </radialGradient>
 <mask id="gridMask">
-<rect width="1200" height="1040" fill="url(#fade)"/>
+<rect width="1200" height="1210" fill="url(#fade)"/>
 </mask>
 <g id="client">
 <ellipse cx="0" cy="10" rx="197.12" ry="104.72" fill="url(#shade)" stroke="none" stroke-width="1"/>
@@ -302,47 +302,20 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <path d="M40 19H-34l17 -16M-34 19l17 16" fill="none" stroke="#ffc069" stroke-width="7"/>
   </g>
 </g>
-<g id="link" fill="none">
-  <path d="M-143 0H143" stroke="#344959" stroke-width="19"/>
-  <path d="M-143 0H143" stroke="#101920" stroke-width="15"/>
-  <path d="M-139 0H139" stroke="currentColor" opacity=".37" stroke-width="4"/>
-  <path d="M-126 0h33m111 0h23m13 0h20" stroke="currentColor" stroke-width="5"/>
-  <path d="M-12 -12 0 0 -12 12M5 -12 17 0 5 12" stroke="#0c1219" stroke-width="11"/>
-  <path d="M-12 -12 0 0 -12 12M5 -12 17 0 5 12" stroke="currentColor" stroke-width="5"/>
+<g id="pair">
+  <use href="#client" transform="translate(104 30) scale(.5)"/>
+  <use href="#server" transform="translate(614 31) scale(.46)"/>
 </g>
-<g id="ends">
-  <use href="#client" transform="translate(111 40) scale(.48)"/>
-  <use href="#server" transform="translate(491 38) scale(.47)"/>
+<g id="fiber" fill="none">
+  <path d="M148 0H556" stroke="#2e4657" stroke-width="17"/>
+  <path d="M148 0H556" stroke="#090f16" stroke-width="12"/>
+  <path d="M148 0H556" stroke="currentColor" stroke-width="3"/>
+  <path d="M196 -9l12 9 -12 9M502 -9l12 9 -12 9" stroke="currentColor" stroke-width="5"/>
 </g>
-<g id="fault">
-  <circle r="22" fill="#402325" stroke="#ff9184" stroke-width="2"/>
-  <path d="M-7 -7 7 7M-7 7 7 -7" stroke="#ff9184" stroke-width="4"/>
-</g>
-<radialGradient id="alarm">
-  <stop stop-color="#ec6557" stop-opacity=".31"/>
-  <stop offset="1" stop-color="#f16467" stop-opacity="0"/>
-</radialGradient>
-<linearGradient id="hood" x1="0" x2="1" y1="0" y2=".35">
-  <stop stop-color="#a4434b"/><stop offset=".44" stop-color="#652d3e"/>
-  <stop offset="1" stop-color="#281f31"/>
-</linearGradient>
-<g id="adversary">
-  <ellipse cy="-13" rx="146" ry="132" fill="url(#alarm)"/>
-  <g stroke="#fc9384" stroke-width="2.7">
-    <path d="M-100 61 -89 21Q-87 14 -76 9L-44 -6 44 -6 76 9Q87 14 89 21L100 61 70 74H-70Z" fill="url(#hood)"/>
-    <path d="M-54 6 -41 -63Q-37 -80 -12 -92Q0 -99 12 -92Q37 -80 41 -63L54 6 0 34Z" fill="url(#hood)"/>
-    <path d="M-42 -16Q-42 -36 -28 -45L0 -61 28 -45Q42 -36 42 -16L15 17H-15Z" fill="#100f18" stroke="#a24d59"/>
-    <path d="M-38 -35 -22 -49 0 -61 22 -49 38 -35" fill="none"/>
-    <path d="M-27 -26 -8 -21M27 -26 8 -21" fill="none" stroke="#ffb398" stroke-width="4"/>
-    <path d="M-73 20H73L62 83H-62Z" fill="#241d2b"/>
-    <path d="M-90 83H90L80 91H-80Z" fill="#643241"/>
-  </g>
-  <path d="M-24 52Q0 28 24 52Q0 76 -24 52Z" stroke="#ff9184" stroke-width="3.2" fill="#311e2e"/>
-  <circle cy="52" r="7" fill="#ffad96"/>
-</g>
-<g id="affected">
-  <use href="#adversary" transform="translate(110 7) scale(.72)"/>
-  <use href="#server" transform="translate(491 38) scale(.47)"/>
+<g id="retained">
+  <use href="#appliance" y="4" color="#ff9184"/>
+  <use href="#appliance" y="-34" color="#ff9184"/>
+  <path d="M-49 -42 0 -16 49 -42M-49 -25 0 1 49 -25" fill="none" stroke="#ff9184" stroke-width="5"/>
 </g>
 </defs>
 <style>
@@ -358,55 +331,74 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
   .gold {fill:#ffc069}
   .red {fill:#ff9184}
 </style>
-<rect width="1200" height="1040" rx="20" fill="#0b1016"/>
-<ellipse cx="600" cy="520" rx="786" ry="769" fill="url(#vign)"/>
-<rect width="1200" height="1040" fill="url(#grid)" mask="url(#gridMask)"/>
+<rect width="1200" height="1210" rx="20" fill="#0b1016"/>
+<ellipse cx="600" cy="605" rx="786" ry="895" fill="url(#vign)"/>
+<rect width="1200" height="1210" fill="url(#grid)" mask="url(#gridMask)"/>
 <text x="38" y="48" class="cap green">BREACHSAFE / QUREDDY</text>
-<text x="1162" y="48" class="cap blue" text-anchor="end">TLS 1.3  /  CLIENT TRUST</text>
-<text x="36" y="107" class="title">Where TLS confidentiality fails</text>
+<text x="1162" y="48" class="cap blue" text-anchor="end">TLS 1.3   /   TRUST BOUNDARIES</text>
+<text x="36" y="107" class="title">One service, four views of the connection</text>
 <path d="M38 138H1162" stroke="#394857" stroke-width="2"/>
-<path d="M38 357H1162M38 565H1162M38 773H1162" stroke="#35495b" stroke-width="1.8"/>
-<g transform="translate(0 236)">
-  <use href="#link" transform="translate(301 7) scale(.99 1)" color="#78dacc"/>
-  <use href="#affected"/>
-  <text x="302" y="-30" class="cap green" text-anchor="middle">HYBRID TLS</text>
-  <text x="302" y="80" class="cap red" text-anchor="middle">LOCAL PLAINTEXT</text>
-  <text x="598" y="-48" class="cap red">01  /  ENDPOINT COMPROMISE</text>
-  <text x="598" y="-7" class="name">The adversary sees plaintext.</text>
-  <text x="598" y="32" class="sub">A compromised app sees requests before</text>
-  <text x="598" y="65" class="sub">encryption and replies after decryption.</text>
+<path d="M38 359H1162M38 676H1162M38 934H1162" stroke="#35495b" stroke-width="2"/>
+<path d="M695 163V1182" stroke="#314859" stroke-dasharray="4 8" stroke-width="2"/>
+<g transform="translate(0 243)">
+  <use href="#fiber" color="#78dacc"/>
+  <use href="#pair"/>
+  <g text-anchor="middle">
+    <text x="354" y="-32" class="group green">X25519MLKEM768</text>
+    <text x="354" y="50" class="cap blue">CLIENT ↔ SERVICE</text>
+  </g>
+  <text x="726" y="-58" class="cap green">01 / DIRECT TLS</text>
+  <text x="726" y="-15" class="name">One authenticated session</text>
+  <text x="726" y="27" class="sub">The client verifies the service.</text>
+  <text x="726" y="61" class="sub">Both peers see the same hellos.</text>
 </g>
-<g transform="translate(0 444)">
-  <path d="M147 7H455" stroke="#607381" stroke-width="5" stroke-dasharray="11 11"/>
-  <use href="#ends"/>
-  <use href="#fault" transform="translate(300 7)"/>
-  <text x="301" y="-34" class="cap red" text-anchor="middle">ALTERED OFFER</text>
-  <text x="301" y="80" class="cap blue" text-anchor="middle">HANDSHAKE FAILS</text>
-  <text x="598" y="-48" class="cap blue">02  /  ON-PATH TAMPERING</text>
-  <text x="598" y="-7" class="name">The peers see different transcripts.</text>
-  <text x="598" y="32" class="sub">Correct verification prevents the altered</text>
-  <text x="598" y="65" class="sub">handshake from completing.</text>
+<g transform="translate(0 456)">
+  <use href="#fiber" color="#78dacc"/>
+  <use href="#pair"/>
+  <path d="M354 0V89" stroke="#ff9184" stroke-width="4" stroke-dasharray="6 8" fill="none"/>
+  <circle cx="354" r="13" fill="#3a222c" stroke="#ff9184" stroke-width="3"/>
+  <circle cx="354" r="5" fill="#ffb19a"/>
+  <path d="M343 60l11 12 11 -12" fill="none" stroke="#ff9184" stroke-width="4"/>
+  <use href="#retained" transform="translate(354 131) scale(.68)"/>
+  <text x="354" y="-33" class="cap green" text-anchor="middle">ORIGINAL TLS STREAM</text>
+  <text x="256" y="133" class="cap red" text-anchor="end">COPY</text>
+  <text x="449" y="133" class="cap red">CIPHERTEXT</text>
+  <text x="726" y="-35" class="cap red">02 / PASSIVE FIBER TAP</text>
+  <text x="726" y="8" class="name">A second copy exists</text>
+  <text x="726" y="49" class="sub">The observer sees the hellos and</text>
+  <text x="726" y="82" class="sub">encrypted records. The peer identity</text>
+  <text x="726" y="115" class="sub">and negotiated group stay the same.</text>
+  <text x="726" y="161" class="cap blue">ONE TLS SESSION</text>
 </g>
-<g transform="translate(0 652)">
-  <use href="#link" transform="translate(301 7) scale(.99 1)" color="#ffc069"/>
-  <use href="#affected"/>
-  <text x="301" y="-30" class="cap gold" text-anchor="middle">X25519 ONLY</text>
-  <text x="301" y="80" class="cap gold" text-anchor="middle">NO ML-KEM</text>
-  <text x="598" y="-48" class="cap red">03  /  ADVERSARY CONTROLS CLIENT POLICY</text>
-  <text x="598" y="-7" class="name">The server accepts X25519 alone.</text>
-  <text x="598" y="32" class="sub">Both peers verify the handshake. The</text>
-  <text x="598" y="65" class="sub">recording lacks post-quantum protection.</text>
+<g transform="translate(0 796)">
+  <use href="#fiber" color="#ff9184"/>
+  <use href="#pair"/>
+  <use href="#gateway" transform="translate(354 15) scale(.68)"/>
+  <g text-anchor="middle">
+    <text x="224" y="-26" class="cap red">TLS A</text>
+    <text x="482" y="-26" class="cap red">TLS B</text>
+    <text x="354" y="105" class="cap red">PLAINTEXT AT INTERMEDIARY</text>
+  </g>
+  <text x="726" y="-73" class="cap red">03 / TRUSTED INTERCEPTION</text>
+  <text x="726" y="-31" class="name">The client’s peer changes</text>
+  <text x="726" y="10" class="sub">The proxy authenticates to the client</text>
+  <text x="726" y="43" class="sub">and negotiates a separate connection</text>
+  <text x="726" y="76" class="sub">to the service. Each has its own keys.</text>
+  <text x="726" y="115" class="cap blue">TWO TLS SESSIONS</text>
 </g>
-<g transform="translate(0 868)">
-  <path d="M150 10H254M348 10H454" stroke="#78dacc" stroke-width="5"/>
-  <use href="#ends"/>
-  <use href="#gateway" transform="translate(300 28) scale(.5)"/>
-  <text x="207" y="-21" class="cap green" text-anchor="middle">A</text>
-  <text x="395" y="-21" class="cap green" text-anchor="middle">B</text>
-  <text x="301" y="103" class="cap gold" text-anchor="middle">TWO TLS SESSIONS</text>
-  <text x="598" y="-48" class="cap gold">04  /  TRUSTED INTERCEPTION</text>
-  <text x="598" y="-7" class="name">The proxy reads the TLS payload.</text>
-  <text x="598" y="32" class="sub">The client trusts the proxy’s certificate.</text>
-  <text x="598" y="65" class="sub">The proxy opens its own origin connection.</text>
+<g transform="translate(0 1062)">
+  <use href="#fiber" color="#ffc069"/>
+  <use href="#pair"/>
+  <g text-anchor="middle">
+    <text x="354" y="-37" class="group gold">X25519 only</text>
+    <text x="354" y="55" class="cap gold">CLIENTHELLO  /  FRAME 29</text>
+    <text x="354" y="95" class="cap blue">SERVERHELLO  /  FRAME 31</text>
+  </g>
+  <text x="726" y="-80" class="cap gold">04 / RESTRICTED CLIENT</text>
+  <text x="726" y="-38" class="name">The group changes</text>
+  <text x="726" y="3" class="sub">The client offers X25519 alone.</text>
+  <text x="726" y="36" class="sub">The server accepts. TLS 1.3 and</text>
+  <text x="726" y="69" class="sub">AES-256-GCM stay the same.</text>
+  <text x="726" y="111" class="cap blue">LAB CONTROL  /  STREAM 1</text>
 </g>
 </svg>
