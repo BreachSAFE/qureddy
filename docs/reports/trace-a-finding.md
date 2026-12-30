@@ -20,6 +20,7 @@ Use the saved reports to follow a finding from a measurement to an exported even
 
 1. [Resolve the evidence links](#resolve-the-evidence-links)
 2. [From a BadSSL handshake to DefectDojo](#from-a-badssl-handshake-to-defectdojo)
+   - [Match two findings to one algorithm](#match-two-findings-to-one-algorithm)
 3. [Resolve a delivery observation](#resolve-a-delivery-observation)
 4. [Match a finding across exports](#match-a-finding-across-exports)
 5. [How findings appear in each export](#how-findings-appear-in-each-export)
@@ -57,6 +58,37 @@ follows the observation from the legacy OpenSSL helper.
 
 [Follow the BadSSL finding](../masterclasses/architecture.md#4-follow-a-badssl-finding)
 or trace the same fields in [native JSON](../reference/json-schema.md).
+
+### Match two findings to one algorithm
+
+The [DefectDojo engagement](../images/badssl-defectdojo-engagement.png)
+contains two critical findings for `DES-CBC3-SHA` on TLS 1.0. To see
+why, run this command from the repository root. It matches each Nuclei
+event to its CBOM annotation by the full finding hash, then looks up
+the algorithm named by the annotation’s `subjects`.
+
+```sh
+jq -r --slurpfile events docs/samples/badssl/scan.nuclei.jsonl '
+  INDEX(.annotations[]; ."bom-ref") as $notes |
+  INDEX(.components[]; ."bom-ref") as $assets |
+  $events[] |
+  select(."template-id" == "tls.transport.weak:TLSv1" and
+         .meta."qureddy:algorithm" == "DES-CBC3-SHA") |
+  ."matcher-name" as $hash |
+  $notes["annotation/finding/" + $hash].subjects[] as $ref |
+  [(.meta."qureddy:runtime" | split("/")[0]), $hash[:10],
+   .info.classification."cwe-id"[], $assets[$ref].name] | @tsv
+' docs/samples/badssl/scan.cdx.json
+```
+
+| Probe runtime | Finding hash prefix | Weakness | CBOM algorithm |
+| --- | --- | --- | --- |
+| `openssl` | `3291684ba6` | CWE-327 | `3DES-EDE-CBC` |
+| `openssl-legacy` | `e0757d1ea5` | CWE-327 | `3DES-EDE-CBC` |
+
+Each runtime recorded its own successful probe. Both annotations point
+to `crypto/algorithm/3des-ede-cbc`. Count distinct component references
+for an algorithm inventory and keep both findings to trace the probes.
 
 ## Resolve a delivery observation
 

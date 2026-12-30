@@ -14,13 +14,30 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-Seven scanners return a `ScanResult`. The directory and image commands return a CycloneDX inventory. Follow the [two paths](#two-result-paths) to see where QuReddy collects evidence, applies scoring rules and writes reports.
+QuReddy has **nine scan commands**. Seven collect evidence in a
+`ScanResult` that feeds the assessment and report writers. Directory
+and image scans return a CycloneDX inventory directly from Theia.
 
 ## Contents
 
-1. [Design questions](#design-questions)
-2. [Two result paths](#two-result-paths)
-3. [Related documentation](#related-documentation)
+1. [Scanner and service map](#scanner-and-service-map)
+2. [Design questions](#design-questions)
+3. [Two result paths](#two-result-paths)
+4. [Related documentation](#related-documentation)
+
+## Scanner and service map
+
+Follow **TLS** down the map. On BadSSL, two OpenSSL runtimes recorded
+the same 3DES cipher during separate TLS 1.0 handshakes. DefectDojo
+shows **two findings**. The CycloneDX CBOM links both to **one algorithm**.
+[Trace the two findings](../reports/trace-a-finding.md#match-two-findings-to-one-algorithm)
+using the saved exports.
+
+[![Nine scan commands and 11 report formats. Seven scanners produce a ScanResult. Directory and image scans return a CycloneDX inventory through Theia.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
+
+[Open the full map](../diagrams/architecture/scanner-service-map.svg) ·
+[Choose a scan](../scans/README.md) ·
+[Compare the 11 formats](../reports/trace-a-finding.md#how-findings-appear-in-each-export)
 
 ## Design questions
 
@@ -31,13 +48,13 @@ Seven scanners return a `ScanResult`. The directory and image commands return a 
 | How do assets, observations and findings fit together? | [Result model](data-model.md#2-the-result-tree) |
 | What stays the same across executions? | [Scan and asset identity](scan-identity.md) |
 | Where does a measurement become a verdict? | [Assessment and validation](assessment.md) |
+| Why did a PostgreSQL listener gain 85 points while still accepting X25519? | [Compare three STARTTLS configurations](../reports/compare-scans.md#3-compare-three-postgresql-configurations) |
 | How do writers share results and publish files? | [Report publication](report-publication.md) |
 
 ## Two result paths
 
-[![Native scans return a ScanResult to the CLI or MCP. Directory and image scans use CBOMkit Theia to write a CycloneDX inventory.](../diagrams/architecture/result-paths.svg)](../diagrams/architecture/result-paths.svg)
-
-**A TLS service and the image that runs it answer different questions.**
+The [data flow diagram](architecture.md#components-and-data-flow) shows
+where a live service scan and a container inventory take different paths.
 
 - **Which key exchange did the service negotiate?** `scan tls` records the handshake. The [CLI writers](report-publication.md#writer-inputs) can use the same observations for a terminal report, a PDF and a CycloneDX CBOM. The [MCP tools](../../src/qureddy/mcp/_server.py) return structured TLS or SSH results to the caller.
 - **Which certificates ship in the image?** `scan image` passes the image reference to [CBOMkit Theia](../../src/qureddy/cli/artifact.py). The CLI writes the inventory directly to stdout or the file selected with `--output`. Use `scan dir` for a local build directory.
