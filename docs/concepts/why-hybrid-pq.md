@@ -15,27 +15,24 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Concepts](README.md)
 
 **A server can authenticate with a post-quantum signature and still accept
-a connection vulnerable to harvest now, decrypt later.** In two
-connections in our lab, the same server presented the same certificate, signed with
-ML-DSA-87 and negotiated TLS 1.3 with AES-256-GCM. Only one connection
-used hybrid key exchange.
+a connection vulnerable to harvest now, decrypt later.** Our lab server
+presented one ML-DSA-87 certificate and negotiated TLS 1.3 with
+AES-256-GCM on every connection. Two bytes of the
+[packet capture](../samples/tls/fallback/tls-fallback.pcapng) separate
+them: frame 7 selected `X25519MLKEM768`, frame 33 selected `X25519`
+alone. A quantum adversary who defeats X25519 can read a complete
+recording of the X25519 session while AES-256 holds.
 
-The difference appears in two bytes of the [packet capture](../samples/tls/fallback/tls-fallback.pcapng).
-Frame 7 selected `X25519MLKEM768`. Frame 33 selected `X25519` alone.
-When a quantum adversary defeats X25519, it will be able to read the
-TLS payloads of sessions like the second one from complete recordings,
-even while AES-256 remains secure.
+**We recorded that session and opened it.** One 32-byte private key
+turned its traffic into a request carrying a bearer token.
+[Follow the six steps](#open-the-recorded-x25519-session).
 
-**The decision for a service owner is whether to accept the second
-connection today.** A later upgrade leaves existing recordings in an
-adversary’s hands. For financial records, health information and other
-long-lived secrets, the [harvest now, decrypt later risk](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
-lasts as long as the information remains sensitive.
-
-**We recorded the second kind of connection and opened it.** Each
-lab session carries one request for made-up data. One 32-byte private
-key turned the X25519-only session from ciphertext into a request with
-its bearer token. [Follow the six steps](#open-the-recorded-x25519-session).
+Recordings already taken keep the exchange they were made with, so
+upgrading later leaves them in an adversary’s hands. For financial
+records, health information and other long-lived secrets, the
+[harvest now, decrypt later risk](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
+lasts as long as the information stays sensitive. The decision in front
+of a service owner is whether to accept an X25519-only connection today.
 
 [![The same frames of stream 1, before and after one private key. As recorded, frames 41, 43 and 45 read Application Data. With the client X25519 private key added, frame 43 reads GET /statement.json and the dissection shows the Authorization bearer token.](../images/tls-fallback-before-after.png)](#open-the-recorded-x25519-session)
 
