@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import stat
+import subprocess
 import sys
 from pathlib import Path
 
@@ -62,6 +63,42 @@ def test_cli_runs_real_tool_and_closes_output_file(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     assert json.loads(output.read_text())["scan"]["status"] == "completed"
     output.rename(tmp_path / "closed.json")
+
+
+def test_debug_log_pairs_process_exit_with_each_notification(tmp_path: Path) -> None:
+    """A successful child process can report a rejection. Keep raw output out of logs."""
+    reply = "fixture-only-text Notify message 14 (NO_PROPOSAL_CHOSEN)"
+    proc = subprocess.run(  # noqa: S603 - local CLI and a generated fixture, without network I/O
+        [
+            sys.executable,
+            "-m",
+            "qureddy",
+            "scan",
+            "ike",
+            "127.0.0.1",
+            "--ike-scan",
+            _tool(tmp_path, reply),
+            "--format",
+            "json",
+            "-vv",
+            "--json-logs",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=20,
+    )
+    report = json.loads(proc.stdout)
+    assert report["scan"]["status"] == "rejected"
+    events = [json.loads(line) for line in proc.stderr.splitlines() if line.startswith("{")]
+    completed = [event for event in events if event["event"] == "ike_scan.completed"]
+    assert len(completed) == 3
+    assert {event["mode"] for event in completed} == {"ikev1_main", "ikev1_aggressive", "ikev2"}
+    for event in completed:
+        assert event["return_code"] == 0
+        assert event["notify_code"] == 14
+        assert event["status"] == "rejected"
+    assert "fixture-only-text" not in proc.stderr
 
 
 def test_silent_ike_cli_has_consistent_json_and_cbom_contract(tmp_path: Path) -> None:

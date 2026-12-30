@@ -153,7 +153,18 @@ the measurement and carries a separate failure category.
 | `3` | `ike-scan` is missing or unusable | Install it or pass `--ike-scan /absolute/path` |
 | `4` | Target or option is invalid | Correct the command syntax |
 
-Use `-vv` for bounded process diagnostics. Diagnostic logs go to standard error.
+**Why did the gateway reject the exchange?** Run with `-vv --json-logs`
+and look for `ike_scan.completed` on standard error. Each event pairs the
+mode and transport with the `ike-scan` exit code and the gateway reply.
+For example, `return_code=0`, `status=rejected` and `notify_code=14`
+mean that the tool finished and received `NO_PROPOSAL_CHOSEN`.
+
+In the loopback lab, strongSwan logged two reasons for that same reply.
+The Aggressive Mode proposals had no match. The IKEv2 peer configuration
+covered a different client address. Correlate the timestamp and client
+address with the gateway log. Check which peer profile matched before
+comparing the allowed proposals. The notification alone cannot identify
+the failed policy check.
 
 ## 7. Verify against a local responder
 
