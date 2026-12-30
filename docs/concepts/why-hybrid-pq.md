@@ -26,7 +26,7 @@ connection from an X25519-only client revealed the difference.
 1. [Why combine two mechanisms](#1-why-combine-two-mechanisms)
    - [Where AES fits](#where-aes-fits)
    - [Reading the X25519MLKEM768 report](#reading-the-x25519mlkem768-report)
-2. [Where confidentiality can fail](#2-where-confidentiality-can-fail)
+2. [Where confidentiality fails](#2-where-confidentiality-fails)
 3. [If a quantum adversary can defeat RSA and X25519](#3-if-a-quantum-adversary-can-defeat-rsa-and-x25519)
 4. [How to establish the scope of exposure](#4-how-to-establish-the-scope-of-exposure)
 5. [What the TLS and SSH scans establish](#5-what-the-tls-and-ssh-scans-establish)
@@ -93,32 +93,49 @@ authenticated the handshake. The selected group identifies the key
 exchange. In the [pure ML-KEM-1024 run](../masterclasses/tls-security.md#reading-the-ml-kem-1024-lab-report),
 the certificate stayed fixed while the key exchange changed.
 
-## 2. Where confidentiality can fail
+## 2. Where confidentiality fails
 
-[![A compromised application can expose plaintext. Edited handshake messages fail verification. A legitimate X25519-only offer can succeed. A trusted inspection proxy handles two independent sessions.](../diagrams/explanation/tls-client-trust.svg)](../diagrams/explanation/tls-client-trust.svg)
+**HTTPS interception has already happened at scale.** In Kazakhstan,
+[ISPs instructed customers to install a government root certificate](https://blog.mozilla.org/security/2019/08/21/protecting-our-users-in-kazakhstan/).
+A browser that trusted that root could show a padlock while an
+intermediary read the traffic.
 
-**1. Application compromise.** A process that handles an unencrypted
-request can expose it before TLS protects it. The same process can read
-a response after TLS decrypts it. The exposure can be immediate. Scope
-the incident to the affected processes, identities and access period.
-Requiring hybrid exchange at the server still leaves the endpoint in
-possession of the plaintext.
+[![On July 22, 2019, probes to the same 6,736 TLS hosts observed injected certificates for 1,598 hosts from Kazakhstan and 459 from North America.](../diagrams/explanation/tls-interception-measurements.svg)](../diagrams/explanation/tls-interception-measurements.svg)
+
+The [study measured certificate injection from each location](https://censoredplanet.org/assets/Kazakhstan.pdf#page=4).
+In a separate test, [37 of the 10,000 domain names tested](https://censoredplanet.org/assets/Kazakhstan.pdf#page=5)
+triggered interception. [Figure 3 in the study](https://censoredplanet.org/assets/Kazakhstan.pdf#page=6)
+shows a four-day pause before interception resumed. A single clean
+measurement during that pause would have missed the incident.
+
+**Where does the adversary have access?** An application can expose
+plaintext immediately. A compromised policy can leave a recording
+vulnerable for the life of the data.
+
+[![An adversary with application access reads plaintext. TLS detects in-flight edits. In case 3 the adversary controls client policy and the server accepts standalone X25519. A trusted proxy reads traffic between two TLS sessions.](../diagrams/explanation/tls-client-trust.svg)](../diagrams/explanation/tls-client-trust.svg)
+
+**1. Application compromise.** An adversary with access to application
+plaintext can read requests before encryption and responses after
+decryption, even over hybrid TLS. Scope the incident to the affected
+processes, identities and access period.
 
 **2. On-path modification.** An intermediary that changes the offered
 groups in flight leaves the two honest peers with different views of
 the handshake. TLS authenticates that history. Correct verification
 prevents completion of the altered handshake.
 [RFC 9846 §4.5.3](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.5.3)
-requires termination if the peer’s `Finished` check fails. A connection
-failure by itself has many possible causes.
+requires termination if the peer’s `Finished` check fails.
 
-**3. A client restricted to classical exchange.** Assume a compromised
-client policy suppresses hybrid support while the endpoint remains
-otherwise functional. The peers agree on the offer the client actually
-sent. A server that still accepts X25519 for compatibility can complete
-a classical handshake. A server requiring an approved hybrid group
-rejects that client. Both outcomes are possible without changing the
-TLS version, certificate or configured AES cipher.
+**3. An adversary controls client policy.** Assume the adversary can
+restrict the client’s key exchange choices and record the connection,
+but has no access to application memory. The client offers only X25519.
+A server that permits classical compatibility accepts the offer. Both
+peers agree on the handshake and use TLS 1.3 with AES-256-GCM. The
+session relies entirely on X25519 for key establishment.
+
+Requiring X25519MLKEM768 closes this path. In the [hybrid-required
+lab report](../samples/tls/hybrid-required.pdf), the listener rejected
+the standalone X25519 connection and accepted the hybrid one.
 
 An older library, an intentional exception and an unauthorized policy
 change can produce the same negotiation. Establish the cause from
@@ -132,28 +149,38 @@ session with the origin. Each connection has a valid transcript.
 The proxy receives the TLS plaintext. Separate application encryption
 can still protect the contents from the proxy.
 
-This trust failure has a documented precedent. [Mozilla reported](https://blog.mozilla.org/security/2019/08/21/protecting-our-users-in-kazakhstan/)
-that ISPs in Kazakhstan instructed customers to install a government
-root certificate used for interception. [Researchers measured
-interception involving 37 domains in their sample](https://censoredplanet.org/assets/Kazakhstan.pdf#page=5).
-The measurements document the intermediary’s access to live traffic.
+**Passive collection leaves the handshake intact.** A
+[joint government advisory (pp. 10–11)](https://www.ic3.gov/CSA/2025/250827.pdf#page=10)
+documents state-sponsored actors capturing packets from selected ISP
+customer networks. An adversary can keep those recordings long after a
+bank upgrades its servers. [NIST calls the long-term risk *harvest now, decrypt later*](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography).
 
 ## 3. If a quantum adversary can defeat RSA and X25519
 
-**Assumption for contingency planning.** An adversary holds recordings
-of full TLS handshakes and the corresponding application traffic.
-The adversary now has sufficient quantum capability to defeat the
-relevant RSA and X25519 deployments. ML-KEM, AES and the endpoint
-implementations remain secure. The table considers previously completed
-sessions without pre-shared keys or independent payload encryption.
+**A bank can replace a certificate overnight. It cannot recall years of
+recorded customer transactions.** Consider a nation-state adversary
+that holds complete TLS handshakes and the associated encrypted traffic.
+Assume it can now defeat RSA and X25519. ML-KEM, ML-DSA, symmetric
+cryptography and the implementations remain secure. These sessions
+used full handshakes without pre-shared keys or separate application
+encryption.
 
-| Recorded session | What the classical algorithm did | Exposure under this assumption |
+[![A nation-state adversary holds years of recorded customer traffic. If RSA and X25519 fail, RSA key transport and standalone X25519 sessions lose confidentiality. The hybrid recordings remain protected while ML-KEM holds.](../diagrams/explanation/tls-adversary-exposure.svg)](../diagrams/explanation/tls-adversary-exposure.svg)
+
+**What changes for the bank?** In the [illustrative client policy incident](#4-how-to-establish-the-scope-of-exposure),
+300 requests crossed an X25519-only connection. Under these assumptions,
+an adversary who recorded those sessions can read the requests, including
+any account numbers, balances and payment instructions they carried.
+AES-256-GCM still works as designed. Once the adversary has the session’s
+traffic keys, the corresponding records lose confidentiality.
+
+| Recorded session | Role of the classical algorithm | Impact on recorded data |
 | --- | --- | --- |
-| TLS 1.2 · `TLS_RSA_WITH_AES_128_GCM_SHA256` | RSA transported key material. | Affected recordings could become readable. Several sessions may share the same long-term RSA key. |
-| TLS 1.2 · `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256` with X25519 | RSA authenticated the server. X25519 established ephemeral key material. | The assumed loss of X25519 puts the recorded session at risk. Loss of the RSA signing key alone would leave the ephemeral exchange intact. |
-| TLS 1.3 · X25519 and an RSA signature | X25519 established key material. RSA authenticated the handshake. | Recordings of these classical sessions could become readable even with AES-256-GCM. |
-| TLS 1.3 · X25519MLKEM768 and an RSA signature | ML-KEM also contributed to the exchange. | The ML-KEM contribution protects previously recorded traffic. The ability to forge RSA signatures threatens authentication of new connections. |
-| TLS 1.3 · ML-KEM-1024 and ML-DSA-87 | The [PQC lab](../masterclasses/tls-security.md#reading-the-ml-kem-1024-lab-report) used post-quantum key establishment and authentication. | Neither RSA nor X25519 supplied the security of this measured exchange. |
+| TLS 1.2 · `TLS_RSA_WITH_AES_128_GCM_SHA256` | RSA transported key material. | Every recorded session that used the affected RSA transport key loses confidentiality. |
+| TLS 1.2 · `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256` with X25519 | RSA authenticated the server. X25519 established ephemeral key material. | The loss of X25519 exposes these sessions. Loss of the RSA signing key alone leaves the ephemeral exchange intact. |
+| TLS 1.3 · X25519 and an RSA signature | X25519 established key material. RSA authenticated the handshake. | The adversary can read recorded requests and responses, including those encrypted with AES-256-GCM. |
+| TLS 1.3 · X25519MLKEM768 and an RSA signature | ML-KEM also contributed to the exchange. | The recorded contents remain confidential while ML-KEM holds. |
+| TLS 1.3 · ML-KEM-1024 and ML-DSA-87 | The [PQC lab](../masterclasses/tls-security.md#reading-the-ml-kem-1024-lab-report) used post-quantum key establishment and authentication. | The recorded contents remain confidential. The measured authentication method also withstands the assumed threat. |
 
 TLS 1.3 removed static RSA key transport.
 [RFC 10015 §4](https://www.rfc-editor.org/rfc/rfc10015.html#section-4)
@@ -161,30 +188,26 @@ also prohibits it in TLS 1.2. An RSA issuer signature on a certificate
 does not identify the key exchange. For the assumptions behind forward
 secrecy, see [RFC 9846, Appendix F.1](https://www.rfc-editor.org/rfc/rfc9846.html#appendix-F.1).
 
-**Active impersonation changes the risk for new sessions.** Even if a
-client requires hybrid exchange, a forged identity that the client
-accepts could place an impostor at the other end of that exchange.
-The impostor would receive the request as a TLS peer. Protecting
-against this scenario requires quantum-resistant authentication across
-the relevant trust path as well as quantum-resistant key establishment.
-The [lab PDF](../samples/tls/pqc-lab.pdf) shows both algorithms under
-a local trust decision.
+**The next payment faces a different threat.** In Kazakhstan, the
+installed root let a browser trust an intermediary. In the bank scenario,
+a client that accepts a forged RSA signature as proof of the bank’s
+identity makes the same mistake. It can complete a hybrid handshake
+with an impostor and send that impostor the customer’s next payment
+instruction. Earlier hybrid sessions [retain their confidentiality](https://www.rfc-editor.org/rfc/rfc9958.html#section-13.1).
 
-**How quickly could a recording become readable?** Collection can
-precede decryption by years. If the capability already exists,
-confidentiality could fail while the information still has immediate
-operational value. For planning, evaluate the impact of disclosure
-within the transaction window. The actual delay depends on processing
-capacity and the recorded material. QuReddy has no measurement of an
-adversary’s capability or throughput.
+**Reduce exposure on new connections.** Require
+post-quantum key establishment on each TLS leg carrying long-lived
+data. Review server authentication separately, including the certificate
+chain and client trust anchors. The [lab PDF](../samples/tls/pqc-lab.pdf)
+shows ML-KEM-1024 and ML-DSA-87 under a local trust decision.
 
-**How much traffic is at risk?** A single compromised session can carry
-many requests over a pooled connection. Other sessions have independent
-keys. A systemic failure of classical exchange could affect a large
-archive of susceptible sessions, while a single traffic-key disclosure
-has a narrower scope. Treat historical access to a server signing key,
-exposure of one connection and a general failure of key exchange as
-separate incident categories.
+**Time to disclosure matters.** Archived identity records may retain
+value for decades. A payment can settle in minutes.
+For historical exposure, identify which records still have value and
+which connections carried them. For active fraud, verify high-risk
+payment instructions through an independent channel. The time between
+capture and disclosure depends on the adversary’s capabilities and
+the size of the archive.
 
 ## 4. How to establish the scope of exposure
 
@@ -202,9 +225,9 @@ and connection identifiers. Report the number of transactions with a
 confirmed classical leg, the number protected on every leg and the
 number with gaps. A missing origin record leaves that leg unresolved.
 
-**Example incident scope.** A gateway carried 10,000 sensitive requests
-during a client policy incident. In this illustrative example, 9,600
-requests have evidence of hybrid protection on every hop, 300 crossed
+**Illustrative bank incident.** A bank gateway carried 10,000 sensitive
+requests during a client policy incident. Of those, 9,600 requests
+have evidence of hybrid protection on every hop, 300 crossed
 at least one X25519-only connection and 100 lack a complete route
 record. Under the passive collection scenario, prioritize the 300 and
 investigate the 100. If the adversary had plaintext access on the
