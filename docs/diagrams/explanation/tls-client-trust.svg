@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1210" viewBox="0 0 1200 1210" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
 <title id="title">One service, four views of the connection</title>
-<desc id="desc">Direct TLS has one transcript. A passive fiber tap adds a copy of the encrypted stream. A trusted TLS intermediary terminates two connections and sees the TLS payload. In the lab an X25519-only client negotiates a classical exchange in frames 29 and 31.</desc>
+<desc id="desc">Direct TLS has one transcript. A passive fiber tap adds a copy of the encrypted stream. A trusted TLS intermediary terminates two connections and sees the TLS payload. In the lab an X25519-only client negotiates a classical exchange in frames 31 and 31.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -391,8 +391,8 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
   <use href="#pair"/>
   <g text-anchor="middle">
     <text x="354" y="-37" class="group gold">X25519 only</text>
-    <text x="354" y="55" class="cap gold">CLIENTHELLO  /  FRAME 29</text>
-    <text x="354" y="95" class="cap blue">SERVERHELLO  /  FRAME 31</text>
+    <text x="354" y="55" class="cap gold">CLIENTHELLO  /  FRAME 31</text>
+    <text x="354" y="95" class="cap blue">SERVERHELLO  /  FRAME 33</text>
   </g>
   <text x="726" y="-80" class="cap gold">04 / RESTRICTED CLIENT</text>
   <text x="726" y="-38" class="name">The group changes</text>

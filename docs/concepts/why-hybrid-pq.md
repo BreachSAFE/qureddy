@@ -20,8 +20,8 @@ connections, the same server presented the same certificate, signed with
 ML-DSA-87 and negotiated TLS 1.3 with AES-256-GCM. Only one connection
 used hybrid key exchange.
 
-The difference appears in two bytes of the [packet capture](../samples/tls/tls-policy.pcap).
-Frame 7 selected `X25519MLKEM768`. Frame 31 selected `X25519` alone.
+The difference appears in two bytes of the [packet capture](../samples/tls/fallback/tls-fallback.pcapng).
+Frame 7 selected `X25519MLKEM768`. Frame 33 selected `X25519` alone.
 When a quantum adversary defeats X25519, it will be able to read the
 TLS payloads of sessions like the second one from complete recordings,
 even while AES-256 remains secure.
@@ -32,10 +32,10 @@ adversary’s hands. For financial records, health information and other
 long-lived secrets, the [harvest now, decrypt later risk](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
 lasts as long as the information remains sensitive.
 
-**We recorded the second kind of connection and opened it.** A second
-capture of the same lab adds one request to each connection. One
-32-byte private key turned its X25519-only session from ciphertext
-into a request with its bearer token. [Follow the six steps](#open-the-recorded-x25519-session).
+**We recorded the second kind of connection and opened it.** Each
+lab session carries one request for made-up data. One 32-byte private
+key turned the X25519-only session from ciphertext into a request with
+its bearer token. [Follow the six steps](#open-the-recorded-x25519-session).
 
 [![Two QuReddy App Wire Trace views of the same recorded frames. As recorded, frames 41, 43 and 45 read Application Data. With one X25519 private key added, frame 43 reads GET /statement.json and the dissection shows the Authorization bearer token.](../images/tls-fallback-before-after.png)](#open-the-recorded-x25519-session)
 
@@ -83,13 +83,12 @@ A passive observer can copy encrypted traffic while both endpoints
 report success. Which records would remain confidential if the classical
 exchange failed? The lab compared two full handshakes on the same
 listener, each without a pre-shared key.
-The [lab capture](../samples/tls/tls-policy.pcap) contains **84 loopback
-packets** across four connection attempts. Three handshakes completed.
-The fourth ended in a fatal alert. The clients sent **zero application
-requests**. The diagrams extend those handshakes to illustrate what
-would happen to a request and a copy held by a passive observer. A
-[second capture](#open-the-recorded-x25519-session) adds one request
-to each connection, and the lab decrypts one of them.
+The [lab capture](../samples/tls/fallback/tls-fallback.pcapng) contains **90 loopback
+packets** across four connection attempts. Three handshakes completed
+and each carried **one request** for a made-up account record. The
+fourth ended in a fatal alert. The diagrams show what a passive
+observer holds, and the lab [reads one of those requests](#open-the-recorded-x25519-session)
+from the recording.
 
 ### A. How hybrid TLS protects a recording
 
@@ -130,16 +129,16 @@ describes the hybrid confidentiality property.
 ### B. When the server accepts X25519 alone
 
 The lab client deliberately offered **X25519 alone**. The handshake
-succeeded. The client still verified the server’s **ML-DSA-87** signature.
+succeeded. The server still presented its **ML-DSA-87** certificate.
 
 *Threat model.* Assume an adversary can influence the client’s policy
 before it connects and independently retain a copy of the traffic.
 The client reaches the intended server. The observer has no access
 to application memory or private keys.
 
-[![A restricted client offers X25519 in frame 29. The server accepts in frame 31. Each endpoint has one 32-byte exchange secret. In the threat model a passive tap copies public messages and ciphertext while both peers verify the handshake.](../diagrams/masterclasses/tls-handshake-exposure.svg)](../diagrams/masterclasses/tls-handshake-exposure.svg)
+[![A restricted client offers X25519 in frame 31. The server accepts in frame 33. Each endpoint has one 32-byte exchange secret. In the threat model a passive tap copies public messages and ciphertext while both peers verify the handshake.](../diagrams/masterclasses/tls-handshake-exposure.svg)](../diagrams/masterclasses/tls-handshake-exposure.svg)
 
-**B1 · Client offer.** Frame 29 offers only X25519. In frame 31 the
+**B1 · Client offer.** Frame 31 offers only X25519. In frame 33 the
 server selects **group `0x001D`** on the *first attempt*. The version
 remains TLS 1.3 and the cipher suite remains `0x1302`.
 
@@ -163,7 +162,7 @@ AES-256-GCM can continue to work exactly as designed. The lab
 [opens such a recording](#open-the-recorded-x25519-session) below.
 
 **B6 · Server enforcement.** The listener on **port 4444** rejected
-the X25519-only client before it could send application data.
+the X25519-only client in frame 85, before it could send application data.
 
 ### Packet evidence from both listeners
 
@@ -173,35 +172,35 @@ The hybrid client acts as a control for availability on both ports.
 
 | Listener | Hybrid client | X25519-only client |
 | --- | --- | --- |
-| **4443** · hybrid preferred | 5 → 7 · accepted | 29 → 31 · **accepted** |
-| **4444** · hybrid required | 53 → 55 · accepted | 77 → 79 · **fatal alert** |
+| **4443** · hybrid preferred | 5 → 7 · accepted | 31 → 33 · **accepted** |
+| **4444** · hybrid required | 57 → 59 · accepted | 83 → 85 · **fatal alert** |
 
 ### Read the four connections in QuReddy App
 
 **Four ClientHellos, three ServerHellos.** Where did the fourth
-connection end? These screenshots follow the [saved lab capture](../samples/tls/tls-policy.pcap)
+connection end? These screenshots follow the [saved lab capture](../samples/tls/fallback/tls-fallback.pcapng)
 in BreachSAFE QuReddy App’s Wire Trace viewer. We loaded a copy into
 an isolated run directory for offline review.
 
-**1. Find the missing reply.** The `hello` filter shows seven of the 84
+**1. Find the missing reply.** The `hello` filter shows seven of the 90
 packets. Pair each client port with the server reply in the opposite
-direction. The client on port **41194** sent frame **77** to the listener
+direction. The client on port **54281** sent frame **83** to the listener
 on **4444**. Its reply falls outside this filter.
 
-[![QuReddy App Wire Trace filtered to seven hello packets. Frame 77 is the fourth Client Hello. Only three Server Hello rows appear.](../images/tls-wire-hellos.png)](../images/tls-wire-hellos.png)
+[![QuReddy App Wire Trace filtered to seven hello packets. Frame 83 is the fourth Client Hello. Only three Server Hello rows appear.](../images/tls-wire-hellos.png)](../images/tls-wire-hellos.png)
 
 **2. Match the return path.** The `alert` filter shows one row. Frame
-**79** travels from **4444** back to **41194**. That response rules out
+**85** travels from **4444** back to **54281**. That response rules out
 a timeout for this attempt.
 
-[![Wire Trace shows frame 79 from localhost port 4444 to client port 41194. The alert is fatal and the description is Handshake Failure.](../images/tls-wire-alert.png)](../images/tls-wire-alert.png)
+[![Wire Trace shows frame 85 from localhost port 4444 to client port 54281. The alert is fatal and the description is Handshake Failure.](../images/tls-wire-alert.png)](../images/tls-wire-alert.png)
 
 **3. Read the alert.** The expanded entry identifies TCP stream **3**,
 fatal severity **2** and [handshake failure **40**](https://www.rfc-editor.org/rfc/rfc9846.html#section-6.2).
 The server could not agree on acceptable parameters. The alert leaves
 the specific parameter unnamed.
 
-[![QuReddy App dissection of frame 79. The TLS record version is 0x0303. The two-byte alert reports fatal handshake failure, code 40.](../images/tls-wire-detail.png)](../images/tls-wire-detail.png)
+[![QuReddy App dissection of frame 85. The TLS record version is 0x0303. The two-byte alert reports fatal handshake failure, code 40.](../images/tls-wire-detail.png)](../images/tls-wire-detail.png)
 
 **Why does Wire Trace say TLSv1.2?** The decoder displays the
 [record header’s legacy version](https://www.rfc-editor.org/rfc/rfc9846.html#section-5.1),
@@ -210,7 +209,7 @@ version. Counting it as a successful TLS 1.2 connection would create
 a false finding.
 
 **4. Check what changed on the successful connections.** Frames **7**
-and **31** both show TLS 1.3, a length of **4,152 bytes** and the same
+and **33** both show TLS 1.3, a length of **4,152 bytes** and the same
 summary. Their [selected groups differ](#read-the-serverhello-bytes).
 The words *Application Data* in those rows refer to the
 [outer record type](#where-the-visible-handshake-ends). Counting them
@@ -227,32 +226,24 @@ confidentiality while AES-256-GCM stays secure.** This section tests
 it. We recorded that session, gave the observer the single number a
 quantum computer would compute, and read the traffic.
 
-> [!NOTE]
-> **A second capture.** The first capture carried zero requests and
-> kept no keys. [`tls-fallback.pcapng`](../samples/tls/fallback/tls-fallback.pcapng)
-> repeats the same four connections with one request each. Frame
-> numbers in this section refer to the second capture. The table
-> below maps them to the first.
-
 **The lab.** Everything runs on loopback on one machine.
 [`run_lab.sh`](../samples/tls/fallback/run_lab.sh) starts the capture,
 two OpenSSL 3.5 listeners and four client connections.
 
 [![The lab: a client connects four times over loopback while dumpcap records every packet. Port 4443 completes a hybrid session in frames 5 and 7 and accepts X25519 alone in frames 31 and 33. Port 4444 completes a hybrid session in frames 57 and 59 and answers the X25519-only offer in frame 83 with a fatal alert in frame 85.](../diagrams/explanation/tls-fallback-lab.svg)](../diagrams/explanation/tls-fallback-lab.svg)
 
-| Stream | Client offers | Listener | Result | Hellos and request | First capture |
-| ---: | --- | --- | --- | --- | --- |
-| 0 | X25519MLKEM768 | 4443 | 🟢 Handshake and request | 5 → 7, request 17 | 5 → 7 |
-| **1** | **X25519** | **4443** | 🔴 **Handshake and request** | **31 → 33, request 43** | 29 → 31 |
-| 2 | X25519MLKEM768 | 4444 | 🟢 Handshake and request | 57 → 59, request 69 | 53 → 55 |
-| 3 | X25519 | 4444 | 🟢 Fatal alert 40 | 83 → 85 | 77 → 79 |
+| Stream | Client offers | Listener | Result | Hellos and request |
+| ---: | --- | --- | --- | --- |
+| 0 | X25519MLKEM768 | 4443 | 🟢 Handshake and request | 5 → 7, request 17 |
+| **1** | **X25519** | **4443** | 🔴 **Handshake and request** | **31 → 33, request 43** |
+| 2 | X25519MLKEM768 | 4444 | 🟢 Handshake and request | 57 → 59, request 69 |
+| 3 | X25519 | 4444 | 🟢 Fatal alert 40 | 83 → 85 |
 
 Both listeners present the same ML-DSA-87 certificate and offer only
 `TLS_AES_256_GCM_SHA384`. Each completed connection sends one request
 for a made-up account record with a made-up bearer token. The lab
 client verifies the server `Finished` MAC and skips certificate
-validation, so the ML-DSA-87 signature check in B belongs to the first
-capture. Run the lab yourself with OpenSSL 3.5, Wireshark’s `dumpcap`,
+validation. Run the lab yourself with OpenSSL 3.5, Wireshark’s `dumpcap`,
 Python 3.15 and `cryptography`.
 
 ```sh
@@ -488,21 +479,21 @@ Record **key transport** and **authentication** separately in the inventory.
 
 ### Read the ServerHello bytes
 
-[Download the four-stream PCAP](../samples/tls/tls-policy.pcap).
+[Download the four-stream PCAP](../samples/tls/fallback/tls-fallback.pcapng).
 All four connections used the server name `localhost`. The
 [Wire Trace overview](#read-the-four-connections-in-qureddy-app) pairs
-each offer with its reply. The file contains no key log.
+each offer with its reply. The capture itself contains no key log.
 
 In Wireshark, decode TCP ports `4443` and `4444` as TLS if needed.
 Select the two replies with this display filter.
 
 ```text
-frame.number == 7 || frame.number == 31
+frame.number == 7 || frame.number == 33
 ```
 
 [![Annotated bytes from two ServerHello records. Both select TLS 1.3 and TLS_AES_256_GCM_SHA384. At frame offset 115 the hybrid group is 11 ec and standalone X25519 is 00 1d.](../diagrams/explanation/tls-adversary-exposure.svg)](../diagrams/explanation/tls-adversary-exposure.svg)
 
-| Decimal offset in these frames | Wireshark field | Frame 7 | Frame 31 |
+| Decimal offset in these frames | Wireshark field | Frame 7 | Frame 33 |
 | ---: | --- | --- | --- |
 | 65 | `tls.handshake.version` | `03 03` | `03 03` |
 | 100 | `tls.handshake.ciphersuite` | `13 02` | `13 02` |
@@ -518,7 +509,7 @@ across captures because header and extension lengths vary.
 
 **Read the selected group from [extension 51](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.3.8).** Frame 5 offered a
 1,216-byte hybrid share. Frame 7 returned 1,088 bytes of ML-KEM
-ciphertext and a 32-byte X25519 share. Frames 29 and 31 each carried
+ciphertext and a 32-byte X25519 share. Frames 31 and 33 each carried
 only the 32-byte X25519 share. These lengths measure *public material*.
 The [IANA registries](https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml)
 identify the groups and cipher suite.
@@ -535,20 +526,20 @@ is the **length**. Both decode to decimal 23.
 Wireshark can display **Application Data** during the handshake because
 [TLS 1.3 uses outer type 23 for protected records](https://www.rfc-editor.org/rfc/rfc9846.html#section-5.2).
 The *inner type* distinguishes handshake messages, alerts and application
-data. An analyst counting HTTP requests from this label would count
-requests in a trace that carried **zero**.
+data. The lab trace shows the label on 24 frames and carried **three**
+requests, so counting the label would overstate them.
 
 ### Which sessions remain confidential
 
 Use the negotiated exchange to classify a recording. The TLS 1.2 cases
-are *protocol examples*. Frames 7 and 31 identify **lab handshakes** that
-carried no customer transactions. The last row uses a *separate lab report*.
+are *protocol examples*. Frames 7 and 33 identify **lab handshakes** that
+carried made-up data only. The last row uses a *separate lab report*.
 
 | | Exchange | Exposure under the stated assumption |
 | :---: | --- | --- |
 | 🔴 | TLS 1.2 · static RSA transport | **Exposed when the RSA transport key fails.** [RFC 10015 §4](https://www.rfc-editor.org/rfc/rfc10015.html#section-4) prohibits this mode. |
 | 🔴 | TLS 1.2 · ECDHE with X25519 and RSA authentication | **Exposed when X25519 fails.** A later compromise of the RSA signing key alone would leave the earlier exchange protected. |
-| 🔴 | TLS 1.3 · X25519 alone, frame 31 | **Exposed.** AES-256-GCM relies on keys established through X25519 in this session. The lab [opened a recording](#open-the-recorded-x25519-session) of this exchange. |
+| 🔴 | TLS 1.3 · X25519 alone, frame 33 | **Exposed.** AES-256-GCM relies on keys established through X25519 in this session. The lab [opened a recording](#open-the-recorded-x25519-session) of this exchange. |
 | 🟢 | TLS 1.3 · X25519MLKEM768, frame 7 | **Protected while ML-KEM holds.** The exchange includes an independent ML-KEM secret. In the lab, the same attack ended in a rejected tag. |
 | 🟢 | TLS 1.3 · [ML-KEM-1024 and ML-DSA-87](../samples/tls/pqc-lab.pdf) | **Protected under the stated assumptions.** ML-KEM-1024 established the secret. ML-DSA-87 authenticated the server under local trust. |
 
@@ -579,9 +570,8 @@ will need new credentials and which clients will need new trust anchors.
 
 **One classical handshake. How many sensitive requests crossed it?**
 The [lab trace](#read-the-four-connections-in-qureddy-app) gives an exact
-answer. The clients sent none. In the [second capture](#open-the-recorded-x25519-session),
-one request crossed the X25519-only connection and the lab read it.
-A production connection can carry many
+answer. One request crossed the X25519-only connection, and the lab
+[read it](#open-the-recorded-x25519-session). A production connection can carry many
 requests, and a gateway can reuse one origin connection for many clients.
 The incident team needs a request count and a confidentiality lifetime
 for each class of data.
@@ -645,14 +635,14 @@ Port **4444** required X25519MLKEM768. Each client offered one group.
 
 ### Three completed handshakes and one refusal
 
-[![Frames 5 and 7 show hybrid success on port 4443. Frames 29 and 31 show X25519 accepted. Frames 53 and 55 show hybrid success on port 4444. Frame 79 rejects the offer in frame 77.](../diagrams/explanation/tls-policy-frames.svg)](../diagrams/explanation/tls-policy-frames.svg)
+[![Frames 5 and 7 show hybrid success on port 4443. Frames 31 and 33 show X25519 accepted. Frames 57 and 59 show hybrid success on port 4444. Frame 85 rejects the offer in frame 83.](../diagrams/explanation/tls-policy-frames.svg)](../diagrams/explanation/tls-policy-frames.svg)
 
-**Hold the client offer constant.** Frames 29 and 77 offer X25519 alone.
-Port 4443 **accepts** it in frame 31. Port 4444 **rejects** it in frame 79.
-Frames 53 and 55 show that the second listener accepts the hybrid
+**Hold the client offer constant.** Frames 31 and 83 offer X25519 alone.
+Port 4443 **accepts** it in frame 33. Port 4444 **rejects** it in frame 85.
+Frames 57 and 59 show that the second listener accepts the hybrid
 group. This control distinguishes a working listener from an outage.
 
-**Read the alert in context.** Frame 79 carries
+**Read the alert in context.** Frame 85 carries
 `15 03 03 00 02 02 28`. The final two bytes are fatal severity
 (`02`) and `handshake_failure` (`28`, decimal 40). The alert alone
 does not identify the cause. The known listener policy, single-group
@@ -664,7 +654,7 @@ Run this offline from the repository root. Group IDs appear in decimal.
 `4588` is X25519MLKEM768 and `29` is X25519.
 
 ```sh
-tshark -n -r docs/samples/tls/tls-policy.pcap \
+tshark -n -r docs/samples/tls/fallback/tls-fallback.pcapng \
   -d tcp.port==4443,tls -d tcp.port==4444,tls \
   -Y 'tls.handshake.type == 1 || tls.handshake.type == 2 || tls.alert_message' \
   -T fields -E header=y \

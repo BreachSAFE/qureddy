@@ -499,10 +499,11 @@ same ML-DSA-87 identity, negotiated the same cipher suite and completed
 a full handshake without a pre-shared key. **We changed the key
 exchange group the client offered.**
 
-The [packet capture](../samples/tls/tls-policy.pcap) records the offers
-and selections. The clients supplied the certificate verification
-results. **The lab sent no application requests.** The diagrams extend
-each handshake to show how TLS would protect a request on a monitored link.
+The [packet capture](../samples/tls/fallback/tls-fallback.pcapng) records the offers
+and selections. The lab client verifies each handshake `Finished` MAC
+and skips certificate validation. **Each completed session carried one
+request for made-up data.** The diagrams show how TLS protects that
+request on a monitored link.
 
 ### A. Hybrid key exchange protects the recording
 
@@ -592,7 +593,7 @@ used TLS 1.3 and AES-256-GCM. In the [Wire Trace packet list](../concepts/why-hy
 even the two server replies have the same length, **4,152 bytes**.
 
 The difference is in the server’s selection. **Frame 7** includes
-ML-KEM in the exchange. **Frame 31** selects X25519 alone. A dashboard
+ML-KEM in the exchange. **Frame 33** selects X25519 alone. A dashboard
 tracking TLS versions, certificate validity and record ciphers would
 report the same protection for both connections.
 
@@ -615,8 +616,8 @@ permits this exposure. The observer in the diagram is part of the model.
 ### B1. The original offer excludes hybrid groups
 
 The lab operator deliberately restricted client B. Its first
-`ClientHello` in frame **29** offered only X25519. The server selected it
-in frame **31**. Here *fallback* describes a choice the server allows
+`ClientHello` in frame **31** offered only X25519. The server selected it
+in frame **33**. Here *fallback* describes a choice the server allows
 within TLS 1.3. The client made a single attempt.
 
 An older client, an approved compatibility exception and an unauthorized
@@ -714,12 +715,12 @@ the time it connected, and what did it actually offer?
 
 ### Wire evidence
 
-In [frames 7 and 31 of the lab capture](../concepts/why-hybrid-pq.md#read-the-serverhello-bytes),
+In [frames 7 and 33 of the lab capture](../concepts/why-hybrid-pq.md#read-the-serverhello-bytes),
 the server selected the same protocol and cipher suite. At byte offset
 115 in these two frames, the `key_share.group` field changes from
 `11 ec` to `00 1d`. That is where the two connections part ways.
 
-| ServerHello field | Frame 7 · Hybrid | Frame 31 · Classical |
+| ServerHello field | Frame 7 · Hybrid | Frame 33 · Classical |
 | --- | --- | --- |
 | `legacy_version` | `0x0303` | `0x0303` |
 | `supported_versions` selection | `0x0304` · TLS 1.3 | `0x0304` · TLS 1.3 |
