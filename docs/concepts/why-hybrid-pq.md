@@ -274,12 +274,23 @@ tshark -n -r tls-fallback.pcapng -o tls.keylog_file:recovered-stream1.keylog \
   -Y 'tcp.stream == 1 && (tls || http)'
 ```
 
-| Frame | As recorded | With the recovered keys |
-| ---: | --- | --- |
-| 33 | Server Hello, Change Cipher Spec, Application Data | Server Hello, Change Cipher Spec, Encrypted Extensions |
-| 35 to 37 | Application Data | Certificate, Certificate Verify, Finished |
-| 41 | Application Data | Finished |
-| 43 | Application Data | `GET /statement.json HTTP/1.1` |
+**The same frames in QuReddy App, before and after.** Both screenshots
+show TCP stream 1 in Wire Trace, filtered on client port `54279`. The
+first run holds the capture as the observer recorded it. Frames 35 to
+43 read `Application Data`.
+
+[![QuReddy App Wire Trace showing stream 1 as recorded. Frames 35, 36, 37, 41 and 43 are labelled Application Data.](../images/tls-fallback-recorded.png)](../images/tls-fallback-recorded.png)
+
+The second run holds the same capture with the recovered key log
+embedded. The same frames now read Certificate, Certificate Verify,
+Finished and `GET /statement.json HTTP/1.1`.
+
+[![QuReddy App Wire Trace showing stream 1 with the recovered keys. Frames 35 to 41 are Certificate, Certificate Verify and Finished. Frame 43 is an HTTP GET for statement.json.](../images/tls-fallback-recovered.png)](../images/tls-fallback-recovered.png)
+
+Frame 43 still carries the ciphertext. Below it, the dissection shows
+the request and the bearer token the client sent.
+
+[![QuReddy App dissection of frame 43. The TLS record holds encrypted application data. The decrypted HTTP request shows GET /statement.json and an Authorization bearer token.](../images/tls-fallback-request.png)](../images/tls-fallback-request.png)
 
 **Run the same attack on the hybrid connection.** Stream 0 used
 X25519MLKEM768 on the same listener. Its X25519 private key is in the
@@ -310,10 +321,9 @@ holder of the key. A 256-bit cipher protects a session only as far as
 the exchange that produced its key. Port 4444 refused the same client
 in frame 85, so that listener leaves an observer with ciphertext only.
 
-To see both views in QuReddy App, [load the capture](../samples/tls/fallback/load_wiretrace.py)
-twice: once as recorded and once with the recovered key log embedded.
-Wire Trace then shows frame 43 as `Application Data` in the first run
-and as the HTTP request in the second. [`run_lab.sh`](../samples/tls/fallback/run_lab.sh)
+To reproduce both views, [load the capture](../samples/tls/fallback/load_wiretrace.py)
+into QuReddy App twice: once as recorded and once with the recovered
+key log embedded. [`run_lab.sh`](../samples/tls/fallback/run_lab.sh)
 regenerates the capture with fresh keys, so the values above change on
 each run.
 
