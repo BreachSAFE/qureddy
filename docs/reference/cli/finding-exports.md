@@ -44,7 +44,7 @@ to see how a delivery's signature and transport remain distinct.
 CSV, Nuclei and OCSF emit one row or event per finding. For a scan with
 zero findings, expect a CSV header and empty Nuclei and OCSF files.
 Check `summary.finding_count`, `coverage` and `evidence` in JSON.
-The [DNS snapshot](../../how-to/read-dns-report.md#read-the-four-outcomes)
+The [DNS snapshot](../../scans/dns.md#read-the-four-outcomes)
 illustrates this case.
 
 ## CSV examples
@@ -125,4 +125,4 @@ jq -c '.enrichments[] | select(.name == "finding_info.uid") |
   .data | {finding_hash, evidence_ids}' events/scan.ocsf.jsonl
 ```
 
-[Choose a destination](output.md#choose-a-destination) · [Compare a finding across files](../../how-to/trace-a-finding.md)
+[Choose a destination](output.md#choose-a-destination) · [Compare a finding across files](../../reports/trace-a-finding.md)

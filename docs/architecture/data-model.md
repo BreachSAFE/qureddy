@@ -94,7 +94,7 @@ rendering.
 A projection can carry fewer fields than the native result. A finding-only
 stream, for example, can be empty when the result still contains observations.
 [Publication](report-publication.md) explains how the writers share that
-result. [Trace a finding](../how-to/trace-a-finding.md) follows one across
+result. [Trace a finding](../reports/trace-a-finding.md) follows one across
 files.
 
 [Identity rules](scan-identity.md) · [Assessment](assessment.md) · [Generated reference](../reference/model-catalog.md)

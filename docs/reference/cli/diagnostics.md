@@ -66,4 +66,4 @@ A live mail policy check with only BIMI available exits `2`, as can an
 unavailable inbox or a failed SMTP connection. See the
 [exit code guide](../exit-codes.md#2-the-codes) for examples.
 
-[Failure categories](../failure-categories.md) · [JSON for CI](../../how-to/json-output-for-ci.md)
+[Failure categories](../failure-categories.md) · [JSON for CI](../../reports/ci.md)

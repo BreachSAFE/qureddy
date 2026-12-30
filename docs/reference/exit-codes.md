@@ -11,7 +11,7 @@
 
 Exit `0` means the command succeeded. Readiness can still be unknown
 and findings can require action. Use the [code table](#2-the-codes)
-to diagnose failures and the [JSON report](../how-to/json-output-for-ci.md#4-read-fields-with-jq)
+to diagnose failures and the [JSON report](../reports/ci.md#4-read-fields-with-jq)
 to evaluate coverage and findings.
 
 ## Contents
@@ -92,7 +92,7 @@ jq '{status: .scan.status, failure: .summary.failure_category}' failed.json
 Expect `target_connect_failed`. To exercise exit `3`, repeat in a fresh
 directory with `--openssl /no-openssl` after `--format json`. Expect
 `local_openssl_missing`. Both reports describe a failure. In CI,
-[return the original nonzero status](../how-to/json-output-for-ci.md#3-branch-on-the-exit-code).
+[return the original nonzero status](../reports/ci.md#3-branch-on-the-exit-code).
 
 <a id="bash-trap-that-distinguishes-operator-vs-target-problems"></a>
 
@@ -112,7 +112,7 @@ cat missing.log
 
 Check the path inside the container. For a working input, use
 `/tests/artifacts/certs/ml_dsa_87.pem` from the
-[CI example](../how-to/json-output-for-ci.md#2-capture-a-result).
+[CI example](../reports/ci.md#2-capture-a-result).
 
 ## 5. Implementation note
 
@@ -125,5 +125,5 @@ Code `70` corresponds to BSD `EX_SOFTWARE`.
 
 - [CLI options](cli.md)
 - [Failure categories](failure-categories.md)
-- [Capture machine-readable output for CI](../how-to/json-output-for-ci.md)
+- [Capture machine-readable output for CI](../reports/ci.md)
 - [Documentation index](../README.md)

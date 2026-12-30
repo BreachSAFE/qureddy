@@ -91,7 +91,7 @@ the other two outcomes. A scan with incomplete coverage can still carry a
 | [Email](../../src/qureddy/cli/email.py) | The input selects `check_publisher()`, `check_inbox()`, `check_submission()` or `import_email()`. Each returns a `ScanResult`. |
 | [Directory and image](../../src/qureddy/cli/artifact.py) | `CbomkitTheiaAdapter.run()` returns a `CollectionResult`. On success the CLI writes `artifact_cbom` directly to stdout or the `--output` file. |
 
-DNS and email reuse [DNS observations](../explanation/dns-evidence.md)
+DNS and email reuse [DNS observations](../concepts/dns-evidence.md)
 and assess them separately. See [scanner scope](scan-scope.md)
 for the evidence each command collects and the [dispatch guide](../architecture/application-deep-dive.md)
 for the call paths.

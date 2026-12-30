@@ -10,7 +10,7 @@
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
 
 `--format cbom` emits one CycloneDX 1.7 JSON Cryptography Bill of Materials
-(CBOM). This reference covers QuReddy’s [projection of a scan result](../explanation/cbom-design.md).
+(CBOM). This reference covers QuReddy’s [projection of a scan result](../concepts/cbom-design.md).
 Directory and image scans return [Theia’s CBOM](cli/artifacts.md#directory-input) directly.
 
 ## Contents
@@ -95,7 +95,7 @@ records **795 (A)** with `endpoint` scope under the earlier method. Its
 Check `qureddy:scan.quscore_status` before interpreting a missing value.
 DNS reports with at least one measured control retain a numeric score.
 Partial DNS results use `provisional` and omit the letter. A provisional
-[mail policy](../how-to/scan/masterclass/email-security.md#4-check-published-policy)
+[mail policy](../masterclasses/email-security.md#4-check-published-policy)
 can retain its subtotal while omitting the letter rating.
 
 Three optional metadata properties record measured key exchange categories.
@@ -164,14 +164,14 @@ Use the original IDs in `.id` to resolve the factor sources in
 `qureddy:email.policy_score` for a separate email policy assessment.
 Both are JSON objects. The former contains the factor list. The latter
 contains the policy assessment alongside the primary grade. A batch can
-share a signing algorithm and retain [distinct delivery grades](../explanation/cbom-design.md#4-decision-native-structures-settled).
+share a signing algorithm and retain [distinct delivery grades](../concepts/cbom-design.md#4-decision-native-structures-settled).
 
 | Source | What can appear in the inventory |
 | --- | --- |
 | DNS or email policy only | TXT policy findings can refer to `endpoint`. Look for the RRset digest in collector metadata. |
 | Published TLSA association | A digest component linked to its SHA-256 or SHA-512 algorithm and the records that published it. Use the DNSSEC verdict to check trust. A certificate match requires separate evidence. |
 | DNSKEY and CDNSKEY | Public key material identified by its SHA-256 fingerprint. The domain-bound DS digest appears in the DNS observation. |
-| DS and CDS | A digest component linked to its publishing records. Standalone DNS reports can carry [the parent comparison](../explanation/dnssec.md#how-dnssec-authenticates-mail-routes) in `qureddy:dns.delegation`. |
+| DS and CDS | A digest component linked to its publishing records. Standalone DNS reports can carry [the parent comparison](../concepts/dnssec.md#how-dnssec-authenticates-mail-routes) in `qureddy:dns.delegation`. |
 | Attached RRSIG | Signature material identified by fingerprint. Follow `qureddy:dns.evidence` to the signer, covered type, validity window and resolver verdict. |
 | Saved SMTP session | An observed TLS version and cipher together can produce TLS components. With no recorded group, look for the negotiation occurrence on the protocol. A STARTTLS advertisement alone leaves only context. |
 | [Verified live SMTP connection](cli/smtp.md#smtp-server-targets) | When available, `qureddy:email.smtp.negotiated_group` names the measured group. A corroborating leaf can supply `qureddy:email.smtp.issuer_algorithm` and `qureddy:email.smtp.issuer_level`. Check certificate coverage separately. |
@@ -507,7 +507,7 @@ fields, see [metadata](#3-metadata).
 | `qureddy:provenance.source_revision`, `qureddy:provenance.source_dirty` | when supplied | Source revision and whether the source had local changes |
 | `qureddy:provenance.container_digest` | when supplied | Recorded container digest |
 | `qureddy:scan.readiness` | always | run-level readiness verdict |
-| `qureddy:scan.nist_quantum_security_level` | one per category, when established | Distinct [levels](../quscore-methods.md#nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `0` denotes known classical evidence |
+| `qureddy:scan.nist_quantum_security_level` | one per category, when established | Distinct [levels](../reports/quscore-methods.md#nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `0` denotes known classical evidence |
 | `qureddy:scan.nist_quantum_security_level_max` | when established | Largest reported level across those algorithms. Omitted when none is known |
 | `qureddy:scan.effective_readiness` | when interpretation is present | Effective readiness from the interpretation |
 | `qureddy:scan.policy_id`, `qureddy:scan.policy_version` | when interpretation or a standalone DNS score is present | Assessment policy identity |
@@ -720,7 +720,7 @@ security associations unverified.
 
 ## 16. Related documentation
 
-- [Generate and validate a CBOM](../how-to/generate-a-cbom.md)
+- [Generate and validate a CBOM](../reports/cbom.md)
 - [CBOM conformance gate](../engineering/cbom-conformance.md)
 - [JSON output](json-schema.md)
 - [Failure categories](failure-categories.md)

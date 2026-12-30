@@ -147,8 +147,8 @@ associations and the MX evidence.
 | Finding rows | CSV, Nuclei and OCSF. OCSF includes the ordered IDs in the `finding_info.uid` enrichment. |
 | Inventory relationships | CycloneDX CBOM maps evidence to aliases and keeps the redacted DNS observations. |
 
-For the [sample snapshot](../how-to/read-dns-report.md#replay-a-snapshot), a CSV header alone and
+For the [sample snapshot](../scans/dns.md#replay-a-snapshot), a CSV header alone and
 empty Nuclei and OCSF files agree with `summary.finding_count: 0`.
 The [output reference](cli/output.md) lists file names.
 
-[DNS evidence](../explanation/dns-evidence.md) · [Replay a snapshot](../how-to/read-dns-report.md#replay-a-snapshot) · [Resolver trust](../explanation/dnssec.md#resolver-selection)
+[DNS evidence](../concepts/dns-evidence.md) · [Replay a snapshot](../scans/dns.md#replay-a-snapshot) · [Resolver trust](../concepts/dnssec.md#resolver-selection)

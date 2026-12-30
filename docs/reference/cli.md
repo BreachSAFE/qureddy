@@ -108,4 +108,4 @@ query strings and fragments. A foreign scheme fails before collection.
 | Separate reports from diagnostics | [Streams, logging and exit codes](cli/diagnostics.md) |
 | Set paths, providers or credentials | [Environment variables](cli/environment.md) |
 
-[Installation](../how-to/install.md) · [Scanner coverage](scan-scope.md) · [Failure categories](failure-categories.md)
+[Installation](../getting-started/install.md) · [Scanner coverage](scan-scope.md) · [Failure categories](failure-categories.md)

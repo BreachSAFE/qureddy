@@ -89,7 +89,7 @@ The `hybrid_readiness` probe supplied `X25519MLKEM768` (+125), TLS 1.3
 (+140) and AES-256-GCM (+110). The `classical_control` probe succeeded
 with `X25519` alone (−30). The filter omits the issuer signature and
 legacy exposures. Include those to reproduce the
-[600 (C) session score](../quscore.md#cloudflare-pq-test-600-c).
+[600 (C) session score](../reports/quscore.md#cloudflare-pq-test-600-c).
 
 ## SSH and IKE pipelines
 
@@ -122,7 +122,7 @@ At least one `ssh.kex` record must have a value for
 `nist_quantum_security_level`. Zero means classified with no NIST
 category. An absent value cannot establish that baseline. A recognized
 hybrid without a level can still earn credit alongside a classified
-exchange. The [SSH point table](../quscore-methods.md#3-ssh-offers)
+exchange. The [SSH point table](../reports/quscore-methods.md#3-ssh-offers)
 shows how the best exchange and the weakest fallback affect the grade.
 
 ## IKE
@@ -136,4 +136,4 @@ IKEv1 support scores 300 (F) for protocol exposure.
 Compare [SSH offers with IKE replies](../masterclasses/architecture.md#ssh-offers-and-ike-replies)
 or [trace three rejections to one finding](../masterclasses/ike.md#2-reconstruct-a-rejection).
 
-[Scanner contract](../reference/scan-contract.md) · [OpenSSL runtimes](../explanation/legacy-openssl.md) · [Assessment](../architecture/assessment.md)
+[Scanner contract](../reference/scan-contract.md) · [OpenSSL runtimes](../concepts/legacy-openssl.md) · [Assessment](../architecture/assessment.md)

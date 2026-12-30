@@ -49,4 +49,4 @@ To verify which certificate reached production, compare the SHA-256 fingerprint 
 - [Command reference](../reference/cli.md) lists inputs, flags and destinations.
 - [Scanner scopes](../reference/scan-scope.md) connect each command to the evidence it collects.
 - [Engineering guides](../engineering/README.md) trace the implementation of individual scanners.
-- [Report examples](../how-to/trace-a-finding.md) follow a finding across formats.
+- [Report examples](../reports/trace-a-finding.md) follow a finding across formats.

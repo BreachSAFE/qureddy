@@ -17,7 +17,7 @@ assignees: []
 
 - [ ] [Quick start](../../README.md)
 - [ ] [Command reference](../../docs/reference/cli.md)
-- [ ] [Sample reports](../../docs/how-to/sample-output.md)
+- [ ] [Sample reports](../../docs/reports/sample-output.md)
 - [ ] Existing GitHub issues (search before filing)
 
 ## Context (if relevant)

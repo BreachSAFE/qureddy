@@ -50,7 +50,7 @@ X25519MLKEM768. The `classical_control` probe established that it also
 accepted X25519 alone. The latter observation supports both a low-severity
 finding and a 30-point deduction in `summary.quscore.factors`. The
 critical findings came from separate TLS 1.0 checks that recorded
-`DES-CBC3-SHA`. The [score breakdown](../quscore.md#4-what-do-the-reports-show)
+`DES-CBC3-SHA`. The [score breakdown](../reports/quscore.md#4-what-do-the-reports-show)
 shows how these exposures affected the grade.
 
 After changing the server policy, check that the hybrid probe still

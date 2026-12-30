@@ -20,18 +20,20 @@ completed without a grade, start with [coverage and scope](#investigate-a-scan).
 
 ## References
 
+[Match an algorithm to its standard](standards.md) using its role in a handshake, certificate or CycloneDX inventory.
+
 | Question | Reference |
 | --- | --- |
 | Which flags and inputs are supported? | [Commands](cli.md), [STARTTLS modes](starttls-profiles.md), [mail inputs](email-profiles.md) |
 | Which classes and enum values does the source define? | [Generated model catalog](model-catalog.md) |
 | What can a command grade? | [Scanner scope and dependencies](scan-scope.md) |
 | Which fields belong in a saved DNS capture? | [Snapshot input](cli/dns-snapshots.md) and [report observations](dns-observations.md) |
-| What did DNS establish? | [DNSSEC and route evidence](../explanation/smtp-dane.md#reading-smtp-dane-coverage), [trusted validators](email-profiles.md#use-a-trusted-dns-validator) |
-| Why is the result ungraded? | [QuScore eligibility](../quscore-methods.md#when-a-grade-is-missing-or-limited), [NIST categories](../quscore-methods.md#nist-categories-and-quscore), [coverage limits](known-limitations.md) |
+| What did DNS establish? | [DNSSEC and route evidence](../concepts/smtp-dane.md#reading-smtp-dane-coverage), [trusted validators](email-profiles.md#use-a-trusted-dns-validator) |
+| Why is the result ungraded? | [QuScore eligibility](../reports/quscore-methods.md#when-a-grade-is-missing-or-limited), [NIST categories](../reports/quscore-methods.md#nist-categories-and-quscore), [coverage limits](known-limitations.md) |
 | What produced a finding? | [Evidence](json-schema.md#7-evidence), [registry guidance](json-schema.md#finding-registry), [scanner contract](scan-contract.md) |
 | What survives an export? | [Output formats](cli/output.md), [CycloneDX CBOM](cbom.md), [occurrence provenance](cbom-occurrence-provenance.md) |
 | What should automation check? | [Exit codes](exit-codes.md), [failure categories](failure-categories.md), [host integration](host-integration.md) |
-| Where is the underlying standard? | [Standards by protocol and report field](../references/README.md) |
+| Where is the underlying standard? | [Standards by protocol and report field](standards.md) |
 | Where is a change tracked? | [Releases and milestones](milestones.md) |
 
 ## Investigate a scan

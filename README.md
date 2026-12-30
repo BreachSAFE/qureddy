@@ -95,7 +95,7 @@ accepted X25519 alone on a separate connection (−30). Deprecated TLS,
 
 ### 1.1 Compare cryptographic exposure
 
-[![TLS QuScore ranges and three results. BadSSL scored 398 F, Cloudflare’s PQ test endpoint 600 C and the local PQC lab 820 A+.](docs/diagrams/reporting/read-quscore.svg)](docs/quscore.md#4-what-do-the-reports-show)
+[![TLS QuScore ranges and three results. BadSSL scored 398 F, Cloudflare’s PQ test endpoint 600 C and the local PQC lab 820 A+.](docs/diagrams/reporting/read-quscore.svg)](docs/reports/quscore.md#4-what-do-the-reports-show)
 
 | Open the PDF | What QuReddy measured | Inspect the evidence |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ accepted X25519 alone on a separate connection (−30). Deprecated TLS,
 | [Cloudflare PQ test · **600 (C)**](docs/samples/tls/pq.cloudflareresearch.com.pdf) | **TLS session.** Negotiated X25519MLKEM768. Other connections confirmed X25519 fallback, deprecated TLS, 3DES and static RSA. | [CBOM](docs/samples/tls/pq.cloudflareresearch.com.cdx.json) |
 | [PQC lab · **820 (A+)**](docs/samples/tls/pqc-lab.pdf) | **Alternate TLS probe.** Negotiated ML-KEM-1024 with ML-DSA-87 authentication. The lab rejected X25519 and TLS 1.0–1.2. | [CBOM](docs/samples/tls/pqc-lab.cdx.json) |
 
-[See how the three scores were calculated](docs/quscore.md#4-what-do-the-reports-show).
+[See how the three scores were calculated](docs/reports/quscore.md#4-what-do-the-reports-show).
 
 ### 1.2 Measure a configuration change
 
@@ -121,18 +121,18 @@ certificate.
 | TLS 1.3 | +140 | +140 |
 | AES-256-GCM | +110 | +110 |
 | ML-DSA-87 certificate signature | +90 | +90 |
-| [Clean legacy bonus](docs/quscore-methods.md#clean-legacy-bonus-max-30) | +30 | +30 |
+| [Clean legacy bonus](docs/reports/quscore-methods.md#clean-legacy-bonus-max-30) | +30 | +30 |
 | **Key exchange** | **+40** | **+125** |
 | **QuScore** | **710 (B)** | **795 (A)** |
 
-The archived scores include a 30-point [coverage bonus](docs/quscore-methods.md#clean-legacy-bonus-max-30). A separate connection
+The archived scores include a 30-point [coverage bonus](docs/reports/quscore-methods.md#clean-legacy-bonus-max-30). A separate connection
 still succeeded with X25519 alone. Check which clients need that fallback
 before requiring hybrid key exchange.
 
-With [ML-KEM-1024 as the only group](docs/how-to/sample-output.md#postgresql-over-starttls),
+With [ML-KEM-1024 as the only group](docs/reports/sample-output.md#postgresql-over-starttls),
 the same listener earned **850 (A+)**.
 
-[Compare the two CLI reports and their CBOMs](docs/reference/starttls-profiles.md#32-postgresql-comparison) · [How QuScore works](docs/quscore.md)
+[Compare the two CLI reports and their CBOMs](docs/reference/starttls-profiles.md#32-postgresql-comparison) · [How QuScore works](docs/reports/quscore.md)
 
 ## 2. Quick start
 
@@ -216,7 +216,7 @@ docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan wallet bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0
 ```
 
-[Docker guide](docs/how-to/docker.md) · [CLI reference](docs/reference/cli.md) · [Offline examples](tests/artifacts/README.md)
+[Docker guide](docs/getting-started/docker.md) · [CLI reference](docs/reference/cli.md) · [Offline examples](tests/artifacts/README.md)
 
 ## 3. Supported scan types
 
@@ -278,7 +278,7 @@ docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
 Verbose output exposes collector activity, runtime selection, individual
 measurements and scoring contributions.
 
-[Read the TLS assessment guide](docs/how-to/scan-tls.md)
+[Read the TLS assessment guide](docs/scans/tls.md)
 
 ### 3.2 All 14 STARTTLS modes
 
@@ -322,7 +322,7 @@ algorithm during this check, so negotiated readiness stays unknown.
 The [recorded GitHub SSH inventory](tests/conformance/fixtures/positive/p3-ssh-hybrid.cbom.json)
 includes classical and hybrid key exchange offers.
 
-[SSH assessment guide](docs/how-to/scan-ssh.md)
+[SSH assessment guide](docs/scans/ssh.md)
 
 #### IKE and VPN gateways
 
@@ -335,8 +335,8 @@ IKEv1 Main Mode policy confirmed support and triggered **CWE-327**.
 | [![The gateway rejected all three proposals.](docs/images/strongswan-rejected.png)](docs/samples/ike/strongswan-rejected.pdf) | [![The gateway accepted IKEv1 Main Mode. The PDF identifies evidence/0000 and CWE-327.](docs/images/strongswan-confirmed.png)](docs/samples/ike/strongswan-confirmed.pdf) |
 
 The grade measures **IKEv1 exposure**. The scan stops before authentication
-and tunnel setup. [Read the VPN assessment guide](docs/how-to/scan-ike.md#5-interpret-the-result)
-or [check the scoring rule](docs/quscore-methods.md#7-ikev1-exposure).
+and tunnel setup. [Read the VPN assessment guide](docs/scans/ike.md#5-interpret-the-result)
+or [check the scoring rule](docs/reports/quscore-methods.md#7-ikev1-exposure).
 
 #### Public wallets
 
@@ -349,7 +349,7 @@ supported blockchains.
 | Litecoin | Public addresses and available transaction evidence |
 | Ethereum | Account and available signing evidence |
 
-[Wallet evidence guide](docs/explanation/wallet-evidence.md)
+[Wallet evidence guide](docs/concepts/wallet-evidence.md)
 
 ### 3.4 DNS and email security
 
@@ -389,11 +389,11 @@ docker run --rm --pull=always --network none \
 | Signed message | **606 (C)** | Verified RSA-2048 DKIM signature |
 | Recorded delivery | **725 (B)** | DKIM signature and SMTP TLS session |
 
-The [delivery assessment](docs/quscore-methods.md#4-email) covers one SMTP hop
+The [delivery assessment](docs/reports/quscore-methods.md#4-email) covers one SMTP hop
 using `X25519MLKEM768`. The saved receipt lacks a peer certificate check,
 so QuReddy marks the result `limited`.
 
-[Email security masterclass](docs/how-to/scan/masterclass/email-security.md) · [DNS evidence](docs/explanation/dns-evidence.md)
+[Email security masterclass](docs/masterclasses/email-security.md) · [DNS evidence](docs/concepts/dns-evidence.md)
 
 ### 3.5 Directories and container images
 
@@ -424,7 +424,7 @@ individual PEM file and the system CA bundle.
 Use the recorded file locations to identify where a certificate ships.
 Compare certificate fingerprints to count distinct certificates.
 
-[Reproduce these inventories](docs/how-to/sample-output.md#6-trace-certificates-in-container-images) · [Scan a container image](docs/how-to/docker.md#scan-a-container-image)
+[Reproduce these inventories](docs/reports/sample-output.md#6-trace-certificates-in-container-images) · [Scan a container image](docs/getting-started/docker.md#scan-a-container-image)
 
 ### 3.6 Post-quantum certificates
 
@@ -460,11 +460,11 @@ The public key and issuer signature account for the 160-point difference.
 These grades assess the certificate files. Assess the deployed service
 separately to inspect its negotiated key exchange and fallback behavior.
 
-[Public ML-DSA-87 certificate](tests/fixtures/certs/ml_dsa_87.pem) · [Certificate scoring methodology](docs/quscore-methods.md#5-offline-certificates)
+[Public ML-DSA-87 certificate](tests/fixtures/certs/ml_dsa_87.pem) · [Certificate scoring methodology](docs/reports/quscore-methods.md#5-offline-certificates)
 
 ## 4. Understanding QuScore
 
-The [Quantum Threat Exposure Score](docs/quscore.md) borrows the 300–850
+The [Quantum Threat Exposure Score](docs/reports/quscore.md) borrows the 300–850
 scale from credit scoring. Higher scores indicate better preparedness for
 future quantum threats. The report shows which observations changed the grade.
 
@@ -494,7 +494,7 @@ adds the issuer signature on the endpoint leaf separately.
 | **Cipher** | +110 | Suite on that same path |
 | **Certificate** | +90 | Issuer signature on an identifiable server leaf |
 
-In the [Cloudflare test capture](docs/quscore.md#cloudflare-pq-test-600-c), the hybrid
+In the [Cloudflare test capture](docs/reports/quscore.md#cloudflare-pq-test-600-c), the hybrid
 exchange (+125), TLS 1.3 (+140), AES-256-GCM (+110) and ECDSA issuer
 (+35) brought the subtotal to **710**. Standalone X25519 would bring that
 to **680 (B)** on its own. All four deductions applied, giving **600 (C)**.
@@ -506,8 +506,8 @@ to **680 (B)** on its own. All four deductions applied, giving **600 (C)**.
 | 3DES accepted | −35 |
 | Static RSA key exchange accepted under TLS 1.2 | −25 |
 
-QuReddy applies each [deduction](docs/quscore-methods.md#what-costs-points)
-once per category. [A+](docs/quscore-methods.md#what-qualifies-a-tls-path-for-a-higher-grade)
+QuReddy applies each [deduction](docs/reports/quscore-methods.md#what-costs-points)
+once per category. [A+](docs/reports/quscore-methods.md#what-qualifies-a-tls-path-for-a-higher-grade)
 requires positive evidence that the server rejected TLS 1.0, 1.1 and 1.2.
 
 ### 4.2 NIST security categories
@@ -545,7 +545,7 @@ defines the QuScore calculation and grade thresholds.
 | Certificate | Individual certificate |
 | DNS | Domain publication controls |
 | Email | Policy, message, transport, delivery or provider |
-| IKE | [Confirmed IKEv1 Main or Aggressive Mode support](docs/quscore-methods.md#7-ikev1-exposure) scores **300 (F)** |
+| IKE | [Confirmed IKEv1 Main or Aggressive Mode support](docs/reports/quscore-methods.md#7-ikev1-exposure) scores **300 (F)** |
 | Wallet | Public account and signing evidence |
 | Directory and image | CycloneDX inventory |
 
@@ -555,7 +555,7 @@ protocol version and cipher suite, plus one identifiable non-CA endpoint
 leaf. If the grade is missing, inspect `summary.quscore_reason`,
 `scan.status`, `coverage[]` and `evidence[]`.
 
-[QuScore methodology and point tables](docs/quscore-methods.md)
+[QuScore methodology and point tables](docs/reports/quscore-methods.md)
 
 ## 5. Harvest now, decrypt later
 
@@ -698,7 +698,7 @@ without running a scan. On GitHub, choose **Download raw file**.
 
 DefectDojo imported **22 findings** from the [earlier BadSSL capture](docs/samples/badssl/scan.nuclei.jsonl)
 shown below. All 22 finding hashes match the new export. [Compare the two
-files](docs/how-to/sample-output.md#1-read-quscore-and-findings).
+files](docs/reports/sample-output.md#1-read-quscore-and-findings).
 
 | 🔴 Critical | 🟠 High | 🟡 Medium | 🔵 Low | ⚪ Info |
 | ---: | ---: | ---: | ---: | ---: |
@@ -880,7 +880,7 @@ A pipeline can evaluate the following conditions.
 
 Check both the command exit status and the assessment results before accepting a build.
 
-[Automate assessments with JSON and jq](docs/how-to/json-output-for-ci.md) · [Exit code reference](docs/reference/exit-codes.md)
+[Automate assessments with JSON and jq](docs/reports/ci.md) · [Exit code reference](docs/reference/exit-codes.md)
 
 ## 8. Installation and release verification
 
@@ -905,7 +905,7 @@ cd qureddy
 
 Follow the installation guide for your operating system and required scanner dependencies.
 
-[Installation guide](docs/how-to/install.md) · [Latest release](https://github.com/BreachSAFE/qureddy/releases/latest)
+[Installation guide](docs/getting-started/install.md) · [Latest release](https://github.com/BreachSAFE/qureddy/releases/latest)
 
 ### 8.3 Signed releases
 
@@ -922,7 +922,7 @@ The [release assets](https://github.com/BreachSAFE/qureddy/releases/latest)
 also include software bills of materials and build provenance. Record the
 resolved version and image digest when retaining assessment evidence.
 
-[Verify a signed release](docs/how-to/install.md#verify-a-signed-source-archive)
+[Verify a signed release](docs/getting-started/install.md#verify-a-signed-source-archive)
 
 ## 9. License and permitted use
 
@@ -948,7 +948,7 @@ Modification, repackaging, rebranding and resale require separate permission.
 | [Architecture](docs/architecture/README.md) | Scanner architecture, evidence collection and reporting |
 | [Diagram library](docs/diagrams/README.md) | Illustrated technical workflows |
 | [CLI reference](docs/reference/cli.md) | Commands, arguments and output options |
-| [QuScore](docs/quscore.md) | Grades, deductions and example reports |
+| [QuScore](docs/reports/quscore.md) | Grades, deductions and example reports |
 | [Sample reports](tests/artifacts/README.md#2-compare-the-reports) | Downloadable assessment results |
 | [Masterclasses](docs/masterclasses/README.md) | Technical walkthroughs |
 | [Troubleshooting](docs/reference/failure-categories.md) | Collection failures and diagnostics |

@@ -52,7 +52,7 @@ decisions. The mail lab exercises resolver trust separately.
 ## Offline regressions
 
 From the repository root, use the installed CLI and `jq` to inspect the
-same [snapshot used in the report guide](../how-to/read-dns-report.md#replay-a-snapshot).
+same [snapshot used in the report guide](../scans/dns.md#replay-a-snapshot).
 
 ```sh
 qureddy scan dns tests/fixtures/dns/snapshot.json --offline --format json |
@@ -127,4 +127,4 @@ zone and compares both with the reports. This exercises publication under
 a private anchor. Delivery to an MX and public chain validation remain
 outside the lab's scope.
 
-[DNS evidence](../explanation/dns-evidence.md) · [Mail scanner implementation](mail-scanners.md) · [DNSSEC trust](../explanation/dnssec.md#resolver-selection)
+[DNS evidence](../concepts/dns-evidence.md) · [Mail scanner implementation](mail-scanners.md) · [DNSSEC trust](../concepts/dnssec.md#resolver-selection)

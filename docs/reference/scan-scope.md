@@ -29,13 +29,13 @@ accepts legacy TLS versions.
 
 | Command | Evidence collected | QuScore scope or output |
 | --- | --- | --- |
-| [`scan tls`](cli/tls.md) | Negotiated and accepted groups, versions, cipher suites and certificate chain | [TLS path](../quscore-methods.md#what-did-qureddy-grade) with a measured protocol, accepted suite and identifiable endpoint leaf |
-| [`scan ssh`](cli/ssh.md) | Pre-login key exchanges, host keys, ciphers and MACs for SSH and SFTP | [Server offers](../quscore-methods.md#3-ssh-offers) with a classified host key and at least one exchange with a recorded level |
+| [`scan tls`](cli/tls.md) | Negotiated and accepted groups, versions, cipher suites and certificate chain | [TLS path](../reports/quscore-methods.md#what-did-qureddy-grade) with a measured protocol, accepted suite and identifiable endpoint leaf |
+| [`scan ssh`](cli/ssh.md) | Pre-login key exchanges, host keys, ciphers and MACs for SSH and SFTP | [Server offers](../reports/quscore-methods.md#3-ssh-offers) with a classified host key and at least one exchange with a recorded level |
 | [`scan ike`](cli/ike.md) | IKEv1 Main, IKEv1 Aggressive and IKEv2 discovery | [Gateway replies and findings](../masterclasses/architecture.md#ssh-offers-and-ike-replies), 300 (F) only for confirmed IKEv1 support |
-| [`scan cert`](cli/cert.md) | Keys, issuer signatures, usage and validity in PEM chains, DER files or directories | [One certificate](../quscore-methods.md#5-offline-certificates) per grade. Bundles and directories yield inventories. |
+| [`scan cert`](cli/cert.md) | Keys, issuer signatures, usage and validity in PEM chains, DER files or directories | [One certificate](../reports/quscore-methods.md#5-offline-certificates) per grade. Bundles and directories yield inventories. |
 | [`scan wallet`](cli/wallet.md) | Public account and signing evidence, plus the provider’s TLS connection | [Account and provider findings](../masterclasses/architecture.md#certificate-and-wallet-identities), ungraded |
-| [`scan dns`](cli/dns.md) | Live DNS answers or a [saved snapshot](cli/dns-snapshots.md#saved-dns-snapshots) | [Domain policy](../quscore-methods.md#6-standalone-dns). One to six measured controls give a provisional score. All seven are required for a grade. |
-| [`scan email`](cli/email.md) | Publisher records, SMTP sessions, signed messages and provider reports | [Policy, transport, message, delivery or provider](../quscore-methods.md#4-email), according to the input |
+| [`scan dns`](cli/dns.md) | Live DNS answers or a [saved snapshot](cli/dns-snapshots.md#saved-dns-snapshots) | [Domain policy](../reports/quscore-methods.md#6-standalone-dns). One to six measured controls give a provisional score. All seven are required for a grade. |
+| [`scan email`](cli/email.md) | Publisher records, SMTP sessions, signed messages and provider reports | [Policy, transport, message, delivery or provider](../reports/quscore-methods.md#4-email), according to the input |
 | [`scan dir`](cli/artifacts.md#directory-input) | Cryptographic files in a source tree or build directory | Theia CBOM of files on disk |
 | [`scan image`](cli/artifacts.md#image-reference-and-access) | Cryptographic files packaged in an OCI image | Theia CBOM of files shipped |
 
@@ -44,23 +44,23 @@ accepts legacy TLS versions.
 Seven native scanners return a `ScanResult`. Directory and container image
 scans return a CycloneDX cryptography bill of materials (CBOM) directly.
 The gauges show three [recorded TLS assessments](../../README.md#11-compare-cryptographic-exposure)
-on the 300 to 820 TLS scale. The [archived PostgreSQL comparison](../explanation/tls-comparisons.md#postgresql-score-comparison)
+on the 300 to 820 TLS scale. The [archived PostgreSQL comparison](../concepts/tls-comparisons.md#postgresql-score-comparison)
 shows the effect of enabling hybrid key exchange in a local source build.
 
 [![BadSSL scored 398 (F), Cloudflare’s PQ test endpoint 600 (C) and the PQC lab 820 (A+). Confirmed IKEv1 support scored 300 (F). Seven native commands produce a ScanResult. Theia returns a CycloneDX CBOM for directories and images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
 
 [Open the full-size map](../diagrams/architecture/scanner-service-map.svg) ·
 [Trace a BadSSL finding](../masterclasses/architecture.md#4-follow-a-badssl-finding) ·
-[Compare exported fields](../explanation/architecture.md#which-fields-survive-each-export)
+[Compare exported fields](../concepts/architecture.md#which-fields-survive-each-export)
 
 ## Runtime dependencies
 
 | Boundary | What leaves QuReddy | What comes back |
 | --- | --- | --- |
-| [TLS](../explanation/legacy-openssl.md) and [IKE](../masterclasses/ike.md) | Local OpenSSL and `ike-scan` processes receive probe arguments and contact the target. | Parsed handshake or proposal evidence, tool details and coverage gaps |
+| [TLS](../concepts/legacy-openssl.md) and [IKE](../masterclasses/ike.md) | Local OpenSSL and `ike-scan` processes receive probe arguments and contact the target. | Parsed handshake or proposal evidence, tool details and coverage gaps |
 | [SSH](../engineering/endpoint-scanners.md#ssh) | A socket connection exchanges protocol identification with the server. | The server banner and pre-login algorithm offers |
-| [Wallet providers](../explanation/wallet-evidence.md#4-trust-boundaries) | An indexer or RPC provider receives the public account identifier. | Account observations. A separate connection supplies provider certificate evidence. |
-| [DNS and email](../explanation/dns-evidence.md#shared-collection) | Live requests depend on the selected source, from DNS questions to a verified SMTP connection. | Publication records, message evidence or transport observations with separate scopes |
+| [Wallet providers](../concepts/wallet-evidence.md#4-trust-boundaries) | An indexer or RPC provider receives the public account identifier. | Account observations. A separate connection supplies provider certificate evidence. |
+| [DNS and email](../concepts/dns-evidence.md#shared-collection) | Live requests depend on the selected source, from DNS questions to a verified SMTP connection. | Publication records, message evidence or transport observations with separate scopes |
 | [Directory and image inventory](../../src/qureddy/scanners/artifact/adapter.py) | Theia receives a directory path or image reference. | A CycloneDX document checked by the adapter and passed through by the CLI |
 | [Document conversion](../../src/qureddy/output/document.py) | A local `breachsafe-pdf` process receives CBOM bytes on standard input. | HTML or PDF bytes |
 

@@ -43,12 +43,13 @@ and keep `--network none` in each command.
 The message earns **606 (C)** for its DKIM evidence. The delivery earns
 **725 (B)** for a recorded SMTP hop and signature. These are separate
 scopes with different point budgets. The
-[email masterclass](https://github.com/BreachSAFE/qureddy/blob/main/docs/how-to/scan/masterclass/email-security.md)
+[email masterclass](https://github.com/BreachSAFE/qureddy/blob/main/docs/masterclasses/email-security.md)
 explains how to interpret each grade.
 
 The example DNS snapshot contains three saved responses. The DNSSEC labels
-come from the file. The report shows local validation as `not_run`. Six
-controls remain unresolved, so the result is `insufficient` with no grade.
+come from the file. The report shows local validation as `not_run`. One of seven
+controls was assessed. The score is **300 provisional** with a maximum of
+**758** if the remaining controls earn full credit. The letter grade stays open.
 
 ```sh
 docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
@@ -99,21 +100,7 @@ with the PDF, then trace the two findings back to the full JSON. Download
 the HTML file and open it locally to see the rendered page. To check the
 latest fields and tags, [generate new reports](#4-save-a-complete-run).
 
-```mermaid
-flowchart TD
-    accTitle: Compare one recorded delivery across nine files
-    accDescr: The original receipt feeds the scan. Native JSON links to findings. Human reports, event exports and the inventory reflect the same run.
-    Receipt["email/delivery.json"]:::focus --> Scan["One offline delivery scan"]
-    Scan --> Evidence["Native JSON and JSONL"]
-    Scan --> Read["HTML, PDF and CSV"]
-    Scan --> Import["SARIF, OCSF and Nuclei"]
-    Scan --> Inventory["CycloneDX CBOM"]
-    Evidence --> Trace["Match the two findings"]:::result
-    Import --> Trace
-    Inventory --> Trace
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
+Follow the [two delivery findings across the exported files](https://github.com/BreachSAFE/qureddy/blob/main/docs/diagrams/architecture/delivery-exports.svg). Match their rule IDs with the evidence in the original receipt.
 
 | Example | What to inspect |
 | --- | --- |
@@ -133,7 +120,7 @@ also contains a DNS assessment, compare its policy grade separately.
 ## 3. Copy the examples
 
 Use a fresh directory and `tar` to copy the examples from the latest image.
-The last command reads the copied receipt with the [installed CLI](https://github.com/BreachSAFE/qureddy/blob/main/docs/how-to/install.md).
+The last command reads the copied receipt with the [installed CLI](https://github.com/BreachSAFE/qureddy/blob/main/docs/getting-started/install.md).
 
 ```sh
 mkdir -p dist/examples

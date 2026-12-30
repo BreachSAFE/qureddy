@@ -64,7 +64,7 @@ observed evidence. The live endpoint scanners calculate posture from
 the scan's findings and evidence independently of the offline catalog.
 
 For example, to check whether a TLS server accepted `DES-CBC3-SHA`, trace
-the [BadSSL measurement](../how-to/trace-a-finding.md#from-a-badssl-handshake-to-defectdojo).
+the [BadSSL measurement](../reports/trace-a-finding.md#from-a-badssl-handshake-to-defectdojo).
 
 | Question | Record to inspect |
 | --- | --- |

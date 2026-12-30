@@ -39,8 +39,8 @@ only a verified self-signature establishes that the subject key signed it.
 
 For a TLS assessment, QuReddy verifies RSA and ECDSA leaf
 signatures against the captured chain. An unknown issuer key size earns
-[zero TLS certificate points](../quscore-methods.md#leaf-issuer-signature-max-90). A supported
-signature with the same limitation can earn [40 points offline](../quscore-methods.md#where-the-points-come-from).
+[zero TLS certificate points](../reports/quscore-methods.md#leaf-issuer-signature-max-90). A supported
+signature with the same limitation can earn [40 points offline](../reports/quscore-methods.md#where-the-points-come-from).
 
 [`score_certificate`](../../src/qureddy/core/certificate_score.py) needs
 exactly one successful observation from a single file. It assesses subject
@@ -64,4 +64,4 @@ remains the single asset, even after an indexer fallback. See
 [certificate and wallet identities](../masterclasses/architecture.md#certificate-and-wallet-identities).
 Wallet scans are ungraded.
 
-[Certificate input](../reference/cli/cert.md#offline-certificates) · [Wallet provider evidence](../explanation/wallet-evidence.md) · [Scan identity](../architecture/scan-identity.md)
+[Certificate input](../reference/cli/cert.md#offline-certificates) · [Wallet provider evidence](../concepts/wallet-evidence.md) · [Scan identity](../architecture/scan-identity.md)

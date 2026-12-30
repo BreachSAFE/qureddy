@@ -99,6 +99,6 @@ conversion or compliance decision belongs to downstream tooling.
 
 ## 7. Related documentation
 
-- [Handle scan results in CI](../how-to/json-output-for-ci.md)
+- [Handle scan results in CI](../reports/ci.md)
 - [Match findings across runs](../architecture/scan-identity.md)
-- [Run QuReddy with a GUI](../how-to/run-with-a-gui.md)
+- [Run QuReddy with a GUI](../reports/html-and-pdf.md)

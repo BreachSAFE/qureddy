@@ -78,6 +78,6 @@ restore the earlier files.
 After an interrupted publication, identify the [manifest](../reference/cli/output.md#verify-a-manifest)
 for the intended run and check each listed file's size and digest. A
 matching digest checks the file contents. For the meaning of a field,
-[trace it to the result](../how-to/trace-a-finding.md#match-a-finding-across-exports).
+[trace it to the result](../reports/trace-a-finding.md#match-a-finding-across-exports).
 
 [Report destinations](../reference/cli/output.md#choose-a-destination) · [Recovery tests](../../tests/test_cli/test_bundle_recovery.py)

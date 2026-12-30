@@ -32,74 +32,74 @@ examples and the detailed flow.
 | Illustration | Guide |
 | --- | --- |
 | [Choose a scan by target](guides/choose-a-scan.svg) | [QuReddy Documentation](../README.md#1-choose-a-scan) |
-| [From a certificate to a live service](guides/first-live-scan.svg) | [Your first post-quantum readiness scan](../tutorials/your-first-scan.md#3-choose-a-live-check) |
-| [Where each report gets its data](../images/report-outputs.svg) | [How-to guides](../how-to/README.md#choose-a-report) |
-| [Run the bundled examples offline](guides/docker-offline.svg) | [Run QuReddy with Docker](../how-to/docker.md#1-pull-the-release-image) |
-| [Check a CBOM before using its findings](guides/review-cbom.svg) | [How to generate a CBOM](../how-to/generate-a-cbom.md#4-validate-the-final-bytes) |
-| [Verify the wheel before installation](guides/verify-wheel.svg) | [Install and troubleshoot QuReddy](../how-to/install.md#verify-a-signed-source-archive) |
-| [A certificate policy for CI](guides/certificate-ci-policy.svg) | [Capture machine-readable output for CI](../how-to/json-output-for-ci.md#3-branch-on-the-exit-code) |
-| [Match a finding across exports](guides/finding-identifiers.svg) | [Read QuReddy sample output](../how-to/sample-output.md#trace-a-finding-across-formats) |
-| [Did the TLS change take effect?](guides/compare-tls.svg) | [Use cases and live examples](../how-to/use-cases.md#3-compare-two-scans) |
+| [From a certificate to a live service](guides/first-live-scan.svg) | [Your first post-quantum readiness scan](../getting-started/first-scan.md#3-choose-a-live-check) |
+| [Where each report gets its data](../images/report-outputs.svg) | [Choose a report](../reports/README.md#choose-a-format) |
+| [Run the bundled examples offline](guides/docker-offline.svg) | [Run QuReddy with Docker](../getting-started/docker.md#1-pull-the-release-image) |
+| [Check a CBOM before using its findings](guides/review-cbom.svg) | [How to generate a CBOM](../reports/cbom.md#4-validate-the-final-bytes) |
+| [Verify the wheel before installation](guides/verify-wheel.svg) | [Install and troubleshoot QuReddy](../getting-started/install.md#verify-a-signed-source-archive) |
+| [A certificate policy for CI](guides/certificate-ci-policy.svg) | [Capture machine-readable output for CI](../reports/ci.md#3-branch-on-the-exit-code) |
+| [Match a finding across exports](guides/finding-identifiers.svg) | [Read QuReddy sample output](../reports/sample-output.md#trace-a-finding-across-formats) |
+| [Did the TLS change take effect?](guides/compare-tls.svg) | [Use cases and live examples](../reports/compare-scans.md#3-compare-two-scans) |
 
 ## Scoring and reporting
 
 | Illustration | Guide |
 | --- | --- |
-| [Reading a QuScore](reporting/read-quscore.svg) | [QuScore™ for TLS, SSH, IKEv1, email, certificates and DNS](../quscore.md#1-what-does-quscore-measure) |
-| [What a CBOM finding refers to](reporting/cbom-subjects.svg) | [CBOM design and CycloneDX interoperability](../explanation/cbom-design.md#2-the-document-shape-native-cyclonedx-throughout) |
-| [Two Markdown views of a scan](reporting/markdown-reports.svg) | [Markdown output architecture](../explanation/markdown-output-architecture.md#1-output-map) |
-| [Two negotiations, two readiness results](reporting/tls-control-probes.svg) | [Posture status model](../explanation/posture-status-model.md#74-readiness-and-severity-are-different-dimensions) |
+| [Reading a QuScore](reporting/read-quscore.svg) | [QuScore™ for TLS, SSH, IKEv1, email, certificates and DNS](../reports/quscore.md#1-what-does-quscore-measure) |
+| [What a CBOM finding refers to](reporting/cbom-subjects.svg) | [CBOM design and CycloneDX interoperability](../concepts/cbom-design.md#2-the-document-shape-native-cyclonedx-throughout) |
+| [Two Markdown views of a scan](reporting/markdown-reports.svg) | [Markdown output architecture](../concepts/markdown-output-architecture.md#1-output-map) |
+| [Two negotiations, two readiness results](reporting/tls-control-probes.svg) | [Posture status model](../concepts/posture-status-model.md#74-readiness-and-severity-are-different-dimensions) |
 
 ## Masterclasses
 
-The [DNS security masterclass](../how-to/scan/masterclass/dns-security.md)
+The [DNS security masterclass](../masterclasses/dns-security.md)
 starts with a mail gateway change. Follow the protocol diagrams in order
 or open a specific piece of evidence.
 
 | DNS and mail security | Diagram | Lesson |
 | --- | --- | --- |
-| Resolution | [Follow ietf.org from root to MX](masterclasses/dns-lookup.svg) | [Follow a lookup](../how-to/scan/masterclass/dns-security.md#1-follow-a-dns-lookup) |
-| Architecture | [Who can change the answer?](masterclasses/dns-security-boundaries.svg) | [Trust boundaries](../how-to/scan/masterclass/dns-security.md#locate-the-trust-boundaries) |
-| DNSSEC | [Cold-cache lookup for ietf.org](masterclasses/dnssec-wire.svg) | [Read the flags](../how-to/scan/masterclass/dns-security.md#dnssec-on-the-wire) |
-| Key rotation | [When the parent still trusts the old key](masterclasses/dnssec-rollover.svg) | [Diagnose a failed key rotation](../how-to/scan/masterclass/dns-security.md#diagnose-a-failed-key-rotation) |
-| SMTP | [STARTTLS and the TLS handshake](masterclasses/smtp-starttls.svg) | [Follow the connection](../how-to/scan/masterclass/dns-security.md#follow-a-tls-handshake) |
-| SMTP | [Three senders, one gateway](masterclasses/smtp-delivery-policy.svg) | [Compare delivery policies](../how-to/scan/masterclass/dns-security.md#compare-delivery-policies) |
-| Sender identity | [Two domains, one aligned pass](masterclasses/sender-alignment.svg) | [Billing provider example](../how-to/scan/masterclass/dns-security.md#work-through-a-third-party-sender) |
-| QuReddy | [Unbound, evidence and reports](masterclasses/dns-evidence-flow.svg) | [Trace a scan](../how-to/scan/masterclass/dns-security.md#how-the-resolver-feeds-the-report) |
-| Cloudflare | [One route across two DNS branches](masterclasses/dns-route-branches.svg) | [7. Trace Cloudflare’s mail route](../how-to/scan/masterclass/dns-security.md#7-trace-cloudflares-mail-route) |
-| Cloudflare | [Captured query and reply](masterclasses/dnssec-message.svg) | [Decode the wire bytes](../how-to/scan/masterclass/dns-security.md#decode-the-dns-messages) |
-| Cloudflare | [DS, DNSKEY and MX signatures](masterclasses/dnssec-signatures.svg) | [Match the keys](../how-to/scan/masterclass/dns-security.md#match-each-signature-to-a-key) |
-| DANE | [Published and live keys](masterclasses/dane-key-match.svg) | [Investigate a stale association](../how-to/scan/masterclass/dns-security.md#when-an-a-mail-route-fails-authentication) |
-| BadSSL | [Exact denial, Opt-Out and missing proof](masterclasses/dnssec-denial.svg) | [Follow the delegation](../how-to/scan/masterclass/dns-security.md#8-find-the-gap-in-the-badssl-mail-route) |
-| Quantum exposure | [Route signatures, gateway identity and session keys](masterclasses/dns-quantum-evidence.svg) | [What does an A+ mean for quantum security?](../how-to/scan/masterclass/dns-security.md#what-does-an-a-mean-for-quantum-security) |
-| Incident review | [Which gateway took the message?](masterclasses/dns-gateway-cutover.svg) | [Resolve the bank’s Monday incident](../how-to/scan/masterclass/dns-security.md#resolve-the-banks-monday-incident) |
+| Resolution | [Follow ietf.org from root to MX](masterclasses/dns-lookup.svg) | [Follow a lookup](../masterclasses/dns-security.md#1-follow-a-dns-lookup) |
+| Architecture | [Who can change the answer?](masterclasses/dns-security-boundaries.svg) | [Trust boundaries](../masterclasses/dns-security.md#locate-the-trust-boundaries) |
+| DNSSEC | [Cold-cache lookup for ietf.org](masterclasses/dnssec-wire.svg) | [Read the flags](../masterclasses/dns-security.md#dnssec-on-the-wire) |
+| Key rotation | [When the parent still trusts the old key](masterclasses/dnssec-rollover.svg) | [Diagnose a failed key rotation](../masterclasses/dns-security.md#diagnose-a-failed-key-rotation) |
+| SMTP | [STARTTLS and the TLS handshake](masterclasses/smtp-starttls.svg) | [Follow the connection](../masterclasses/dns-security.md#follow-a-tls-handshake) |
+| SMTP | [Three senders, one gateway](masterclasses/smtp-delivery-policy.svg) | [Compare delivery policies](../masterclasses/dns-security.md#compare-delivery-policies) |
+| Sender identity | [Two domains, one aligned pass](masterclasses/sender-alignment.svg) | [Billing provider example](../masterclasses/dns-security.md#work-through-a-third-party-sender) |
+| QuReddy | [Unbound, evidence and reports](masterclasses/dns-evidence-flow.svg) | [Trace a scan](../masterclasses/dns-security.md#how-the-resolver-feeds-the-report) |
+| Cloudflare | [One route across two DNS branches](masterclasses/dns-route-branches.svg) | [7. Trace Cloudflare’s mail route](../masterclasses/dns-security.md#7-trace-cloudflares-mail-route) |
+| Cloudflare | [Captured query and reply](masterclasses/dnssec-message.svg) | [Decode the wire bytes](../masterclasses/dns-security.md#decode-the-dns-messages) |
+| Cloudflare | [DS, DNSKEY and MX signatures](masterclasses/dnssec-signatures.svg) | [Match the keys](../masterclasses/dns-security.md#match-each-signature-to-a-key) |
+| DANE | [Published and live keys](masterclasses/dane-key-match.svg) | [Investigate a stale association](../masterclasses/dns-security.md#when-an-a-mail-route-fails-authentication) |
+| BadSSL | [Exact denial, Opt-Out and missing proof](masterclasses/dnssec-denial.svg) | [Follow the delegation](../masterclasses/dns-security.md#8-find-the-gap-in-the-badssl-mail-route) |
+| Quantum exposure | [Route signatures, gateway identity and session keys](masterclasses/dns-quantum-evidence.svg) | [What does an A+ mean for quantum security?](../masterclasses/dns-security.md#what-does-an-a-mean-for-quantum-security) |
+| Incident review | [Which gateway took the message?](masterclasses/dns-gateway-cutover.svg) | [Resolve the bank’s Monday incident](../masterclasses/dns-security.md#resolve-the-banks-monday-incident) |
 
 | Illustration | Guide |
 | --- | --- |
 | [One accepted suite, two evidence records](masterclasses/cipher-records.svg) | [QuReddy architecture masterclass](../masterclasses/architecture.md#one-sweep-two-kinds-of-evidence) |
 | [From a TLS finding to DefectDojo](masterclasses/defectdojo-import.svg) | [QuReddy architecture masterclass](../masterclasses/architecture.md#from-nuclei-to-defectdojo) |
 | [One certificate, two ways to trace it](masterclasses/certificate-relationships.svg) | [QuReddy architecture masterclass](../masterclasses/architecture.md#6-follow-the-certificate-into-cyclonedx) |
-| [Which email evidence do you have?](masterclasses/email-inputs.svg) | [Email security masterclass](../how-to/scan/masterclass/email-security.md#1-choose-the-evidence) |
+| [Which email evidence do you have?](masterclasses/email-inputs.svg) | [Email security masterclass](../masterclasses/email-security.md#1-choose-the-evidence) |
 
 ## Scanner guides
 
 | Illustration | Guide |
 | --- | --- |
 | [Which key verifies a saved message?](scanners/offline-dkim-key.svg) | [Email evidence profiles](../reference/email-profiles.md#select-a-domain-or-message) |
-| [Read one IKE probe at a time](scanners/ike-probe.svg) | [Scan an IKE endpoint](../how-to/scan-ike.md#5-interpret-the-result) |
-| [What SSH reveals before login](scanners/ssh-before-login.svg) | [How to scan an SSH / SFTP endpoint](../how-to/scan-ssh.md#2-openssl-is-not-required) |
-| [When does IMAP start TLS?](scanners/imap-starttls.svg) | [How to scan a TLS endpoint](../how-to/scan-tls.md#3-scan-a-starttls-endpoint) |
-| [One IP address, a named TLS service](scanners/sni-routing.svg) | [Scan an IP target with a custom SNI](../how-to/scan-ip-with-sni.md#2-verify-the-normalized-target) |
+| [Read one IKE probe at a time](scanners/ike-probe.svg) | [Scan an IKE endpoint](../scans/ike.md#5-interpret-the-result) |
+| [What SSH reveals before login](scanners/ssh-before-login.svg) | [How to scan an SSH / SFTP endpoint](../scans/ssh.md#2-openssl-is-not-required) |
+| [When does IMAP start TLS?](scanners/imap-starttls.svg) | [How to scan a TLS endpoint](../scans/tls.md#3-scan-a-starttls-endpoint) |
+| [One IP address, a named TLS service](scanners/sni-routing.svg) | [Scan an IP target with a custom SNI](../scans/tls-sni.md#2-verify-the-normalized-target) |
 
 ## Concepts
 
 | Illustration | Guide |
 | --- | --- |
-| [Two views of endpoint evidence](explanation/readiness-and-inventory.svg) | [Explanation](../explanation/README.md#from-observation-to-decision) |
-| [One delivery, two cryptographic risks](explanation/delivery-risks.svg) | [Harvest now, decrypt later](../explanation/hndl.md#2-read-a-real-delivery-report) |
-| [Two scans of the same directory](explanation/directory-inventories.svg) | [Directory inventories](../explanation/architecture.md#1-how-a-scan-reaches-a-report) |
-| [Where endpoint data enters the report](explanation/protocol-boundary.svg) | [Threat model and scope](../explanation/threat-model.md#4-target-assumptions) |
-| [Inside a hybrid TLS session](explanation/hybrid-session.svg) | [Why hybrid post-quantum key exchange](../explanation/why-hybrid-pq.md#1-why-combine-two-mechanisms) |
+| [Two views of endpoint evidence](explanation/readiness-and-inventory.svg) | [Concepts](../concepts/README.md#from-observation-to-decision) |
+| [One delivery, two cryptographic risks](explanation/delivery-risks.svg) | [Harvest now, decrypt later](../concepts/hndl.md#2-read-a-real-delivery-report) |
+| [Two scans of the same directory](explanation/directory-inventories.svg) | [Directory inventories](../concepts/architecture.md#1-how-a-scan-reaches-a-report) |
+| [Where endpoint data enters the report](explanation/protocol-boundary.svg) | [Threat model and scope](../concepts/threat-model.md#4-target-assumptions) |
+| [Inside a hybrid TLS session](explanation/hybrid-session.svg) | [Why hybrid post-quantum key exchange](../concepts/why-hybrid-pq.md#1-why-combine-two-mechanisms) |
 
 ## Reference
 
@@ -116,7 +116,7 @@ or open a specific piece of evidence.
 | [Why a DNS grade may be missing](reference/ungraded-dns.svg) | [Known limitations](../reference/known-limitations.md#2-dns-and-mail) |
 | [Locate the first difference in a result](reference/locate-a-regression.svg) | [Project milestone reference](../reference/milestones.md#1-check-a-release) |
 | [How the CLI selects a collector](reference/endpoint-dispatch.svg) | [Scanner contract](../reference/scan-contract.md#1-endpoint-commands) |
-| [Which algorithm does a field describe?](reference/algorithm-roles.svg) | [Cryptography and CBOM sources](../references/README.md#1-read-an-algorithm-in-a-report) |
+| [Which algorithm does a field describe?](reference/algorithm-roles.svg) | [Cryptography and CBOM sources](../reference/standards.md#1-read-an-algorithm-in-a-report) |
 
 ## Engineering
 

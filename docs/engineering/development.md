@@ -77,7 +77,7 @@ just gates               # runs the full Tier 1 gate suite
 just hooks               # runs pre-commit hooks against all files (CI-equivalent local check)
 ```
 
-For TLS, [select a supported OpenSSL build](../how-to/install.md#7-select-openssl-for-tls).
+For TLS, [select a supported OpenSSL build](../getting-started/install.md#7-select-openssl-for-tls).
 Run `uv run --locked qureddy capabilities` to check the local collector.
 Exit code `3` indicates a local dependency issue.
 

@@ -57,7 +57,7 @@ An [SMTP server check](cli/smtp.md#smtp-server-targets) makes one attempt. A
 failed leaf inventory can appear in coverage after a successful connection
 without changing the scan's exit code.
 
-For [IKE](../how-to/scan-ike.md#5-interpret-the-result), silence alone yields
+For [IKE](../scans/ike.md#5-interpret-the-result), silence alone yields
 `scan.status = no_response`. A rejection notification without an accepted
 exchange or scan failure yields `rejected`. Both exit `0` with
 `summary.failure_category = null` and `unknown` readiness. A subprocess
@@ -132,4 +132,4 @@ The failure property is absent when no top-level failure category exists.
 - [Exit codes](exit-codes.md)
 - [JSON output](json-schema.md)
 - [CBOM output](cbom.md)
-- [Install and troubleshoot](../how-to/install.md)
+- [Install and troubleshoot](../getting-started/install.md)

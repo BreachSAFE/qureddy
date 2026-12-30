@@ -76,7 +76,7 @@ reports describe the same asset.
 
 Follow `findings[].evidence_ids` to each observation in the run. The
 finding and its sources can refer to different assets. Filtering by asset
-alone can also return unrelated observations. The [worked example](../how-to/trace-a-finding.md#resolve-a-delivery-observation)
+alone can also return unrelated observations. The [worked example](../reports/trace-a-finding.md#resolve-a-delivery-observation)
 shows the join for two findings on the same asset.
 
 During [result assembly](data-model.md#2-the-result-tree), QuReddy replaces

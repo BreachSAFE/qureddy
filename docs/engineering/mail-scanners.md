@@ -68,7 +68,7 @@ records at `_25._tcp.<mx>` for every selected route. Missing routes leave a
 gap. Null MX makes SMTP DANE inapplicable. Publication alone cannot establish
 a certificate match with an SMTP peer.
 
-A [snapshot import](../explanation/dns-evidence.md) can succeed even if
+A [snapshot import](../concepts/dns-evidence.md) can succeed even if
 every saved lookup failed. Saved claims cannot earn DNSSEC or DANE credit.
 
 ## Email routing and score scopes
@@ -156,4 +156,4 @@ keeps the `email.delivery` identity. For [Postmaster reports](../../tests/test_e
 a changed compliance outcome or reason code changes the hash. Daily rate
 samples and measurement dates alone leave that conclusion unchanged.
 
-[DNS checks](dns-verification.md) · [Domain evidence](../explanation/dns-evidence.md) · [Email profile reference](../reference/email-profiles.md)
+[DNS checks](dns-verification.md) · [Domain evidence](../concepts/dns-evidence.md) · [Email profile reference](../reference/email-profiles.md)

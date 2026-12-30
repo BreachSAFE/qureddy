@@ -47,8 +47,8 @@ qureddy scan ssh sftp://files.example.org:2222 --format cbom
 ## Server offers
 
 The scanner reads the server identification and KEXINIT proposal, then
-disconnects before login. The [offer QuScore](../../how-to/scan-ssh.md#4-read-the-verdict)
+disconnects before login. The [offer QuScore](../../scans/ssh.md#4-read-the-verdict)
 describes advertised algorithms. A hybrid offer can earn a grade while
 `summary.readiness` stays `unknown`.
 
-[Shared options](../cli.md#shared-scan-options) · [SSH walkthrough](../../how-to/scan-ssh.md) · [Output formats](output.md)
+[Shared options](../cli.md#shared-scan-options) · [SSH walkthrough](../../scans/ssh.md) · [Output formats](output.md)

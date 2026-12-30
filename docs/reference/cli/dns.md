@@ -42,10 +42,10 @@ qureddy scan dns https://example.org/ --format json
 
 QuReddy queries direct TXT records for SPF, DMARC, MTA-STS and TLS-RPT,
 plus CAA and MX. It then queries SMTP TLSA for up to eight eligible routes,
-including third-party hosts. The [DNS guide](../../explanation/smtp-dane.md#reading-smtp-dane-coverage)
+including third-party hosts. The [DNS guide](../../concepts/smtp-dane.md#reading-smtp-dane-coverage)
 explains which routes count toward DANE. With a validating resolver for an
 ordinary domain, `scan dns` also collects DNSKEY, DS, CDS and CDNSKEY for
-the [DNSSEC key inventory](../../explanation/dnssec.md#how-dnssec-authenticates-mail-routes).
+the [DNSSEC key inventory](../../concepts/dnssec.md#how-dnssec-authenticates-mail-routes).
 
 ## Domain or file
 
@@ -104,7 +104,7 @@ RRSIG `details[].time_state` records timing at capture.
 | `4` | Invalid source, malformed file or output that would replace the input |
 
 A snapshot leaves local chain validation `not_run`. The
-[seven-control assessment](../../explanation/dns-score.md#standalone-dns-scoring-budget)
+[seven-control assessment](../../concepts/dns-score.md#standalone-dns-scoring-budget)
 requires live evidence for DNSSEC and DANE.
 
-[Read a DNS report](../../how-to/read-dns-report.md) · [DNS evidence](../../explanation/dns-evidence.md) · [Choose a mail check](email.md#choose-the-mail-check)
+[Read a DNS report](../../scans/dns.md) · [DNS evidence](../../concepts/dns-evidence.md) · [Choose a mail check](email.md#choose-the-mail-check)

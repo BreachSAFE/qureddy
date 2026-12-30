@@ -59,7 +59,7 @@ qureddy scan ike vpn.example.org --nat-t --format json
 
 Check each reply's confidence. [Silence or rejection](../failure-categories.md#1-category-table)
 can exit `0` with `unknown` readiness. Only confirmed IKEv1 support earns
-[300 (F)](../../how-to/scan-ike.md#5-interpret-the-result). A discovery reply
+[300 (F)](../../scans/ike.md#5-interpret-the-result). A discovery reply
 leaves authenticated tunnel and Child SA protection unassessed.
 
-[Shared options](../cli.md#shared-scan-options) · [IKE walkthrough](../../how-to/scan-ike.md) · [Output formats](output.md)
+[Shared options](../cli.md#shared-scan-options) · [IKE walkthrough](../../scans/ike.md) · [Output formats](output.md)

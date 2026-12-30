@@ -130,7 +130,7 @@ and `starttls_mode: smtp`. For `smtps://host:465`, both use
 the requested mode, even when a connection fails. Check the SMTP coverage
 and negotiated evidence to establish whether the session succeeded.
 
-The [DNS report model](../explanation/dns-evidence.md) uses an internal
+The [DNS report model](../concepts/dns-evidence.md) uses an internal
 identifier such as `qureddy:dns:qureddy.test` for both a
 [live domain](cli/dns.md#mail-domain-dns) and a [saved snapshot](cli/dns-snapshots.md#saved-dns-snapshots).
 For `scan cert`, `original_input` and `host` carry the resolved source path.
@@ -489,7 +489,7 @@ vulnerability requires independent evidence.
 | `readiness` | enum | Rolled-up readiness |
 | `transport_mode`, `starttls_mode` | optional strings | Same TLS transport fields as `scan`, independent of the port |
 | `nist_levels` | optional object | Key exchange categories by measurement basis |
-| `nist_quantum_security_levels` | array of integers `0..5` or null | Sorted, distinct [levels](../quscore-methods.md#nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `null` if none is known |
+| `nist_quantum_security_levels` | array of integers `0..5` or null | Sorted, distinct [levels](../reports/quscore-methods.md#nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `null` if none is known |
 | `nist_quantum_security_level_max` | integer `0..5` or null | Largest entry in the list, or `null` for an unknown list. It can come from any included algorithm |
 | `failure_category` | string or null | Canonical top-level failure reason |
 | `interpretation` | object or null | Evidence-derived posture interpretation |
@@ -520,14 +520,14 @@ negotiation or `tls_offer` for a legacy suite observation.
 Read `raw_score` before applying `ceiling` and `score` after it.
 Read signed point contributions from `factors[]`. Each transport factor
 cites a single common evidence ID. The endpoint leaf has its own source.
-Each [confirmed exposure category](../quscore-methods.md#what-costs-points)
+Each [confirmed exposure category](../reports/quscore-methods.md#what-costs-points)
 contributes at most one deduction. An existing negative factor for that
 category carries the deduction. Otherwise an `exposure` factor cites the
 supporting observation. Read every `exposure` entry in `factors[]`.
 For a scored hybrid or post-quantum path, a successful separate classical
 TLS 1.3 negotiation contributes one −30 exposure with that observation's
 ID. A graded result has a ceiling of 689 when this exposure is confirmed.
-The [TLS grade bands](../quscore.md#2-how-do-i-read-my-grade) include B+.
+The [TLS grade bands](../reports/quscore.md#2-how-do-i-read-my-grade) include B+.
 An unresolved leaf leaves `rating` null with a numeric transport subtotal
 and `status: provisional`. A cap that reduces a graded score sets
 `status: limited`. Other graded TLS paths use `status: assessed`.
@@ -536,7 +536,7 @@ transport evidence that earned it.
 The JSONL `scan_summary` record carries the same `quscore` object, including
 the rating and the factors that contributed to the score.
 
-For [SSH](../how-to/scan-ssh.md#4-read-the-verdict), method `ssh-offers-v1`
+For [SSH](../scans/ssh.md#4-read-the-verdict), method `ssh-offers-v1`
 and scope `offered` describe the algorithms advertised by one server.
 Use each factor’s `source`, when present, to find its `evidence[].id`.
 A hybrid offer can earn points while readiness stays `unknown`.
@@ -563,7 +563,7 @@ following outcomes apply in order.
 
 The Medium finding `dns.spf.broad_pass` cites the domain TXT evidence ID.
 It also appears when another outcome takes priority, including in a
-[saved snapshot](../how-to/read-dns-report.md#reproduce-a-catch-all-spf-finding).
+[saved snapshot](../scans/dns.md#reproduce-a-catch-all-spf-finding).
 
 | JSON field | CycloneDX metadata property | Nuclei event metadata |
 | --- | --- | --- |
@@ -584,10 +584,10 @@ With at least one measured control and one gap, `status` is `provisional`,
 `score` and `raw_score` contain the earned score, and `rating` is null.
 When applicable, `completion_max` shows the result if all open controls earn
 full credit. CycloneDX carries it in `qureddy:scan.quscore_completion_max`.
-With zero measured controls, `status` is `insufficient` and the score is null. See [standalone DNS scoring](../quscore-methods.md#6-standalone-dns) for
+With zero measured controls, `status` is `insufficient` and the score is null. See [standalone DNS scoring](../reports/quscore-methods.md#6-standalone-dns) for
 the effect of live and imported evidence on the grade.
 
-For [offline certificates](../quscore-methods.md#5-offline-certificates),
+For [offline certificates](../reports/quscore-methods.md#5-offline-certificates),
 `summary.quscore.method` is `certificate-v2` and `scope` is `certificate`.
 `purpose` describes the subject key. The four factor categories are
 `subject_key`, `issuer_signature`, `key_usage` and `validity`. Each measured
@@ -630,7 +630,7 @@ single measured session earns the primary grade, the publisher assessment
 moves to `policy_score`. Neither subject borrows points from the other.
 
 An unresolved policy check appears in `policy_gaps` on the corresponding
-[assessment](../quscore-methods.md#4-email). When a numeric policy subtotal has any
+[assessment](../reports/quscore-methods.md#4-email). When a numeric policy subtotal has any
 unresolved control, `rating` is `null` and `status` is `provisional`.
 The limitation explains the possible range, even within one rating band. For domain checks, look up the gap in
 `findings[].finding_type` and follow `evidence_ids` to the affected observations.
@@ -765,7 +765,7 @@ Failure values are listed in the
 Follow `ev-example` from the advertised key exchange to the finding.
 This example uses fixed IDs and timestamps. The hybrid has no assigned
 NIST category, and there is no host key offer. The
-[SSH grading requirements](../quscore-methods.md#3-ssh-offers) remain unmet.
+[SSH grading requirements](../reports/quscore-methods.md#3-ssh-offers) remain unmet.
 
 ```json
 {
@@ -921,4 +921,4 @@ occurrence when a hash repeats.
 - [Failure categories](failure-categories.md)
 - [Exit codes](exit-codes.md)
 - [CBOM output](cbom.md)
-- [Machine output in CI](../how-to/json-output-for-ci.md)
+- [Machine output in CI](../reports/ci.md)

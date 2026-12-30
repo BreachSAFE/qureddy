@@ -35,7 +35,7 @@ collectors, resolves algorithm names and calculates scores.
 | Which algorithm properties are known? | `oid`, `classical_security_level`, `nist_quantum_security_level` | [Cryptographic metadata](../../src/qureddy/core/crypto_metadata.py) |
 | What triggered the finding? | `findings[].rule_id` and `evidence_ids` | Scanner rules such as [TLS readiness policy](../../src/qureddy/core/policy.py), [SSH algorithm classification](../../src/qureddy/core/ssh_algorithms.py) and [IKE findings](../../src/qureddy/scanners/ike/classify.py) |
 | Where did the recommendation and CWE come from? | `references`, `remediation`, `cwe_ids` | [Rule lookup](../../src/qureddy/core/rules.py) and [finding registry mappings](json-schema.md#finding-registry) |
-| What earned points? | `summary.quscore.method`, `scope` and `factors` | [Eligible assessments](../../src/qureddy/core/score_policy.py) and the [QuScore methods](../quscore-methods.md) |
+| What earned points? | `summary.quscore.method`, `scope` and `factors` | [Eligible assessments](../../src/qureddy/core/score_policy.py) and the [QuScore methods](../reports/quscore-methods.md) |
 
 A single observation can support a finding and contribute to a score.
 Follow the evidence links for each separately. A rule can have a

@@ -47,11 +47,11 @@ overrides are unavailable.
 
 `target.subject` names the account. `target.locator` names the primary
 provider. A different provider can supply the account data. See
-[account evidence](../../explanation/wallet-evidence.md#2-account-evidence-and-coverage).
+[account evidence](../../concepts/wallet-evidence.md#2-account-evidence-and-coverage).
 
 Bitcoin and Litecoin inputs can reveal public key bytes. Ethereum account
 state supports an inference about publication. When the signing scheme is unresolved,
 the algorithm and NIST level remain unassessed. Public observations leave ownership
 and custody unknown. `summary.quscore_reason` explains the ungraded result.
 
-[Shared options](../cli.md#shared-scan-options) · [Account and provider evidence](../../explanation/wallet-evidence.md) · [Output formats](output.md)
+[Shared options](../cli.md#shared-scan-options) · [Account and provider evidence](../../concepts/wallet-evidence.md) · [Output formats](output.md)

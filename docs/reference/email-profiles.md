@@ -67,7 +67,7 @@ A DNS error leaves the affected policy unassessed. If every mail policy
 and route lookup fails, a domain check still writes a report and exits 2,
 even if BIMI was available. Plain DNS establishes no DNSSEC trust. A domain
 check leaves the sending IP, SMTP session and mail server certificate
-unassessed. The [policy QuScore](../quscore-methods.md#4-email) grades the
+unassessed. The [policy QuScore](../reports/quscore-methods.md#4-email) grades the
 published controls. A combined inbox scan keeps this grade separate from
 the message QuScore.
 
@@ -150,7 +150,7 @@ The [lab setup](#configure-a-loopback-mail-zone) uses a separate
 
 Check **Validating resolver** in coverage. The resolver validates the chain,
 so **Local chain validation** stays `not_run`. See
-[DNS evidence](../explanation/smtp-dane.md#reading-smtp-dane-coverage)
+[DNS evidence](../concepts/smtp-dane.md#reading-smtp-dane-coverage)
 for the difference between a lookup result and a trusted mail route.
 
 ## Collect an original from a test inbox
@@ -220,7 +220,7 @@ For a signed zone, replace that number with an object containing `port`
 and `dnskey`. Set `dnskey` to the public signing key's DNSKEY record data
 (flags, protocol, algorithm and base64 key) from the zone administrator.
 Only direct positive answers signed by that key can earn `secure`.
-Check [coverage](../explanation/smtp-dane.md#reading-smtp-dane-coverage)
+Check [coverage](../concepts/smtp-dane.md#reading-smtp-dane-coverage)
 separately for delegation, negative answers and peer validation.
 
 For delegated validation, use `validator_name` with the TLS port of a
@@ -240,7 +240,7 @@ Both [validator configurations](#use-a-trusted-dns-validator) reject failed
 TLS checks and incomplete replies without a plaintext retry. TXT, CAA and
 TLSA answers may include a complete chain of aliases within the selected
 resolver's scope. The original policy or SMTP service name stays in evidence.
-See [SMTP DANE coverage](../explanation/smtp-dane.md#reading-smtp-dane-coverage).
+See [SMTP DANE coverage](../concepts/smtp-dane.md#reading-smtp-dane-coverage).
 
 To check a running local HTTPS policy service, add the optional `sts_port`
 to the same object. For example, a DNS server on port 15553 and a policy
@@ -287,7 +287,7 @@ unset QUREDDY_EMAIL_DIR
 | [sender.test](../../tests/fixtures/email/profiles/sender.test.json) | `provider` | **400 (F)** | A Microsoft receiver reported a DKIM pass (+100) and a DMARC failure. Its composite authentication result is separate. |
 | [exchange.test](../../tests/fixtures/email/profiles/exchange.test.json) | `transport` | **Ungraded** | The server advertised STARTTLS. The saved log lacks a negotiated cipher, so the status is `insufficient`. |
 
-The [policy breakdown](../how-to/scan/masterclass/email-security.md#4-check-published-policy)
+The [policy breakdown](../masterclasses/email-security.md#4-check-published-policy)
 shows why the MTA-STS indicator earned 25 points. The saved document
 cannot establish its HTTPS origin. The SMTP TLSA records describe
 publication. A certificate match requires a connection to the server.

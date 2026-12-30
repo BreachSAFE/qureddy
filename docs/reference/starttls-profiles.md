@@ -89,7 +89,7 @@ immediately, including implicit FTPS or a direct TLS PostgreSQL service.
 ### 3.1 Recorded STARTTLS results
 
 The 14 archived CBOMs use endpoint grading. The
-[current TLS method](../quscore.md#2-how-do-i-read-my-grade) grades one
+[current TLS method](../reports/quscore.md#2-how-do-i-read-my-grade) grades one
 observed path and omits the legacy bonus.
 
 The PostgreSQL, MySQL and GreenMail rows use local servers. Nine
@@ -140,7 +140,7 @@ TLS versions from the [protocol components](cbom.md#protocols).
 
 ### 3.2 PostgreSQL comparison
 
-The [archived comparison](../quscore-methods.md#8-archived-scoring) used one
+The [archived comparison](../reports/quscore-methods.md#8-archived-scoring) used one
 PostgreSQL listener. We changed only [`ssl_groups`](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-SSL-GROUPS).
 Both scans used `--starttls postgres` and the same ML-DSA-87 server
 certificate. The TLS version and cipher suite stayed fixed.
@@ -186,7 +186,7 @@ jq -r '
 ```
 
 [Compare the two handshakes](../images/postgres-comparison.png) ·
-[See the ML-KEM-1024 run](../how-to/sample-output.md#postgresql-over-starttls)
+[See the ML-KEM-1024 run](../reports/sample-output.md#postgresql-over-starttls)
 
 ### 3.3 SMTP handshake
 
@@ -216,7 +216,7 @@ can retain `starttls_mode = smtp` even when the connection fails.
 | `dependencies[]` | Local OpenSSL executables and versions |
 | `evidence[]` | Per-probe observations, including the negotiated version, group and cipher when available |
 | `coverage[]` | Which checks ran and the reason for each gap |
-| `summary.quscore.factors` | Contributions to a [TLS path grade](../quscore-methods.md#scoring-pillars) when assessed |
+| `summary.quscore.factors` | Contributions to a [TLS path grade](../reports/quscore-methods.md#scoring-pillars) when assessed |
 
 For example, to review a saved `scan.json`, compare the requested mode
 with the negotiated records and the checks that did not run.
@@ -257,7 +257,7 @@ with `state = not_run`.
 | `tls.legacy_cipher_sweep` | `starttls_unsupported_by_runtime` | The helper cannot perform the requested upgrade. |
 | `tls.legacy_cipher_sweep` | `xmpphost_unsupported_by_runtime` | The XMPP request needs `-xmpphost`, which the helper lacks. |
 
-QuReddy permits the optional [legacy OpenSSL helper](../explanation/legacy-openssl.md#coverage-and-limits)
+QuReddy permits the optional [legacy OpenSSL helper](../concepts/legacy-openssl.md#coverage-and-limits)
 for `smtp`, `pop3`, `imap` and `ftp`. It also permits `xmpp` when SNI
 is absent. When the primary probes reach the service, the primary runtime
 can continue even if QuReddy skips the helper. For a missing, disabled
@@ -266,7 +266,7 @@ or incompatible helper, the
 `not_testable` observation for `tls.legacy.protocol`.
 
 A STARTTLS scan with a missing or disabled helper cannot establish the
-legacy rejections required for [A+](../quscore-methods.md#what-qualifies-a-tls-path-for-a-higher-grade).
+legacy rejections required for [A+](../reports/quscore-methods.md#what-qualifies-a-tls-path-for-a-higher-grade).
 The one exception for an incompatible helper requires a single
 `starttls_unsupported_by_runtime` marker and conclusive primary checks.
 On the same listener, the same primary OpenSSL runtime must negotiate

@@ -35,7 +35,7 @@ IKE_AUTH authenticates the parties and normally creates the first Child
 SA. The Child SA determines how user traffic is protected. Discovery
 observes only part of this process.
 
-Use the [IKE guide](../how-to/scan-ike.md#5-interpret-the-result) to interpret
+Use the [IKE guide](../scans/ike.md#5-interpret-the-result) to interpret
 each reply in `scan.json`. Read the three exchange modes separately.
 IKEv1 Main and Aggressive Mode describe legacy behavior.
 [RFC 9395](https://www.rfc-editor.org/rfc/rfc9395.html) deprecated IKEv1.
@@ -107,4 +107,4 @@ The rejected proposals leave `summary.readiness` at `unknown` and
 `summary.quscore` empty. In the second run the matching proposal produced
 `ike.mode.responded`. Follow `evidence/0000` in the [PDF](../samples/ike/strongswan-confirmed.pdf)
 from the protocol factor to the **CWE-327** finding. That response meets
-the [IKEv1 exposure rule](../quscore-methods.md#7-ikev1-exposure).
+the [IKEv1 exposure rule](../reports/quscore-methods.md#7-ikev1-exposure).

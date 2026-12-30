@@ -54,7 +54,7 @@ Two software inventory commands return CycloneDX directly.
 [Open the full scanner map](../images/qureddy-architecture.svg) and start at
 **01 Input**. Follow `badssl.com:443` across the TLS row, then down to
 **08 Consumers**. The panel below the eight stages expands `scan tls`.
-Compare [PostgreSQL and SMTP](../explanation/tls-comparisons.md#postgresql-and-smtp-on-the-wire)
+Compare [PostgreSQL and SMTP](../concepts/tls-comparisons.md#postgresql-and-smtp-on-the-wire)
 to see how the same collector starts a connection on two different services.
 
 <details>
@@ -169,7 +169,7 @@ can build the summary first and update its references during assembly.
 | 02 · Routing | The TLS handler selects a collector. The recorded connection used direct TLS. | [TLS command](../../src/qureddy/cli/scan.py) and `scan.transport_mode` |
 | 03 · Acquisition | A TLS 1.0 sweep records an accepted 3DES cipher. | [Protocol and cipher records](../../src/qureddy/scanners/tls/_collection.py) |
 | 04 · Classification | QuReddy identifies a weak suite. The rule maps `tls.transport.weak` to CWE-327. | [Cipher classification](../../src/qureddy/core/ciphers.py) and [rule data](../../src/qureddy/data/registry.json) |
-| 05 · Assessment | Acceptance under a deprecated version makes this finding critical. The endpoint grade uses the wider set of measurements. | [Finding severity](../../src/qureddy/scanners/tls/_legacy_findings.py) and [QuScore](../quscore.md) |
+| 05 · Assessment | Acceptance under a deprecated version makes this finding critical. The endpoint grade uses the wider set of measurements. | [Finding severity](../../src/qureddy/scanners/tls/_legacy_findings.py) and [QuScore](../reports/quscore.md) |
 | 06 · Canonical result | The finding identifies the endpoint, cites its evidence and carries the merged guidance. | `assets`, `evidence`, `findings` and `summary` in [`scan.json`](../reference/json-schema.md) |
 | 07 · Output | The Nuclei writer exports one event per finding. The CBOM builder represents cryptographic components and their relationships. | [Nuclei](../../src/qureddy/output/nuclei_jsonl.py) and [CycloneDX](../../src/qureddy/output/cbom.py) |
 | 08 · Consumers | A reviewer sees the mitigation in DefectDojo. The BreachSAFE CBOM Visualizer shows the CWE paths. | [Saved finding](../images/badssl-defectdojo-finding.png) and [inventory graph](../images/badssl-kryptonite-graph.png) |
@@ -185,13 +185,13 @@ determine which claim the evidence supports.
 
 | After `qureddy scan` | Input and acquisition | What the result can establish |
 | --- | --- | --- |
-| [`tls`](../how-to/scan-tls.md) | Host or IP, port, optional SNI and STARTTLS profile. OpenSSL runs separate probes. | Negotiated choices for particular probes, offered alternatives, peer certificates and coverage gaps. |
-| [`ssh`](../how-to/scan-ssh.md) | Host and port. Read the banner and KEXINIT before login. | Server offers. The choice a client made in a session remains unknown. |
+| [`tls`](../scans/tls.md) | Host or IP, port, optional SNI and STARTTLS profile. OpenSSL runs separate probes. | Negotiated choices for particular probes, offered alternatives, peer certificates and coverage gaps. |
+| [`ssh`](../scans/ssh.md) | Host and port. Read the banner and KEXINIT before login. | Server offers. The choice a client made in a session remains unknown. |
 | [`ike`](ike.md) | Gateway and UDP port. Interpret each exchange and transport. | A rejection, a transform offer or a limited Phase 1 selection. Discovery leaves peer authentication open. |
-| [`cert`](../tutorials/your-first-scan.md) | Local PEM or DER file, or certificate directory. | Key, issuer signature, role and validity. A single eligible certificate can receive a grade for its key purpose. |
-| [`wallet`](../explanation/wallet-evidence.md) | Public address with optional `--type`. Query an indexer or RPC provider. | Bitcoin and Litecoin inputs can expose key bytes. Ethereum account state can support an inference about key publication. A separate TLS probe checks the provider. |
-| [`dns`](../explanation/dns-evidence.md) | Domain or saved DNS observations. | Published controls and the source of DNSSEC assurance. TLSA publication alone leaves the SMTP peer match open. |
-| [`email`](../how-to/scan/masterclass/email-security.md) | Domain, SMTP host and port, file, stdin, inbox or receipt. | Publisher policy, a session, message, delivery or provider assessment, depending on the evidence. |
+| [`cert`](../getting-started/first-scan.md) | Local PEM or DER file, or certificate directory. | Key, issuer signature, role and validity. A single eligible certificate can receive a grade for its key purpose. |
+| [`wallet`](../concepts/wallet-evidence.md) | Public address with optional `--type`. Query an indexer or RPC provider. | Bitcoin and Litecoin inputs can expose key bytes. Ethereum account state can support an inference about key publication. A separate TLS probe checks the provider. |
+| [`dns`](../concepts/dns-evidence.md) | Domain or saved DNS observations. | Published controls and the source of DNSSEC assurance. TLSA publication alone leaves the SMTP peer match open. |
+| [`email`](email-security.md) | Domain, SMTP host and port, file, stdin, inbox or receipt. | Publisher policy, a session, message, delivery or provider assessment, depending on the evidence. |
 | [`dir`](../reference/cli/artifacts.md#directory-input) | Local directory through Theia. | Cryptographic material found in files. |
 | [`image`](../reference/cli/artifacts.md#image-reference-and-access) | Container image reference through Theia. | Cryptographic material in that image. A deployed service may load a different key. |
 
@@ -199,7 +199,7 @@ determine which claim the evidence supports.
 
 The [SSH probe](../../src/qureddy/scanners/ssh/probe.py) reads the
 server’s `KEXINIT` lists. Each `ssh.kex` record names one offer in
-`algorithm`. In the [controlled SSH comparison](../how-to/scan-ssh.md#4-read-the-verdict),
+`algorithm`. In the [controlled SSH comparison](../scans/ssh.md#4-read-the-verdict),
 a hybrid exchange and a classical alternative scored **700 (B)** together.
 The hybrid earned 125 points for the best exchange. The classical option
 set the floor at 50. The client’s choice remains unknown.
@@ -235,7 +235,7 @@ In a wallet report `target.subject` identifies the account. Bitcoin and
 Litecoin checks read one transaction page. Check `summary.truncated`
 before interpreting an absent key. [Ethereum](../../src/qureddy/scanners/wallet/eth_records.py)
 can infer exposure from account state without reading the public key.
-The [provider certificate probe](../explanation/wallet-evidence.md#1-collection-sequence)
+The [provider certificate probe](../concepts/wallet-evidence.md#1-collection-sequence)
 contacts the configured primary host even if a fallback supplied the account
 data. A wallet scan reports these observations without a grade.
 
@@ -251,7 +251,7 @@ queries `_25._tcp.<host>` for up to eight eligible hosts.
 [![DNS records carry separate response and DNSSEC states. The email command selects publisher policy, a verified SMTP connection, an original message, an inbox or imported checks according to the input.](../images/dns-email.svg)](../images/dns-email.svg)
 
 Read `evidence[].dns.status` with `dnssec`. A record can be present while
-its authenticity remains `indeterminate`. The [DANE assessment](../explanation/smtp-dane.md#reading-smtp-dane-coverage)
+its authenticity remains `indeterminate`. The [DANE assessment](../concepts/smtp-dane.md#reading-smtp-dane-coverage)
 checks publication on selected routes. A live certificate match needs
 separate peer evidence. `rrset_sha256` identifies a record set. It cannot
 tell you which algorithm signed it.
@@ -266,7 +266,7 @@ A verified seal alone cannot establish that a recipient trusts the sealer.
 
 ### Trace a certificate from image to endpoint
 
-The [Nginx inventory](../how-to/sample-output.md#6-trace-certificates-in-container-images)
+The [Nginx inventory](../reports/sample-output.md#6-trace-certificates-in-container-images)
 lists **ISRG Root X1** at 12 paths. The [Theia adapter](../../src/qureddy/scanners/artifact/adapter.py)
 returns each location in the CBOM. That gives you a list of files to
 inspect when a trust anchor changes.
@@ -326,7 +326,7 @@ points. The session used a hybrid key exchange, while the message relied
 on a classical signature. The DKIM evidence still matters when assessing
 future signature forgery.
 
-[Follow the delivery through the exports](../explanation/architecture.md#which-fields-survive-each-export)
+[Follow the delivery through the exports](../concepts/architecture.md#which-fields-survive-each-export)
 or [compare two PostgreSQL handshakes](../images/postgres-comparison.png).
 
 ## 4. Follow a BadSSL finding
@@ -339,8 +339,8 @@ different protocol version produces a separate observation.
 
 The [archived JSON](../samples/badssl/scan.json) records **453 (D)** with
 `summary.quscore.scope` set to `endpoint`. That calculation included a
-[15-point bonus](../quscore-methods.md#clean-legacy-bonus-max-30).
-The separate [398 (F) assessment](../quscore.md#badssl-398-f) grades a
+[15-point bonus](../reports/quscore-methods.md#clean-legacy-bonus-max-30).
+The separate [398 (F) assessment](../reports/quscore.md#badssl-398-f) grades a
 TLS offer and deducts points for deprecated TLS, 3DES and static RSA.
 Compare `method` and `scope` before using a score change to judge a fix.
 
@@ -348,7 +348,7 @@ Compare `method` and `scope` before using a score change to judge a fix.
 
 [`collect_legacy_lane`](../../src/qureddy/scanners/tls/_collection.py)
 creates one record per protocol sweep and a separate record per
-accepted cipher. The [BadSSL sweep](../how-to/trace-a-finding.md#from-a-badssl-handshake-to-defectdojo)
+accepted cipher. The [BadSSL sweep](../reports/trace-a-finding.md#from-a-badssl-handshake-to-defectdojo)
 records two 3DES suites for TLS 1.0. Each weak-cipher finding points back
 to the protocol record for its runtime.
 
@@ -438,7 +438,7 @@ same `3DES-EDE-CBC` component.
 [Explore the full graph](../images/badssl-kryptonite-graph.png) or
 [compare the two PostgreSQL configurations](../images/postgres-comparison.png).
 QuReddy writes the files. Importing them into DefectDojo or
-[CRYPT and KRYPTONITE](../how-to/sample-output.md#4-save-a-cbom-in-crypt)
+[CRYPT and KRYPTONITE](../reports/sample-output.md#4-save-a-cbom-in-crypt)
 is a separate step.
 
 ## 5. Compare the same finding
