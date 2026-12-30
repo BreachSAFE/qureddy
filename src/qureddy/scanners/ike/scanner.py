@@ -15,6 +15,7 @@ from qureddy.core.contracts import (
     SourceKind,
 )
 from qureddy.core.ids import canonicalize_scan_result, scan_id
+from qureddy.core.ike import REJECTION, recorded_notification
 from qureddy.core.models import (
     Evidence,
     ExternalToolDependency,
@@ -191,11 +192,11 @@ def _scan_status(evidence: list[Evidence], failure: FailureCategory | None) -> s
     """Derive canonical scan status from failures and responder evidence."""
     if failure is not None:
         return failure.value
-    # A NOTIFY only rejects its own exchange. Other modes keep their evidence.
     if responding_modes(evidence):
         return "completed"
-    if any(record.evidence_type == "ike.notify" for record in evidence):
-        return "rejected"
+    rules = {rule for row in evidence if (rule := recorded_notification(row))}
+    if rules:
+        return "rejected" if rules == {REJECTION} else "notified"
     return "no_response"
 
 

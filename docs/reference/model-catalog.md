@@ -50,7 +50,7 @@ example, a reported `"not_testable"` maps to `AxisStatus.NOT_TESTABLE`.
 | `HndlExposure` | `core.vocabulary` | `PROTECTED = "protected"`, `PROTECTED_DEFEASIBLE = "protected_defeasible"`, `AT_RISK = "at_risk"`, `UNKNOWN = "unknown"` |
 | `HygieneStatus` | `core.vocabulary` | `OK = "ok"`, `ACTION_NEEDED = "action_needed"`, `WEAK = "weak"`, `UNKNOWN = "unknown"` |
 | `IKEMode` | `scanners.ike.types` | `IKEV1_MAIN = "ikev1_main"`, `IKEV1_AGGRESSIVE = "ikev1_aggressive"`, `IKEV2 = "ikev2"` |
-| `IKEParseStatus` | `scanners.ike.types` | `RESPONDED = "responded"`, `REJECTED = "rejected"`, `UNBOUND = "unbound"`, `NO_RESPONSE = "no_response"` |
+| `IKEParseStatus` | `scanners.ike.types` | `RESPONDED = "responded"`, `REJECTED = "rejected"`, `NOTIFIED = "notified"`, `UNBOUND = "unbound"`, `NO_RESPONSE = "no_response"` |
 | `IkeExchangeMode` | `core.vocabulary` | `IKEV1_MAIN = "ikev1_main"`, `IKEV1_AGGRESSIVE = "ikev1_aggressive"`, `IKEV2 = "ikev2"` |
 | `IkeProbeState` | `core.vocabulary` | `NEGOTIATED = "negotiated"`, `OFFERED = "offered"`, `NOT_OFFERED = "not_offered"`, `NOT_TESTABLE = "not_testable"`, `FAILED = "failed"` |
 | `IkeTransport` | `core.vocabulary` | `UDP = "udp"`, `NAT_T = "nat_t"` |

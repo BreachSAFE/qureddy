@@ -134,6 +134,10 @@ flowchart TD
 
 ### Changed
 
+- IKE reports show the response, path and evidence reference for each exchange.
+  The new `notified` status covers replies such as an IKEv2 cookie challenge.
+  The CBOM now uses `qureddy:ike.<mode>.<transport>.<attempt>.*` so each
+  attempt has its own record. Nuclei descriptions include the evidence IDs.
 - DNS reports distinguish direct publication units, assessment coverage
   and the full DNS grade. Quantum readiness is outside DNS policy scope.
   CBOMs identify the DNS scoring policy and Markdown includes collector coverage.
@@ -160,6 +164,9 @@ flowchart TD
 
 ### Fixed
 
+- IKE reports name all three failed modes only when each attempt has its own
+  proposal rejection. Main Mode transforms require a matching sender record
+  for `negotiated` status. The IKEv1 exposure grade still uses the handshake.
 - TLS JSON reloads directly into `ScanResult`. The renderer no longer adds
   the undeclared `tls13_ciphersuites` array. Rich and JSONL still report
   each suite from its recorded evidence (#2055).

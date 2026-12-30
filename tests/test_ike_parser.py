@@ -83,6 +83,10 @@ def test_ikev2_request_flag_cannot_prove_a_response() -> None:
     response = parse_ike_scan_output(IKEMode.IKEV2, text=output)
 
     assert response.status is IKEParseStatus.UNBOUND
+    request = output.replace(
+        "IKEv2 SA_INIT Handshake returned", "Notify message 14 (NO_PROPOSAL_CHOSEN)"
+    )
+    assert parse_ike_scan_output(IKEMode.IKEV2, text=request).status is IKEParseStatus.UNBOUND
     bound = output.replace("flags=0x08", "flags=0x20")
     assert parse_ike_scan_output(IKEMode.IKEV2, text=bound).status is IKEParseStatus.RESPONDED
 

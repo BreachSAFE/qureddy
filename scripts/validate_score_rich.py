@@ -85,7 +85,11 @@ def _score_rows(rich: str, title: str, *, extra: tuple[str, ...] = ()) -> dict[s
 def _match_rows(rows: dict[str, list[str]], expected: dict[str, str]) -> None:
     """Match visible values within their own rows, independent of table order."""
     if rows.keys() != expected.keys():
-        raise ValueError("Rich missing or unexpected QuScore row")
+        raise ValueError(
+            "Rich missing or unexpected QuScore row"
+            if "QuScore" in expected
+            else "Rich missing or unexpected assessment row"
+        )
     for label, value in expected.items():
         remaining = value
         # Rich folds long words as well as wrapping at spaces. Permit only line breaks
@@ -107,10 +111,24 @@ def _delivery_grade(score: dict[str, Any]) -> str:
     return f"{grade} · {scope} · {status}"
 
 
-def validate_rich_scores(rich: str, summary: dict[str, Any]) -> None:
+def _ike_rows(summary: dict[str, Any]) -> dict[str, str]:
+    """The unscored IKE table must reproduce the canonical outcome and next step."""
+    view = summary["interpretation"]
+    return {
+        "IKE result": view["headline"],
+        "Response": view["display"]["evaluation"]["summary"],
+        "Recommendation": view["recommended_action"],
+    }
+
+
+def validate_rich_scores(rich: str, summary: dict[str, Any], *, ike_notice: bool = False) -> None:
     """Require every primary, companion and delivery value exactly once, including no-grade rows."""
     score = summary.get("quscore")
-    expected = {"QuScore": _grade(score, summary.get("quscore_reason"))}
+    expected = (
+        _ike_rows(summary)
+        if ike_notice and score is None
+        else {"QuScore": _grade(score, summary.get("quscore_reason"))}
+    )
     if score and score.get("scope") == "certificate":
         expected["Purpose"] = score["purpose"]
     if (policy := summary.get("policy_score")) is not None:

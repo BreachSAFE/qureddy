@@ -330,13 +330,20 @@ includes classical and hybrid key exchange offers.
 the default proposals with `NO_PROPOSAL_CHOSEN`. A proposal matching its
 IKEv1 Main Mode policy confirmed support and triggered **CWE-327**.
 
-| [Default proposals · Ungraded](docs/samples/ike/strongswan-rejected.pdf) | [Matching IKEv1 proposal · 300 (F)](docs/samples/ike/strongswan-confirmed.pdf) |
+| [Default proposals · 3 of 3 rejected](docs/samples/ike/strongswan-rejected.pdf) | [Matching IKEv1 proposal · 300 (F)](docs/samples/ike/strongswan-confirmed.pdf) |
 | :---: | :---: |
 | [![The gateway rejected all three proposals.](docs/images/strongswan-rejected.png)](docs/samples/ike/strongswan-rejected.pdf) | [![The gateway accepted IKEv1 Main Mode. The PDF identifies evidence/0000 and CWE-327.](docs/images/strongswan-confirmed.png)](docs/samples/ike/strongswan-confirmed.pdf) |
 
-The grade measures **IKEv1 exposure**. The scan stops before authentication
-and tunnel setup. [Read the VPN assessment guide](docs/scans/ike.md#5-interpret-the-result)
-or [check the scoring rule](docs/reports/quscore-methods.md#7-ikev1-exposure).
+**Which modes carried traffic?** In a separate test, two strongSwan peers
+authenticated and exchanged traffic over IKEv1 Main Mode, IKEv1 Aggressive
+Mode and IKEv2. The [six-page lab report](docs/samples/ike/strongswan-matrix.pdf)
+compares those six tunnel tests with five QuReddy scans. QuReddy grades
+[IKEv1 exposure](docs/reports/quscore-methods.md#7-ikev1-exposure) from the
+handshake. The peers supply the traffic counters.
+
+[Explore all five scans](docs/scans/ike.md#7-verify-against-a-local-responder) ·
+[Inspect the CBOM](docs/samples/ike/strongswan-confirmed.cdx.json) ·
+[Import findings into DefectDojo](docs/samples/ike/strongswan-confirmed.nuclei.jsonl)
 
 #### Public wallets
 

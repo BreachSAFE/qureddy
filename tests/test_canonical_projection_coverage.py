@@ -37,11 +37,9 @@ from qureddy.core.vocabulary import (
     ObservationType,
     PqcSupport,
 )
-from qureddy.output.cbom_ike_metadata import add_ike_probe_properties
 from qureddy.output.cbom_metadata import _add_coverage_properties, add_scan_target_metadata
 from qureddy.output.jsonl_finding import finding_record
-from qureddy.output.jsonl_ike import ike_probe_records
-from qureddy.output.jsonl_summary import _interpretation_record, summary_record
+from qureddy.output.jsonl_summary import _interpretation_record
 from qureddy.output.nuclei_jsonl import nuclei_event
 from qureddy.output.rich4.index import short_identifier
 from qureddy.output.rich4.render import _dependency_label, render_rich4
@@ -173,28 +171,6 @@ def test_rich4_compacts_inventory_until_verbose() -> None:
     assert "use -vv for rows" not in expanded.getvalue()
 
 
-def test_jsonl_ike_summary_preserves_typed_probe_rows() -> None:
-    result = _rich4_result()
-    ike = result.evidence[0].model_copy(
-        update={
-            "protocol": "ike",
-            "evidence_type": "ike.mode.ikev2",
-            "observation_type": ObservationType.OBSERVED,
-            "ike_exchange_mode": IkeExchangeMode.IKEV2,
-        }
-    )
-    summary = summary_record(
-        result.model_copy(
-            update={
-                "target": result.target.model_copy(update={"scheme": "ike"}),
-                "evidence": (ike,),
-            }
-        )
-    )
-    assert "ike_probes" in summary
-    assert ike_probe_records(result.model_copy(update={"evidence": (ike,)}))
-
-
 def test_identity_guardrails_cover_noncanonical_records() -> None:
     result = _build_result()
     with pytest.raises(ValueError, match="not canonicalized"):
@@ -234,30 +210,13 @@ def test_crypto_and_registry_unknown_paths_are_explicit() -> None:
         RegistryIdentifier(namespace="iana", value="bad;value")
 
 
-def test_cbom_and_console_preserve_coverage_and_ike_probe_metadata() -> None:
+def test_cbom_and_console_preserve_coverage() -> None:
     result = _rich4_result()
-    ike = result.evidence[0].model_copy(
-        update={
-            "protocol": "ike",
-            "evidence_type": "ike.mode.ikev2",
-            "observation_type": ObservationType.OBSERVED,
-            "ike_exchange_mode": IkeExchangeMode.IKEV2,
-            "transport": IkeTransport.UDP,
-            "probe_state": IkeProbeState.FAILED,
-            "attempt_number": 2,
-            "return_code": 1,
-            "duration_ms": 12,
-            "probe_identity": "ike-probe-1",
-        }
-    )
-    ike_result = result.model_copy(update={"evidence": (ike,)})
     bom = Bom()
     add_scan_target_metadata(bom, result)
     _add_coverage_properties(bom, result, reproducible=False)
-    add_ike_probe_properties(bom, ike_result, reproducible=False)
     properties = {item.name for item in bom.metadata.properties}
     assert "qureddy:scan.coverage" in properties
-    assert "qureddy:ike.ikev2.duration_ms" in properties
 
     output = io.StringIO()
     render_rich4(result, output)

@@ -630,9 +630,36 @@
         "https://breachsafe.io/pqc-migration"
       ]
     },
+    "ike.cookie.challenge": {
+      "title": "IKEv2 responder requested a cookie",
+      "description": "The responder returned a COOKIE challenge during IKE_SA_INIT.",
+      "remediation": "Check the gateway logs for the cookie exchange and verify connectivity with an approved IKEv2 client.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7296.html#section-2.6"
+      ]
+    },
+    "ike.key_exchange.mismatch": {
+      "title": "IKEv2 key exchange group mismatch",
+      "description": "The responder returned INVALID_KE_PAYLOAD during IKE_SA_INIT.",
+      "remediation": "Compare the client's key exchange group with the approved IKEv2 policy. Correct any mismatch and retry.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7296.html#section-1.2"
+      ]
+    },
+    "ike.notification": {
+      "title": "IKE responder returned a notification",
+      "description": "The saved reply requires review against the gateway log.",
+      "remediation": "Match the recorded notification to the gateway log for this attempt.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7296.html#section-3.10"
+      ]
+    },
     "ike.proposal.rejected": {
-      "description": "The gateway rejected the submitted proposal. This confirms a response but leaves the accepted algorithms and the security of an authenticated tunnel unknown. A restricted gateway policy can also cause rejection.",
-      "remediation": "Compare the proposal with the approved settings on both peers and review the gateway diagnostic. Verify the algorithms selected by an authorized connection. Keep the security policy intact when resolving compatibility problems.",
+      "title": "IKE responder rejected a proposal",
+      "description": "The responder rejected the submitted proposal.",
+      "headline": "IKE negotiation failed for IKEv1 Main Mode, IKEv1 Aggressive Mode and IKEv2 from this client.",
+      "summary": "The responder returned NO_PROPOSAL_CHOSEN in all three modes.",
+      "remediation": "Compare the client's IKE settings with the approved VPN policy. Correct any mismatch and retry.",
       "references": [
         "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf#page=39",
         "https://www.rfc-editor.org/rfc/rfc7296.html#section-2.7",

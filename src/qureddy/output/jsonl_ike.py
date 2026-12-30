@@ -31,6 +31,11 @@ def _ike_probe_record(evidence: Evidence) -> dict[str, Any]:
         "observation_type": evidence.observation_type.value,
         "confidence": evidence.confidence.value,
         "algorithm": evidence.algorithm,
+        **(
+            {"ike_notify_code": evidence.ike_notify_code}
+            if evidence.ike_notify_code is not None
+            else {}
+        ),
         "ike_exchange_mode": mode.value,
         "transport": _enum_value(evidence.transport),
         "probe_state": _enum_value(evidence.probe_state),

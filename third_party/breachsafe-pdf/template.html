@@ -154,6 +154,10 @@
     .report-factors th:nth-child(2) { width: 39%; }
     .report-table thead { display: table-header-group; }
     .report-table td { overflow-wrap: anywhere; }
+    .report-table.ike th:first-child { width: 28%; }
+    .report-table.ike th:nth-child(2) { width: 12%; }
+    .report-table.ike th:nth-child(3) { width: 38%; }
+    .report-table.ike th:last-child { width: 22%; }
     .report-table.findings th:first-child { width: 43%; }
     .report-table.findings th:nth-child(2) { width: 14%; }
     .report-table.findings td:first-child { font-weight: normal; }
@@ -230,6 +234,7 @@
     </header>
 
     {{$mail := eq .Scan.ScannerName "email"}}
+    {{$ikeNotice := and (eq .Scan.ScannerName "ike") (eq .Scan.Status "rejected" "notified") (not .Scan.QuScore)}}
     {{$message := eq .Scan.QuScoreScope "message"}}
     {{$action := or .Scan.RecommendedAction .Scan.DisplayEvaluationRecommendedAction}}
     {{if or $mail .Scan.FailureCategory}}{{$action = or .Scan.DisplayEvaluationRecommendedAction $action}}{{end}}
@@ -269,9 +274,21 @@
         <span class="report-label">{{if $mail}}EMAIL SECURITY{{else}}{{upper .Scan.ScannerName}} assessment{{end}}</span>
         <h2>{{or .Scan.Headline .Scan.DisplayEvaluationProtection .Scan.QuScoreReason "Assessment unavailable"}}</h2>
         {{if and .Scan.Headline (not $mail)}}{{with .EvaluationDetail}}<p>{{.}}</p>{{end}}{{end}}
-        {{if and .Scan.Headline .Scan.QuScoreReason (not (contains $action .Scan.QuScoreReason))}}<p class="grade-note">{{.Scan.QuScoreReason}}</p>{{end}}
+        {{if and (not $ikeNotice) .Scan.Headline .Scan.QuScoreReason (not (contains $action .Scan.QuScoreReason))}}<p class="grade-note">{{.Scan.QuScoreReason}}</p>{{end}}
         {{end}}
       </div>
+      {{if $ikeNotice}}
+      <div class="report-grade">
+        {{if eq .Scan.Status "rejected"}}
+        <span class="report-label">IKE proposals</span>
+        <h2>Rejected</h2>
+        {{if .Scan.AllIKEProposalsRejected}}<span class="scope">3 of 3 modes</span>{{end}}
+        {{else}}
+        <span class="report-label">IKE response</span>
+        <h2>Notification</h2>
+        {{end}}
+      </div>
+      {{else}}
       <div class="report-grade">
         <span class="report-label">{{if .TLS}}{{template "tlsScope" .Scan.QuScoreScope}} QuScore{{else}}QUSCORE™{{end}}</span>
         {{if .Scan.QuScore}}<div><strong>{{.Total}}</strong> {{with .Scan.QuScoreRating}}<b>{{.}}</b>{{end}}</div>
@@ -285,6 +302,7 @@
 
         {{end}}
       </div>
+      {{end}}
     </section>
     {{if .TLS}}
     {{if and .Factors .Scan.QuScoreReason}}<p class="detail-line">{{.Scan.QuScoreReason}}</p>{{end}}
@@ -343,7 +361,7 @@
       {{with .InventoryLevels}}<div><span class="report-label">NIST inventory</span><strong>{{.}}</strong></div>{{end}}
     </section>
     {{end}}
-    {{else}}
+    {{else if not $ikeNotice}}
     <section class="report-band report-path">
       {{if $mail}}
       <div><span class="report-label">READINESS</span><strong>{{.Scan.Readiness}}</strong></div>
@@ -391,6 +409,18 @@
         {{if eq $i 0}}<b>{{$line}}</b>{{else}}<p>{{$line}}</p>{{end}}
       {{end}}
       {{if $mail}}{{with $.Scan.DisplayEvaluationHardening}}<p>{{.}}</p>{{end}}{{end}}
+    </section>
+    {{end}}
+
+    {{with .IKEExchanges}}
+    <section>
+      <div class="report-line"><h2>Exchange results</h2><small>Before peer authentication</small></div>
+      <table class="report-table ike">
+        <thead><tr><th>Exchange</th><th>Path</th><th>Response</th><th>Evidence ID</th></tr></thead>
+        <tbody>{{range .}}
+          <tr><td>{{.Mode}}</td><td>{{.Transport}}</td><td>{{.Response}}</td><td><code>{{.Evidence}}</code></td></tr>
+        {{end}}</tbody>
+      </table>
     </section>
     {{end}}
 

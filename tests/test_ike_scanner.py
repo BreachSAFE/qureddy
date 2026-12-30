@@ -101,8 +101,9 @@ def test_scanner_does_not_render_reported_transforms_as_negotiated(tmp_path: Pat
         parse_ike_target("127.0.0.1"), timeout_seconds=1
     )
 
-    evaluation = result.summary.interpretation.display.evaluation
     posture = result.summary.interpretation
+    assert posture is not None
+    evaluation = posture.display.evaluation
     transform = next(e for e in result.evidence if e.evidence_type == "ike.dh_group")
     assert transform.key_bits == 1024
     assert transform.classical_security_level == 80
@@ -111,8 +112,8 @@ def test_scanner_does_not_render_reported_transforms_as_negotiated(tmp_path: Pat
     assert "ike_classical_kex_offered" in posture.reason_codes
     assert "classical_kex_negotiated" not in posture.reason_codes
     assert posture.recommended_action == evaluation.recommended_action
-    assert "RFC 9370" in posture.recommended_action
-    assert "RFC 8784" in posture.recommended_action
+    assert "Migrate clients and peers to IKEv2" in posture.recommended_action
+    assert "verify connectivity, then disable IKEv1" in posture.recommended_action
     assert "authentication" in evaluation.summary
     assert all("negotiated" not in fact.casefold() for fact in evaluation.observed_facts)
     assert "IKE weak algorithm offered: 1024-bit_MODP_group" in evaluation.observed_facts
@@ -260,7 +261,7 @@ def test_summary_failure_and_status_precedence() -> None:
     )
     assert _collection_failure_category(None) is None
     assert _scan_status([], FailureCategory.IKE_PROBE_TIMEOUT) == "ike_probe_timeout"
-    assert _scan_status([notify], None) == "rejected"
+    assert _scan_status([notify], None) == "notified"
     assert _scan_status([observed], None) == "completed"
     assert _scan_status([silent], None) == "no_response"
 

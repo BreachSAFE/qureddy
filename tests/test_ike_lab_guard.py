@@ -52,12 +52,13 @@ def test_no_evidence_at_all_skips() -> None:
     assert verdict.outcome is LabOutcome.SKIP
 
 
-def test_explicit_rejection_fails_rather_than_skipping() -> None:
-    """A reachable but misconfigured lab must be visible, not silently skipped."""
-    verdict = evaluate_lab([_mode_evidence("rejected")], status="completed", target="127.0.0.1")
+@pytest.mark.parametrize("status", ["rejected", "notified"])
+def test_reply_without_handshake_fails_the_lab_precondition(status: str) -> None:
+    """A responder that returns a notification is reachable."""
+    verdict = evaluate_lab([_mode_evidence(status)], status=status, target="127.0.0.1")
 
     assert verdict.outcome is LabOutcome.FAIL
-    assert "reachable and misconfigured" in verdict.reason
+    assert "reachable" in verdict.reason
 
 
 def test_one_completed_mode_outranks_a_rejected_mode() -> None:

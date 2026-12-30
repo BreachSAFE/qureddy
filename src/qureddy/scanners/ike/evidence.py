@@ -19,6 +19,7 @@ from qureddy.core.models import (
     ObservationType,
     ProbeResult,
 )
+from qureddy.scanners.ike.selection import matches_offer
 from qureddy.scanners.ike.types import IKEParseStatus
 
 if TYPE_CHECKING:
@@ -38,11 +39,15 @@ def _probe_state(response: ParsedIKEResponse, probe_result: ProbeResult) -> IkeP
     }:
         # A parser-level failure is a failed probe, not a local inability to test.
         return IkeProbeState.FAILED
-    if probe_result.failure_category is not None:
+    if probe_result.failure_category is not None or probe_result.return_code != 0:
         return IkeProbeState.NOT_TESTABLE
     if response.status is IKEParseStatus.RESPONDED:
         # Only the Phase 1 policy was selected. Peer authentication is unobserved.
-        return IkeProbeState.NEGOTIATED if response.has_main_selection else IkeProbeState.OFFERED
+        return (
+            IkeProbeState.NEGOTIATED
+            if matches_offer(response.main_sa, probe_result)
+            else IkeProbeState.OFFERED
+        )
     return IkeProbeState.FAILED
 
 
@@ -93,7 +98,7 @@ def _mode_evidence(
     nat_t: bool,
 ) -> Evidence:
     """Build the one mode-level record for a parsed responder state."""
-    if probe_result.failure_category is not None:
+    if probe_result.failure_category is not None or probe_result.return_code != 0:
         observation = ObservationType.NOT_TESTABLE
     elif response.status is IKEParseStatus.NO_RESPONSE:
         observation = ObservationType.NO_RESPONSE
@@ -150,6 +155,7 @@ def _algorithm_evidence(
     source: str,
     probe_result: ProbeResult,
     nat_t: bool,
+    state: IkeProbeState,
 ) -> list[Evidence]:
     """Distinguish the selected Phase 1 tuple from generic proposal inventory."""
     probe = _probe_fields(
@@ -157,7 +163,7 @@ def _algorithm_evidence(
         source=source,
         probe_result=probe_result,
         nat_t=nat_t,
-        state=_probe_state(response, probe_result),
+        state=state,
     )
     selected = probe.probe_state is IkeProbeState.NEGOTIATED
     return [
@@ -203,7 +209,7 @@ def _notify_evidence(
     probe_result: ProbeResult,
     nat_t: bool,
 ) -> Evidence:
-    """Build an explicit rejection record whose name survives serialization."""
+    """Keep the notification separate from the protocol and algorithm inventory."""
     probe = _probe_fields(
         response,
         source=source,
@@ -218,8 +224,8 @@ def _notify_evidence(
         observation_type=ObservationType.OBSERVED,
         source=source,
         protocol="ike",
-        # A NOTIFY rejects the probe proposal; the attempted mode is not a
-        # negotiated protocol version and must not be projected as one.
+        # A notification identifies the attempted exchange only.
+        ike_notify_code=response.notify_code,
         protocol_version=None,
         algorithm=response.responder_notify,
         confidence=Confidence.HIGH,
@@ -319,23 +325,19 @@ def response_evidence(
     psk_hash_exposed: bool = False,
 ) -> list[Evidence]:
     """Project one parsed response onto the canonical Evidence model."""
-    records = [
-        _mode_evidence(
-            response,
-            asset_id=asset_id,
-            source=source,
-            probe_result=probe_result,
-            nat_t=nat_t,
-        )
-    ]
-    if response.status is IKEParseStatus.REJECTED and response.responder_notify:
+    mode = _mode_evidence(
+        response, asset_id=asset_id, source=source, probe_result=probe_result, nat_t=nat_t
+    )
+    records = [mode]
+    if probe_result.failure_category is not None or probe_result.return_code != 0:
+        return records
+    if response.responder_notify and response.status in (
+        IKEParseStatus.REJECTED,
+        IKEParseStatus.NOTIFIED,
+    ):
         records.append(
             _notify_evidence(
-                response,
-                asset_id=asset_id,
-                source=source,
-                probe_result=probe_result,
-                nat_t=nat_t,
+                response, asset_id=asset_id, source=source, probe_result=probe_result, nat_t=nat_t
             )
         )
     if response.status is not IKEParseStatus.RESPONDED:
@@ -347,6 +349,7 @@ def response_evidence(
             source=source,
             probe_result=probe_result,
             nat_t=nat_t,
+            state=mode.probe_state or IkeProbeState.FAILED,
         )
     )
     records.extend(

@@ -9,8 +9,9 @@ from types import MappingProxyType
 from typing import Any
 
 from qureddy.core.ids import new_id
+from qureddy.core.ike import NOTIFICATION_RULES, observed_ike, recorded_notification
 from qureddy.core.models import Asset, Evidence, Finding, Readiness, Severity
-from qureddy.core.vocabulary import ObservationType
+from qureddy.core.rules import rule_text
 from qureddy.scanners.common.metadata import finding_evidence_fields
 
 _PROHIBITED_ALGORITHMS = frozenset(
@@ -80,11 +81,7 @@ def _finding(
         readiness=readiness,
         protocol="ike",
         protocol_version=_unanimous_value(records, "protocol_version"),
-        # A named rejection is an endpoint fact. Keep its label on the NOTIFY
-        # evidence so reports never link the finding to a fictitious algorithm.
-        algorithm=None
-        if rule_id == "ike.proposal.rejected"
-        else _unanimous_value(records, "algorithm"),
+        algorithm=None if rule_id in NOTIFICATION_RULES else _unanimous_value(records, "algorithm"),
         runtime=(runtimes.pop() if len(runtimes) == 1 else None),
         key_size=_unanimous_value(records, "key_bits"),
         nist_quantum_security_level=_unanimous_value(records, "nist_quantum_security_level"),
@@ -130,9 +127,7 @@ def responding_modes(evidence: list[Evidence]) -> list[Evidence]:
     return [
         record
         for record in evidence
-        if record.evidence_type == "ike.mode.responded"
-        and record.observation_type is ObservationType.OBSERVED
-        and record.failure_category is None
+        if record.evidence_type == "ike.mode.responded" and observed_ike(record)
     ]
 
 
@@ -403,22 +398,25 @@ def _dh_findings(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
     return [finding for finding in candidates if finding is not None]
 
 
-def _notify_finding(asset: Asset, evidence: list[Evidence]) -> Finding | None:
-    """Report explicit proposal rejection without inferring accepted posture."""
-    records = [record for record in evidence if record.evidence_type == "ike.notify"]
-    if not records:
-        return None
-    names = sorted({record.algorithm or "NOTIFY" for record in records})
-    return _finding(
-        asset,
-        records,
-        rule_id="ike.proposal.rejected",
-        finding_type="ike.proposal.rejected",
-        title=f"IKE responder rejected the probe proposal ({', '.join(names)})",
-        description="An explicit responder NOTIFY proves presence while leaving algorithm posture unknown.",
-        severity=Severity.INFO,
-        readiness=Readiness.UNKNOWN,
-    )
+def _notify_findings(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
+    """Only group records with the same meaning. Notifications never identify a cipher."""
+    grouped: dict[str, list[Evidence]] = {}
+    for row in evidence:
+        if rule := recorded_notification(row):
+            grouped.setdefault(rule, []).append(row)
+    return [
+        _finding(
+            asset,
+            records,
+            rule_id=rule,
+            finding_type=rule,
+            title=rule_text(rule, "title"),
+            description=rule_text(rule, "description"),
+            severity=Severity.INFO,
+            readiness=Readiness.UNKNOWN,
+        )
+        for rule, records in grouped.items()
+    ]
 
 
 def classify_ike(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
@@ -429,8 +427,8 @@ def classify_ike(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
     for optional in (
         _identity_finding(asset, evidence),
         _psk_exposure_finding(asset, evidence),
-        _notify_finding(asset, evidence),
     ):
         if optional is not None:
             findings.append(optional)
+    findings.extend(_notify_findings(asset, evidence))
     return findings

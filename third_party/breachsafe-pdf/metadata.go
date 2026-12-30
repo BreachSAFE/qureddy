@@ -31,6 +31,39 @@ func (rd *ReportData) addDNSObservation(value string) error {
 	return nil
 }
 
+// Each exchange cites the notification when available, otherwise its mode record.
+type ikeExchange struct {
+	Mode, Transport, Response, Evidence string
+}
+
+func ikeExchanges(props map[string]string) []ikeExchange {
+	modes := map[string]string{"ikev1_main": "IKEv1 Main Mode", "ikev1_aggressive": "IKEv1 Aggressive Mode", "ikev2": "IKEv2"}
+	transports := map[string]string{"udp": "UDP", "nat_t": "NAT-T"}
+	outcomes := map[string]string{"responded": "Handshake returned", "rejected": "Rejected", "no_response": "No response", "notified": "Notification", "unbound": "Unbound reply"}
+	var rows []ikeExchange
+	for name, outcome := range props {
+		if !strings.HasPrefix(name, "qureddy:ike.") || !strings.HasSuffix(name, ".outcome") {
+			continue
+		}
+		parts := strings.Split(name, ".")
+		if len(parts) != 5 || modes[parts[1]] == "" || transports[parts[2]] == "" {
+			continue
+		}
+		key := strings.TrimSuffix(name, "outcome")
+		row := ikeExchange{modes[parts[1]], transports[parts[2]], outcomes[outcome], props[key+"evidence_id"]}
+		if notification := props[key+"notification"]; notification != "" && (outcome == "rejected" || outcome == "notified") {
+			row.Response = notification
+			row.Evidence = props[key+"notification_id"]
+			if code := props[key+"notify_code"]; code != "" {
+				row.Response += " (" + code + ")"
+			}
+		}
+		rows = append(rows, row)
+	}
+	slices.SortFunc(rows, func(a, b ikeExchange) int { return strings.Compare(a.Evidence, b.Evidence) })
+	return rows
+}
+
 // Preserve repeated inventory values without deriving any verdict from them.
 // Reject conflicting report identity and assessment fields in either order.
 func (rd *ReportData) readMetadata(meta CBOMMetadata) (map[string]string, error) {
@@ -79,6 +112,9 @@ func duplicateDetail(p Property, prev string) bool {
 }
 
 func singleton(name string) bool {
+	if strings.HasPrefix(name, "qureddy:ike.") {
+		return true
+	}
 	if strings.HasPrefix(name, "qureddy:scan.quscore_") || strings.HasPrefix(name, "qureddy:scan.tls_") {
 		return true
 	}

@@ -135,6 +135,8 @@ def evidence_identity_hash(evidence: Evidence) -> str:
         "public_key_format": evidence.public_key_format,
         "notes": evidence.notes,
     }
+    if evidence.ike_notify_code is not None:
+        payload["ike_notify_code"] = evidence.ike_notify_code
     if evidence.tls_reference_name is not None:
         payload.update(
             tls_reference_name=evidence.tls_reference_name,

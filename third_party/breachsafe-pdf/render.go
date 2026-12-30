@@ -97,6 +97,12 @@ func (rd *ReportData) ScoreContext() string {
 	return scope + " · " + status
 }
 
+// AllIKEProposalsRejected uses the scanner verdict. One rejected mode can also set Status.
+func (s ScanProperties) AllIKEProposalsRejected() bool {
+	return s.ScannerName == "ike" && s.Status == "rejected" && s.QuScore == "" &&
+		slices.Contains(strings.Split(s.ReasonCodes, ","), "ike_all_proposals_rejected")
+}
+
 // Keep references on the IKEv1 finding. The template permits only known link destinations.
 func (rd *ReportData) IKEv1References() []string {
 	for _, f := range rd.Findings {

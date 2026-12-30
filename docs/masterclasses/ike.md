@@ -16,9 +16,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 **The same strongSwan gateway rejected all three default proposals, then
 accepted a matching IKEv1 Main Mode proposal.** Compare the
-[ungraded report](../samples/ike/strongswan-rejected.pdf) with the
+[three rejected proposals](../samples/ike/strongswan-rejected.pdf) with the
 [300 (F) report](../samples/ike/strongswan-confirmed.pdf). The walkthrough
-below reconstructs the first run.
+below reconstructs the first run. The [lab report](../samples/ike/strongswan-matrix.pdf)
+also shows an IKEv2 cookie challenge and six authenticated tunnel tests.
 
 ## Contents
 
@@ -81,14 +82,16 @@ A result on one transport cannot describe all other routes.
 | Evidence | Confidence in the recorded claim | What the reviewer can say |
 | --- | --- | --- |
 | Named rejection | High | A responder rejected that proposal. Its identity still needs authentication. |
-| Matching Main Mode selection | Medium | A Phase 1 policy choice was observed for the submitted exchange. |
+| Matching Main Mode selection | Medium | The entire reply matched a complete sender proposal recorded for that attempt. |
 | Other reported transforms | Low | Treat them as offers. No authenticated session is established by this evidence. |
 | Silence | No demonstrated support | A missing reply cannot distinguish a silent policy from a filtered or lost packet. |
 
 The [evidence builder](../../src/qureddy/scanners/ike/evidence.py) keeps
 the exchange mode, transport and attempt together. Inspect those fields
 before combining answers. One mode can return an explicit rejection
-while another produces a usable response.
+while another produces a usable response. Stock `ike-scan` omits the sender
+alternatives. Its transform rows stay `offered`. The Main Mode handshake
+alone confirms IKEv1 support.
 
 ## 4. Assess a quantum protection claim
 

@@ -84,7 +84,7 @@ same evidence ID appears in `summary.quscore.factors[].source` for
 | `completed_at` | RFC 3339 date-time string | UTC completion time |
 | `scanner_name` | string | Scanner name, including `tls`, `ssh`, `ike`, `dns` and `email` |
 | `scanner_version` | string | Installed QuReddy version |
-| `status` | string | `completed`, the top-level failure category or an [IKE outcome](failure-categories.md#1-category-table) of `no_response` or `rejected` |
+| `status` | string | `completed`, the top-level failure category or an [IKE outcome](failure-categories.md#1-category-table) of `no_response`, `rejected` or `notified` |
 | `transport_mode` | optional string | For TLS and explicit SMTP endpoints, `direct` or the selected upgrade mode, such as `smtp` |
 | `starttls_mode` | optional string | Selected STARTTLS mode, omitted for direct TLS |
 | `total_attempts` | integer | Number of scanner probe attempts represented |
@@ -265,6 +265,7 @@ It is not a favorable or unfavorable result.
 | `return_code` | integer or absent | Local probe process return code |
 | `duration_ms` | non-negative integer or absent | Local probe duration |
 | `probe_identity` | string or absent | Path-free collector/mode/transport identity |
+| `ike_notify_code` | integer `0..65535` or absent | Numeric notification type on an `ike.notify` row when reported |
 | `ike_group_id` | integer `0..65535` or absent | Exact IKE transform identifier when reported by the tool |
 | `probe_result` | object or null | Local probe invocation record |
 | `failure_category` | string or null | Failure that prevented or qualified observation |
@@ -348,6 +349,7 @@ stock `ike-scan` probes.
 | `return_code` | integer | Local process exit code |
 | `stdout_sha256` | string | Digest of complete standard output |
 | `stderr_sha256` | string | Digest of complete standard error |
+| `ike_main_offers` | array of strings or absent | Complete sender proposals for offline IKEv1 Main Mode replay, one alternative per entry |
 | `stdout_excerpt` | string | Bounded diagnostic excerpt |
 | `stderr_excerpt` | string | Bounded diagnostic excerpt |
 | `duration_ms` | integer | Observed process duration |

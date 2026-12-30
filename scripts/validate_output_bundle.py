@@ -271,7 +271,8 @@ def _validate_rich4_text(rich4: str, scanner: str, canonical: dict[str, Any]) ->
     missing_sections = [section for section in required_sections if section not in rich4]
     if missing_sections:
         raise ValueError(f"Rich4 output missing sections: {', '.join(missing_sections)}")
-    validate_rich_scores(rich4, canonical["summary"])
+    ike_notice = scanner == "ike" and canonical["scan"]["status"] in {"rejected", "notified"}
+    validate_rich_scores(rich4, canonical["summary"], ike_notice=ike_notice)
 
 
 def _validate_reports(run_dir: Path, scanner: str, canonical: dict[str, Any]) -> None:

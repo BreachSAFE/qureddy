@@ -20,5 +20,6 @@ class IKEParseStatus(StrEnum):
 
     RESPONDED = "responded"
     REJECTED = "rejected"
+    NOTIFIED = "notified"
     UNBOUND = "unbound"
     NO_RESPONSE = "no_response"

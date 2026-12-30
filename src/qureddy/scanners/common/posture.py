@@ -43,7 +43,7 @@ from qureddy.scanners.common.evaluation import (
 from qureddy.scanners.common.evaluation import reason_codes as build_reason_codes
 from qureddy.scanners.common.evaluation.display import build_display
 from qureddy.scanners.common.evaluation.headline import assessment_headline as _ciso_text
-from qureddy.scanners.common.evaluation.headline import tls_priority
+from qureddy.scanners.common.evaluation.headline import ike_priority, tls_priority
 from qureddy.scanners.common.rollup import (
     highest_severity,
     scan_nist_quantum_security_levels,
@@ -315,12 +315,11 @@ def _axis_display(
     tls = (
         tls_priority(signals, evidence, findings, codes) if protocol == "tls" and positive else None
     )
-    ikev1 = protocol == "ike" and any(f.rule_id == "ike.v1.present" for f in findings)
+    ike = ike_priority(protocol, findings, codes, eligible=failure is None)
     if tls:
         headline, priority, impact = tls
-    elif ikev1:
-        headline = "The gateway supports deprecated IKEv1."
-        priority = "Migrate clients and peers to IKEv2, verify connectivity, then disable IKEv1."
+    elif ike:
+        headline, priority, _ = ike
     else:
         headline, priority = _ciso_text(
             axes, codes, positive, protocol, signals.account_without_key
@@ -339,6 +338,8 @@ def _axis_display(
     )
     if tls:
         evaluation = evaluation.model_copy(update={"hardening": impact})
+    elif ike:
+        evaluation = evaluation.model_copy(update={"summary": ike[2] or evaluation.summary})
     return headline, build_display(
         axes,
         hndl_exposure=exposure,

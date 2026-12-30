@@ -25,7 +25,9 @@ a gateway you are authorized to test. To review the evidence offline,
 5. [Interpret the result](#5-interpret-the-result)
 6. [Troubleshoot](#6-troubleshoot)
 7. [Verify against a local responder](#7-verify-against-a-local-responder)
-8. [Related documentation](#8-related-documentation)
+8. [Check the tunnels](#8-check-the-tunnels)
+9. [Import findings into DefectDojo](#9-import-findings-into-defectdojo)
+10. [Related documentation](#10-related-documentation)
 
 ## 1. Prerequisites
 
@@ -96,8 +98,17 @@ See [PDF requirements](../reference/cli/output.md).
 
 ## 5. Interpret the result
 
-Read each exchange separately. A `completed` scan can include rejected attempts.
-A NOTIFY applies only to its own probe. Silence leaves support unknown.
+Start with `scan.status`. A collection failure takes precedence over these outcomes.
+
+| Status | Evidence | Next step |
+|---|---|---|
+| `completed` | At least one mode returned a handshake. | Review each responding mode and any rejected attempts separately. |
+| `rejected` | Every reported notification was `NO_PROPOSAL_CHOSEN`. Some attempts may have been silent. | Compare the client's IKE settings with the approved VPN policy. Correct any mismatch and retry. |
+| `notified` | The gateway sent a different notification, such as an IKEv2 cookie challenge or key exchange mismatch. | Read the notification and the recommended action for that attempt. |
+| `no_response` | The scan recorded neither a handshake nor a notification. | Check the gateway address and the network path from this client. |
+
+The report names all three failed modes only when each attempt has a matching rejection.
+Use the mode, transport and attempt number to trace each reply in `scan.json`.
 
 [![Silence leaves support unknown. A rejection applies to that probe. A matching Main Mode selection describes Phase 1 policy, while other reported transforms count as offers.](../diagrams/scanners/ike-probe.svg)](../diagrams/scanners/ike-probe.svg)
 
@@ -119,11 +130,11 @@ Follow [three strongSwan rejections](../masterclasses/ike.md#2-reconstruct-a-rej
 from six evidence records to one finding. The saved report explains
 why `summary.quscore` is absent in `summary.quscore_reason`.
 
-Confidence is high for responder presence and named rejections. A matching
-Main Mode SA is a medium-confidence `negotiated` selection of Phase 1 policy.
-Other transform reports, including experimental IKEv2 inventory, remain
-low-confidence offers. Findings inherit the lowest confidence among their
-supporting records.
+**Did the gateway select this policy?** QuReddy labels a Main Mode policy
+`negotiated` only when the complete reply matches one full proposal recorded
+by the sender for that attempt. Stock `ike-scan` omits that sender record.
+Its transform rows stay `offered`, even when the handshake confirms IKEv1.
+The protocol finding and its score come from the handshake.
 
 The backend does not prove a bound accepted proposal, peer authentication, IKE_AUTH, Child-SA,
 ESP/AH, tunnel establishment, RFC 9370 additional key exchange completion, favorable post-quantum
@@ -151,22 +162,55 @@ loopback as UDP 1500. With that port mapping in place, run the native CLI
 from the host and choose a fresh output directory.
 
 ```bash
-qureddy scan ike localhost:1500 --format pdf --format json --format rich -o reports/strongswan
+qureddy scan ike 127.0.0.1:1500 --format pdf --format nuclei --output-dir reports/strongswan
 ```
 
-| Two scans of the same strongSwan gateway | Gateway response | QuScore |
-| --- | --- | --- |
-| [Default proposals](../samples/ike/strongswan-rejected.pdf) | Three `NO_PROPOSAL_CHOSEN` replies | Ungraded |
-| [Lab proposal matched to the responder](../samples/ike/strongswan-confirmed.pdf) | IKEv1 Main Mode accepted, `ike.v1.present` | **300 (F)** |
+[Open the lab report](../samples/ike/strongswan-matrix.pdf). Page 1 compares
+the two experiments. Pages 2 through 6 reproduce the five scanner reports.
+Each report has a matching inventory and finding export below.
 
-The second run used a custom lab proposal. The command above sends the
-default proposals. If the gateway rejects them, compare the proposed
-transforms with its configured policy before drawing conclusions about
-IKEv1 support.
+| Page | Path | Main Mode proposal | IKEv2 reply | Inventory | Findings |
+| --- | --- | --- | --- | --- | --- |
+| [2](../samples/ike/strongswan-rejected.pdf) | UDP | Default, rejected | Rejected | [CBOM](../samples/ike/strongswan-rejected.cdx.json) | [Nuclei](../samples/ike/strongswan-rejected.nuclei.jsonl) |
+| [3](../samples/ike/strongswan-confirmed.pdf) | UDP | Matched, **300 F** | Rejected | [CBOM](../samples/ike/strongswan-confirmed.cdx.json) | [Nuclei](../samples/ike/strongswan-confirmed.nuclei.jsonl) |
+| 4 | NAT-T | Default, rejected | Rejected | [CBOM](../samples/ike/strongswan-natt-rejected.cdx.json) | [Nuclei](../samples/ike/strongswan-natt-rejected.nuclei.jsonl) |
+| 5 | NAT-T | Matched, **300 F** | Rejected | [CBOM](../samples/ike/strongswan-natt-confirmed.cdx.json) | [Nuclei](../samples/ike/strongswan-natt-confirmed.nuclei.jsonl) |
+| 6 | NAT-T | Matched, **300 F** | Cookie challenge | [CBOM](../samples/ike/strongswan-cookie.cdx.json) | [Nuclei](../samples/ike/strongswan-cookie.nuclei.jsonl) |
 
-[Check the IKEv1 scoring rule](../reports/quscore-methods.md#7-ikev1-exposure) · [Trace the rejection](../masterclasses/ike.md#2-reconstruct-a-rejection)
+The loopback gateway rejected Aggressive Mode in all five scans. The lab
+adapter disabled storage of authentication material and restricted the target
+to loopback. For the matched runs it supplied the gateway's Main Mode profile
+(AES-256-CBC, SHA-256, MODP 2048 and RSA signatures). The command above uses
+the default proposals. On page 6, the target shows the fallback port 1500.
+All three replies arrived over NAT-T on UDP 4500.
 
-## 8. Related documentation
+## 8. Check the tunnels
+
+Two isolated strongSwan 5.9.12 peers used RSA certificates to authenticate
+each mode. They installed a Child SA with AES-256-GCM, sent two echo
+requests and received two replies. Both peers counted 168 bytes in each
+direction on each of the six Child SAs. The test used native ESP first
+and forced UDP encapsulation for the second pass.
+
+The scanner and the peers answered different questions. A rejection
+describes the proposal that reached the gateway. An installed Child SA
+with increasing packet counters shows that the configured peers exchanged
+protected traffic. [Trace the evidence](../masterclasses/ike.md#3-distinguish-offers-from-selections).
+
+## 9. Import findings into DefectDojo
+
+Select **Nuclei Scan** and minimum severity **Info**. Import one Nuclei file
+per test so each finding stays with its scan. Match the evidence IDs in the
+description to the original `scan.json` from your bundle. The report uses
+short references such as `evidence/0005` for the sixth evidence record.
+
+The installed DefectDojo 3.6.201 parsers read all 12 Nuclei findings across
+the five samples in a read-only check. The CycloneDX parser returned zero
+vulnerability findings. QuReddy records cryptographic assets, exchange
+properties and finding annotations in its CBOM. Keep that file for inventory.
+[Read the export guide](../reference/cli/finding-exports.md#nuclei-and-email-exports).
+
+## 10. Related documentation
 
 - [CLI reference](../reference/cli.md)
 - [Failure categories](../reference/failure-categories.md)

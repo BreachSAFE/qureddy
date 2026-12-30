@@ -7,13 +7,46 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.ciphers import weak_cipher_family
+from qureddy.core.ike import COOKIE, GENERIC, KEY_MISMATCH, REJECTION
 from qureddy.core.models import AxisStatus, PqcSupport
 from qureddy.core.quscore import negotiated_pq_groups
+from qureddy.core.rules import rule_text
 from qureddy.scanners.common.signature_posture import signature_only_ciso_text
 
 if TYPE_CHECKING:
     from qureddy.core.models import Evidence, Finding, PostureAxes
     from qureddy.scanners.common.evaluation.facts import PostureSignals
+
+
+def ike_priority(
+    protocol: str, findings: list[Finding], codes: tuple[str, ...], *, eligible: bool
+) -> tuple[str, str, str | None] | None:
+    """Keep a confirmed version ahead of notifications from other attempts."""
+    if protocol != "ike":
+        return None
+    rules = {f.rule_id for f in findings}
+    if "ike.v1.present" in rules:
+        return (
+            "The gateway supports deprecated IKEv1.",
+            "Migrate clients and peers to IKEv2, verify connectivity, then disable IKEv1.",
+            None,
+        )
+    if not eligible or "ike.v2.tool_reported" in rules:
+        return None
+    if "ike_all_proposals_rejected" in codes:
+        return (
+            rule_text(REJECTION, "headline"),
+            rule_text(REJECTION, "remediation"),
+            rule_text(REJECTION, "summary"),
+        )
+    for rule in (KEY_MISMATCH, COOKIE, REJECTION, GENERIC):
+        if rule in rules:
+            return (
+                rule_text(rule, "title") + ".",
+                rule_text(rule, "remediation"),
+                rule_text(rule, "description"),
+            )
+    return None
 
 
 def tls_priority(

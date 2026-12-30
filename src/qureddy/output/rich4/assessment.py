@@ -206,8 +206,26 @@ def _print_factors(
 
 def print_outcome(console: Console, result: ScanResult, *, verbosity: int = 0) -> None:
     """Use the reported facts for subjects without a TLS endpoint assessment."""
-    _print_assessment(console, result, verbosity=verbosity)
     summary = result.summary
+    assessment = summary.interpretation
+    if (
+        assessment
+        and result.scan.scanner_name == "ike"
+        and result.scan.status in {"rejected", "notified"}
+        and summary.quscore is None
+    ):
+        console.print(
+            field_table(
+                "Assessment",
+                [
+                    ("IKE result", assessment.headline),
+                    ("Response", assessment.display.evaluation.summary),
+                    ("Recommendation", styled(assessment.recommended_action, "yellow")),
+                ],
+            )
+        )
+        return
+    _print_assessment(console, result, verbosity=verbosity)
     if result.target.scheme in {"cert", "dns", "email"} | SIGNATURE_ONLY_PROTOCOLS:
         _print_observations(console, summary)
         for score in (summary.quscore, summary.policy_score):

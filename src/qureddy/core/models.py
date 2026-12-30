@@ -160,6 +160,9 @@ class Evidence(BaseModel):
     protocol_identifiers: tuple[RegistryIdentifier, ...] = Field(
         default_factory=tuple, exclude_if=operator.not_
     )
+    ike_notify_code: int | None = Field(
+        default=None, ge=0, le=65535, exclude_if=lambda value: value is None
+    )
     ike_group_id: int | None = Field(
         default=None,
         ge=0,
