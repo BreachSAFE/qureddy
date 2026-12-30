@@ -48,7 +48,7 @@ protected connection the service will accept**. Then measure how often
 requests use that connection and how long the information must stay
 confidential.
 
-[QuReddy App · Wire Trace](../concepts/why-hybrid-pq.md#read-the-four-connections-in-qureddy-app) ·
+[QuReddy App · Wire Trace](../concepts/why-hybrid-pq.md#24-read-the-four-connections-in-qureddy-app) ·
 [PQC lab PDF · 820 A+](../samples/tls/pqc-lab.pdf) ·
 [Cloudflare Research PDF · 600 C](../samples/tls/pq.cloudflareresearch.com.pdf) ·
 [BadSSL PDF · 398 F](../samples/tls/badssl.com.pdf) ·
@@ -360,7 +360,7 @@ government root certificate](https://blog.mozilla.org/security/2019/08/21/protec
 Once a device trusted that root, an intermediary had the authority to
 present substitute certificates to the browser. Researchers measured
 [interception targeting 37 of 10,000 domain names](https://censoredplanet.org/assets/Kazakhstan.pdf#page=5).
-The [measurements varied by network location](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails).
+The [measurements varied by network location](../concepts/why-hybrid-pq.md#12-where-confidentiality-fails).
 A review from outside the affected network told only part of the story.
 
 **The intermediary terminated one encrypted connection and opened another.**
@@ -589,7 +589,7 @@ whether the same service requires it.
 
 **The second client connected on its first attempt.** It verified
 the same ML-DSA-87 identity as the first client. Both connections
-used TLS 1.3 and AES-256-GCM. In the [Wire Trace packet list](../concepts/why-hybrid-pq.md#read-the-four-connections-in-qureddy-app),
+used TLS 1.3 and AES-256-GCM. In the [Wire Trace packet list](../concepts/why-hybrid-pq.md#24-read-the-four-connections-in-qureddy-app),
 even the two server replies have the same length, **4,152 bytes**.
 
 The difference is in the server’s selection. **Frame 7** includes
@@ -643,7 +643,7 @@ A valid transcript can reflect an unauthorized client configuration.
 
 ### B4. The observer collects encrypted traffic
 
-In the [threat model](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails),
+In the [threat model](../concepts/why-hybrid-pq.md#12-where-confidentiality-fails),
 an adversary influences client policy before the connection and
 independently obtains a copy of the traffic. The observer sees
 ciphertext. The client’s private keys and application memory stay
@@ -668,7 +668,7 @@ recordings years later.
    The hybrid connection retains an independent ML-KEM contribution
    under the assumptions in Section 3.
 
-[Older sessions using RSA key transport](../concepts/why-hybrid-pq.md#3-when-a-quantum-adversary-can-defeat-rsa-and-x25519)
+[Older sessions using RSA key transport](../concepts/why-hybrid-pq.md#13-what-a-quantum-adversary-changes)
 face their own exposure when the relevant RSA key is compromised.
 An RSA signature on a certificate serves a different purpose.
 
@@ -676,7 +676,7 @@ An RSA signature on a certificate serves a different purpose.
 
 **Reject classical-only connections.** Require an approved
 post-quantum exchange wherever the service carries long-lived secrets.
-In the [four-connection experiment](../concepts/why-hybrid-pq.md#5-measuring-hybrid-enforcement-with-qureddy),
+In the [four-connection experiment](../concepts/why-hybrid-pq.md#27-measuring-hybrid-enforcement-with-qureddy),
 port 4444 accepts the hybrid client and refuses the X25519-only client.
 Clients limited to X25519 lose connectivity on that listener.
 Identify them in connection logs before enforcement and assign an
@@ -715,7 +715,7 @@ the time it connected, and what did it actually offer?
 
 ### Wire evidence
 
-In [frames 7 and 33 of the lab capture](../concepts/why-hybrid-pq.md#read-the-serverhello-bytes),
+In [frames 7 and 33 of the lab capture](../concepts/why-hybrid-pq.md#26-read-the-serverhello-bytes),
 the server selected the same protocol and cipher suite. At byte offset
 115 in these two frames, the `key_share.group` field changes from
 `11 ec` to `00 1d`. That is where the two connections part ways.
@@ -1087,7 +1087,7 @@ During [Cloudflare’s rollout of Automatic Key Exchange](https://blog.cloudflar
 the number of daily post-quantum connections to the origins it studied
 rose from roughly **25 billion to 45 billion**. That increase describes
 one leg of the route. To establish how a particular request traveled,
-correlate the groups on both sides of the edge. The [rollout analysis](../concepts/why-hybrid-pq.md#8-continuous-verification)
+correlate the groups on both sides of the edge. The [rollout analysis](../concepts/why-hybrid-pq.md#17-continuous-verification)
 separates exchange preference, traffic volume and retry rates.
 
 1. **Client to Cloudflare.** Read `ClientTLSKeyExchangeGroup`. A

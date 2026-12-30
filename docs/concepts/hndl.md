@@ -90,8 +90,8 @@ puts the delivery `at_risk` even if another hop used hybrid exchange.
 A mail policy alone leaves exposure `unknown`. A standalone DNS assessment
 omits the traffic interpretation altogether.
 
-For an incident review, [compare RSA key transport, X25519 and hybrid TLS](why-hybrid-pq.md#3-when-a-quantum-adversary-can-defeat-rsa-and-x25519)
-and [identify the affected transactions](why-hybrid-pq.md#4-how-to-establish-the-scope-of-exposure).
+For an incident review, [compare RSA key transport, X25519 and hybrid TLS](why-hybrid-pq.md#13-what-a-quantum-adversary-changes)
+and [identify the affected transactions](why-hybrid-pq.md#14-how-to-establish-the-scope-of-exposure).
 
 ## 4. Decide what to change first
 
