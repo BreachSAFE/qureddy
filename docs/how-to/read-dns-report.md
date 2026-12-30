@@ -14,7 +14,16 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
-Use one offline capture to distinguish import success, response coverage, DNSSEC validation and the policy score. You can trace the measured control even when the report has zero findings.
+Start with **Coverage**. A control can earn zero because the answer shows
+a policy gap. If the answer is missing or inconclusive, QuReddy leaves that
+decision open. Use the evidence ID to see which happened.
+
+| What you see | First check |
+| --- | --- |
+| **Provisional** score | Read `summary.quscore.gaps` and repeat the missing lookups with a [validating resolver](../reference/email-profiles.md#use-a-trusted-dns-validator). |
+| **SPF permits a catch-all pass** | Read the domain’s SPF mechanisms in order. A broad pass can take effect before `-all`. |
+| **No direct DMARC policy found** | Check for an [inherited policy](../explanation/email-policy.md#inherited-dmarc) before editing DNS. |
+| **Signed TLSA records** | Compare each gateway’s certificate with its [authenticated associations](scan/masterclass/dns-security.md#when-an-a-mail-route-fails-authentication). |
 
 ## Contents
 
@@ -22,6 +31,7 @@ Use one offline capture to distinguish import success, response coverage, DNSSEC
 2. [Read the four outcomes](#read-the-four-outcomes)
 3. [Inspect each question](#inspect-each-question)
 4. [Trace a score factor](#trace-a-score-factor)
+5. [Reproduce a catch-all SPF finding](#reproduce-a-catch-all-spf-finding)
 
 ## Replay a snapshot
 
@@ -69,7 +79,7 @@ live DNSSEC checks open.
 ## Trace a score factor
 
 Join each factor's `source` to `evidence[].id` in the same report. This
-query also works when the scan produced zero findings.
+query works for every measured control.
 
 ```sh
 jq '.evidence as $rows | .summary.quscore.factors[] as $f |
@@ -83,5 +93,23 @@ jq '.evidence as $rows | .summary.quscore.factors[] as $f |
 
 A measured zero has a factor and a source. An unresolved control appears in
 `summary.quscore.gaps`. The sample has six gaps, including `dnssec` and `dane`.
+
+## Reproduce a catch-all SPF finding
+
+Keep the sample’s apex TXT question and replace its answer with an SPF
+policy that accepts every IPv4 and IPv6 address. Run from the repository
+root. The original fixture stays intact.
+
+```sh
+jq '.dns = [.dns[0] | .values = ["v=spf1 ip4:0.0.0.0/0 ip6:::/0 -all"]]' \
+  tests/fixtures/dns/snapshot.json > sender-policy.json
+qureddy scan dns sender-policy.json --offline --format rich
+```
+
+Look for **300 provisional**, **1/7 controls assessed** and the Medium
+finding `dns.spf.broad_pass`. Both address families match before `-all`,
+so SPF earns zero. Compare this with the [same policy in a fully signed
+lab](scan/masterclass/dns-security.md#how-can-an-a-rated-domain-authorize-every-sender),
+where the other six controls bring the score to **758 A**.
 
 [DNS evidence](../explanation/dns-evidence.md) · [Score calculations](../explanation/dns-score.md#a-zero-and-a-gap) · [Observation fields](../reference/dns-observations.md#public-observation-fields)

@@ -48,14 +48,28 @@ DNSSEC account for the other 225 units.
 
 ## SPF
 
-A hard-fail fallback earns 100 units. An unresolved redirect leaves a gap.
-The [example TXT answer](../how-to/read-dns-report.md#trace-a-score-factor) lacks SPF and earns a
-measured zero. Sender IP evaluation falls outside this check.
+QuReddy checks the order of literal SPF mechanisms. A hard-fail fallback
+earns 100 units unless a catch-all pass takes effect first.
+
+| TXT policy | SPF units | Reason |
+| --- | ---: | --- |
+| `v=spf1 ip4:192.0.2.0/24 -all` | 100 | Other senders reach the hard fail. |
+| `v=spf1 ip4:0.0.0.0/0 -all` | 0 | The first mechanism authorizes every IPv4 address. |
+| `v=spf1 +all` or `v=spf1 all` | 0 | The first mechanism authorizes both address families. |
+| `v=spf1 -all +all` | 100 | Evaluation ends at the first `all`. |
+| `v=spf1 redirect=sender.example` | Gap | The redirect target supplies the fallback. |
+
+The DNS check flags a literal catch-all pass as [`dns.spf.broad_pass`](../how-to/read-dns-report.md#reproduce-a-catch-all-spf-finding).
+To evaluate an actual sender, check the receiver’s SPF result for the
+connecting IP and envelope identity. See [RFC 7208 §4.6.2](https://www.rfc-editor.org/rfc/rfc7208.html#section-4.6.2)
+and [§5.6](https://www.rfc-editor.org/rfc/rfc7208.html#section-5.6).
 
 ## DMARC
 
 The direct effective request earns 150 for rejection, 100 for quarantine
-or zero for monitoring. The DNS assessment reads the direct owner.
+or zero for monitoring. A confirmed absence at the direct owner also
+earns zero. With the other six controls at full credit, that leaves
+450 units and **713 B**.
 [Email policy selection](email-policy.md#inherited-dmarc) also considers ancestor policies.
 
 ## MTA-STS

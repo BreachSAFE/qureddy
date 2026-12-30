@@ -558,9 +558,22 @@ the grade in finding exports. Other IKE reports and wallet reports omit
 `quscore`. Their `quscore_reason` explains the limits of the observations.
 
 For DNS, `summary.quscore` has method `dns-policy-v2` and scope `dns`.
-The `outcome` selects a message from [`dns.policy`](../../src/qureddy/data/registry.json).
-The `headline` summarizes mail routing or the coverage gap. The `reason`
-combines the observation, provisional score context and any remediation.
+The `outcome` selects a [registry message](../../src/qureddy/data/registry.json).
+The `headline` summarizes routing, sender policy or a coverage gap. The
+`reason` combines the observation, provisional score context and any remediation.
+
+When DNSSEC and DANE earn full credit and coverage is complete, the
+following outcomes apply in order.
+
+| `summary.quscore.outcome` | Evidence |
+| --- | --- |
+| `spf_broad_pass` | The domain TXT observation has `dns.publication.state` equal to `broad_pass`. |
+| `dmarc_missing` | The direct DMARC owner has no policy. An ancestor policy may apply. |
+| `dane_complete` | Each selected route has a usable authenticated TLSA association. A live certificate match requires separate SMTP evidence. |
+
+The Medium finding `dns.spf.broad_pass` cites the domain TXT evidence ID.
+It also appears when another outcome takes priority, including in a
+[saved snapshot](../how-to/read-dns-report.md#reproduce-a-catch-all-spf-finding).
 
 | JSON field | CycloneDX metadata property | Nuclei event metadata |
 | --- | --- | --- |

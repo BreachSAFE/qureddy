@@ -344,7 +344,7 @@ Each control contributes once. All email grades stop at **799**.
 | Control | Credit |
 | --- | ---: |
 | DMARC reject / quarantine / none | 150 / 100 / 0 |
-| SPF hard-fail fallback | 100 |
+| [SPF hard-fail fallback](explanation/dns-score.md#spf) without an earlier catch-all pass | 100 |
 | TLS reporting destination | 50 |
 | MTA-STS indicator alone | 25 |
 | Authenticated, active MTA-STS enforce policy covering the MX routes | 125 total, replacing 25 |

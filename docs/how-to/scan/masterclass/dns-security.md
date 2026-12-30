@@ -14,28 +14,23 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../../../README.md) › [Documentation](../../../README.md) › [How-to guides](../../README.md)
 
-An email addressed to `alice@example.org` starts with a question.
-**Which server should receive this message?**
+**The same domain scored 850 A+ in two lab runs. Only one of the two
+gateway keys matched DNS.** In the second run, a sender enforcing DANE
+would have to skip the domain’s only gateway, delaying mail.
 
-The sending mail server asks DNS for the domain’s mail exchangers, called
-**MX records**. The answer may point to a security gateway, a hosted mailbox
-provider or both. Before the message leaves the sender, DNS has already
-influenced who can receive it.
+To understand how that happens, follow a message for `alice@example.org`.
 
-Three decisions determine how much a sender can trust that route.
+1. **Select a destination.** The sending mail server reads the domain’s
+   mail exchanger (**MX**) records. DNSSEC lets it authenticate that choice.
+2. **Identify the expected key.** For each gateway, a sender using SMTP
+   DANE looks for authenticated **TLSA** records that describe which
+   certificates or keys it can trust.
+3. **Check the connection.** The gateway presents a certificate during
+   STARTTLS. The sender compares it with the published associations.
 
-1. **Who published the destination?** DNSSEC lets a validating resolver check
-   that the domain authorized the MX answer.
-2. **Which server answered the connection?** SMTP DANE and MTA-STS give
-   participating senders ways to verify the receiving server’s identity and
-   require encryption.
-3. **What happens if verification fails?** Depending on the evidence and
-   policy, the sender may try another destination, delay delivery or continue
-   with weaker protection.
-
-Follow those decisions through `cloudflare.com` and `badssl.com`. Use
-QuReddy and BreachSAFE’s KRYPTONITE graph to trace each conclusion back
-to the record that supports it.
+Follow the first two steps in the Cloudflare and BadSSL reports. Then
+[compare two live lab handshakes](#when-an-a-mail-route-fails-authentication)
+to see where delivery can fail.
 
 ## Contents
 
@@ -94,7 +89,7 @@ Take one of Cloudflare’s four destinations,
 `mxa.global.inbound.cf-emailsecurity.net`. Two DNS branches have to validate
 before a sender can use DANE to authenticate the route for Cloudflare.
 
-[![Cloudflare DNS report. DANE covers all four mail routes, DNSSEC authenticated and 7 of 7 controls assessed.](../../../images/dns/cloudflare-report.png)](../../../images/dns/cloudflare-report.png)
+[![Cloudflare scored 850 A+ with signed TLSA records on all four mail routes and seven controls assessed.](../../../images/dns/cloudflare-report.png)](../../../images/dns/cloudflare-report.png)
 
 ```text
 Trusted DNS root
@@ -168,6 +163,30 @@ connection.
 See the [TLSA field definitions](https://www.rfc-editor.org/rfc/rfc6698.html#section-2.1),
 [SMTP DANE-EE rules](https://www.rfc-editor.org/rfc/rfc7672.html#section-3.1.1)
 and [QuReddy’s DANE coverage guide](../../../explanation/smtp-dane.md).
+
+### When an A+ mail route fails authentication
+
+We ran the same single-gateway lab twice. Each run used a fresh certificate
+and one signed `3 1 1` association. We collected the gateway’s certificate
+over SMTP STARTTLS and compared the full SHA-256 digests. The table shows
+the first 12 hexadecimal characters of each digest.
+
+| Lab run | Published TLSA | Live public key | DNS QuScore | DANE decision |
+| --- | --- | --- | --- | --- |
+| Matching key | `4ac532de57d4` | `4ac532de57d4` | **850 A+** | Key matches |
+| Simulated stale record | `d5480a702fe3` | `8f75ad1d341b` | **850 A+** | Skip this gateway |
+
+**Why the scores match.** Both DNS scans authenticated the MX answer and
+found a usable, signed TLSA association. That earns all 125 DANE publication
+units. The second handshake exposed a mismatch. [RFC 7672 §3.2](https://www.rfc-editor.org/rfc/rfc7672.html#section-3.2)
+requires a sender enforcing DANE to withhold delivery through that gateway.
+We measured the certificates and DNS answers. The delivery decision follows
+from the standard.
+
+**When rotating a key with the same TLSA parameters**, publish the new
+association alongside the current one at least two DNS time-to-live (TTL)
+intervals before deployment. Check every gateway against the published
+set before retiring the old association. See [RFC 7671 §8.1](https://www.rfc-editor.org/rfc/rfc7671.html#section-8.1).
 
 ## 4. Find the gap in the BadSSL mail route
 
@@ -245,6 +264,29 @@ nearest whole point, with halves rounded up.
 ```text
 QuScore = 300 + round_half_up(550 × earned units / 600)
 ```
+
+### How can an A-rated domain authorize every sender?
+
+We kept the other six controls at full credit and changed the SPF record
+in the signed lab. The lab domain receives mail and sends none.
+
+| Published SPF policy | Which senders pass? | SPF units | DNS QuScore |
+| --- | --- | ---: | --- |
+| `v=spf1 -all` | None | 100 | **850 A+** |
+| `v=spf1 +all` | Every sender | 0 | **758 A** |
+| `v=spf1 ip4:0.0.0.0/0 ip6:::/0 -all` | Every IPv4 and IPv6 sender | 0 | **758 A** |
+
+[![Signed lab report with a catch-all SPF pass, 758 A, 275 of 375 direct publication units and seven controls assessed.](../../../images/dns/spf-catch-all.png)](../../../images/dns/spf-catch-all.png)
+
+SPF stops at the first match. In the last row every address matches a
+`/0` rule before it reaches `-all`. An unauthorized sender could pass SPF
+using the domain as its envelope sender. The six other controls still earn
+500 units, enough for an A.
+
+**Review the Medium finding `dns.spf.broad_pass` even when the grade is
+high.** Inventory the services that send mail for the domain, replace the
+catch-all with their authorized sources and check receiver results for each
+service. [Replay the finding offline](../../read-dns-report.md#reproduce-a-catch-all-spf-finding).
 
 ### Why two domains can both show 644
 
