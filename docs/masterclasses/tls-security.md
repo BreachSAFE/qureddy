@@ -81,7 +81,7 @@ were free to omit it.**
 <summary>Jump to a case study, handshake phase or lab report</summary>
 
 - [What the collector keeps](#what-the-collector-keeps)
-- [How long the exposure lasts](#how-long-the-exposure-lasts)
+- [Why the migration moved from years to months](#why-the-migration-moved-from-years-to-months)
 - [Protocols, side channels and process memory](#protocols-side-channels-and-process-memory)
 - [The same service through a different client](#the-same-service-through-a-different-client)
 - [Certificate trust, client software and signed updates](#certificate-trust-client-software-and-signed-updates)
@@ -171,37 +171,61 @@ the development would interfere with those cables.
 
 </details>
 
-### How long the exposure lasts
+### Why the migration moved from years to months
 
-[NIST reports estimates ranging from a few years to a few decades](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
-for a quantum computer powerful enough to threaten widely deployed
-public-key cryptography. Security teams have two other intervals to
-measure today. [RFC 9958 §7](https://www.rfc-editor.org/rfc/rfc9958.html#section-7)
-describes how they interact in the Mosca model.
+**Another quarter of classical fallback means three more months
+of traffic available for collection.** A security team reviewing
+that exception needs to know how many sensitive requests still
+use the classical path and how long the information in those
+requests must remain confidential.
 
-1. **Confidentiality lifetime.** How long must the information remain
-   private after each transmission? Use **ten years** for this example.
-2. **Migration time.** How long until the last system carrying that
-   information requires an approved post-quantum exchange? Allow
-   **two years** for vendor changes, client upgrades and enforcement.
-3. **Exposure window.** A classical session recorded near the end
-   of year two carries information that must stay confidential through
-   **year twelve**, measured from the start of the migration.
+NIST [began its public effort in 2016 and selected the first four
+algorithms in July 2022](https://www.nist.gov/news-events/news/2022/07/nist-announces-first-four-quantum-resistant-cryptographic-algorithms).
+It [published the first three standards in August 2024](https://www.nist.gov/news-events/news/2024/08/nist-releases-first-3-finalized-post-quantum-encryption-standards).
 
-[![In a two-year migration, information sent today needs ten years of protection. The last classical session carries information that remains sensitive until nearly year twelve.](../diagrams/masterclasses/tls-exposure-window.svg)](../diagrams/masterclasses/tls-exposure-window.svg)
+On December 2, 2026, the [NSA urged immediate action on US national security
+systems](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/).
+The next day, [NIST called for faster migration of high-risk and
+critical systems](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security).
+On December 5, [Anthropic and OpenAI reported findings from tests of
+unreleased AI models](https://www.anthropic.com/news/joint-statement-cryptography).
+Both labs moved their own migration targets from several years away
+to the **first half of 2027**, with critical systems moving earlier.
 
-The model calls the confidentiality lifetime **x**, migration time **y**
-and time to a cryptographically relevant quantum computer **z**.
-When **x + y > z**, that capability arrives while some of the recorded
-information still needs protection. The twelve years in this example
-come entirely from the data owner and the migration team. **The value
-of z remains unknown.**
+[![In December 2026 the NSA and NIST urged faster migration. Anthropic and OpenAI moved their deployment targets from several years away to the first half of 2027, with critical systems earlier.](../diagrams/masterclasses/tls-exposure-window.svg)](../diagrams/masterclasses/tls-exposure-window.svg)
 
-Retire the last classical connection a year earlier and the exposure
-window shrinks by a year. For the operator, that means finding the
-clients that still depend on the old policy and deciding when to
-refuse them. The consequences of leaving a compatibility path open
-are well documented in the history of TLS.
+**For high-risk services, assume a threat horizon of months to a few
+years when testing the migration plan.** The date of a cryptographically
+relevant quantum computer remains unknown. The practical question is
+whether the information in a recording made today will still be
+sensitive when that capability arrives. For medical histories and
+classified communications, plan on the answer being yes.
+
+<details>
+<summary>How the Mosca model accounts for the last classical connection</summary>
+
+[RFC 9958 §7](https://www.rfc-editor.org/rfc/rfc9958.html#section-7)
+relates three intervals.
+
+- **x** is the time information must remain confidential after transmission.
+- **y** is the time until the last route carrying it requires an approved
+  post-quantum exchange.
+- **z** is the time until a cryptographically relevant quantum computer
+  becomes available.
+
+When **x + y > z**, information sent near the end of the migration
+still needs protection when that capability arrives. Where **x > z**,
+even a recording made today falls inside the exposure window. Use the
+shortest threat horizon in the review and include delays in vendor
+updates, client deployment and retirement of fallback paths.
+
+</details>
+
+Start with the connections active today. Identify which clients still
+negotiate classical groups, verify which ones need upgrades and assign
+an owner to retire each exception. The history of TLS shows how a
+compatibility setting can keep an older path open long after most
+clients have moved on.
 
 ## 2. A history of attacks on cryptography and trust
 
@@ -223,6 +247,13 @@ entrusted with the data.
 >
 > — Bruce Schneier, [*Secrets and Lies*, preface](https://www.schneier.com/books/secrets-and-lies-pref/)
 
+Read down to the **2018 release of TLS 1.3**. The redesign retired
+several mechanisms implicated in earlier disclosures. Incidents after
+2018 show how much still depends on the client, the issuer and the
+software that handles plaintext.
+
+[![SSL, TLS and trust incidents from 1995 to 2026 in one chronology. The highlighted 2018 row marks the TLS 1.3 redesign. The remaining incidents include client software, trust services and signed updates.](../diagrams/masterclasses/tls-failure-history.svg)](../diagrams/masterclasses/tls-failure-history.svg)
+
 ### Protocols, side channels and process memory
 
 One of the first public warnings came from a browser. In 1995,
@@ -230,8 +261,6 @@ One of the first public warnings came from a browser. In 1995,
 Thirteen years later, [Debian asked operators to replace keys](https://www.debian.org/security/2008/dsa-1571)
 generated by its affected OpenSSL packages. The patch protected future
 keys. Operators still had to find the ones already in service.
-
-[![SSL and TLS from 1995 to 2014. Netscape and Debian key generation, renegotiation, BEAST, CRIME, Lucky Thirteen, BREACH, Heartbleed and POODLE.](../diagrams/masterclasses/tls-failure-history.svg)](../diagrams/masterclasses/tls-failure-history.svg)
 
 [CRIME and BREACH](https://www.rfc-editor.org/rfc/rfc7457.html#section-2.6)
 both exposed secrets through message lengths. Disabling TLS
@@ -252,8 +281,6 @@ showed why a review limited to the public website missed an important
 dependency. A mail server that still supported SSLv2 put the website
 at risk when the two services shared an RSA key.
 
-[![Security across TLS services from 2014 to 2026. Apple Secure Transport, DROWN, the TLS 1.3 redesign, ALPACA, OpenSSL certificate parsing, curl hostname checks and QUIC public key pinning.](../diagrams/masterclasses/tls-modern-history.svg)](../diagrams/masterclasses/tls-modern-history.svg)
-
 DROWN connected two services through a shared key. A more recent
 failure affected two ways of reaching the same service.
 In [curl’s January 2026 advisory](https://curl.se/docs/CVE-2025-13034.html),
@@ -271,7 +298,9 @@ the same name can have different views of the server’s identity.
 <details>
 <summary>Check the CVE records, historical CWE labels and protocol references</summary>
 
-The dates in the figures mark public disclosures and standards milestones.
+The chronology covers public disclosures, incidents and standards
+milestones. The trust and software incidents have their own
+[primary sources below](#certificate-trust-client-software-and-signed-updates).
 A CVE identifies a vulnerability. A CWE describes a class of weakness.
 The table preserves the labels published in the linked records. Older
 entries use [CWE-310](https://cwe.mitre.org/data/definitions/310.html),
@@ -296,6 +325,9 @@ a historical grouping that MITRE prohibits for new mappings.
 
 The renegotiation and POODLE rows use NVD’s own classifications.
 The records also contain assessments from other contributors.
+The timeline uses disclosure dates. [CERT published BREACH in 2013](https://kb.cert.org/vuls/id/987798)
+and [USENIX presented ALPACA in 2021](https://www.usenix.org/conference/usenixsecurity21/presentation/brinkmann).
+NVD published the corresponding entries in 2020 and 2022.
 The curl QUIC advisory appeared in January 2026 with a 2025 CVE identifier.
 
 </details>
@@ -313,8 +345,6 @@ A review from outside the affected network told only part of the story.
 **The intermediary terminated one encrypted connection and opened another.**
 For browsers that trusted its certificate, that position gave it access
 to read or alter the HTTP request between connections.
-
-[![Certificate and signing incidents from 2001 to 2023. VeriSign, Stuxnet, DigiNotar, Superfish, Kazakhstan, SolarWinds and Storm-0558.](../diagrams/masterclasses/tls-trust-history.svg)](../diagrams/masterclasses/tls-trust-history.svg)
 
 Certificate trust also determines which software an operating system
 accepts before the first network connection opens.
@@ -375,6 +405,11 @@ teams already deploying post-quantum TLS.
    reported separate findings. [NIST reaffirmed confidence in its
    post-quantum standards and urged faster migration](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security),
    starting with critical and high-risk systems.
+
+The December 5 statement distinguished the AI-assisted findings
+from the lattice research. The labs reported no immediate public
+threat and said NIST’s post-quantum standards remained unaffected.
+They nevertheless [brought their own migrations forward](#why-the-migration-moved-from-years-to-months).
 
 NIST also called for a fresh assessment of how long existing algorithms
 will remain adequate. For each high-risk service that still allows
@@ -1087,11 +1122,11 @@ In production, the corresponding evidence is an approved exchange for
 every sensitive request on every leg, including the connection to the
 origin.
 
-Return to the ten-year confidentiality requirement. Every extra year
-a classical route stays open extends the protection deadline for the
-last records it carries by another year. Intelligence services are
-already collecting encrypted communications. The arrival date of a
-cryptographically relevant quantum computer remains uncertain.
+Measure the cost of delay in sensitive requests that still cross a
+classical connection. For each affected route, name the dependent
+clients, the team responsible for their upgrade and the date the
+listener will begin refusing classical-only connections. Recheck the
+route when that date arrives.
 
 **The deadline for protecting a record is the moment it crosses the
 network.** A later migration leaves an adversary’s existing archive
