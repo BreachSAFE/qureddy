@@ -10,9 +10,11 @@ from dns.edns import EDECode
 
 from qureddy.core.dns import PINNED_SOURCE, VALIDATOR_SOURCE
 from qureddy.core.dns_inventory import INVENTORY_QUESTIONS
+from qureddy.core.dns_publication import SPF_CATCH_ALL_RULE
 from qureddy.core.dns_score import DNS_POLICY
 from qureddy.core.dnssec import DNSSEC_BOGUS_RULE
 from qureddy.core.models import Confidence, Finding, Readiness, Severity
+from qureddy.core.rules import rule_text
 from qureddy.scanners.common.dns_crypto_findings import dns_crypto_findings
 
 if TYPE_CHECKING:
@@ -116,6 +118,25 @@ def policy_findings(score: DNSScore, evidence: Iterable[Evidence]) -> Iterator[F
     )
 
 
+def _broad_spf(item: Evidence, name: str) -> Finding:
+    """Link the published pass mechanism to its TXT observation without exporting RDATA."""
+    return Finding(
+        id=f"{SPF_CATCH_ALL_RULE}-{item.id}",
+        asset_id=item.asset_id,
+        evidence_ids=(item.id,),
+        rule_id=SPF_CATCH_ALL_RULE,
+        finding_type=SPF_CATCH_ALL_RULE,
+        probe_identity=f"TXT {name}",
+        title=f"{rule_text(SPF_CATCH_ALL_RULE, 'title')} · {name}",
+        description=rule_text(SPF_CATCH_ALL_RULE, "description"),
+        remediation=rule_text(SPF_CATCH_ALL_RULE, "remediation"),
+        severity=Severity.MEDIUM,
+        readiness=Readiness.NOT_APPLICABLE,
+        confidence=Confidence.HIGH,
+        protocol="dns",
+    )
+
+
 def dns_findings(
     evidence: Iterable[Evidence], *, resolved: bool, recipient: str | None = None
 ) -> Iterator[Finding]:
@@ -128,6 +149,13 @@ def dns_findings(
             continue
         if claim := _claim(record, resolved=resolved):
             yield _finding(item, f"{record.rrtype} {record.name}", *claim)
+        elif (
+            record.name == recipient
+            and record.publication
+            and record.publication.control == "spf"
+            and record.publication.state == "broad_pass"
+        ):
+            yield _broad_spf(item, record.name)
         elif record.name == recipient and record.rrtype == "CAA" and record.usable_response:
             yield from _caa_findings(item, record)
 

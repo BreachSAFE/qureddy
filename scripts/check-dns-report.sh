@@ -43,7 +43,7 @@ render_dns() {
 render_dns "$work/live" cloudflare.com
 routes=$(jq -er '[.evidence[].dns | select(.rrtype=="MX") | .publication.route_digests[]] | length' "$work/live/scan.json")
 [[ $routes -gt 1 ]]
-grep -Fq "DANE covers all $routes mail routes" "$work/live/text"
+grep -Fq "Signed TLSA records on all $routes mail routes" "$work/live/text"
 grep -Fq '<td class="positive">secure</td>' "$work/live/report.html"
 grep -Fq '<strong>Authenticated</strong>' "$work/live/report.html"
 jq -e --slurpfile bom "$work/live/scan.cdx.json" '

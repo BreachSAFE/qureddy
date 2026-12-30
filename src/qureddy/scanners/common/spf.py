@@ -11,6 +11,9 @@ from __future__ import annotations
 import ipaddress
 import re
 
+from qureddy.core.dns_publication import SPF_CATCH_ALL_RULE
+from qureddy.core.rules import rule_text
+
 _MAX_V4 = 32
 _MAX_V6 = 128
 
@@ -60,24 +63,35 @@ def _directive(term: str) -> tuple[str, str]:
     return qualifier or "+", mechanism
 
 
-def _terms(terms: list[str]) -> tuple[str, bool]:
-    """RFC 7208 §5.1. The first all ends evaluation. Check syntax even after it."""
+def _terms(terms: list[str]) -> tuple[str, bool, bool]:
+    """Track literal catch-alls per address family while validating every term."""
     modifiers: set[str] = set()
     fallback = ""
+    remaining = {"ip4", "ip6"}
+    broad_pass = False
     for term in terms:
         if re.match(r"^[a-z][a-z0-9_.-]*=", term):
             _modifier(term, modifiers)
             continue
         qualifier, mechanism = _directive(term)
-        if mechanism == "all" and not fallback:
+        if fallback:
+            continue
+        if mechanism == "all":
             fallback = qualifier + "all"
-    return fallback, "redirect" in modifiers
+            broad_pass |= qualifier == "+" and bool(remaining)
+        elif (family := mechanism.partition(":")[0]) in remaining and mechanism.endswith("/0"):
+            # A /0 consumes that family before any later fallback (RFC 7208 §5.6).
+            remaining.remove(family)
+            broad_pass |= qualifier == "+"
+    return fallback, "redirect" in modifiers, broad_pass
 
 
 def _fallback(policy: str) -> tuple[str, str]:
     if not policy.isascii() or not policy.isprintable():
         return "invalid", "SPF requires printable US-ASCII."
-    fallback, redirect = _terms(policy.lower().split()[1:])
+    fallback, redirect, broad_pass = _terms(policy.lower().split()[1:])
+    if broad_pass:
+        return "broad_pass", rule_text(SPF_CATCH_ALL_RULE, "description")
     if fallback:
         meaning = {"-": "fail", "+": "pass", "~": "softfail", "?": "neutral"}[fallback[0]]
         status = "observed" if fallback == "-all" else "review"
@@ -95,7 +109,7 @@ def _fallback(policy: str) -> tuple[str, str]:
 
 
 def assess_spf(values: tuple[str, ...] | None) -> tuple[str, str]:
-    """Identify an unambiguous SPFv1 policy and summarize the first all mechanism."""
+    """Classify one SPFv1 record by its literal catch-alls and fallback."""
     if values is None:
         return "unassessed", "No usable TXT response for SPF."
     records = [v for v in values if v.partition(" ")[0].lower() == "v=spf1"]

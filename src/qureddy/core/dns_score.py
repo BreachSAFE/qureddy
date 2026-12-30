@@ -12,7 +12,7 @@ from .dns import PINNED_SOURCE, VALIDATOR_SOURCE, dmarc_owner, transport_owners
 from .dns_assets import DelegationState, compare_delegation
 from .dns_budget import DMARC_POINTS, DNS_METHOD, MAX_POINTS, dns_policy_score
 from .dns_inventory import INVENTORY_QUESTIONS
-from .dns_publication import SMTP_PREFIX, route_digest
+from .dns_publication import SMTP_PREFIX, SPF_CATCH_ALL_RULE, route_digest
 from .email_routes import smtp_tlsa_state
 from .quscore import QuRating, rating_from_score
 from .quscore_factors import ScoreCategory, ScoreFactor
@@ -33,6 +33,8 @@ type DNSOutcome = Literal[
     "insecure_mx",
     "dnssec_gap",
     "dane_gap",
+    "spf_broad_pass",
+    "dmarc_missing",
     "dane_complete",
 ]
 
@@ -219,6 +221,7 @@ def _direct(key: str, ref: str, row: DNSObservation) -> ScoreFactor | None:
         return _factor(key, ref, f"direct policy {state}", DMARC_POINTS.get(state, 0))
     detail = {
         ("spf", "observed"): "hard-fail fallback",
+        ("spf", "broad_pass"): "catch-all pass",
         ("spf", "review"): "no hard-fail fallback",
         ("tls_rpt", "observed"): "reporting destination published",
         ("mta_sts", "indicator"): "indicator only",
@@ -294,17 +297,25 @@ def _outcome(
     dane = decisions.get("dane")
     if mx and mx[1].dnssec == "insecure" and dane is not None:
         return "insecure_mx"
-    return _coverage_outcome(decisions)
+    return _coverage_outcome(rows, domain, decisions)
 
 
-def _coverage_outcome(decisions: Mapping[str, ScoreFactor | None]) -> DNSOutcome:
-    """Only a complete set of controls supports the all-routes verdict."""
+def _coverage_outcome(
+    rows: _Index, domain: str, decisions: Mapping[str, ScoreFactor | None]
+) -> DNSOutcome:
+    """Report sender policy gaps before highlighting a fully signed route."""
     if any(decisions.get(k) is None for k in MAX_POINTS):
         return "incomplete"
     if (dnssec := decisions.get("dnssec")) and dnssec.points == 0:
         return "dnssec_gap"
     if (dane := decisions.get("dane")) and dane.points == 0:
         return "dane_gap"
+    spf = rows[domain, "TXT"][1].publication
+    dmarc = rows[dmarc_owner(domain), "TXT"][1].publication
+    if spf and spf.state == "broad_pass":
+        return "spf_broad_pass"
+    if dmarc and dmarc.state == "missing":
+        return "dmarc_missing"
     return "dane_complete"
 
 
@@ -348,6 +359,9 @@ def _assessment(
     delegation = _delegation(rows, domain) if live else None
 
     def text(field: str, **values: str) -> str:
+        if outcome == "spf_broad_pass":
+            key = {"headline": "title", "detail": "description"}.get(field, field)
+            return rule_text(SPF_CATCH_ALL_RULE, key)
         return rule_text(DNS_POLICY, field, outcome=outcome, **values)
 
     action = None
@@ -373,7 +387,7 @@ def _assessment(
             action = text("parent_action", zone=domain)
         else:
             action = text("remediation", zone=mx.unsigned_delegation or mx.optout_span or mx.name)
-    elif outcome in {"dnssec_gap", "dane_gap"}:
+    elif outcome in {"dnssec_gap", "dane_gap", "spf_broad_pass", "dmarc_missing"}:
         action = text("remediation")
     return DNSScore(
         method=DNS_METHOD,

@@ -297,7 +297,7 @@
       "delegation_parent_missing": "Child key signals agree. The parent returned no DS.",
       "dnssec_verified": "Authenticated",
       "dnssec_gap": "Incomplete chain",
-      "dane_verified": "All routes covered",
+      "dane_verified": "TLSA authenticated",
       "dane_gap": "Incomplete",
       "unverified": "Unverified",
       "outcomes": {
@@ -338,15 +338,29 @@
           "detail": "At least one mail route lacks a usable, authenticated TLSA record.",
           "remediation": "Check DNSSEC and the TLSA records for each mail server on port 25."
         },
+        "dmarc_missing": {
+          "headline": "No direct DMARC policy found",
+          "detail": "The domain has no DMARC policy at its own DNS name. A parent policy may apply.",
+          "remediation": "Check the effective DMARC policy with the email scan before changing DNS."
+        },
         "dane_complete": {
-          "headline": "DANE covers all {count} mail routes",
-          "single": "DANE covers the mail route",
-          "detail": "DNSSEC authenticates the mail routes and TLSA records. Senders using DANE can verify the receiving server before delivering mail."
+          "headline": "Signed TLSA records on all {count} mail routes",
+          "single": "Signed TLSA records on the mail route",
+          "detail": "DNSSEC authenticates the MX and TLSA records. Verify each gateway’s live certificate against its TLSA records before relying on DANE."
         }
       },
       "references": [
         "https://www.rfc-editor.org/rfc/rfc7672.html#section-2.2.1",
         "https://www.rfc-editor.org/rfc/rfc5155.html#section-12.2"
+      ]
+    },
+    "dns.spf.broad_pass": {
+      "title": "SPF permits a catch-all pass",
+      "description": "Any sender that reaches this +all or /0 rule for its address family passes SPF.",
+      "remediation": "Limit SPF to authorized senders. Check legitimate senders before removing the catch-all pass.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7208.html#section-4.6",
+        "https://www.rfc-editor.org/rfc/rfc7208.html#section-5.6"
       ]
     },
     "dns.dnssec.weak_signature_hash": {
