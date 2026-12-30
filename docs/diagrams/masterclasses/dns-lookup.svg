@@ -1,0 +1,79 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="708" viewBox="0 0 1200 708" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif">
+  <title id="title">Who answers a DNS lookup for example.org?</title>
+  <desc id="desc">A sending mail server asks its recursive resolver for the mail exchangers of example.org. With an empty cache the resolver follows referrals from the root to .org and then to the example.org servers. The authoritative answer names mx1.example.org. A cached answer can serve the next request.</desc>
+  <defs>
+    <linearGradient id="ground" x2="1" y2="1"><stop stop-color="#172c40"/><stop offset="1" stop-color="#0e1e2e"/></linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#7bacbd" opacity=".21"/></pattern>
+    <g id="tile" stroke-linejoin="round" stroke-width="1.6" stroke="#4e8d98">
+      <path d="M-46 5 0-19 46 5 46 19 0 43-46 19Z" fill="#163649"/>
+      <path d="M0 29V43L46 19V5Z" fill="#102336"/>
+      <path d="M-46 5 0-19 46 5 0 29Z" fill="#265669"/>
+      <path d="M-26 23-12 30" stroke="#97efd9" stroke-linecap="round" stroke-width="3"/>
+    </g>
+    <g id="authority">
+      <use href="#tile"/>
+      <g fill="#132d40" stroke="#a2efde" stroke-width="2.5">
+        <rect x="-22" y="-32" width="44" height="18" rx="4"/>
+        <rect x="-22" y="-11" width="44" height="18" rx="4"/>
+        <path d="M-14-23h13m-13 21h13m10-21h4M9-2h4"/>
+      </g>
+    </g>
+    <path id="right" d="M0 0h116m-9-8 9 8-9 8" stroke="#82dec8" stroke-width="3" fill="none"/>
+    <path id="left" d="M116 0H0m9-8-9 8 9 8" stroke="#97cfff" stroke-width="3" fill="none"/>
+    <style>
+      .label{font-family:monospace;font-size:18px;font-weight:bold;letter-spacing:1.5px;fill:#9ae7d6}
+      .name{font-size:26px;font-weight:bold;fill:white}
+      .body{font-size:22px;fill:#d3e3f1}
+      .record{font-family:monospace;font-size:21px;fill:#a6d9ff}
+    </style>
+  </defs>
+  <rect width="1200" height="708" rx="22" fill="url(#ground)"/>
+  <rect width="1200" height="708" rx="22" fill="url(#dots)"/>
+  <text class="label" x="43" y="46">BREACHSAFE  /  DNS SECURITY</text>
+  <text class="label" x="1154" y="46" text-anchor="end">ILLUSTRATIVE RECORDS</text>
+  <text class="name" x="40" y="105" style="font-size:43px">Who receives mail for example.org?</text>
+  <path d="M43 134H1157M43 581H1157" stroke="#476073"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <use href="#tile" x="142" y="300"/>
+    <g transform="translate(142 288)" stroke="#a2efde" stroke-width="3" fill="#183e50">
+      <rect x="-27" y="-17" width="54" height="36" rx="3"/>
+      <path d="M-25-15 0 4 25-15M-25 16-9 0M25 16 9 0" fill="none"/>
+    </g>
+    <text x="142" y="390" class="name" text-anchor="middle">Mail sender</text>
+    <text x="142" y="424" class="body" text-anchor="middle">asks for MX</text>
+    <use href="#right" x="225" y="285"/>
+    <use href="#left" x="225" y="329"/>
+    <text class="label" x="283" y="265" text-anchor="middle">QUERY</text>
+    <text class="label" x="283" y="363" text-anchor="middle" style="fill:#97cfff">ANSWER</text>
+    <rect x="373" y="167" width="259" height="384" rx="17" fill="#133c46" stroke="#407f7c"/>
+    <text class="label" x="502" y="208" text-anchor="middle">RECURSIVE</text>
+    <text class="name" x="502" y="246" text-anchor="middle">Resolver</text>
+    <use href="#authority" x="502" y="309"/>
+    <text class="body" x="502" y="399" text-anchor="middle">Checks its cache</text>
+    <path d="M396 427H609" stroke="#41807a"/>
+    <text class="label" x="502" y="466" text-anchor="middle">CACHE MISS</text>
+    <text class="body" x="502" y="503" text-anchor="middle">Follows referrals</text>
+    <g transform="translate(647 198)">
+      <use href="#right"/><use href="#left" y="30"/>
+      <use href="#right" y="146"/><use href="#left" y="176"/>
+      <use href="#right" y="292"/><use href="#left" y="322"/>
+    </g>
+    <use href="#authority" x="833" y="213"/>
+    <use href="#authority" x="833" y="359"/>
+    <use href="#authority" x="833" y="505"/>
+    <text class="name" x="903" y="201">1. Root</text>
+    <text class="body" x="903" y="236">Ask the .org servers</text>
+    <text class="name" x="903" y="347">2. Parent zone</text>
+    <text class="body" x="903" y="382">Ask example.org</text>
+    <text class="name" x="903" y="493">3. Domain zone</text>
+    <text class="record" x="903" y="528">10 mx1.example.org.</text>
+  </g>
+  <text class="label" x="44" y="628">CACHE HIT</text>
+  <text class="body" x="205" y="628">The resolver can reuse the answer until its cache lifetime expires.</text>
+  <text class="label" x="44" y="670">NEXT QUERY</text>
+  <text class="body" x="205" y="670">The sender needs the IPv4 or IPv6 address of mx1.example.org.</text>
+</svg>
