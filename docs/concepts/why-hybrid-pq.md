@@ -14,19 +14,19 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Concepts](README.md)
 
-**A server can authenticate with a post-quantum signature and still accept
-a connection vulnerable to harvest now, decrypt later.** Our lab server
+**A recorded TLS session can be opened years later.** We recorded one
+in our lab and opened it: a single 32-byte private key turned the
+traffic of an X25519 session into a request carrying a bearer token,
+shown in [Figure 1](#fig-1). An adversary who records today and defeats
+X25519 later needs nothing else.
+
+**A post-quantum signature does not prevent this.** Our lab server
 presented one ML-DSA-87 certificate and negotiated TLS 1.3 with
 AES-256-GCM on every connection. Two bytes of the
 [packet capture](../samples/tls/fallback/tls-fallback.pcapng) separate
-them: one session agreed on `X25519MLKEM768`, the next agreed on
-`X25519` alone. A quantum adversary who defeats X25519 compromises
-the X25519 session: a complete recording of it becomes readable.
-
-**We recorded that session and opened it.** One 32-byte private key
-turned its traffic into a request carrying a bearer token, as
-[Figure 1](#fig-1) shows.
-[Follow the six steps](#open-the-recorded-x25519-session).
+the sessions: one agreed on `X25519MLKEM768`, the next agreed on
+`X25519` alone. Authentication and key exchange are decided separately,
+and only the second one protects a recording.
 
 Recordings already taken keep the exchange they were made with, so
 upgrading later leaves them in an adversary’s hands. For financial
@@ -34,6 +34,8 @@ records, health information and other long-lived secrets, the
 [harvest now, decrypt later risk](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
 lasts as long as the information stays sensitive. The decision in front
 of a service owner is whether to accept an X25519-only connection today.
+[Follow the six steps](#open-the-recorded-x25519-session) that opened
+ours.
 
 <a id="fig-1"></a>
 [![The same frames of stream 1, before and after one private key. As recorded, frames 41, 43 and 45 read Application Data. With the client X25519 private key added, frame 43 reads GET /statement.json and the dissection shows the Authorization bearer token.](../images/tls-fallback-before-after.png)](#open-the-recorded-x25519-session)
