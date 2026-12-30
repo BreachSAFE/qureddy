@@ -35,6 +35,15 @@ def _publication_details(name: Text, row: DNSObservation) -> None:
     if control := row.publication:
         label = control.control.replace("_", "-").upper()
         name.append(f"\n{label} · {control.state}")
+    for key in row.keys:
+        name.append(f"\n{key.algorithm_name} · key {key.key_tag} · flags {key.flags}")
+        name.append(f"\nSHA-256 {key.fingerprint_sha256}", style="dim")
+    for ds in row.delegations:
+        name.append(f"\nKey {ds.key_tag} · digest type {ds.digest_type} · {ds.digest}")
+    for sig in row.details:
+        if sig.signer:
+            name.append(f"\n{sig.signer} · {sig.algorithm_name} · key {sig.key_tag}")
+            name.append(f"\nRRSIG expires {sig.expiration.isoformat()}", style="dim")
     if not (caa := row.caa):
         return
     if caa.malformed:

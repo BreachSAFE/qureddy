@@ -84,6 +84,11 @@ def _score_details(result: ScanResult, *, minimal: bool) -> Iterator[tuple[str, 
     score = summary.quscore
     if isinstance(score, DNSScore):
         yield _SCOPE_LABELS["dns"], score.headline
+        if score.delegation:
+            yield (
+                rule_text(DNS_POLICY, "delegation_label"),
+                rule_text(DNS_POLICY, f"delegation_{score.delegation}"),
+            )
         yield "Direct publication", score.publication
         yield "Coverage", score.coverage
     elif minimal:

@@ -205,7 +205,9 @@ def _component_crypto_refs(component: dict[str, Any]) -> Iterator[str]:
     certificate_properties = crypto_properties.get("certificateProperties", {})
     yield from _named_refs(certificate_properties, ("signatureAlgorithmRef", "subjectPublicKeyRef"))
     yield from _related_refs(certificate_properties.get("relatedCryptographicAssets", []))
-    material_ref = crypto_properties.get("relatedCryptoMaterialProperties", {}).get("algorithmRef")
+    material = crypto_properties.get("relatedCryptoMaterialProperties", {})
+    yield from _related_refs(material.get("relatedCryptographicAssets", []))
+    material_ref = material.get("algorithmRef")
     if isinstance(material_ref, str):
         yield material_ref
     protocol_properties = crypto_properties.get("protocolProperties", {})

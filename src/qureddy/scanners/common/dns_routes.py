@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""One recipient domain → MX and its SMTP TLSA publications for DNS and email.
+"""Recipient → mail publications and MX-bound TLSA → optional DNS-only key inventory.
 
 The configured resolver owns its zone. Ordinary domains can receive mail
 through another provider. Neither path opens a connection to a mail server.
@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.dns import MAX_DNS_NAME, dmarc_owner, transport_owners
+from qureddy.core.dns_inventory import INVENTORY_QUESTIONS
 from qureddy.core.email_routes import mx_routes, smtp_owners
 from qureddy.core.errors import TargetParseError
 from qureddy.core.target_models import is_fqdn
@@ -56,11 +57,18 @@ def mail_routes(host: str, resolver: LoopbackResolver | None) -> tuple[DNSRecord
 
 
 def mail_records(host: str) -> tuple[DNSRecord, ...]:
-    """Resolve a validated domain or an explicitly configured test zone."""
+    """Collect standalone DNS evidence in one transaction, keeping labs unchanged."""
     if not mail_domain(host):
         raise TargetParseError("expected a fully qualified mail domain")
     with live_resolver(host) as resolver:
-        return _records(host, resolver)
+        if resolver is None or resolver.zone is not None or not resolver.validator_name:
+            return _records(host, resolver)
+        resolver.inventory_owner = host
+        # Finish the policy questions first so inventory never consumes their proof budget.
+        return (
+            *_records(host, resolver),
+            *(resolve_record(host, kind, resolver) for kind in INVENTORY_QUESTIONS),
+        )
 
 
 def _records(host: str, resolver: LoopbackResolver | None) -> tuple[DNSRecord, ...]:

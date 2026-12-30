@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from qureddy.core.dns import DNSRecord
+from qureddy.core.dns_inventory import INVENTORY_QUESTIONS
 from qureddy.core.dns_score import score_dns
 from qureddy.core.errors import TargetParseError
 from qureddy.core.ids import canonicalize_scan_result
@@ -110,7 +111,12 @@ def _report(
     """A live lookup failure and a successful import of failure evidence are distinct."""
     asset = build_domain_asset(target)
     collector, scope = ("DNS", "Mail records") if resolved else ("import", "DNS snapshot")
-    failed = resolved and not any(row.usable_response for row in records)
+    if any(row.rrtype in INVENTORY_QUESTIONS for row in records):
+        scope = "Mail records and DNSSEC inventory"
+    # Optional inventory cannot turn a complete policy collection failure into a success.
+    failed = resolved and not any(
+        row.usable_response for row in records if row.rrtype not in INVENTORY_QUESTIONS
+    )
     failure = FailureCategory.TARGET_SCAN_FAILED if failed else None
     evidence = tuple(dns_evidence(records, asset))
     findings = tuple(dns_findings(evidence, resolved=resolved, recipient=target.host))

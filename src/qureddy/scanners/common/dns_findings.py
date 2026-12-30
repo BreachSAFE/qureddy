@@ -9,9 +9,11 @@ from typing import TYPE_CHECKING, Literal
 from dns.edns import EDECode
 
 from qureddy.core.dns import PINNED_SOURCE, VALIDATOR_SOURCE
+from qureddy.core.dns_inventory import INVENTORY_QUESTIONS
 from qureddy.core.dns_score import DNS_POLICY
 from qureddy.core.dnssec import DNSSEC_BOGUS_RULE
 from qureddy.core.models import Confidence, Finding, Readiness, Severity
+from qureddy.scanners.common.dns_crypto_findings import dns_crypto_findings
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -79,6 +81,7 @@ def _verdict(record: DNSObservation, *, resolved: bool) -> tuple[_Origin, str, s
 
 def policy_findings(score: DNSScore, evidence: Iterable[Evidence]) -> Iterator[Finding]:
     """Report the measured cause once, linked to the same record as the score."""
+    evidence = tuple(evidence)
     category = {"insecure_mx": "dane", "dnssec_gap": "dnssec", "dane_gap": "dane"}.get(
         score.outcome
     )
@@ -89,10 +92,17 @@ def policy_findings(score: DNSScore, evidence: Iterable[Evidence]) -> Iterator[F
     row = item.dns
     if row is None or factor.points != 0 or not score.remediation:
         raise ValueError("DNS policy finding requires a measured gap and its source record")
+    supporting: tuple[str, ...] = ()
+    if score.outcome == "insecure_mx" and score.delegation == "parent_missing":
+        supporting = tuple(
+            e.id
+            for e in evidence
+            if e.dns and e.dns.name == row.name and e.dns.rrtype in INVENTORY_QUESTIONS
+        )
     yield Finding(
         id=f"{DNS_POLICY}-{item.id}",
         asset_id=item.asset_id,
-        evidence_ids=(item.id,),
+        evidence_ids=(item.id, *supporting),
         rule_id=DNS_POLICY,
         finding_type=f"{DNS_POLICY}.{score.outcome}",
         probe_identity=f"{row.rrtype} {row.name}",
@@ -110,6 +120,8 @@ def dns_findings(
     evidence: Iterable[Evidence], *, resolved: bool, recipient: str | None = None
 ) -> Iterator[Finding]:
     """Bind the stable question to the finding and this capture to its evidence link."""
+    evidence = tuple(evidence)
+    yield from dns_crypto_findings(evidence)
     for item in evidence:
         record = item.dns
         if record is None:

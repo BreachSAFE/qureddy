@@ -26,8 +26,8 @@ from qureddy.core.email_scope import (
 )
 from qureddy.core.email_sts import STSObservation
 from qureddy.output.cbom_assets import add_algorithm_component, algorithm_ref
-from qureddy.output.cbom_cipher import hash_algorithm_properties
 from qureddy.output.cbom_components import signature_algorithm_properties
+from qureddy.output.cbom_dns import add_dns_components
 from qureddy.output.cbom_findings import _stable_evidence_keys
 from qureddy.output.cbom_public_key import add_public_key_material
 
@@ -64,7 +64,7 @@ def add_domain_components(
             strengths[data.signature_algorithm].add(item.classical_security_level)
             if data.public_key:
                 keys.setdefault(data.public_key.spki_sha256, data)
-    _add_tlsa_hashes(bom, result, provides_edges)
+    add_dns_components(bom, result, refs, provides_edges)
     _add_methods(bom, strengths, provides_edges)
     for sig in keys.values():
         _add_key(bom, sig, provides_edges)
@@ -91,6 +91,10 @@ def _add_domain_scores(bom: Bom, result: ScanResult) -> None:
     if isinstance(score := result.summary.quscore, DNSScore):
         factors = score.model_dump_json(include={"factors"})
         bom.metadata.properties.add(Property(name="qureddy:dns.policy_factors", value=factors))
+        if score.delegation:
+            bom.metadata.properties.add(
+                Property(name="qureddy:dns.delegation", value=score.delegation)
+            )
         for control in ("dnssec", "dane"):
             bom.metadata.properties.add(
                 Property(name=f"qureddy:dns.{control}_label", value=score.control_label(control))
@@ -135,19 +139,6 @@ def _collect_arc_methods(arc: ARCObservation, strengths: dict[str, set[int | Non
             levels = strengths.setdefault(signature.algorithm, set())
             if signature.requires_key(arc.sets):
                 levels.add(signature.classical_security_level)
-
-
-def _add_tlsa_hashes(bom: Bom, result: ScanResult, provides_edges: dict[str, list[str]]) -> None:
-    """Expose published digests even without a finding, certificate or mail delivery."""
-    names = {name for item in result.evidence if item.dns for name in item.dns.tlsa_algorithms}
-    for name in sorted(names):
-        add_algorithm_component(
-            bom,
-            name=name,
-            ref=algorithm_ref(name),
-            provides_edges=provides_edges,
-            algorithm_properties=hash_algorithm_properties(name),
-        )
 
 
 def _add_methods(

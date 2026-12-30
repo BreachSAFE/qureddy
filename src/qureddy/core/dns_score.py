@@ -6,10 +6,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal
 
-from pydantic import BaseModel, ConfigDict, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from .dns import PINNED_SOURCE, VALIDATOR_SOURCE, dmarc_owner, transport_owners
+from .dns_assets import DelegationState, compare_delegation
 from .dns_budget import DMARC_POINTS, DNS_METHOD, MAX_POINTS, dns_policy_score
+from .dns_inventory import INVENTORY_QUESTIONS
 from .dns_publication import SMTP_PREFIX, route_digest
 from .email_routes import smtp_tlsa_state
 from .quscore import QuRating, rating_from_score
@@ -61,6 +63,7 @@ class DNSScore(BaseModel):
     headline: str
     detail: str
     remediation: str | None = None
+    delegation: DelegationState | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -256,7 +259,9 @@ def _outcome(
     """An insecure MX already explains the DANE gap. Report that cause once."""
     if not live:
         return "saved"
-    if not any(row.usable_response for _, row in rows.values()):
+    if not any(
+        row.usable_response for _, row in rows.values() if row.rrtype not in INVENTORY_QUESTIONS
+    ):
         return "lookup_failed"
     mx = rows.get((domain, "MX"))
     if mx and mx[1].publication and mx[1].publication.state == "null_mx":
@@ -278,11 +283,22 @@ def _coverage_outcome(decisions: Mapping[str, ScoreFactor | None]) -> DNSOutcome
     return "dane_complete"
 
 
+def _delegation(rows: _Index, domain: str) -> DelegationState | None:
+    """Compare one resolver's delegation signals. Mixed digest sets need a separate review."""
+    if not all((domain, kind) in rows for kind in INVENTORY_QUESTIONS):
+        return None
+    answers = {kind: rows[domain, kind][1] for kind in INVENTORY_QUESTIONS}
+    if any(not _trusted(r) or r.delete_signal for r in answers.values()):
+        return None
+    return compare_delegation(answers)
+
+
 def _assessment(
     rows: _Index, domain: str, decisions: Mapping[str, ScoreFactor | None], *, live: bool
 ) -> DNSScore:
     """Resolve wording once, before any format or finding selects its fields."""
     outcome = _outcome(rows, domain, decisions, live=live)
+    delegation = _delegation(rows, domain) if live else None
 
     def text(field: str, **values: str) -> str:
         return rule_text(DNS_POLICY, field, outcome=outcome, **values)
@@ -306,12 +322,17 @@ def _assessment(
         detail = text("detail")
     if outcome == "insecure_mx":
         mx = rows[domain, "MX"][1]
-        action = text("remediation", zone=mx.unsigned_delegation or mx.optout_span or mx.name)
+        if delegation == "parent_missing" and (mx.unsigned_delegation or mx.optout_span) == domain:
+            detail = text("parent_detail")
+            action = text("parent_action", zone=domain)
+        else:
+            action = text("remediation", zone=mx.unsigned_delegation or mx.optout_span or mx.name)
     elif outcome in {"dnssec_gap", "dane_gap"}:
         action = text("remediation")
     return DNSScore(
         method=DNS_METHOD,
         outcome=outcome,
+        delegation=delegation,
         headline=headline,
         detail=detail,
         remediation=action,

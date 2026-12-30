@@ -16,6 +16,7 @@ import dns.message
 import dns.query
 import dns.rcode
 import dns.rdatatype
+from dns.rdtypes.ANY.RRSIG import RRSIG
 
 if TYPE_CHECKING:
     from dns.name import Name
@@ -32,13 +33,19 @@ def validator_tls(*, certificate: str | None = None) -> ssl.SSLContext:
     return context
 
 
-def validator_reply(name: str, kind: str, local: LoopbackResolver) -> dns.message.QueryMessage:
+def validator_reply(
+    name: str, kind: str, local: LoopbackResolver, *, signatures: bool = False
+) -> dns.message.QueryMessage:
     """Bind the DNS answer to an authenticated resolver, TLS identity and original question."""
     if not local.validator_name or not local.contains(name):
         raise ValueError("invalid validating resolver scope")
     # RFC 6840 §5.7 requests authenticated data. CD stays clear for validation.
     question = dns.message.make_query(
-        f"{name}.", kind, use_edns=0, flags=dns.flags.RD | dns.flags.AD, want_dnssec=kind == "DS"
+        f"{name}.",
+        kind,
+        use_edns=0,
+        flags=dns.flags.RD | dns.flags.AD,
+        want_dnssec=signatures or kind == "DS",
     )
     response = dns.query.tls(
         question,
@@ -62,6 +69,15 @@ def _bound_reply(
     return response
 
 
+def _denial_scope(response: dns.message.QueryMessage, owner: Name, zone: Name) -> bool:
+    """RFC 4035 §3.1.4.1 requires the parent for DS. The SOA proves its own apex exists."""
+    if owner != zone:
+        return owner.is_subdomain(zone)
+    return (
+        response.question[0].rdtype != dns.rdatatype.DS and response.rcode() != dns.rcode.NXDOMAIN
+    )
+
+
 def negative_authority(
     response: dns.message.QueryMessage, *, terminal: Name | None = None
 ) -> RRset | None:
@@ -72,12 +88,9 @@ def negative_authority(
     if len(authorities) != 1:
         return None
     soa = authorities[0]
-    if soa.rdclass != question.rdclass or len(soa) != 1 or not owner.is_subdomain(soa.name):
+    if soa.rdclass != question.rdclass or len(soa) != 1:
         return None
-    # An apex can lack an MX record, but its own SOA establishes that the name exists.
-    if response.rcode() == dns.rcode.NXDOMAIN and owner == soa.name:
-        return None
-    return soa
+    return soa if _denial_scope(response, owner, soa.name) else None
 
 
 def _policy_aliases(chain: dns.message.ChainingResult, local: LoopbackResolver) -> bool:
@@ -88,11 +101,54 @@ def _policy_aliases(chain: dns.message.ChainingResult, local: LoopbackResolver) 
     return local.contains(chain.canonical_name.to_text(omit_final_dot=True).lower())
 
 
+def _signer_matches(row: RRset, sig: RRSIG) -> bool:
+    """RFC 4035 §5.3.1. The signer encloses the owner even for an expanded wildcard."""
+    signer: Name = sig.signer
+    if not row.name.is_subdomain(signer):
+        return False
+    if not len(signer) - 1 <= sig.labels < len(row.name):
+        return False
+    at_apex = bool(signer == row.name)
+    if row.covers == dns.rdatatype.DS:
+        return not at_apex
+    if row.covers == dns.rdatatype.DNSKEY:
+        return at_apex
+    return True
+
+
+def _attached(row: RRset) -> bool:
+    """Require a nonempty signature set covering exactly one type at this owner."""
+    return bool(row) and all(
+        isinstance(sig, RRSIG) and sig.type_covered == row.covers and _signer_matches(row, sig)
+        for sig in row
+    )
+
+
+def _complete_data(
+    response: dns.message.QueryMessage, chain: dns.message.ChainingResult, *, signatures: bool
+) -> bool:
+    """Account for every answer RRset once, including signatures on intermediate CNAMEs."""
+    path = [*chain.cnames]
+    if chain.answer is not None:
+        path.append(chain.answer)
+    expected = set(map(id, path))
+    covered = {(row.name, row.rdclass, row.rdtype) for row in path} if signatures else set()
+    for row in response.answer:
+        if id(row) in expected:
+            expected.remove(id(row))
+            continue
+        identity = row.name, row.rdclass, row.covers
+        if row.rdtype != dns.rdatatype.RRSIG or identity not in covered or not _attached(row):
+            return False
+        covered.remove(identity)
+    return not expected
+
+
 def _complete_chain(
     response: dns.message.QueryMessage, chain: dns.message.ChainingResult, local: LoopbackResolver
 ) -> bool:
     """Require a single, bounded path to an answer or an authoritative denial."""
-    if len(response.answer) != len(chain.cnames) + int(chain.answer is not None):
+    if not _complete_data(response, chain, signatures=local.inventory_owner is not None):
         return False
     if chain.cnames:
         # RFC 7672 §2.2.3 permits a shared TLSA RRset. Keep the original MX owner.
