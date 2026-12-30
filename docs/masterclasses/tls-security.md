@@ -676,7 +676,7 @@ An RSA signature on a certificate serves a different purpose.
 
 **Reject classical-only connections.** Require an approved
 post-quantum exchange wherever the service carries long-lived secrets.
-In the [four-connection experiment](../concepts/why-hybrid-pq.md#27-measuring-hybrid-enforcement-with-qureddy),
+In the [four-connection experiment](../concepts/why-hybrid-pq.md#21-the-lab),
 port 4444 accepts the hybrid client and refuses the X25519-only client.
 Clients limited to X25519 lose connectivity on that listener.
 Identify them in connection logs before enforcement and assign an
@@ -708,7 +708,7 @@ the time it connected, and what did it actually offer?
    Record the first and last affected requests, the data classes they
    carried and any gaps in coverage. An alert before a request belongs
    in the compatibility assessment.
-5. **Verify the repair.** In the [second listener test](../concepts/why-hybrid-pq.md#three-completed-handshakes-and-one-refusal),
+5. **Verify the repair.** In the [second listener test](../concepts/why-hybrid-pq.md#21-the-lab),
    client A connected and B received alert 40. That closes the tested
    X25519-only path. Check [other permitted classical groups](#a-rejected-x25519-connection-still-leaves-a-question)
    before approving the listener.

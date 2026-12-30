@@ -91,10 +91,7 @@ ours.
 - [2.5 Open the recorded X25519 session](#25-open-the-recorded-x25519-session)
 - [2.6 Read the ServerHello bytes](#26-read-the-serverhello-bytes)
   - [Where the visible handshake ends](#where-the-visible-handshake-ends)
-- [2.7 Measuring hybrid enforcement with QuReddy](#27-measuring-hybrid-enforcement-with-qureddy)
-  - [Three completed handshakes and one refusal](#three-completed-handshakes-and-one-refusal)
   - [Compare the saved handshakes in TShark](#compare-the-saved-handshakes-in-tshark)
-  - [Reading the X25519MLKEM768 report](#reading-the-x25519mlkem768-report)
 
 # Part 1 · The threat and the decision
 
@@ -647,8 +644,8 @@ The words *Application Data* in those rows refer to the
 [outer record type](#where-the-visible-handshake-ends). Counting them
 as HTTP requests would also give the wrong result.
 
-The [listener comparison](#three-completed-handshakes-and-one-refusal) explains why
-the fourth connection failed. To establish who authorized the client’s group list, review
+The [lab configuration](#21-the-lab) explains why the fourth
+connection failed. To establish who authorized the client’s group list, review
 [the client policy and change history](../masterclasses/tls-security.md#did-a-downgrade-occur).
 
 ## 2.5 Open the recorded X25519 session
@@ -840,23 +837,6 @@ The *inner type* distinguishes handshake messages, alerts and application
 data. Our lab trace shows the label on 24 frames and carried **three**
 requests, so counting the label would overstate them.
 
-## 2.7 Measuring hybrid enforcement with QuReddy
-
-The server on **4444** refused one client and accepted another. The
-[lab configuration](#21-the-lab)
-explains the difference: one certificate, one cipher suite, and a group
-list that differs between the two listeners.
-
-### Three completed handshakes and one refusal
-
-[Figure 9](#fig-9) shows the four attempts. QuReddy scored each
-listener separately: **689 B** for port 4443 and **765 A** for port 4444.
-
-**We held the client offer constant.** Frames 31 and 83 offer X25519 alone.
-Port 4443 **accepts** it in frame 33. Port 4444 **rejects** it in frame 85.
-Frames 57 and 59 show that the second listener accepts the hybrid
-group. This control distinguishes a working listener from an outage.
-
 **Read the alert in context.** Frame 85 carries
 `15 03 03 00 02 02 28`. The final two bytes are fatal severity
 (`02`) and `handshake_failure` (`28`, decimal 40). The alert alone
@@ -878,34 +858,7 @@ tshark -n -r docs/samples/tls/fallback/tls-fallback.pcapng \
   -e tls.handshake.extensions_key_share_key_exchange_length -e tls.alert_message.desc
 ```
 
-### Reading the X25519MLKEM768 report
-
-QuReddy reproduced **689 B** and **765 A** in separate scans of the
-two listeners. The linked PDFs and CBOMs come from the [earlier
-single-listener experiment](../masterclasses/tls-security.md#6-from-post-quantum-support-to-enforcement)
-with the same policies. Evidence IDs belong to each report. Frame
-numbers belong to the PCAP.
-
-<a id="fig-22"></a>
-[![QuReddy PDF showing X25519MLKEM768, rejection of standalone X25519, an ML-DSA-87 certificate and a score of 765 A.](../images/hybrid-required-pdf.png)](../samples/tls/hybrid-required.pdf)
-
-**Figure 22.** The QuReddy report for the hybrid-required listener
-
-| Evidence | [Hybrid required · PDF](../samples/tls/hybrid-required.pdf) | [Hybrid optional · PDF](../samples/tls/hybrid-optional.pdf) |
-| --- | --- | --- |
-| `evidence/0000` · Selected group | X25519MLKEM768 | X25519MLKEM768 |
-| `evidence/0006` · Standalone X25519 | **Rejected** | **Accepted** |
-| `evidence/0013` · Leaf issuer key | ML-DSA-87 | ML-DSA-87 |
-| CBOM · Harvest-now exposure | [`protected`](../samples/tls/hybrid-required.cdx.json) | [`protected_defeasible`](../samples/tls/hybrid-optional.cdx.json) |
-| QuScore | **765 A** | **689 B** |
-
-The primary handshakes earned **765 points** each. The accepted classical
-control cost **30 points**, leaving 735. The [B ceiling](../reports/quscore-methods.md#why-735-points-can-produce-689-b)
-limited the published score to **689**. A 76-point difference came from
-one policy decision.
-
-The [TLS probe plan](../../src/qureddy/scanners/tls/_collection.py)
-also tests other hybrid groups and pure ML-KEM groups. Its standalone
-X25519 control covers one classical alternative. A policy banning all
-classical groups needs evidence for the remaining groups and protocol
-versions too. Record each untested alternative as a gap in coverage.
+QuReddy scans of these two listeners scored **689 B** for port 4443 and
+**765 A** for port 4444. The
+[TLS masterclass](../masterclasses/tls-security.md#6-from-post-quantum-support-to-enforcement)
+works through the reports behind those scores.
