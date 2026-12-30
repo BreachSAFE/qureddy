@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 
-# TLS security architecture and quantum exposure
+# Understanding TLS security as threats to classical cryptography evolve
 
 <a href="../../README.md">
   <picture>
@@ -13,6 +13,8 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 </a>
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Masterclasses](README.md)
+
+*How advances in quantum computing could put today’s encrypted traffic at risk.*
 
 Nation-state adversaries have compromised telecommunications infrastructure
 and [captured traffic from targeted customer networks](https://www.ic3.gov/CSA/2025/250827.pdf#page=10).
