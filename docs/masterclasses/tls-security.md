@@ -34,6 +34,7 @@ data to an origin over a classical connection. An adversary who records the
 second connection has a separate copy. Upgrading the gateway later leaves
 that recording intact.
 
+[PQC lab PDF · 820 A+](../samples/tls/pqc-lab.pdf) ·
 [Cloudflare Research PDF · 600 C](../samples/tls/pq.cloudflareresearch.com.pdf) ·
 [BadSSL PDF · 398 F](../samples/tls/badssl.com.pdf) ·
 [Controlled configuration change](#6-enforcing-hybrid-key-exchange)
@@ -47,7 +48,7 @@ that recording intact.
    - [Wire evidence](#wire-evidence)
    - [Authentication and resumption](#authentication-and-resumption)
 4. [Cloudflare Research and classical fallback](#4-cloudflare-research-and-classical-fallback)
-5. [Cloudflare and BadSSL report analysis](#5-cloudflare-and-badssl-report-analysis)
+5. [TLS reports from the PQC lab, Cloudflare and BadSSL](#5-tls-reports-from-the-pqc-lab-cloudflare-and-badssl)
 6. [Enforcing hybrid key exchange](#6-enforcing-hybrid-key-exchange)
 7. [Production verification](#7-production-verification)
 
@@ -298,44 +299,62 @@ classical_control  TLSv1.3  X25519          TLS_AES_256_GCM_SHA384
 established that the listener still accepted 3DES. The two TLS 1.3
 connections above used AES throughout.
 
-## 5. Cloudflare and BadSSL report analysis
+## 5. TLS reports from the PQC lab, Cloudflare and BadSSL
 
-Both PDFs lead with the same 3DES warning. Both certificate chains
-verified and both hostnames matched. The **score subject** explains
-why the results differ. The Cloudflare report grades a negotiated
-TLS 1.3 session. BadSSL’s strongest qualifying evidence was a TLS 1.2
-cipher offer.
+**All three reports show AES-256-GCM.** The PQC lab negotiated
+**ML-KEM-1024** and rejected standalone X25519. Cloudflare Research
+negotiated a hybrid exchange and also accepted X25519 alone. BadSSL’s
+score rests on an accepted TLS 1.2 cipher offer. The cipher name alone
+cannot distinguish those three outcomes.
 
-| [Cloudflare Research · 600 C](../samples/tls/pq.cloudflareresearch.com.pdf) | [BadSSL · 398 F](../samples/tls/badssl.com.pdf) |
-| :---: | :---: |
-| [![Cloudflare report showing hybrid TLS 1.3, a separate classical control and three legacy deductions.](../images/cloudflare-pq-pdf.png)](../samples/tls/pq.cloudflareresearch.com.pdf) | [![BadSSL report showing an accepted TLS 1.2 offer, a verified certificate and three legacy deductions.](../images/badssl-pdf.png)](../samples/tls/badssl.com.pdf) |
-| [Cloudflare CycloneDX CBOM](../samples/tls/pq.cloudflareresearch.com.cdx.json) | [BadSSL CycloneDX CBOM](../samples/tls/badssl.com.cdx.json) |
+| [PQC lab · 820 A+](../samples/tls/pqc-lab.pdf) | [Cloudflare Research · 600 C](../samples/tls/pq.cloudflareresearch.com.pdf) | [BadSSL · 398 F](../samples/tls/badssl.com.pdf) |
+| :---: | :---: | :---: |
+| [![Lab PDF showing ML-KEM-1024 key exchange, ML-DSA-87 signatures and rejection of standalone X25519.](../images/pqc-lab-pdf.png)](../samples/tls/pqc-lab.pdf) | [![Cloudflare report showing hybrid TLS 1.3, a separate classical control and three legacy deductions.](../images/cloudflare-pq-pdf.png)](../samples/tls/pq.cloudflareresearch.com.pdf) | [![BadSSL report showing an accepted TLS 1.2 offer, a verified certificate and three legacy deductions.](../images/badssl-pdf.png)](../samples/tls/badssl.com.pdf) |
+| [PQC lab CBOM](../samples/tls/pqc-lab.cdx.json) | [Cloudflare CBOM](../samples/tls/pq.cloudflareresearch.com.cdx.json) | [BadSSL CBOM](../samples/tls/badssl.com.cdx.json) |
+
+**The lab tested both confidentiality and authentication.** In the
+[PQC lab report](../samples/tls/pqc-lab.pdf), `evidence/0005` records a
+TLS 1.3 handshake with ML-KEM-1024 for key establishment and ML-DSA-87
+for the handshake signature. The certificate also carried an ML-DSA-87
+signature (`evidence/0013`). QuReddy verified `localhost` using the
+lab’s trust configuration for that run.
+
+The separate X25519 control received an explicit rejection
+(`evidence/0006`). The listener also rejected TLS 1.0, 1.1 and 1.2.
+These observations support the `protected` assessment in the
+[lab’s CycloneDX CBOM](../samples/tls/pqc-lab.cdx.json).
 
 [BreachSAFE’s TLS scoring rules](../reports/quscore-methods.md#negotiated-paths-and-offers)
-award a measured session full cipher credit. A cipher offer earns 80% of
-the cipher points and zero exchange points because it lacks a qualifying
-exchange measurement.
+use a complete alternate negotiation when the primary probe lacks a
+scorable session. The lab earned full cipher credit on that alternate
+probe. BadSSL’s cipher offer earned 80% of the cipher points and zero
+exchange points because it lacked a qualifying exchange measurement.
 
-| Contribution | Cloudflare · session | BadSSL · offer |
-| --- | ---: | ---: |
-| Base | 300 | 300 |
-| Key exchange | X25519MLKEM768 · +125 | 0 |
-| Protocol | TLS 1.3 · +140 | TLS 1.2 · +70 |
-| AES-256-GCM | +110 | +88 |
-| Leaf issuer | ECDSA-256 · +35 | RSA-2048 · +20 |
-| **Subtotal** | **710** | **478** |
-| Deprecated TLS | −20 | −20 |
-| 3DES | −35 | −35 |
-| TLS 1.2 static RSA | −25 | −25 |
-| Standalone X25519 control | −30 | No deduction |
-| **QuScore** | **600 C** | **398 F** |
+| Contribution | PQC lab · alternate probe | Cloudflare · session | BadSSL · offer |
+| --- | ---: | ---: | ---: |
+| Base | 300 | 300 | 300 |
+| Key exchange | ML-KEM-1024 · +180 | X25519MLKEM768 · +125 | 0 |
+| Protocol | TLS 1.3 · +140 | TLS 1.3 · +140 | TLS 1.2 · +70 |
+| AES-256-GCM | +110 | +110 | +88 |
+| Leaf issuer | ML-DSA-87 · +90 | ECDSA-256 · +35 | RSA-2048 · +20 |
+| **Subtotal** | **820** | **710** | **478** |
+| Deprecated TLS | 0 | −20 | −20 |
+| 3DES | 0 | −35 | −35 |
+| TLS 1.2 static RSA | 0 | −25 | −25 |
+| Standalone X25519 | Rejected · 0 | Accepted · −30 | No deduction |
+| **QuScore** | **820 A+** | **600 C** | **398 F** |
 
-**The 202-point difference** consists of 125 points for the measured
-exchange, 70 for the protocol, 22 for the cipher evidence and 15 for
-the issuer, less the 30-point classical fallback deduction. Both reports
-lost 80 points to the same three legacy categories. The absence of a
-fallback deduction on a TLS offer gives no evidence that the service
-rejected X25519.
+**PQC lab and Cloudflare Research differ by 220 points.** The lab earned
+55 more points for key exchange and 55 more for the certificate issuer.
+Cloudflare lost 30 points for standalone X25519 and 80 for legacy
+exposures. The protocol and cipher contributed identical points.
+
+**Cloudflare Research and BadSSL differ by 202 points.** Cloudflare earned
+125 more points for the measured exchange, 70 for the protocol, 22 for
+the cipher evidence and 15 for the issuer, less the 30-point classical
+fallback deduction. Both reports lost 80 points to the same three legacy
+categories. BadSSL’s offer score alone cannot establish whether the
+listener rejected standalone X25519.
 
 The Cloudflare JSON records seven completed coverage checks. This
 command prints the coverage counts and the factors that contributed to
@@ -366,9 +385,10 @@ key exchange by restricting the accepted groups. Clients that lack an
 approved group will lose access. Identify those clients before rollout
 and account for every route that handles the protected data.
 
-We ran QuReddy twice against the same isolated TLS 1.3 listener in
-Docker. We changed only the allowed groups and kept the certificate,
-cipher and scanner image fixed. All seven coverage checks completed
+To isolate the effect of the group policy, we used a separate Docker
+listener with hybrid `X25519MLKEM768`. We ran QuReddy twice, changing
+only the allowed groups. The certificate, cipher and scanner image
+stayed fixed. All seven coverage checks completed
 in both runs.
 
 | Measurement | Before | After |
