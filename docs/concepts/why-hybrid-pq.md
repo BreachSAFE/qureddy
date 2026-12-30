@@ -32,9 +32,10 @@ adversary’s hands. For financial records, health information and other
 long-lived secrets, the [harvest now, decrypt later risk](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
 lasts as long as the information remains sensitive.
 
-**We recorded the second kind of connection and opened it.** One
-32-byte private key turned the capture below from ciphertext into a
-request with its bearer token. [Follow the six steps](#open-the-recorded-x25519-session).
+**We recorded the second kind of connection and opened it.** A second
+capture of the same lab adds one request to each connection. One
+32-byte private key turned its X25519-only session from ciphertext
+into a request with its bearer token. [Follow the six steps](#open-the-recorded-x25519-session).
 
 [![Two QuReddy App Wire Trace views of the same recorded frames. As recorded, frames 41, 43 and 45 read Application Data. With one X25519 private key added, frame 43 reads GET /statement.json and the dissection shows the Authorization bearer token.](../images/tls-fallback-before-after.png)](#open-the-recorded-x25519-session)
 
@@ -86,7 +87,9 @@ The [lab capture](../samples/tls/tls-policy.pcap) contains **84 loopback
 packets** across four connection attempts. Three handshakes completed.
 The fourth ended in a fatal alert. The clients sent **zero application
 requests**. The diagrams extend those handshakes to illustrate what
-would happen to a request and a copy held by a passive observer.
+would happen to a request and a copy held by a passive observer. A
+[second capture](#open-the-recorded-x25519-session) adds one request
+to each connection, and the lab decrypts one of them.
 
 ### A. How hybrid TLS protects a recording
 
@@ -227,10 +230,9 @@ quantum computer would compute, and read the traffic.
 > [!NOTE]
 > **A second capture.** The first capture carried zero requests and
 > kept no keys. [`tls-fallback.pcapng`](../samples/tls/fallback/tls-fallback.pcapng)
-> repeats the same four connections with one request each. Its frame
-> numbers differ. The X25519-only session is **TCP stream 1**: frame
-> **31** is the ClientHello, **33** the ServerHello, **43** the
-> request and **85** the refusal on port 4444.
+> repeats the same four connections with one request each. Frame
+> numbers in this section refer to the second capture. The table
+> below maps them to the first.
 
 **The lab.** Everything runs on loopback on one machine.
 [`run_lab.sh`](../samples/tls/fallback/run_lab.sh) starts the capture,
@@ -246,17 +248,20 @@ two OpenSSL 3.5 listeners and four client connections.
                                                                    hybrid required
 ```
 
-| Stream | Client offers | Listener | Result | Frames |
-| ---: | --- | --- | --- | --- |
-| 0 | X25519MLKEM768 | 4443 | 🟢 Handshake and request | 5, 7, 17 |
-| **1** | **X25519** | **4443** | 🔴 **Handshake and request** | **31, 33, 43** |
-| 2 | X25519MLKEM768 | 4444 | 🟢 Handshake and request | 57, 59, 69 |
-| 3 | X25519 | 4444 | 🟢 Fatal alert 40 | 83, 85 |
+| Stream | Client offers | Listener | Result | Hellos and request | First capture |
+| ---: | --- | --- | --- | --- | --- |
+| 0 | X25519MLKEM768 | 4443 | 🟢 Handshake and request | 5 → 7, request 17 | 5 → 7 |
+| **1** | **X25519** | **4443** | 🔴 **Handshake and request** | **31 → 33, request 43** | 29 → 31 |
+| 2 | X25519MLKEM768 | 4444 | 🟢 Handshake and request | 57 → 59, request 69 | 53 → 55 |
+| 3 | X25519 | 4444 | 🟢 Fatal alert 40 | 83 → 85 | 77 → 79 |
 
 Both listeners present the same ML-DSA-87 certificate and offer only
 `TLS_AES_256_GCM_SHA384`. Each completed connection sends one request
-for a made-up account record with a made-up bearer token. Run the lab
-yourself with OpenSSL 3.5, Wireshark’s `dumpcap` and Python 3.15.
+for a made-up account record with a made-up bearer token. The lab
+client verifies the server `Finished` MAC and skips certificate
+validation, so the ML-DSA-87 signature check in B belongs to the first
+capture. Run the lab yourself with OpenSSL 3.5, Wireshark’s `dumpcap`,
+Python 3.15 and `cryptography`.
 
 ```sh
 sh run_lab.sh /tmp/tls-fallback-lab
@@ -264,17 +269,19 @@ sh run_lab.sh /tmp/tls-fallback-lab
 
 **1. The observer holds a complete recording.** Every protected frame
 in stream 1 reads `Application Data`. Frames 31 and 33 also carry the
-two 32-byte X25519 public shares in the clear.
+two 32-byte X25519 public shares in the clear. The screenshots filter
+Wire Trace on client port `54279`.
 
 [![QuReddy App Wire Trace showing stream 1 as recorded. Frames 35, 36, 37, 41 and 43 are labelled Application Data. Frame 43 is selected.](../images/tls-fallback-recorded.png)](../images/tls-fallback-recorded.png)
 
 **2. One number is missing.** The session keys follow from the private
-key behind either public share. A classical computer cannot recover it
-in useful time. [Shor’s algorithm](https://csrc.nist.gov/pubs/ir/8105/final)
-on a large quantum computer can. The [lab client](../samples/tls/fallback/lab_client.py)
-stands in for that attack: it saved its ephemeral private key to
-[a file](../samples/tls/fallback/client-x25519.json). A production
-client erases it.
+key behind either public share. Recovering it classically takes about
+2^126 operations. [Shor’s algorithm](https://csrc.nist.gov/pubs/ir/8105/final)
+on a large quantum computer recovers it in polynomial time. The
+[lab client](../samples/tls/fallback/lab_client.py) stands in for that
+attack: it saved its ephemeral private key to [a file](../samples/tls/fallback/client-x25519.json).
+A production client erases it. This is the lab’s one departure from
+the threat model in B, where the observer holds only the capture.
 
 **3. Every other input is public.** The [recovery script](../samples/tls/fallback/recover_session.py)
 takes the capture, the stream number and the private key. It confirms
@@ -332,8 +339,8 @@ opened. Port 4444 refused the same client in frame 85.
 
 > [!TIP]
 > **Refuse the classical offer.** A listener that requires
-> X25519MLKEM768 leaves an observer with ciphertext only, including
-> after X25519 falls.
+> X25519MLKEM768 leaves an observer with ciphertext only after X25519
+> falls, while ML-KEM holds.
 
 <details>
 <summary>How we know the derivation is correct</summary>
@@ -368,6 +375,12 @@ authentication key.** After both peers erase their ephemeral private
 keys, traffic keys and other session secrets, stealing the server’s
 signing key alone leaves the earlier sessions in A and B protected. [RFC 9846 Appendix F.1](https://www.rfc-editor.org/rfc/rfc9846.html#appendix-F.1)
 defines that guarantee.
+
+**The recovery above used a different key.** It started from an
+ephemeral X25519 private key, which forward secrecy assumes erased.
+A quantum adversary recomputes that key from the public share in the
+recording, so erasing it at the endpoints leaves the X25519-only
+session exposed.
 
 **A dashboard can give false assurance.** Both sessions can show
 `TLS 1.3`, `AES-256-GCM`, a verified certificate and forward secrecy.
@@ -543,8 +556,8 @@ carried no customer transactions. The last row uses a *separate lab report*.
 | --- | --- |
 | TLS 1.2 · static RSA transport | **Exposed when the RSA transport key fails.** [RFC 10015 §4](https://www.rfc-editor.org/rfc/rfc10015.html#section-4) prohibits this mode. |
 | TLS 1.2 · ECDHE with X25519 and RSA authentication | **Exposed when X25519 fails.** A later compromise of the RSA signing key alone would leave the earlier exchange protected. |
-| TLS 1.3 · X25519 alone, frame 31 | **Exposed.** AES-256-GCM relies on keys established through X25519 in this session. |
-| TLS 1.3 · X25519MLKEM768, frame 7 | **Protected while ML-KEM holds.** The exchange includes an independent ML-KEM secret. |
+| TLS 1.3 · X25519 alone, frame 31 | **Exposed.** AES-256-GCM relies on keys established through X25519 in this session. The lab [opened a recording](#open-the-recorded-x25519-session) of this exchange. |
+| TLS 1.3 · X25519MLKEM768, frame 7 | **Protected while ML-KEM holds.** The exchange includes an independent ML-KEM secret. In the lab, the same attack ended in a rejected tag. |
 | TLS 1.3 · [ML-KEM-1024 and ML-DSA-87](../samples/tls/pqc-lab.pdf) | **Protected under the stated assumptions.** ML-KEM-1024 established the secret. ML-DSA-87 authenticated the server under local trust. |
 
 Prioritize the archive and the live service separately. Use the
@@ -556,7 +569,9 @@ will need new credentials and which clients will need new trust anchors.
 
 **One classical handshake. How many sensitive requests crossed it?**
 The [lab trace](#read-the-four-connections-in-qureddy-app) gives an exact
-answer. The clients sent none. A production connection can carry many
+answer. The clients sent none. In the [second capture](#open-the-recorded-x25519-session),
+one request crossed the X25519-only connection and the lab read it.
+A production connection can carry many
 requests, and a gateway can reuse one origin connection for many clients.
 The incident team needs a request count and a confidentiality lifetime
 for each class of data.
