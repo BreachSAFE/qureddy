@@ -64,7 +64,7 @@ inventories go straight to CycloneDX.
 [Scoring](#8-evaluation-and-policy) ·
 [Reports](#9-output-projections)
 
-[![The map shows TLS scores for BadSSL, BreachSAFE and the PQC lab. Seven native scanners produce a ScanResult with evidence, findings and 11 report formats. Theia produces a CycloneDX CBOM directly for directories and container images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
+[![The map shows TLS scores for BadSSL, Cloudflare’s PQ test endpoint and the PQC lab. Seven native scanners produce a ScanResult with evidence, findings and 11 report formats. Theia produces a CycloneDX CBOM directly for directories and container images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
 
 [Open the full-size map](../diagrams/architecture/scanner-service-map.svg)
 

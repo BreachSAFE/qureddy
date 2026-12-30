@@ -87,19 +87,20 @@ observations that earned them.
 
 ## 1. See QuReddy in action
 
-**BreachSAFE negotiated hybrid TLS 1.3 and scored 680 (B).** A second
-connection succeeded with X25519 alone. That fallback cost 30 points and
-left traffic on those classical connections exposed to future quantum
-decryption. [Open the executive report](#66-executive-reporting-and-audit-evidence).
+**Why did a hybrid TLS 1.3 connection score 600 (C)?** In our
+[Cloudflare PQ test report](docs/samples/tls/pq.cloudflareresearch.com.pdf),
+the hybrid connection and certificate earned 710 points. The same server
+accepted X25519 alone on a separate connection (−30). Deprecated TLS,
+3DES and static RSA cost another 80 points.
 
 ### 1.1 Compare cryptographic exposure
 
-[![TLS QuScore ranges and three results. BadSSL scored 398 F, BreachSAFE 680 B and the local PQC lab 820 A+.](docs/diagrams/reporting/read-quscore.svg)](docs/quscore.md#7-example-scores)
+[![TLS QuScore ranges and three results. BadSSL scored 398 F, Cloudflare’s PQ test endpoint 600 C and the local PQC lab 820 A+.](docs/diagrams/reporting/read-quscore.svg)](docs/quscore.md#7-example-scores)
 
 | Open the PDF | What QuReddy measured | Inspect the evidence |
 | --- | --- | --- |
 | [BadSSL · **398 (F)**](docs/samples/tls/badssl.com.pdf) | **TLS offer.** Accepted 3DES, older TLS protocols and static RSA key exchange. | [CBOM](docs/samples/tls/badssl.com.cdx.json) |
-| [BreachSAFE · **680 (B)**](docs/samples/tls/breachsafe.io.pdf) | **TLS session.** Negotiated X25519MLKEM768 and accepted standalone X25519 separately. | [CBOM](docs/samples/tls/breachsafe.io.cdx.json) |
+| [Cloudflare PQ test · **600 (C)**](docs/samples/tls/pq.cloudflareresearch.com.pdf) | **TLS session.** Negotiated X25519MLKEM768. Other connections confirmed X25519 fallback, deprecated TLS, 3DES and static RSA. | [CBOM](docs/samples/tls/pq.cloudflareresearch.com.cdx.json) |
 | [PQC lab · **820 (A+)**](docs/samples/tls/pqc-lab.pdf) | **Alternate TLS probe.** Negotiated ML-KEM-1024 with ML-DSA-87 authentication. The lab rejected X25519 and TLS 1.0–1.2. | [CBOM](docs/samples/tls/pqc-lab.cdx.json) |
 
 [Explore four archived reports in the BreachSAFE CBOM Visualizer](docs/how-to/sample-output.md#compare-saved-reports).
@@ -461,12 +462,15 @@ separately to inspect its negotiated key exchange and fallback behavior.
 
 ## 4. Understanding QuScore
 
+The [Quantum Threat Exposure Score](docs/quscore.md) borrows the 300–850
+scale from credit scoring. Higher scores indicate better preparedness for
+future quantum threats. The report shows which observations changed the grade.
+
 **Compare results for the same kind of evidence.** A TLS path can earn up
 to 820 points and an offline certificate can earn 850. A provisional result
 shows the points supported by the evidence so far.
 
 | Grade | TLS path | Other methods |
-
 | :---: | ---: | ---: |
 | 🟢 **A+** | 800–820 | 800–850 |
 | 🟢 **A** | 750–799 | 750–799 |
@@ -488,10 +492,10 @@ adds the issuer signature on the endpoint leaf separately.
 | **Cipher** | +110 | Suite on that same path |
 | **Certificate** | +90 | Issuer signature on an identifiable server leaf |
 
-In the [BreachSAFE report](docs/samples/tls/breachsafe.io.pdf), the hybrid
+In the [Cloudflare test capture](docs/quscore.md#7-example-scores), the hybrid
 exchange (+125), TLS 1.3 (+140), AES-256-GCM (+110) and ECDSA issuer
-(+35) brought the subtotal to **710**. The separate X25519 handshake
-reduced the score to **680 (B)**.
+(+35) brought the subtotal to **710**. Standalone X25519 would bring that
+to **680 (B)** on its own. All four deductions applied, giving **600 (C)**.
 
 | Confirmed exposure | Deduction |
 | --- | ---: |

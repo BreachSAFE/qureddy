@@ -32,7 +32,7 @@ The gauges show three [recorded TLS assessments](../../README.md#11-compare-cryp
 on the 300–820 TLS scale. The [archived PostgreSQL comparison](architecture.md#how-quscore-measures-the-change)
 shows the effect of enabling hybrid key exchange in a local source build.
 
-[![BadSSL scored 398 (F), BreachSAFE 680 (B) and the PQC lab 820 (A+). Confirmed IKEv1 support scored 300 (F). Seven native commands produce a ScanResult. Theia returns a CycloneDX CBOM for directories and images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
+[![BadSSL scored 398 (F), Cloudflare’s PQ test endpoint 600 (C) and the PQC lab 820 (A+). Confirmed IKEv1 support scored 300 (F). Seven native commands produce a ScanResult. Theia returns a CycloneDX CBOM for directories and images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
 
 [Open the full-size map](../diagrams/architecture/scanner-service-map.svg) ·
 [Trace a BadSSL finding](../masterclasses/architecture.md#4-follow-a-badssl-finding) ·

@@ -26,14 +26,14 @@ The maps below trace a scan through the application and into a report.
 
 ## QuScore examples
 
-[![BadSSL scored 398 F, BreachSAFE 680 B and the local PQC lab 820 A+.](reporting/read-quscore.svg)](reporting/read-quscore.svg)
+[![BadSSL scored 398 F, Cloudflare’s PQ test endpoint 600 C and the local PQC lab 820 A+.](reporting/read-quscore.svg)](reporting/read-quscore.svg)
 
 Open a report, then [check the arithmetic](../quscore.md#7-example-scores).
 
 | Scope | Visual | Evidence |
 | --- | --- | --- |
 | TLS offer | [BadSSL · 398 (F)](../samples/tls/badssl.com.pdf) | [3DES, deprecated protocols and static RSA](../samples/tls/badssl.com.cdx.json) |
-| TLS session | [BreachSAFE · 680 (B)](../samples/tls/breachsafe.io.pdf) | [Hybrid exchange with a classical fallback](../samples/tls/breachsafe.io.cdx.json) |
+| TLS session | [Cloudflare PQ test · 600 (C)](../samples/tls/pq.cloudflareresearch.com.pdf) | [Hybrid exchange, X25519 fallback and three legacy exposures](../samples/tls/pq.cloudflareresearch.com.cdx.json) |
 | Alternate TLS probe | [PQC lab · 820 (A+)](../samples/tls/pqc-lab.pdf) | [ML-KEM-1024 with ML-DSA-87](../samples/tls/pqc-lab.cdx.json) |
 | IKEv1 exposure | [strongSwan · 300 (F)](../samples/ike/strongswan-confirmed.pdf) | [Compare the rejected proposals](../samples/ike/strongswan-rejected.pdf) |
 | Archived PostgreSQL comparison | [710 (B) to 795 (A)](architecture/postgres-quscore.svg) | [The 85-point change and the 850 (A+) control](../reference/starttls-profiles.md#32-postgresql-comparison) |

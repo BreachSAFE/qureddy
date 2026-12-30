@@ -7,23 +7,36 @@ helps you identify which connections could expose recorded traffic to
 future decryption, which signatures need migration and whether a
 configuration change reduced exposure.
 
-**Higher is better.** QuScore ranges from 300 to 850. A higher score
-indicates better preparedness within the scope of the assessment.
-Read the label beside the number to see what QuReddy measured.
+**QuScore is modeled on credit reporting.** A
+[credit score](https://www.consumerfinance.gov/ask-cfpb/what-is-a-credit-score-en-315/)
+uses the history in a credit report to estimate future repayment risk.
+QuReddy’s *Quantum Threat Exposure Report* records what your system
+supports today. QuScore summarizes how well those choices prepare you
+for future quantum threats.
 
-[![Three TLS results. BadSSL scored 398 F for an accepted offer, BreachSAFE 680 B for a hybrid session with classical fallback, and the local PQC lab 820 A+ for a pure post-quantum probe.](diagrams/reporting/read-quscore.svg)](#7-example-scores)
+**Higher is better on the 300–850 scale.** Read the label beside the
+number to see what QuReddy graded, then check the breakdown to see what
+changed the score. The points do not predict the probability or timing
+of a breach.
 
-**Why did BreachSAFE earn 680 B and still need action?** The recorded
-*Quantum Threat Exposure Report* ([PDF](samples/tls/breachsafe.io.pdf) ·
-[HTML](samples/tls/breachsafe.io.html)) shows two TLS 1.3 connections.
-The first used the hybrid group X25519MLKEM768. The second succeeded
-with X25519 alone. That fallback cost 30 points and left traffic on
-classical-only connections exposed to [harvest now, decrypt later](../README.md#5-harvest-now-decrypt-later).
+[![Three recorded TLS results. BadSSL scored 398 F for an offer, Cloudflare’s PQ test endpoint 600 C for a hybrid session with fallback and legacy exposures, and the local PQC lab 820 A+ for an alternate probe.](diagrams/reporting/read-quscore.svg)](#7-example-scores)
 
-For data that must stay confidential for years, identify clients that
-still need classical fallback. Once those clients support hybrid exchange,
-require it on the server. Repeat the assessment to verify that the hybrid
-connection succeeds and the server rejects X25519 alone.
+**Why can hybrid TLS 1.3 still earn a B?** Imagine a medical record that
+must stay private for 20 years. One client negotiates `X25519MLKEM768`.
+Another client, configured to offer only `X25519`, also connects over
+TLS 1.3. Only the first connection gets the protection of ML-KEM.
+
+Someone who records the second connection today could use a future
+cryptographically relevant quantum computer to break the X25519
+exchange and read the record while it is still sensitive. NIST calls
+this threat
+[harvest now, decrypt later](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography).
+
+**QuScore is conservative about fallback.** Even one confirmed X25519-only
+connection alongside the hybrid exchange costs **30 points** and caps the
+TLS grade at **B**. With no other deductions, **710 − 30 = 680 B**.
+The [Cloudflare test report](samples/tls/pq.cloudflareresearch.com.pdf)
+shows how three additional deductions brought the result to **600 C**.
 
 [Read a grade](#3-score-range-and-qurating) · [Check deductions](#5-negotiated-vs-offered) · [Verify the arithmetic](#8-cli-usage) · [Explain a missing grade](#1-overview)
 
@@ -243,8 +256,16 @@ successful observations. A failed check alone establishes no exposure.
 
 A classical-only path earns the points for its own group. The fallback
 penalty requires a separate successful classical connection alongside a
-post-quantum exchange. That proves server support. It cannot establish
-that an attacker forced a downgrade.
+post-quantum exchange. The two connections show what the server accepts.
+They cannot tell you how often clients use X25519 alone or whether an
+attacker could force a downgrade. The
+[hybrid session](https://www.rfc-editor.org/rfc/rfc9954.html#section-1.2)
+retains its own protection.
+
+For long-lived data, identify clients that still need classical fallback.
+Once those clients support hybrid exchange, require it on the server.
+Repeat the assessment to verify that the hybrid connection succeeds and
+the server rejects X25519 alone.
 
 ## 6. Point tables
 
@@ -335,7 +356,7 @@ materials (CBOM) to trace each contribution.
 | Report | Calculation | Evidence |
 | --- | --- | --- |
 | [BadSSL · 398 F](samples/tls/badssl.com.pdf) | 300 + 70 + 88 + 20 − 20 − 35 − 25 | [TLS offer](samples/tls/badssl.com.cdx.json) |
-| [BreachSAFE · 680 B](samples/tls/breachsafe.io.pdf) | 300 + 125 + 140 + 110 + 35 − 30 | [TLS session](samples/tls/breachsafe.io.cdx.json) |
+| [Cloudflare PQ test · 600 C](samples/tls/pq.cloudflareresearch.com.pdf) | 300 + 125 + 140 + 110 + 35 − 30 − 20 − 35 − 25 | [TLS session](samples/tls/pq.cloudflareresearch.com.cdx.json) |
 | [PQC lab · 820 A+](samples/tls/pqc-lab.pdf) | 300 + 180 + 140 + 110 + 90 | [Alternate TLS probe](samples/tls/pqc-lab.cdx.json) |
 
 **BadSSL** earned 88 cipher points because the offer established
@@ -343,10 +364,19 @@ materials (CBOM) to trace each contribution.
 deprecated TLS, 3DES and static RSA. Repeated 3DES findings cost 35
 points in total.
 
-**BreachSAFE** negotiated hybrid TLS 1.3. The standalone X25519 control
-explains the 30-point deduction. In the PDF and CBOM, follow
-`evidence/0000` for the hybrid exchange, `evidence/0006` for fallback
-and `evidence/0013` for the certificate.
+**[Cloudflare’s PQ test endpoint](https://developers.cloudflare.com/ssl/post-quantum-cryptography/pqc-and-zero-trust/)**
+negotiated X25519MLKEM768 over TLS 1.3. The [HTML report](samples/tls/pq.cloudflareresearch.com.html)
+records one assessment of `pq.cloudflareresearch.com:443` with QuReddy
+0.15.13 on 30 December 2026 UTC. The grade applies to that observation.
+
+| What the report shows | Points | Evidence ID |
+| --- | ---: | --- |
+| Base, hybrid exchange, TLS 1.3, AES-256-GCM and ECDSA-256 issuer | 710 | `evidence/0000`, `evidence/0069` |
+| A second TLS 1.3 connection used X25519 alone | −30 | `evidence/0006` |
+| Deprecated TLS accepted | −20 | `evidence/0016` |
+| 3DES accepted | −35 | `evidence/0046` |
+| TLS 1.2 static RSA accepted | −25 | `evidence/0059` |
+| **Published TLS session score (710 − 30 − 80)** | **600 C** | — |
 
 **The PQC lab** negotiated ML-KEM-1024 and AES-256-GCM. ML-DSA-87 covered
 all three signature and key requirements. The lab explicitly rejected
@@ -370,17 +400,17 @@ and issuer signature.
 
 ## 8. CLI usage
 
-From the repository root, verify the [recorded BreachSAFE session](samples/tls/breachsafe.io.json)
+From the repository root, verify the [recorded Cloudflare test session](samples/tls/pq.cloudflareresearch.com.json)
 with `jq`. For a new TLS scan, substitute the path to its `scan.json`.
 
 ```sh
 jq '.summary.quscore | {
   method, scope, status, raw_score, ceiling, score, rating,
   check: (300 + ([.factors[].points] | add))
-}' docs/samples/tls/breachsafe.io.json
+}' docs/samples/tls/pq.cloudflareresearch.com.json
 ```
 
-Both `check` and `raw_score` should be **680**. The ceiling is **689**.
+Both `check` and `raw_score` should be **600**. The ceiling is **689**.
 It leaves the score unchanged, so the status is `assessed`. A ceiling
 that reduces a graded TLS score gives `limited`.
 
@@ -391,10 +421,11 @@ jq '. as $scan | .summary.quscore.factors[]
   | select(.points < 0) as $factor
   | $scan.evidence[] | select(.id == $factor.source)
   | {factor: $factor.factor, points: $factor.points,
-     protocol_version, negotiated_group, probe_role}' docs/samples/tls/breachsafe.io.json
+     protocol_version, negotiated_group, probe_role}' docs/samples/tls/pq.cloudflareresearch.com.json
 ```
 
-The result identifies the X25519 control and the 30-point deduction.
+The four rows account for 110 points. Look for `classical_control` to
+identify the 30-point X25519 deduction.
 
 ## 9. Rich output
 
