@@ -231,32 +231,8 @@ weak cipher on that version can produce both rows in the same report.
 | `not_testable` | Not testable | The scanner could not perform the test |
 | `no_response` | No response | The endpoint did not provide a usable response |
 
-[![Negotiated records a protocol selection. A capability check distinguishes an offer from an explicit rejection. Other facts can be observed or inferred. A check that could not run or got no reply remains unresolved.](../diagrams/reporting/evidence-states.svg)](../diagrams/reporting/evidence-states.svg)
-
-<details>
-<summary>How to read the seven evidence states</summary>
-
-```mermaid
-flowchart TD
-    accTitle: How to read the seven evidence states
-    accDescr: Negotiated records a protocol selection. A capability check distinguishes an offer from an explicit rejection. Other facts can be observed or inferred. A check that could not run or got no reply remains unresolved.
-    Record["Evidence record"]:::focus --> Resolved{"Check resolved?"}
-    Resolved -->|Yes| Kind{"What did it establish?"}
-    Resolved -->|No| Gap{"Why unresolved?"}
-    Gap -->|Test unavailable| Untested["Not testable"]
-    Gap -->|No usable reply| Silent["No response"]
-    Kind -->|Protocol selection| Negotiated["Negotiated"]:::result
-    Kind -->|Capability| Option{"Option available?"}
-    Kind -->|Other fact| Source{"How established?"}
-    Option -->|Yes| Offered["Offered"]
-    Option -->|No| Rejected["Not offered"]
-    Source -->|Directly| Observed["Observed"]
-    Source -->|By deduction| Inferred["Inferred"]
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
+A timeout leaves support unknown. Use `not_offered` only when the peer
+declines the option or a completed sweep finds no acceptance.
 
 ### 7.6 Assessment panel
 

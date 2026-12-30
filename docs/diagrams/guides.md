@@ -51,7 +51,6 @@ examples and the detailed flow.
 | [Two Markdown views of a scan](reporting/markdown-reports.svg) | [Markdown output architecture](../explanation/markdown-output-architecture.md#1-output-map) |
 | [How TLS evidence reaches the summary](reporting/tls-assessment.svg) | [Posture status model](../explanation/posture-status-model.md#71-the-translation-path) |
 | [Two negotiations, two readiness results](reporting/tls-control-probes.svg) | [Posture status model](../explanation/posture-status-model.md#74-readiness-and-severity-are-different-dimensions) |
-| [What the scanner established](reporting/evidence-states.svg) | [Posture status model](../explanation/posture-status-model.md#75-evidence-state-translation) |
 | [Where to send a scan result](reporting/report-consumers.svg) | [Posture status model](../explanation/posture-status-model.md#79-cross-format-contract) |
 
 ## Masterclasses
