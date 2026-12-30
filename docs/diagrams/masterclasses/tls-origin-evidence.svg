@@ -1,0 +1,80 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1064" viewBox="0 0 1080 1064" role="img" aria-labelledby="title desc">
+<title id="title">Did the request reach the origin?</title>
+<desc id="desc">Cloudflare field interpretation. UNK can mean no origin connection or unavailable evidence. A confirmed edge cache hit has no origin leg for this request. If the origin was contacted and its group is missing, the exchange remains unresolved.</desc>
+<defs>
+  <linearGradient id="night" x2=".72" y2="1"><stop stop-color="#192736"/><stop offset="1" stop-color="#0c121a"/></linearGradient>
+  <pattern id="mesh" width="104" height="60" patternUnits="userSpaceOnUse">
+    <path d="M0 0 104 60 M0 60 104 0" stroke="#99bdd6" stroke-opacity=".06"/>
+    <circle cx="52" cy="30" r="1.5" fill="#82b1cf" fill-opacity=".18"/>
+  </pattern>
+  <pattern id="loss" width="10" height="10" patternUnits="userSpaceOnUse">
+    <rect width="10" height="10" fill="#573635"/>
+    <path d="M0 10 10 0" stroke="#fe9e87" stroke-width="3"/>
+  </pattern>
+</defs>
+<style>
+  text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#d8e3ed;font-size:25px}
+  .label,.data,.score{font:700 22px Menlo,Consolas,monospace;letter-spacing:.25px}
+  .title{font-weight:760;font-size:40px;fill:#f5f9fc}
+  .name{font-weight:700;font-size:31px;fill:#f5f9fc}
+  .data{font-size:26px}
+  .score{font-size:36px}
+  .blue{fill:#a6d1ff}.mint{fill:#8ce3d2}.amber{fill:#ffc671}.coral{fill:#fea78e}.soft{fill:#b2c4d6}
+  .rule{stroke:#3d5063;stroke-width:2;fill:none}
+</style>
+<rect width="1080" height="1064" rx="20" fill="url(#night)"/>
+<rect width="1080" height="1064" rx="20" fill="url(#mesh)"/>
+<text x="36" y="47" class="mint label">BREACHSAFE / QUREDDY</text>
+<text x="1044" y="47" class="blue label" text-anchor="end">CLOUDFLARE  /  FIELD GUIDE</text>
+<text x="36" y="112" class="title">Did the request reach the origin?</text>
+<text x="36" y="158">Read the client and origin observations against the same request.</text>
+<path d="M36 191H1044" class="rule"/>
+<g stroke="#6088a2" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M145 268H473m-15-10 15 10-15 10"/>
+  <path d="M600 268H931" stroke-dasharray="8 9"/>
+  <path d="M916 258l15 10-15 10"/>
+  <rect x="44" y="228" width="82" height="54" rx="5" stroke="#8ce3d2"/>
+  <path d="M36 294h98m-70-38 12 9-12 9m20 0h18" stroke="#8ce3d2"/>
+  <g stroke="#a6d1ff"><path d="m540 216 43 22v48l-43 22-43-22v-48zm-43 22 43 23 43-23m-43 23v47"/><path d="m512 236 28-14 28 14-28 15z" fill="#a6d1ff" opacity=".36"/></g>
+  <rect x="954" y="222" width="78" height="36" rx="5" stroke="#ffc671"/>
+  <rect x="954" y="268" width="78" height="36" rx="5" stroke="#ffc671"/>
+  <path d="M967 240h10m-10 46h10" stroke="#ffc671"/>
+</g>
+<g class="label" text-anchor="middle">
+  <text x="85" y="349" class="label mint">CLIENT</text>
+  <text x="540" y="349" class="label blue">EDGE</text>
+  <text x="993" y="349" class="label amber">ORIGIN</text>
+  <text x="308" y="246" class="label mint">ClientTLSKeyExchangeGroup</text>
+  <text x="767" y="246" class="label amber">OriginTLSKeyExchangeGroup</text>
+  <text x="767" y="308" class="soft">Only on an origin fetch</text>
+</g>
+<rect x="36" y="389" width="1008" height="106" rx="12" fill="#253444"/>
+<text x="540" y="431" text-anchor="middle" class="data amber">OriginTLSKeyExchangeGroup = UNK</text>
+<text x="540" y="470" text-anchor="middle">Check the cache result, origin response and related Worker requests.</text>
+<path d="M540 495v29H278v34m262-34h262v34" stroke="#7297ad" stroke-width="3" fill="none"/>
+<g transform="translate(36 558)">
+  <rect width="485" height="252" rx="14" fill="#122f32" stroke="#366b6b" stroke-width="2"/>
+  <text x="24" y="46" class="label mint">CONFIRMED CACHE HIT</text>
+  <text x="24" y="98" class="name">No origin fetch</text>
+  <text x="24" y="146">Assess the client connection.</text>
+  <text x="24" y="182">The earlier cache fill belongs</text>
+  <text x="24" y="218">to a separate request.</text>
+</g>
+<g transform="translate(559 558)">
+  <rect width="485" height="252" rx="14" fill="#332b20" stroke="#785936" stroke-width="2"/>
+  <text x="24" y="46" class="label amber">CONFIRMED ORIGIN FETCH</text>
+  <text x="24" y="98" class="name">Origin group unknown</text>
+  <text x="24" y="146">Check the origin connection log.</text>
+  <text x="24" y="182">Until the group is known, this</text>
+  <text x="24" y="218">leg remains unresolved.</text>
+</g>
+<text x="42" y="867" class="label blue">WHEN THE ROUTE IS UNCLEAR</text>
+<text x="42" y="910">An origin status of zero can occur with Workers. Trace subrequests</text>
+<text x="42" y="945">before deciding whether an origin connection was required.</text>
+<path d="M36 984H1044" class="rule"/>
+<text x="42" y="1031" class="label soft">SOURCE  /  CLOUDFLARE HTTP REQUESTS LOG SCHEMA</text>
+</svg>

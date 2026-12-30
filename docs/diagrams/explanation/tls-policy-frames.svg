@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="864" viewBox="0 0 1200 864" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
-<title id="title">Four handshakes isolate the policy change</title>
+<title id="title">Three handshakes and one refusal</title>
 <desc id="desc">The mixed listener on port 4443 accepted hybrid and X25519 clients. The hybrid-only listener on port 4444 accepted the hybrid client and returned fatal alert 40 in frame 79 to the X25519 client. Independent QuReddy assessments gave 689 B and 765 A respectively.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
@@ -77,7 +77,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <rect width="1200" height="864" fill="url(#grid)" mask="url(#gridMask)"/>
 <text x="38" y="48" class="cap green">BREACHSAFE / QUREDDY</text>
 <text x="1162" y="48" class="cap blue" text-anchor="end">TLS-POLICY.PCAP   /   STREAMS 0–3</text>
-<text x="36" y="107" class="title">Four handshakes isolate the policy change</text>
+<text x="36" y="107" class="title">Three handshakes and one refusal</text>
 <path d="M38 138H1162" stroke="#394857" stroke-width="2"/>
 <text x="38" y="185" class="cap blue">LISTENER</text>
 <text x="278" y="185" class="cap blue">CLIENTHELLO →</text>

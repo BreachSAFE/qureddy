@@ -18,50 +18,37 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 >
 > — Adapted from [Jack Kornfield, *Buddha’s Little Instruction Book*](https://www.wildmind.org/blogs/on-practice/jack-kornfield-the-trouble-is-you-think-you-have-time)
 
-For decades, the security of the Internet has rested on assumptions
-about the computing resources an adversary would need to defeat the
-cryptography protecting our communications. Advances in quantum computing
-and AI-assisted research are forcing security teams to revisit those
-assumptions.
+**Both clients verified the same TLS server. Only one used post-quantum
+key exchange.** We held the certificate, protocol and cipher suite
+constant and changed the key exchange group each client offered.
 
-The consequences extend well beyond a browser session. Governments,
-healthcare providers, financial institutions and operators of critical
-infrastructure rely on cryptography to authenticate services, distribute
-software and protect sensitive information. **Much of that information
-must remain confidential for decades.**
+| Lab observation | First connection | Second connection |
+| --- | --- | --- |
+| TLS version | TLS 1.3 | TLS 1.3 |
+| Record cipher | AES-256-GCM | AES-256-GCM |
+| Handshake signature | ML-DSA-87 | ML-DSA-87 |
+| Certificate validation | Lab trust store · passed | Lab trust store · passed |
+| **Selected group** | **X25519MLKEM768** | **X25519** |
 
-The [US National Security Agency](https://www.nsa.gov/Press-Room/News-Highlights/Article/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
-reports that adversaries are already collecting encrypted information
-for future decryption. [Canada’s Cyber Centre](https://www.cyber.gc.ca/sites/default/files/national-cyber-threat-assessment-2027-2028.pdf#page=44)
+[Two bytes in each server reply](#wire-evidence) distinguish those
+connections. The first establishes **hybrid support**. The second
+shows that **the server permits classical key exchange**. The clients
+verified the server’s identity locally. The public handshake fields
+identify the group each connection used.
+
+The [US National Security Agency](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
+reports that adversaries already collect encrypted information for
+future decryption. [Canada’s Cyber Centre](https://www.cyber.gc.ca/sites/default/files/national-cyber-threat-assessment-2027-2028.pdf#page=44)
 identifies information with lasting intelligence value as a priority
-for state actors. [NIST is urging organizations to accelerate migration](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security),
+for state actors. [NIST urges faster migration](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security),
 starting with critical and high-risk systems.
 
-How much protection does an organization gain when it enables
-post-quantum cryptography on a service that still accepts classical
-connections?
+For a service carrying sensitive records, start with the **least
+protected connection the service will accept**. Then measure how often
+requests use that connection and how long the information must stay
+confidential.
 
-We tested two clients against a single TLS server. On the first
-connection, the client verified the server’s identity and negotiated
-a hybrid key exchange.
-
-| Security control | First connection |
-| --- | --- |
-| Protocol | **TLS 1.3** |
-| Record protection | **AES-256-GCM** |
-| Key exchange | **X25519MLKEM768** |
-| Handshake signature | **ML-DSA-87** |
-| Certificate validation | **Verified against the lab trust store** |
-
-The second client verified the same server identity and negotiated
-the same protocol and cipher. This time the server accepted **X25519
-alone**.
-
-[Two bytes in the server’s reply](#wire-evidence) identify the group
-that protected each session. **The first connection proved that the
-server supported hybrid key exchange. The second proved that clients
-were free to omit it.**
-
+[QuReddy App · Wire Trace](#qureddy-app-wire-trace) ·
 [PQC lab PDF · 820 A+](../samples/tls/pqc-lab.pdf) ·
 [Cloudflare Research PDF · 600 C](../samples/tls/pq.cloudflareresearch.com.pdf) ·
 [BadSSL PDF · 398 F](../samples/tls/badssl.com.pdf) ·
@@ -71,25 +58,30 @@ were free to omit it.**
 
 1. [Nation-state collection and the exposure window](#1-nation-state-collection-and-the-exposure-window)
 2. [A history of attacks on cryptography and trust](#2-a-history-of-attacks-on-cryptography-and-trust)
-   - [2.1 Heartbleed and POODLE](#21-heartbleed-and-poodle)
-   - [2.2 A chronology of SSL, TLS and trust failures](#22-a-chronology-of-ssl-tls-and-trust-failures)
-   - [2.3 Key generation and compression](#23-key-generation-and-compression)
-   - [2.4 Shared keys and client behavior](#24-shared-keys-and-client-behavior)
-   - [2.5 Certificate trust and HTTPS interception](#25-certificate-trust-and-https-interception)
-   - [2.6 Signed software and build integrity](#26-signed-software-and-build-integrity)
-   - [2.7 AI research and migration decisions](#27-ai-research-and-migration-decisions)
-   - [2.8 Where TLS terminates](#28-where-tls-terminates)
 3. [How TLS protects confidentiality and integrity](#3-how-tls-protects-confidentiality-and-integrity)
+   - [A. Hybrid key exchange](#a-hybrid-key-exchange-protects-the-recording)
 4. [When TLS 1.3 and AES-256 are insufficient for long-term confidentiality](#4-when-tls-13-and-aes-256-are-insufficient-for-long-term-confidentiality)
+   - [B. Classical acceptance](#b1-the-original-offer-excludes-hybrid-groups) · [Downgrade review](#did-a-downgrade-occur) · [Wire evidence](#wire-evidence) · [Resumption](#resumption-and-early-data)
 5. [Measuring cryptographic exposure in real deployments](#5-measuring-cryptographic-exposure-in-real-deployments)
 6. [From post-quantum support to enforcement](#6-from-post-quantum-support-to-enforcement)
 7. [Establishing assurance across the infrastructure](#7-establishing-assurance-across-the-infrastructure)
+   - [Approval decision · 680 B to 710 B+](#76-a-higher-score-with-a-failed-trust-check)
 
 <details>
 <summary>Jump to a case study, handshake phase or lab report</summary>
 
 - [What the collector keeps](#what-the-collector-keeps)
-- [Why the migration moved from years to months](#why-the-migration-moved-from-years-to-months)
+- [Why two AI labs moved their migration targets forward](#why-two-ai-labs-moved-their-migration-targets-forward)
+- [2.1 Heartbleed and POODLE](#21-heartbleed-and-poodle)
+- [2.2 A chronology of SSL, TLS and trust failures](#22-a-chronology-of-ssl-tls-and-trust-failures)
+- [2.3 Key generation and compression](#23-key-generation-and-compression)
+  - [Retire keys generated by affected software](#retire-keys-generated-by-affected-software)
+  - [Check compression at both protocol layers](#check-compression-at-both-protocol-layers)
+- [2.4 Shared keys and client behavior](#24-shared-keys-and-client-behavior)
+- [2.5 Certificate trust and HTTPS interception](#25-certificate-trust-and-https-interception)
+- [2.6 Signed software and build integrity](#26-signed-software-and-build-integrity)
+- [2.7 AI research and migration decisions](#27-ai-research-and-migration-decisions)
+- [2.8 Where TLS terminates](#28-where-tls-terminates)
 - [A. Hybrid key exchange protects the recording](#a-hybrid-key-exchange-protects-the-recording)
   - [A1. The server selects a group](#a1-the-server-selects-a-group)
   - [A2. Each endpoint establishes the same secret](#a2-each-endpoint-establishes-the-same-secret)
@@ -103,16 +95,26 @@ were free to omit it.**
   - [B4. The observer collects encrypted traffic](#b4-the-observer-collects-encrypted-traffic)
   - [B5. Forward secrecy has a specific guarantee](#b5-forward-secrecy-has-a-specific-guarantee)
   - [B6. Enforce the policy on the server](#b6-enforce-the-policy-on-the-server)
+- [Did a downgrade occur?](#did-a-downgrade-occur)
 - [Wire evidence](#wire-evidence)
+- [QuReddy App Wire Trace](#qureddy-app-wire-trace)
+- [When a proxy stalls during negotiation](#when-a-proxy-stalls-during-negotiation)
 - [Resumption and early data](#resumption-and-early-data)
 - [Cloudflare Research and classical fallback](#cloudflare-research-and-classical-fallback)
 - [How the server proved its identity](#how-the-server-proved-its-identity)
+- [Where the 3DES warning came from](#where-the-3des-warning-came-from)
 - [Why three reports show the same cipher](#why-three-reports-show-the-same-cipher)
 - [Reading the ML-KEM-1024 lab report](#reading-the-ml-kem-1024-lab-report)
 - [Where a TLS policy takes effect](#where-a-tls-policy-takes-effect)
 - [A rejected X25519 connection still leaves a question](#a-rejected-x25519-connection-still-leaves-a-question)
 - [Key exchange from the client to the origin](#key-exchange-from-the-client-to-the-origin)
 - [What changes at an inspection proxy](#what-changes-at-an-inspection-proxy)
+- [7.1 Assign a route owner](#71-assign-a-route-owner)
+- [7.2 Link requests to connections](#72-link-requests-to-connections)
+- [7.3 Interpret missing origin evidence](#73-interpret-missing-origin-evidence)
+- [7.4 Decide whether to approve the route](#74-decide-whether-to-approve-the-route)
+- [7.5 Count each request once](#75-count-each-request-once)
+- [7.6 A higher score with a failed trust check](#76-a-higher-score-with-a-failed-trust-check)
 
 </details>
 
@@ -174,7 +176,7 @@ the development would interfere with those cables.
 
 </details>
 
-### Why the migration moved from years to months
+### Why two AI labs moved their migration targets forward
 
 **Another quarter of classical fallback means three more months
 of traffic available for collection.** A security team reviewing
@@ -304,13 +306,21 @@ The curl QUIC advisory appeared in January 2026 with a 2025 CVE identifier.
 
 ### 2.3 Key generation and compression
 
-**Key generation.** In 1995,
+A patched TLS library can still use a key generated by the old build.
+Likewise, a web server can still compress responses after TLS
+compression is disabled. Each case calls for a separate check.
+
+#### Retire keys generated by affected software
+
+In 1995,
 [Berkeley researchers demonstrated a flaw in Netscape’s SSL key generation](https://people.eecs.berkeley.edu/~daw/press/iang/ian2.html).
 Thirteen years later, [Debian asked operators to replace keys](https://www.debian.org/security/2008/dsa-1571)
 generated by its affected OpenSSL packages. The patch protected future
 keys. Operators still had to find the ones already in service.
 
-**Compression.** [CRIME and BREACH](https://www.rfc-editor.org/rfc/rfc7457.html#section-2.6)
+#### Check compression at both protocol layers
+
+[CRIME and BREACH](https://www.rfc-editor.org/rfc/rfc7457.html#section-2.6)
 both exposed secrets through message lengths. Disabling TLS
 compression addressed CRIME. BREACH affected web applications that
 compressed HTTP responses containing both secrets and user input.
@@ -381,9 +391,9 @@ Those incidents call for two separate checks on a software release.
 Once a compromised application changes data before transmission,
 TLS protects the altered bytes. A valid record authentication tag
 tells the receiver that those bytes arrived intact from its TLS peer.
-The release signature and the handshake therefore answer different
-questions about the same request. Both decisions depend on which
-algorithms the organization continues to trust.
+For a TLS client, the installed software, trust store and effective
+policy determine which groups it can offer and which issuers it trusts.
+Preserve all three when investigating a change in client behavior.
 
 <details>
 <summary>Trace the issuer, local root and token-signing incidents</summary>
@@ -420,10 +430,9 @@ teams already deploying post-quantum TLS.
    post-quantum standards and urged faster migration](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security),
    starting with critical and high-risk systems.
 
-The December 5 statement distinguished the AI-assisted findings
-from the lattice research. The labs reported no immediate public
-threat and said NIST’s post-quantum standards remained unaffected.
-They nevertheless [brought their own migrations forward](#why-the-migration-moved-from-years-to-months).
+The [deployment targets in §1](#why-two-ai-labs-moved-their-migration-targets-forward)
+belong to the two labs. Their statement reported no immediate public
+threat and distinguished these findings from the earlier lattice research.
 
 NIST also called for a fresh assessment of how long existing algorithms
 will remain adequate. For each high-risk service that still allows
@@ -491,9 +500,10 @@ same ML-DSA-87 identity, negotiated the same cipher suite and completed
 a full handshake without a pre-shared key. **We changed the key
 exchange group the client offered.**
 
-The [packet capture](../samples/tls/tls-policy.pcap) records both
-handshakes. The diagrams follow each connection into the same threat
-model, in which an observer retains a copy of the encrypted traffic.
+The [packet capture](../samples/tls/tls-policy.pcap) records the offers
+and selections. The clients supplied the certificate verification
+results. **The lab sent no application requests.** The diagrams extend
+each handshake to show how TLS would protect a request on a monitored link.
 
 ### A. Hybrid key exchange protects the recording
 
@@ -528,7 +538,7 @@ public share.
 
 Each endpoint places the ML-KEM secret first and the X25519 secret
 second. This 64-byte value enters the [TLS key schedule](https://www.rfc-editor.org/rfc/rfc9846.html#section-7.1)
-locally. The [share sizes on the wire](#wire-evidence) describe public
+locally. The [share sizes on the wire](#when-a-proxy-stalls-during-negotiation) describe public
 material and ciphertext. The shared secret itself never crosses the link.
 
 #### A3. The client authenticates the server
@@ -572,28 +582,27 @@ can read the encrypted handshake.
 
 </details>
 
-The first client offered the hybrid group. What happens when a second
-client reaches the same listener and offers only X25519?
+The first connection establishes hybrid support. The second tests
+whether the same service requires it.
 
 ## 4. When TLS 1.3 and AES-256 are insufficient for long-term confidentiality
 
-**The most consequential result in our lab was the second successful
-handshake.** In frame 31, the server accepts X25519 alone on the first
-attempt. The client verifies the server’s ML-DSA-87 signature and
-establishes a TLS 1.3 session protected by AES-256-GCM. Every
-verification step succeeds.
+**The second client connected on its first attempt.** It verified
+the same ML-DSA-87 identity as the first client. Both connections
+used TLS 1.3 and AES-256-GCM. In the [Wire Trace packet list](#qureddy-app-wire-trace),
+even the two server replies have the same length, **4,152 bytes**.
 
-A review limited to the certificate, protocol and cipher suite would
-give both sessions the same assessment. The selected group changes
-the conclusion. Only the first connection has the independent ML-KEM
-contribution that protects the recording under the hybrid security
-assumptions.
+The difference is in the server’s selection. **Frame 7** includes
+ML-KEM in the exchange. **Frame 31** selects X25519 alone. A dashboard
+tracking TLS versions, certificate validity and record ciphers would
+report the same protection for both connections.
 
-**When a quantum adversary has the capability to defeat X25519, the
-X25519-only recording loses confidentiality even if AES-256 remains
-secure.** This assessment assumes a complete recording of the full
-handshake and encrypted records, with no pre-shared key or separate
-application-layer encryption.
+**An adversary that can later defeat X25519 will be able to read a
+complete recording of a session like B even while AES-256 remains
+secure.** This threat model assumes a full handshake without a
+pre-shared key, retention of the encrypted records and no additional
+application-layer encryption. The lab establishes that the listener
+permits this exposure. The observer in the diagram is part of the model.
 
 [![The client offers only X25519. The service accepts. In the threat model a passive fiber tap copies the hello messages and encrypted records. The two endpoints establish one X25519 secret and authenticate the same transcript.](../diagrams/masterclasses/tls-handshake-exposure.svg)](../diagrams/masterclasses/tls-handshake-exposure.svg)
 
@@ -606,20 +615,14 @@ application-layer encryption.
 
 ### B1. The original offer excludes hybrid groups
 
-The client’s original offer in frame 29 already excludes hybrid groups.
-Here, *fallback* means the listener accepts a classical alternative
-within TLS 1.3.
+The lab operator deliberately restricted client B. Its first
+`ClientHello` in frame **29** offered only X25519. The server selected it
+in frame **31**. Here *fallback* describes a choice the server allows
+within TLS 1.3. The client made a single attempt.
 
-- **What we measured.** We restricted the [lab client](../concepts/why-hybrid-pq.md#5-measuring-hybrid-enforcement-with-qureddy)
-  deliberately. The trace establishes that the listener accepted it.
-- **What the threat model assumes.** An adversary influences the
-  client’s group policy before it connects and independently obtains
-  a copy of the traffic. The application and its private keys remain
-  outside the adversary’s control.
-- **What distinguishes interference from compatibility.** Compare
-  the client’s effective policy, approved build and change history.
-  An older client and an unauthorized policy change can produce the
-  same offer.
+An older client, an approved compatibility exception and an unauthorized
+configuration change can all produce that offer. The [downgrade
+review](#did-a-downgrade-occur) shows which records distinguish them.
 
 ### B2. One secret carries the risk
 
@@ -640,10 +643,16 @@ A valid transcript can reflect an unauthorized client configuration.
 
 ### B4. The observer collects encrypted traffic
 
-In the scenario shown, a passive tap copies the handshake and encrypted
-records as the endpoints communicate. The collector sees ciphertext.
-In the Kazakhstan case, the trusted intermediary terminated TLS and
-had access to plaintext during the session.
+In the [threat model](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails),
+an adversary influences client policy before the connection and
+independently obtains a copy of the traffic. The observer sees
+ciphertext. The client’s private keys and application memory stay
+outside the observer’s control.
+
+In the [Kazakhstan measurements](../concepts/why-hybrid-pq.md#what-each-peer-observed),
+the intermediary became a TLS peer with access to plaintext. That
+incident left evidence at both endpoints. A passive copy can leave
+both handshake transcripts unchanged.
 
 ### B5. Forward secrecy has a specific guarantee
 
@@ -673,6 +682,37 @@ Clients limited to X25519 lose connectivity on that listener.
 Identify them in connection logs before enforcement and assign an
 owner to each client upgrade.
 
+### Did a downgrade occur?
+
+**The lab established a policy gap.** Client A and client B made
+independent connections. A downgrade investigation starts with a
+different comparison. What was *this client* authorized to offer at
+the time it connected, and what did it actually offer?
+
+[![A and B connect to port 4443 with different client policies. Compare the installed build and effective settings with the approved policy to distinguish a permitted exception from an unexplained change.](../diagrams/masterclasses/tls-downgrade-review.svg)](../diagrams/masterclasses/tls-downgrade-review.svg)
+
+1. **Establish the baseline.** Match the client build, configuration
+   revision and deployment time to the affected connection. Recover
+   the policy that applied then. A current configuration can hide an
+   earlier change.
+2. **Locate the decision.** Compare the client’s permitted groups,
+   its original offer and the server’s selection. In B, the hybrid
+   option was already absent in the offer. If both options were present,
+   inspect the listener’s effective policy and selection instead.
+3. **Account for the change.** Check the policy deployment event,
+   approving identity, affected devices and exception expiry. Preserve
+   unexplained changes for incident review. An approved exception still
+   leaves the affected sessions dependent on classical exchange.
+4. **Bound the exposure.** Correlate completed connections with
+   [requests at each TLS termination point](#72-link-requests-to-connections).
+   Record the first and last affected requests, the data classes they
+   carried and any gaps in coverage. An alert before a request belongs
+   in the compatibility assessment.
+5. **Verify the repair.** In the [second listener test](../concepts/why-hybrid-pq.md#two-listeners-four-handshakes),
+   client A connected and B received alert 40. That closes the tested
+   X25519-only path. Check [other permitted classical groups](#a-rejected-x25519-connection-still-leaves-a-question)
+   before approving the listener.
+
 ### Wire evidence
 
 In [frames 7 and 31 of the lab capture](../concepts/why-hybrid-pq.md#read-the-serverhello-bytes),
@@ -694,7 +734,37 @@ The suite `TLS_AES_256_GCM_SHA384` specifies record protection and
 the hash used by the TLS key schedule. Read the group separately in
 the [IANA TLS registries](https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml).
 
-**Hybrid share sizes affect connection reliability.**
+### QuReddy App Wire Trace
+
+**Four ClientHellos. Three ServerHellos.** The fourth
+connection ends in an alert. In QuReddy App, the `hello` filter shows
+seven packets from the [saved loopback capture](../samples/tls/tls-policy.pcap).
+Frame **77** is the last ClientHello, from port **41194** to **4444**.
+
+[![Wire Trace shows four ClientHellos and three ServerHellos. The last client uses port 41194.](../images/tls-wire-hellos.png)](../images/tls-wire-hellos.png)
+
+<details>
+<summary>Follow the reply to port 41194 and read the alert</summary>
+
+The `alert` filter shows the return path. In frame **79**, the listener
+on **4444** replied to **41194** on the same TCP stream.
+
+[![Wire Trace shows a single alert from port 4444 to port 41194 in frame 79.](../images/tls-wire-alert.png)](../images/tls-wire-alert.png)
+
+The decoder shows **fatal** severity and [handshake failure, code 40](https://www.rfc-editor.org/rfc/rfc9846.html#section-6.2).
+The peers failed to agree on security parameters. The alert leaves the
+specific parameter unnamed. The controlled [listener comparison](../concepts/why-hybrid-pq.md#two-listeners-four-handshakes)
+supplies that context.
+
+[![Frame 79 on TCP stream 3 shows a two-byte alert with severity 2 and description 40.](../images/tls-wire-detail.png)](../images/tls-wire-detail.png)
+
+The record header contains the [legacy version](https://www.rfc-editor.org/rfc/rfc9846.html#section-5.1)
+`0x0303`. This stream ended before the server selected a protocol version.
+Exclude it from counts of successful TLS 1.2 connections.
+
+</details>
+
+### When a proxy stalls during negotiation
 
 | X25519MLKEM768 share | ML-KEM-768 portion | X25519 portion | Share bytes |
 | --- | ---: | ---: | ---: |
@@ -714,15 +784,23 @@ defines ML-KEM.
 
 ### Resumption and early data
 
-The two clients above opened new sessions. A returning client has
-another option. A [resumed connection](https://www.rfc-editor.org/rfc/rfc9846.html#section-2.2)
-can use a pre-shared key alone or combine it with a fresh exchange.
-[TLS 1.3 early data](https://www.rfc-editor.org/rfc/rfc9846.html#section-2.3)
-uses keys established before the fresh server share arrives. A hybrid
-group later in that handshake cannot establish hybrid protection for
-the early bytes. Require completion of the authenticated handshake for
-sensitive writes and enforce application-level replay protection.
-See [RFC 9846 §8](https://www.rfc-editor.org/rfc/rfc9846.html#section-8).
+The lab measured **full handshakes**. A returning client can resume a
+previous session. A request may also arrive before the new handshake
+finishes. Record those two properties separately.
+
+| Connection or request | Evidence for the reviewer |
+| --- | --- |
+| Full certificate handshake | Selected group, peer identity and certificate validation result |
+| [Resumed session](https://www.rfc-editor.org/rfc/rfc9846.html#section-2.2) with a fresh exchange | Resumption status, prior session policy and the newly selected group |
+| Resumption using only a pre-shared key | Prior session and ticket policy. No fresh group was selected. |
+| [Early data](https://www.rfc-editor.org/rfc/rfc9846.html#section-2.3) | Whether the endpoint accepted early bytes and which operation they carried |
+
+**A later hybrid selection cannot change the protection of bytes already
+sent.** For sensitive writes, wait for handshake completion and apply
+[replay controls](https://www.rfc-editor.org/rfc/rfc9846.html#section-8).
+In HTTP, [425 Too Early](https://www.rfc-editor.org/rfc/rfc8470.html#section-5.2)
+gives a server a way to decline a request that it cannot safely process
+in early data. Review the final application outcome alongside any retry.
 
 ## 5. Measuring cryptographic exposure in real deployments
 
@@ -755,8 +833,9 @@ TLS 1.3, AES-256-GCM and ECDSA P-256 authentication.
 QuReddy classified [harvest now, decrypt later exposure](../concepts/hndl.md#3-interpret-a-tls-fallback)
 as `protected_defeasible`.
 The report establishes what this listener accepted at scan time.
-Connection logs establish how often clients chose each group. The
-origin connection needs its own evidence.
+To measure actual use, count the selected groups in connection logs.
+A [separate origin connection](#73-interpret-missing-origin-evidence)
+has its own selection.
 
 <details>
 <summary>Verify both negotiations in the saved Cloudflare JSON</summary>
@@ -788,17 +867,53 @@ ability to forge an ECDSA signature would threaten authentication of new
 connections. Key exchange and certificate migration therefore need
 separate acceptance criteria.
 
+[![Saved assessment. WE1 signed the certificate. The client checked its chain and name. The server used an ECDSA signature for the handshake and negotiated a hybrid exchange.](../diagrams/masterclasses/tls-signature-evidence.svg)](../diagrams/masterclasses/tls-signature-evidence.svg)
+
+The issuer’s signature covers the certificate. The server’s
+[CertificateVerify](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.5.2)
+signature covers the handshake transcript in its TLS context.
+[Service identity verification](https://www.rfc-editor.org/rfc/rfc9525.html#section-6)
+checks that the authenticated name matches the service the client intended
+to reach.
+
 | Evidence | Recorded value | What it tells you |
 | --- | --- | --- |
 | Leaf public key | EC, 256 bits | Which public key the server certificate binds to the service |
 | Issuer signature | `ecdsa-with-SHA256` | How the issuer signed that certificate |
 | Handshake signature | `ecdsa_secp256r1_sha256` | How the server proved possession of its private key in this connection |
 
+<details>
+<summary>Match the certificate and handshake fields to the saved JSON</summary>
+
+In this file, `evidence/0069` records the leaf certificate and validation
+result. The first negotiation is `evidence/0000`. These indexes apply to
+this assessment only.
+
+```sh
+jq -r '
+  .evidence[69] as $leaf | .evidence[0] as $session |
+  [$leaf.certificate.public_key_algorithm, $leaf.certificate.public_key_bits,
+   $leaf.certificate.signature_algorithm],
+  [$leaf.tls_reference_name, $leaf.tls_name_matches, $leaf.tls_chain_error],
+  [$session.handshake_signature, $session.negotiated_group] | @tsv
+' docs/samples/tls/pq.cloudflareresearch.com.json
+```
+
+```text
+id-ecPublicKey             256             ecdsa-with-SHA256
+pq.cloudflareresearch.com  true            0
+ecdsa_secp256r1_sha256     X25519MLKEM768
+```
+
+</details>
+
 [NIST FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) specifies
 ML-DSA for digital signatures. A signing migration also depends on
 support across the issuer, server, client and trust store.
 
-**The 3DES warning came from a third connection.** In the same report,
+### Where the 3DES warning came from
+
+**The legacy result came from a third connection.** In the same report,
 `evidence/0046` records `DES-CBC3-SHA` on TLS 1.0. The legacy probe
 established that the listener still accepted 3DES. The two TLS 1.3
 connections above used AES throughout.
@@ -811,10 +926,27 @@ negotiated a hybrid exchange and also accepted X25519 alone. BadSSL’s
 score rests on an accepted TLS 1.2 cipher offer. The cipher name alone
 cannot distinguish those three outcomes.
 
-| [PQC lab · 820 A+](../samples/tls/pqc-lab.pdf) | [Cloudflare Research · 600 C](../samples/tls/pq.cloudflareresearch.com.pdf) | [BadSSL · 398 F](../samples/tls/badssl.com.pdf) |
-| :---: | :---: | :---: |
-| [![Lab PDF showing ML-KEM-1024 key exchange, ML-DSA-87 signatures and rejection of standalone X25519.](../images/pqc-lab-pdf.png)](../samples/tls/pqc-lab.pdf) | [![Cloudflare report showing hybrid TLS 1.3, a separate classical control and three legacy deductions.](../images/cloudflare-pq-pdf.png)](../samples/tls/pq.cloudflareresearch.com.pdf) | [![BadSSL report showing an accepted TLS 1.2 offer, a verified certificate and three legacy deductions.](../images/badssl-pdf.png)](../samples/tls/badssl.com.pdf) |
-| [PQC lab CBOM](../samples/tls/pqc-lab.cdx.json) | [Cloudflare CBOM](../samples/tls/pq.cloudflareresearch.com.cdx.json) | [BadSSL CBOM](../samples/tls/badssl.com.cdx.json) |
+[![Three saved reports. The PQC lab scored 820. Cloudflare Research lost 110 points from 710. BadSSL lost 80 from 478.](../diagrams/masterclasses/tls-report-scores.svg)](../diagrams/masterclasses/tls-report-scores.svg)
+
+| Report and QuScore | What QuReddy scored | Saved inventory |
+| --- | --- | --- |
+| [PQC lab · **820 A+**](../samples/tls/pqc-lab.pdf) | An alternate probe completed a session (`tls_probe`). | [Lab CBOM](../samples/tls/pqc-lab.cdx.json) |
+| [Cloudflare Research · **600 C**](../samples/tls/pq.cloudflareresearch.com.pdf) | The primary session completed (`session`). Other connections confirmed additional exposures. | [Cloudflare CBOM](../samples/tls/pq.cloudflareresearch.com.cdx.json) |
+| [BadSSL · **398 F**](../samples/tls/badssl.com.pdf) | A TLS 1.2 cipher offer was accepted (`tls_offer`). The key exchange earned zero points. | [BadSSL CBOM](../samples/tls/badssl.com.cdx.json) |
+
+<details>
+<summary>Cloudflare Research · Read the session score and the separate deductions</summary>
+
+[![Cloudflare PDF showing the primary hybrid session and separate deductions for classical fallback and three legacy exposures.](../images/cloudflare-pq-pdf.png)](../samples/tls/pq.cloudflareresearch.com.pdf)
+
+</details>
+
+<details>
+<summary>BadSSL · Read the offer score and the verified certificate chain</summary>
+
+[![BadSSL PDF showing the scored TLS 1.2 offer, verified certificate and three legacy deductions.](../images/badssl-pdf.png)](../samples/tls/badssl.com.pdf)
+
+</details>
 
 The [full-page lab report](#reading-the-ml-kem-1024-lab-report)
 separates ML-KEM-1024 key establishment from ML-DSA-87 authentication.
@@ -866,7 +998,8 @@ exchange points because it lacked a qualifying exchange measurement.
 
 The Cloudflare JSON records seven completed coverage checks. This
 command prints the coverage counts and the factors that contributed to
-the session score.
+the session score. The saved file reports **7 complete** checks. Its final
+line reads `session  600  C`.
 
 ```sh
 jq -r '(.coverage | group_by(.state)[] | [.[0].state, length] | @tsv),
@@ -982,9 +1115,10 @@ connection has its own handshake.
 
 During [Cloudflare’s rollout of Automatic Key Exchange](https://blog.cloudflare.com/automatic-key-exchange-for-origins/),
 the number of daily post-quantum connections to the origins it studied
-rose from roughly **25 billion to 45 billion**. Those figures describe
-the origin side of the deployment. To establish how a particular
-request traveled, correlate the groups on both sides of the edge.
+rose from roughly **25 billion to 45 billion**. That increase describes
+one leg of the route. To establish how a particular request traveled,
+correlate the groups on both sides of the edge. The [rollout analysis](../concepts/why-hybrid-pq.md#8-continuous-verification)
+separates exchange preference, traffic volume and retry rates.
 
 1. **Client to Cloudflare.** Read `ClientTLSKeyExchangeGroup`. A
    [WAF rule that checks the group](https://developers.cloudflare.com/ruleset-engine/rules-language/fields/reference/cf.tls_client_key_exchange_group/)
@@ -1031,6 +1165,12 @@ production clients actually negotiated.
 
 [![Seven steps for each route. Discover endpoints, classify the information, measure exchanges, prioritize sensitive routes, migrate clients and servers, enforce group policy and verify coverage after each change.](../diagrams/masterclasses/tls-migration-lifecycle.svg)](../diagrams/masterclasses/tls-migration-lifecycle.svg)
 
+### 7.1 Assign a route owner
+
+The service owner identifies the data and the routes it takes. The edge
+and origin operators supply the policies and connection records for their
+respective listeners. The client team owns compatibility exceptions.
+
 A connection log identifies clients using classical exchange today.
 Some of those clients also support hybrid groups. Use the effective
 client policy and a controlled compatibility test to establish which
@@ -1047,13 +1187,15 @@ ones actually need an upgrade. For each service, answer five questions.
 5. **What prevents enforcement?** Identify the dependent clients,
    upgrade owners and retirement dates for classical-only routes.
 
+### 7.2 Link requests to connections
+
 Follow a request that reached the origin. Trace its request ID back
 to the connection at each hop. A pooled connection may carry many
 requests, so preserve the link between request and connection IDs
 without logging payloads or session secrets.
 
 - **[AWS Application Load Balancer](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-connection-logs.html).**
-  Join the access log to the connection log using `conn_trace_id`.
+  Join the [access log](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-access-logs.html) to the connection log using `conn_trace_id`.
   Read `tls_keyexchange` on the matching client connection. AWS
   [PQ listener policies](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html)
   support classical clients too.
@@ -1105,43 +1247,100 @@ jq -r '.summary.quscore as $q | .evidence[] |
 
 </details>
 
+### 7.3 Interpret missing origin evidence
+
+In [Cloudflare HTTP request logs](https://developers.cloudflare.com/logs/logpush/logpush-job/datasets/zone/http_requests/#origintlskeyexchangegroup),
+`OriginTLSKeyExchangeGroup = UNK` has two documented meanings. The
+edge may have served the request without contacting the origin, or
+the log lacks the negotiated group for an origin connection. Check the
+cache result and related requests to distinguish the two cases.
+
+[![Cloudflare field guide. A confirmed cache hit without an origin fetch has no origin leg for that request. An origin fetch with an unknown group requires more evidence.](../diagrams/masterclasses/tls-origin-evidence.svg)](../diagrams/masterclasses/tls-origin-evidence.svg)
+
+| Evidence on the request | Disposition |
+| --- | --- |
+| [Cache hit](https://developers.cloudflare.com/cache/concepts/cache-responses/#hit) with no origin fetch or related outbound request | Assess the client connection. Track the earlier cache fill separately. |
+| Origin fetch confirmed, group `UNK` | Leave that leg **unresolved** until a correlated origin record establishes the exchange. |
+| [Origin status](https://developers.cloudflare.com/logs/logpush/logpush-job/datasets/zone/http_requests/#originresponsestatus) is zero and a Worker ran | Check subrequests using `ParentRayID`. A zero alone does not settle the route. |
+| Group `NONE` | Check whether the connection used TLS and which protocol was negotiated. The field also covers RSA key exchange. |
+
+**The Cloudflare Research assessment in §5 ends at the public listener.**
+The diagram uses the provider’s published field definitions. An origin
+verdict requires a corresponding request record from the operator.
+
+### 7.4 Decide whether to approve the route
+
+Define the allowed exchanges and trusted identities for each connection
+before reviewing the grade. A route passes when the evidence covers
+every connection that handles the protected data.
+
 | Control | Evidence for approval |
 | --- | --- |
 | Client integrity | Approved client build, trust anchors, effective TLS policy and expected certificate issuer |
 | Peer authentication | Successful chain and hostname verification using the production client’s trust store |
 | Exchange enforcement | Successful approved handshake and explicit rejection of each prohibited alternative on the same listener |
-| Gateway and origin | Correlated inbound and outbound connection records with a negotiated group for each TLS leg |
+| Gateway and origin | Correlated records for each TLS connection that carried the request, including the selected group or the approved policy for PSK-only resumption |
 | Reconnection | Full and resumed handshakes assessed separately, with early data excluded from sensitive operations |
 | Older clients and routes | Results across regional edges, legacy listeners and supported STARTTLS modes, including connection failures |
 
-For each reporting period, count sensitive requests in three groups.
-A prohibited classical exchange on any hop takes precedence over a
-gap in the evidence on another hop.
+### 7.5 Count each request once
 
-1. **Verified.** Every TLS connection used a verified peer and an
-   approved exchange.
-2. **Exposed.** At least one connection used a prohibited classical
-   exchange. Identify its owner and the clients still relying on it.
-3. **Unresolved.** No prohibited connection was observed, but at
-   least one hop lacks enough evidence to approve it.
+For each reporting period, classify each distinct sensitive request
+by the first rule that applies. Include all its retries and subrequests.
+Track rejected handshakes separately when no request bytes crossed the
+connection. Check [early data](#resumption-and-early-data) before
+excluding a failed handshake.
 
-Preserve [before and after reports](../reports/compare-scans.md),
-the effective policy and a sanitized trace for each route.
+1. **Exposed.** At least one connection carried the request in violation
+   of policy. Record the specific failure, such as a prohibited classical
+   exchange or forwarding after a failed identity check.
+2. **Unresolved.** A required connection lacks enough evidence to verify
+   the peer, the exchange or the resumption policy.
+3. **Verified.** Every connection met the authentication and key
+   establishment requirements for the route.
 
-The hybrid client in the lab received the same answer before and after
-enforcement. An operator watching only that client would have missed
-the change. **The second client went from a successful TLS 1.3 session
-to an explicit refusal.** That refusal closed the X25519-only path.
-In production, the corresponding evidence is an approved exchange for
-every sensitive request on every leg, including the connection to the
-origin.
+Reconcile the total against the number of distinct in-scope requests.
+Count [missing evidence](../concepts/why-hybrid-pq.md#measuring-usage-and-retest-coverage)
+separately. A request with a confirmed prohibited exchange at the edge
+and an unknown origin group counts once as **exposed**. The origin
+operator still owns the gap in the log.
 
-Measure the cost of delay in sensitive requests that still cross a
-classical connection. For each affected route, name the dependent
-clients, the team responsible for their upgrade and the date the
-listener will begin refusing classical-only connections. Recheck the
-route when that date arrives.
+### 7.6 A higher score with a failed trust check
 
-**The deadline for protecting a record is the moment it crosses the
-network.** A later migration leaves an adversary’s existing archive
-unchanged.
+**QuScore rose by 30 points. The client still couldn’t authenticate
+the server.** On a separate loopback listener at `127.0.0.1:9443`,
+we changed the group policy and kept the same self-signed ECDSA
+certificate. Compare the *Classical fallback* and *Trust check*
+panels on page one of the two reports.
+
+| Check | [Before · PDF](../samples/tls/lab-trust-baseline.pdf) | [After · PDF](../samples/tls/lab-trust-after.pdf) |
+| --- | --- | --- |
+| Primary exchange · `evidence/0000` | X25519MLKEM768 | X25519MLKEM768 |
+| X25519 alone · `evidence/0006` | Accepted | **Rejected** |
+| Reference IP · `evidence/0013` | Matched | Matched |
+| Certificate chain · `evidence/0013` | Self-signed leaf · error 18 | **Same error 18** |
+| QuScore | **680 B** | **710 B+** |
+
+The listener earned back **30 points** when it refused the classical
+control. In the [ML-DSA lab](#6-from-post-quantum-support-to-enforcement),
+the same policy change gained **76 points** because it also lifted the
+B ceiling. Here the baseline was already below 689.
+
+**Hold approval.** The certificate listed the expected server IP
+address. The client’s trust store had no trusted path to that
+certificate. Both reports flag the same identity failure.
+
+1. **Listener owner.** Keep the X25519 refusal and verify every other
+   group excluded by policy.
+2. **Identity owner.** Deploy a chain the intended clients trust for the
+   service name. For a private service, verify that clients received the
+   approved trust anchor through the managed deployment process.
+3. **Reviewer.** Retest with the intended client trust store. Require a
+   verified chain, a matching service identity and an approved exchange
+   on the same route. Preserve the [before and after reports](../reports/compare-scans.md)
+   with the change record.
+
+Every sensitive request sent before enforcement keeps the protection
+it received at transmission. Track the [requests that still cross a
+classical connection](../concepts/why-hybrid-pq.md#measuring-usage-and-retest-coverage)
+until the last exception closes.

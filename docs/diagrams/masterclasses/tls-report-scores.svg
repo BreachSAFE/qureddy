@@ -1,0 +1,77 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="968" viewBox="0 0 1080 968" role="img" aria-labelledby="title desc">
+<title id="title">Three scores behind AES-256-GCM</title>
+<desc id="desc">Saved QuReddy assessments. The lab scored 820 from an alternate probe. Cloudflare scored 600 after 110 points in deductions. BadSSL scored 398 on an accepted cipher offer.</desc>
+<defs>
+  <linearGradient id="night" x2=".72" y2="1"><stop stop-color="#192736"/><stop offset="1" stop-color="#0c121a"/></linearGradient>
+  <pattern id="mesh" width="104" height="60" patternUnits="userSpaceOnUse">
+    <path d="M0 0 104 60 M0 60 104 0" stroke="#99bdd6" stroke-opacity=".06"/>
+    <circle cx="52" cy="30" r="1.5" fill="#82b1cf" fill-opacity=".18"/>
+  </pattern>
+  <pattern id="loss" width="10" height="10" patternUnits="userSpaceOnUse">
+    <rect width="10" height="10" fill="#573635"/>
+    <path d="M0 10 10 0" stroke="#fe9e87" stroke-width="3"/>
+  </pattern>
+</defs>
+<style>
+  text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#d8e3ed;font-size:25px}
+  .label,.data,.score{font:700 22px Menlo,Consolas,monospace;letter-spacing:.25px}
+  .title{font-weight:760;font-size:40px;fill:#f5f9fc}
+  .name{font-weight:700;font-size:31px;fill:#f5f9fc}
+  .data{font-size:26px}
+  .score{font-size:36px}
+  .blue{fill:#a6d1ff}.mint{fill:#8ce3d2}.amber{fill:#ffc671}.coral{fill:#fea78e}.soft{fill:#b2c4d6}
+  .rule{stroke:#3d5063;stroke-width:2;fill:none}
+</style>
+<rect width="1080" height="968" rx="20" fill="url(#night)"/>
+<rect width="1080" height="968" rx="20" fill="url(#mesh)"/>
+<text x="36" y="47" class="mint label">BREACHSAFE / QUREDDY</text>
+<text x="1044" y="47" class="blue label" text-anchor="end">SAVED REPORTS  /  QUSCORE</text>
+<text x="36" y="112" class="title">Three scores behind AES-256-GCM</text>
+<text x="36" y="158">Each bar starts at 300. Hatching marks deductions from the subtotal.</text>
+<path d="M36 191H1044" class="rule"/>
+<text x="45" y="238" class="label soft">300</text>
+<text x="540" y="238" class="label soft" text-anchor="middle">SCORE RANGE</text>
+<text x="1035" y="238" class="label soft" text-anchor="end">850</text>
+<g transform="translate(45 294)">
+  <text y="0" class="name">PQC lab</text>
+  <text y="0" x="990" class="score mint" text-anchor="end">820 A+</text>
+  <text y="42" class="soft">Alternate probe · ML-KEM-1024</text>
+  <text x="990" y="42" class="label blue" text-anchor="end">evidence/0005</text>
+  <rect y="67" width="990" height="26" rx="5" fill="#2c3c4c"/>
+  <rect y="67" width="936.0" height="26" rx="4" class="mint"/>
+  <path d="M936.0 61v38" stroke="#f4fcfe" stroke-width="3"/>
+  <text y="140" class="data mint">No deductions</text>
+  <text x="990" y="140" class="label soft" text-anchor="end">SUBTOTAL 820</text>
+</g>
+<g transform="translate(45 496)">
+  <text y="0" class="name">Cloudflare Research</text>
+  <text y="0" x="990" class="score amber" text-anchor="end">600 C</text>
+  <text y="42" class="soft">Primary session · X25519MLKEM768</text>
+  <text x="990" y="42" class="label blue" text-anchor="end">evidence/0000</text>
+  <rect y="67" width="990" height="26" rx="5" fill="#2c3c4c"/>
+  <rect y="67" width="540.0" height="26" rx="4" class="amber"/>
+  <rect x="540.0" y="67" width="198.0" height="26" fill="url(#loss)"/>
+  <path d="M540.0 61v38" stroke="#f4fcfe" stroke-width="3"/>
+  <text y="140" class="data amber">710 − 80 legacy − 30 fallback</text>
+  <text x="990" y="140" class="label soft" text-anchor="end">SUBTOTAL 710</text>
+</g>
+<g transform="translate(45 698)">
+  <text y="0" class="name">BadSSL</text>
+  <text y="0" x="990" class="score coral" text-anchor="end">398 F</text>
+  <text y="42" class="soft">Accepted offer · Exchange unscored</text>
+  <text x="990" y="42" class="label blue" text-anchor="end">evidence/0086</text>
+  <rect y="67" width="990" height="26" rx="5" fill="#2c3c4c"/>
+  <rect y="67" width="176.4" height="26" rx="4" class="coral"/>
+  <rect x="176.4" y="67" width="144.0" height="26" fill="url(#loss)"/>
+  <path d="M176.4 61v38" stroke="#f4fcfe" stroke-width="3"/>
+  <text y="140" class="data coral">478 − 80 legacy</text>
+  <text x="990" y="140" class="label soft" text-anchor="end">SUBTOTAL 478</text>
+</g>
+<path d="M36 872H1044" class="rule"/>
+<text x="45" y="911" class="label blue">READ THE EVIDENCE ID WITHIN ITS OWN REPORT</text>
+<text x="45" y="947">BadSSL earned 88 cipher points for an offer and zero exchange points.</text>
+</svg>
