@@ -238,15 +238,7 @@ quantum computer would compute, and read the traffic.
 [`run_lab.sh`](../samples/tls/fallback/run_lab.sh) starts the capture,
 two OpenSSL 3.5 listeners and four client connections.
 
-```text
-                      dumpcap on lo0  ──►  tls-fallback.pcapng  (the observer's copy)
-                            │
- lab_client.py ─────────────┼──────────►  openssl s_server :4443   groups X25519MLKEM768:X25519
-   offers one group         │                                      hybrid preferred, classical accepted
-   keeps its X25519 key     │
- lab_client.py ─────────────┴──────────►  openssl s_server :4444   groups X25519MLKEM768
-                                                                   hybrid required
-```
+[![The lab: a client connects four times over loopback while dumpcap records every packet. Port 4443 completes a hybrid session in frames 5 and 7 and accepts X25519 alone in frames 31 and 33. Port 4444 completes a hybrid session in frames 57 and 59 and answers the X25519-only offer in frame 83 with a fatal alert in frame 85.](../diagrams/explanation/tls-fallback-lab.svg)](../diagrams/explanation/tls-fallback-lab.svg)
 
 | Stream | Client offers | Listener | Result | Hellos and request | First capture |
 | ---: | --- | --- | --- | --- | --- |
