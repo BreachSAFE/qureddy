@@ -159,7 +159,7 @@ The command line alone cannot establish which virtual host replied.
 
 ## 8. Related documentation
 
-- [TLS security masterclass](../masterclasses/tls-security.md) · [Verify that a listener requires hybrid exchange](../masterclasses/tls-security.md#7-verify-the-change)
+- [TLS security architecture and quantum exposure](../masterclasses/tls-security.md) · [Verify hybrid enforcement in production](../masterclasses/tls-security.md#7-production-verification)
 - [Compare evidence across scans](../reports/compare-scans.md)
 - [Read JSON in CI](../reports/ci.md)
 - [Generate a CBOM](../reports/cbom.md)

@@ -84,9 +84,11 @@ Explore the [certificate and algorithm graph](images/badssl-kryptonite-graph.png
   [import findings into DefectDojo](reports/sample-output.md) or
   [generate a CycloneDX CBOM](reports/cbom.md) and [open it in CRYPT](reports/sample-output.md#4-save-a-cbom-in-crypt).
 
-The [TLS masterclass](masterclasses/tls-security.md) follows a payroll transfer
-across two connections. The [other masterclasses](masterclasses/README.md)
-trace a BadSSL finding, a signed mail delivery and three IKE replies.
+The [TLS security architecture paper](masterclasses/tls-security.md)
+examines nation-state interception, exposure to future quantum decryption
+and the evidence needed to enforce hybrid TLS at the edge and origin.
+The [other masterclasses](masterclasses/README.md) trace a BadSSL finding,
+a signed mail delivery and three IKE replies.
 
 ## 3. How QuReddy works
 

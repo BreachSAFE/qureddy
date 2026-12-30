@@ -52,9 +52,15 @@ examples and the detailed flow.
 
 ## Masterclasses
 
-The [TLS handshake](masterclasses/tls-handshake.svg) shows where the server
-selects its key exchange and cipher. [Decode the two fields](../masterclasses/tls-security.md#3-decode-the-key-share)
-and compare the [hybrid and classical probes](reporting/tls-control-probes.svg).
+The [TLS security architecture paper](../masterclasses/tls-security.md)
+follows a connection from the carrier network to the origin.
+
+| TLS security | Diagram | Analysis |
+| --- | --- | --- |
+| Passive collection | [Harvest now, decrypt later](../images/harvest-now-decrypt-later.svg) | [Nation-state collection](../masterclasses/tls-security.md#1-nation-state-collection-and-the-exposure-window) |
+| TLS termination | [Client, gateway and origin](masterclasses/tls-trust-boundaries.svg) | [Interception and the software supply chain](../masterclasses/tls-security.md#2-interception-and-the-software-supply-chain) |
+| Key establishment | [TLS handshake](masterclasses/tls-handshake.svg) | [Wire evidence](../masterclasses/tls-security.md#wire-evidence) |
+| Classical fallback | [Hybrid and classical probes](reporting/tls-control-probes.svg) | [Cloudflare Research measurements](../masterclasses/tls-security.md#4-cloudflare-research-and-classical-fallback) |
 
 The [DNS security masterclass](../masterclasses/dns-security.md)
 starts with a mail gateway change. Follow the protocol diagrams in order

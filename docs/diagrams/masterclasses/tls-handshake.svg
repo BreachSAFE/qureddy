@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1300" viewBox="0 0 1200 1300" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
-<title id="title">Which key exchange protected this TLS session?</title>
+<title id="title">TLS 1.3 key establishment and authentication</title>
 <desc id="desc">Illustrative TLS 1.3 handshake. The server selects X25519MLKEM768 in its key share. After ServerHello, handshake keys protect certificate authentication and Finished messages. Application traffic uses separate keys. A second session with X25519 alone can select the same AES cipher.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
@@ -296,7 +296,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <rect width="1200" height="1300" fill="url(#grid)" mask="url(#gridMask)"/>
 <text x="38" y="46" class="label">BREACHSAFE / QUREDDY</text>
 <text x="1162" y="46" class="section" text-anchor="end">TLS 1.3  /  FULL HANDSHAKE</text>
-<text x="36" y="103" class="title">Which key exchange protected this session?</text>
+<text x="36" y="103" class="title">TLS 1.3 key establishment and authentication</text>
 <path d="M38 128H1162" stroke="#394857" stroke-width="2"/>
 <use href="#client" transform="translate(147 255) scale(.59)"/>
 <use href="#server" transform="translate(716 259) scale(.535)"/>
@@ -350,6 +350,6 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text x="848" y="1096" class="note">Each direction uses</text>
 <text x="848" y="1129" class="note">its own traffic key.</text>
 <rect x="32" y="1182" width="1136" height="89" rx="9" fill="#29231d"/>
-<text x="56" y="1217" class="label gold">SECOND CONNECTION  /  SAME CIPHER</text>
+<text x="56" y="1217" class="label gold">CLASSICAL ALTERNATIVE  /  SAME CIPHER</text>
 <text x="56" y="1251">A server can also select X25519 alone (0x001D) and still use AES-256-GCM.</text>
 </svg>
