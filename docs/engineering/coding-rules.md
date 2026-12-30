@@ -48,27 +48,6 @@ See the [code examples](examples.md) for short excerpts and the
 
 ## Section 1 — Scope and Discipline
 
-[![Separate unrelated work from the requested change. Keep mechanical formatting apart from behavior changes and review a focused diff with its tests.](../diagrams/engineering/scope-a-change.svg)](../diagrams/engineering/scope-a-change.svg)
-
-<details>
-<summary>Decide what belongs in one pull request</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Decide what belongs in one pull request
-    accDescr: Separate unrelated work from the requested change. Keep mechanical formatting apart from behavior changes and review a focused diff with its tests.
-    Change["Proposed edit"]:::focus --> Needed{"Required for this task?"}
-    Needed -->|No| Followup["Record a follow-up"]
-    Needed -->|Yes| Kind{"Formatting only?"}
-    Kind -->|Yes| Style["Separate formatting change"]
-    Kind -->|No| Scope["Smallest change with tests"]
-    Scope --> Diff["Review one behavior change"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
 **Rule 1.1 — Keep the change in scope.** Build only what the task requests.
 Preserve unrelated work.
 

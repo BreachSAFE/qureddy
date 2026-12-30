@@ -74,28 +74,6 @@ Theia's CycloneDX inventory. Check the command's
 [output contract](../reference/cli.md#10-output-formats) before adding
 a format.
 
-[![For a CLI test, capture standard output, standard error and the process exit status independently. Parse the report when expected, inspect diagnostics and compare the status with the documented code.](../diagrams/engineering/cli-outputs.svg)](../diagrams/engineering/cli-outputs.svg)
-
-<details>
-<summary>Test a JSON command through three separate outputs</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Test a JSON command through three separate outputs
-    accDescr: For a CLI test, capture standard output, standard error and the process exit status independently. Parse the report when expected, inspect diagnostics and compare the status with the documented code.
-    Command["CLI test with --format json"]:::focus
-    Command --> Out["stdout"]
-    Command --> Err["stderr"]
-    Command --> Code["Exit status"]
-    Out --> Parse["Check the expected document"]:::result
-    Err --> Logs["Check diagnostics"]:::result
-    Code --> Status["Check the documented code"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
-
 Every output change needs a test that captures stdout, stderr and exit
 status separately. A JSON failure report can accompany a nonzero exit.
 Check the actual document and code. Where a failure report must survive

@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1122" viewBox="0 0 1280 1122" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
 <title id="t">Reading a QuScore</title>
-<desc id="d">BadSSL 398 (F), BreachSAFE 680 (B), local PQC lab 820 (A+). TLS grades by score, subject to eligibility checks. F 300–449, D 450–599, C 600–649, B 650–689, B+ 690–749, A 750–799, A+ 800–820.</desc>
+<desc id="d">BadSSL 398 (F), pq.cloudflareresearch.com 600 (C) with X25519 fallback and three legacy exposures, local PQC lab 820 (A+). TLS grades by score, subject to eligibility checks. F 300–449, D 450–599, C 600–649, B 650–689, B+ 690–749, A 750–799, A+ 800–820.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -23,9 +23,9 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <stop stop-color="#78dacc" stop-opacity="0.26"/>
 <stop offset="1" stop-color="#78dacc" stop-opacity="0"/>
 </radialGradient>
-<radialGradient id="grade-b">
-<stop stop-color="#f7d66e" stop-opacity="0.26"/>
-<stop offset="1" stop-color="#f7d66e" stop-opacity="0"/>
+<radialGradient id="grade-c">
+<stop stop-color="#ffab62" stop-opacity="0.26"/>
+<stop offset="1" stop-color="#ffab62" stop-opacity="0"/>
 </radialGradient>
 <radialGradient id="grade-d">
 <stop stop-color="#ff8c8d" stop-opacity="0.26"/>
@@ -115,30 +115,30 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text class="copy" x="223" y="561" font-size="26" text-anchor="middle" font-weight="480" fill="#ff8c8d">TLS offer · 3DES</text>
 <g transform="translate(640 383)">
 <g transform="scale(1.15)">
-<ellipse cx="0" cy="-20" rx="158" ry="128" fill="url(#grade-b)" stroke="none" stroke-width="1"/>
+<ellipse cx="0" cy="-20" rx="158" ry="128" fill="url(#grade-c)" stroke="none" stroke-width="1"/>
 <path d="M-77.67,56.43 A96 96 0 1 1 77.67,56.43" fill="none" stroke="#20323f" stroke-width="13"/>
-<path d="M-77.67,56.43 A96 96 0 1 1 81.55,-50.65" fill="none" stroke="#f7d66e" stroke-width="12"/>
-<path d="M-88.18,64.07L-97.89,71.12" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M-97.12,49.48L-102.47,52.21" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M-103.67,33.68L-109.37,35.54" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M-107.66,17.05L-113.58,17.99" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M-109,0L-115,0" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M-107.66,-17.05L-113.58,-17.99" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M-103.67,-33.68L-109.37,-35.54" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M-97.12,-49.48L-107.81,-54.93" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M-88.18,-64.07L-93.04,-67.6" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M-77.07,-77.07L-81.32,-81.32" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M-64.07,-88.18L-67.6,-93.04" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M-49.48,-97.12L-52.21,-102.47" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M-33.68,-103.67L-35.54,-109.37" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M-17.05,-107.66L-17.99,-113.58" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M0,-109L0,-121" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M17.05,-107.66L17.99,-113.58" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M33.68,-103.67L35.54,-109.37" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M49.48,-97.12L52.21,-102.47" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M64.07,-88.18L67.6,-93.04" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M77.07,-77.07L81.32,-81.32" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
-<path d="M88.18,-64.07L93.04,-67.6" fill="none" stroke="#f7d66e" stroke-width="2.5"/>
+<path d="M-77.67,56.43 A96 96 0 0 1 31.86,-90.56" fill="none" stroke="#ffab62" stroke-width="12"/>
+<path d="M-88.18,64.07L-97.89,71.12" fill="none" stroke="#ffab62" stroke-width="2.5"/>
+<path d="M-97.12,49.48L-102.47,52.21" fill="none" stroke="#ffab62" stroke-width="2.5"/>
+<path d="M-103.67,33.68L-109.37,35.54" fill="none" stroke="#ffab62" stroke-width="2.5"/>
+<path d="M-107.66,17.05L-113.58,17.99" fill="none" stroke="#ffab62" stroke-width="2.5"/>
+<path d="M-109,0L-115,0" fill="none" stroke="#ffab62" stroke-width="2.5"/>
+<path d="M-107.66,-17.05L-113.58,-17.99" fill="none" stroke="#ffab62" stroke-width="2.5"/>
+<path d="M-103.67,-33.68L-109.37,-35.54" fill="none" stroke="#ffab62" stroke-width="2.5"/>
+<path d="M-97.12,-49.48L-107.81,-54.93" fill="none" stroke="#ffab62" stroke-width="2.5"/>
+<path d="M-88.18,-64.07L-93.04,-67.6" fill="none" stroke="#ffab62" stroke-width="2.5"/>
+<path d="M-77.07,-77.07L-81.32,-81.32" fill="none" stroke="#ffab62" stroke-width="2.5"/>
+<path d="M-64.07,-88.18L-67.6,-93.04" fill="none" stroke="#ffab62" stroke-width="2.5"/>
+<path d="M-49.48,-97.12L-52.21,-102.47" fill="none" stroke="#ffab62" stroke-width="2.5"/>
+<path d="M-33.68,-103.67L-35.54,-109.37" fill="none" stroke="#ffab62" stroke-width="2.5"/>
+<path d="M-17.05,-107.66L-17.99,-113.58" fill="none" stroke="#ffab62" stroke-width="2.5"/>
+<path d="M0,-109L0,-121" fill="none" stroke="#ffab62" stroke-width="2.5"/>
+<path d="M17.05,-107.66L17.99,-113.58" fill="none" stroke="#ffab62" stroke-width="2.5"/>
+<path d="M33.68,-103.67L35.54,-109.37" fill="none" stroke="#ffab62" stroke-width="2.5"/>
+<path d="M49.48,-97.12L52.21,-102.47" fill="none" stroke="#496477" stroke-width="2.5"/>
+<path d="M64.07,-88.18L67.6,-93.04" fill="none" stroke="#496477" stroke-width="2.5"/>
+<path d="M77.07,-77.07L81.32,-81.32" fill="none" stroke="#496477" stroke-width="2.5"/>
+<path d="M88.18,-64.07L93.04,-67.6" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M97.12,-49.48L107.81,-54.93" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M103.67,-33.68L109.37,-35.54" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M107.66,-17.05L113.58,-17.99" fill="none" stroke="#496477" stroke-width="2.5"/>
@@ -147,13 +147,13 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <path d="M103.67,33.68L109.37,35.54" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M97.12,49.48L102.47,52.21" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M88.18,64.07L97.89,71.12" fill="none" stroke="#496477" stroke-width="2.5"/>
-<ellipse cx="81.55" cy="-50.65" rx="6" ry="6" fill="#eef6ff" stroke="none" stroke-width="0"/>
-<text x="0" y="-4" font-size="61" text-anchor="middle" letter-spacing="0" fill="#eef6ff" >680</text>
-<text x="0" y="53" font-size="36" text-anchor="middle" letter-spacing="0" fill="#f7d66e" >B</text>
+<ellipse cx="31.86" cy="-90.56" rx="6" ry="6" fill="#eef6ff" stroke="none" stroke-width="0"/>
+<text x="0" y="-4" font-size="61" text-anchor="middle" letter-spacing="0" fill="#eef6ff" >600</text>
+<text x="0" y="53" font-size="36" text-anchor="middle" letter-spacing="0" fill="#ffab62" >C</text>
 </g>
 </g>
-<text class="copy" x="640" y="515" font-size="32" text-anchor="middle" font-weight="680" fill="#eef6ff">breachsafe.io</text>
-<text class="copy" x="640" y="561" font-size="26" text-anchor="middle" font-weight="480" fill="#f7d66e">Hybrid · X25519 fallback</text>
+<text class="copy" x="640" y="515" font-size="26" text-anchor="middle" font-weight="680" fill="#eef6ff">pq.cloudflareresearch.com</text>
+<text class="copy" x="640" y="561" font-size="26" text-anchor="middle" font-weight="480" fill="#ffab62">X25519 fallback · legacy TLS</text>
 <g transform="translate(1057 383)">
 <g transform="scale(1.15)">
 <ellipse cx="0" cy="-20" rx="158" ry="128" fill="url(#glow)" stroke="none" stroke-width="1"/>

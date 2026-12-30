@@ -99,13 +99,13 @@ accepts legacy TLS versions.
 
 | Command | Evidence collected | QuScore scope or output |
 | --- | --- | --- |
-| [`scan tls`](../../src/qureddy/cli/scan.py) | Negotiated and accepted groups, versions, cipher suites and certificate chain | [TLS path](../quscore.md#1-overview) with a measured protocol, accepted suite and identifiable endpoint leaf |
-| [`scan ssh`](../../src/qureddy/cli/ssh.py) | Pre-login key exchanges, host keys, ciphers and MACs for SSH and SFTP | [Server offers](../quscore.md#11-ssh-offers) with a classified host key and at least one exchange with a recorded level |
+| [`scan tls`](../../src/qureddy/cli/scan.py) | Negotiated and accepted groups, versions, cipher suites and certificate chain | [TLS path](../quscore-methods.md#what-did-qureddy-grade) with a measured protocol, accepted suite and identifiable endpoint leaf |
+| [`scan ssh`](../../src/qureddy/cli/ssh.py) | Pre-login key exchanges, host keys, ciphers and MACs for SSH and SFTP | [Server offers](../quscore-methods.md#3-ssh-offers) with a classified host key and at least one exchange with a recorded level |
 | [`scan ike`](../../src/qureddy/cli/ike.py) | IKEv1 Main, IKEv1 Aggressive and IKEv2 discovery | [Gateway replies and findings](../masterclasses/architecture.md#ssh-offers-and-ike-replies), 300 (F) only for confirmed IKEv1 support |
-| [`scan cert`](../../src/qureddy/cli/cert.py) | Keys, issuer signatures, usage and validity in PEM chains, DER files or directories | [One certificate](../quscore.md#13-offline-certificates) per grade. Bundles and directories yield inventories. |
+| [`scan cert`](../../src/qureddy/cli/cert.py) | Keys, issuer signatures, usage and validity in PEM chains, DER files or directories | [One certificate](../quscore-methods.md#5-offline-certificates) per grade. Bundles and directories yield inventories. |
 | [`scan wallet`](../../src/qureddy/cli/wallet.py) | Public account and signing evidence, plus the provider’s TLS connection | [Account and provider findings](../masterclasses/architecture.md#certificate-and-wallet-identities), ungraded |
-| [`scan dns`](../../src/qureddy/cli/dns.py) | Live DNS answers or a saved snapshot, including DNSSEC and DANE | [Domain policy](../quscore.md#14-standalone-dns) when all seven controls are measurable |
-| [`scan email`](../../src/qureddy/cli/email.py) | Publisher records, SMTP sessions, signed messages and provider reports | [Policy, transport, message, delivery or provider](../quscore.md#12-email), according to the input |
+| [`scan dns`](../../src/qureddy/cli/dns.py) | Live DNS answers or a saved snapshot, including DNSSEC and DANE | [Domain policy](../quscore-methods.md#6-standalone-dns) when all seven controls are measurable |
+| [`scan email`](../../src/qureddy/cli/email.py) | Publisher records, SMTP sessions, signed messages and provider reports | [Policy, transport, message, delivery or provider](../quscore-methods.md#4-email), according to the input |
 | [`scan dir`](../../src/qureddy/cli/artifact.py) | Cryptographic files in a source tree or build directory | Theia CBOM of files on disk |
 | [`scan image`](../../src/qureddy/cli/artifact.py) | Cryptographic files packaged in an OCI image | Theia CBOM of files shipped |
 
@@ -214,7 +214,7 @@ use `findings[].finding_hash` to locate the same conclusion.
 
 ### How QuScore measures the change
 
-The [archived comparison](../quscore.md#7-example-scores) measured the
+The [archived comparison](../quscore-methods.md#8-archived-scoring) measured the
 [same PostgreSQL listener](../reference/starttls-profiles.md#32-postgresql-comparison)
 before and after enabling hybrid key exchange. The negotiated group changed from
 `X25519` to `X25519MLKEM768`. That change accounted for all **85 additional
@@ -229,13 +229,13 @@ The ML-DSA-87 issuer signature earned 90 points each time.
 
 The primary OpenSSL runtime recorded a `not_offered` observation for
 each of TLS 1.0, 1.1 and 1.2. Those three records support the
-[30-point bonus](../quscore.md#clean-legacy-bonus-max-30) even though the
+[30-point bonus](../quscore-methods.md#clean-legacy-bonus-max-30) even though the
 optional helper cannot perform PostgreSQL STARTTLS.
 
 <details>
 <summary>Check the point totals for both runs</summary>
 
-| [TLS scoring factor](../quscore.md#6-point-tables) | Before | After |
+| [TLS scoring factor](../quscore-methods.md#tls-point-tables) | Before | After |
 | --- | ---: | ---: |
 | Negotiated group | `X25519` | `X25519MLKEM768` |
 | Key exchange | 40 | 125 |
@@ -246,10 +246,10 @@ optional helper cannot perform PostgreSQL STARTTLS.
 
 </details>
 
-The second report separates [what the client negotiated from what the server accepted](../quscore.md#5-negotiated-vs-offered).
+The second report separates [what the client negotiated from what the server accepted](../quscore-methods.md#negotiated-paths-and-offers).
 
 - **Negotiated level 3.** The handshake used a hybrid group whose ML-KEM-768
-  component has [NIST category 3](../quscore.md#2-nist-categories-and-quscore).
+  component has [NIST category 3](../quscore-methods.md#nist-categories-and-quscore).
 - **Offered floor 0.** The server still accepted classical `X25519` alone. A policy
   requiring hybrid exchange on every connection would still need a change
   to the listener’s allowed groups.
@@ -257,7 +257,7 @@ The second report separates [what the client negotiated from what the server acc
 In the [third run](../samples/tls/postgres-pure.cdx.json), the listener
 allowed only ML-KEM-1024. Key exchange earned 180 points, 55 more
 than the hybrid configuration. The archived result was **850 (A+)** with the bonus.
-The [current TLS scale](../quscore.md#3-score-range-and-qurating) tops out at **820**.
+The [current TLS scale](../quscore.md#2-how-do-i-read-my-grade) tops out at **820**.
 
 ### From a BadSSL handshake to DefectDojo
 

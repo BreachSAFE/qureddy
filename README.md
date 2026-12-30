@@ -87,22 +87,23 @@ observations that earned them.
 
 ## 1. See QuReddy in action
 
-**BreachSAFE negotiated hybrid TLS 1.3 and scored 680 (B).** A second
-connection succeeded with X25519 alone. That fallback cost 30 points and
-left traffic on those classical connections exposed to future quantum
-decryption. [Open the executive report](#66-executive-reporting-and-audit-evidence).
+**Why did a hybrid TLS 1.3 connection score 600 (C)?** In our
+[Cloudflare PQ test report](docs/samples/tls/pq.cloudflareresearch.com.pdf),
+the hybrid connection and certificate earned 710 points. The same server
+accepted X25519 alone on a separate connection (−30). Deprecated TLS,
+3DES and static RSA cost another 80 points.
 
 ### 1.1 Compare cryptographic exposure
 
-[![TLS QuScore ranges and three results. BadSSL scored 398 F, BreachSAFE 680 B and the local PQC lab 820 A+.](docs/diagrams/reporting/read-quscore.svg)](docs/quscore.md#7-example-scores)
+[![TLS QuScore ranges and three results. BadSSL scored 398 F, Cloudflare’s PQ test endpoint 600 C and the local PQC lab 820 A+.](docs/diagrams/reporting/read-quscore.svg)](docs/quscore.md#4-what-do-the-reports-show)
 
 | Open the PDF | What QuReddy measured | Inspect the evidence |
 | --- | --- | --- |
 | [BadSSL · **398 (F)**](docs/samples/tls/badssl.com.pdf) | **TLS offer.** Accepted 3DES, older TLS protocols and static RSA key exchange. | [CBOM](docs/samples/tls/badssl.com.cdx.json) |
-| [BreachSAFE · **680 (B)**](docs/samples/tls/breachsafe.io.pdf) | **TLS session.** Negotiated X25519MLKEM768 and accepted standalone X25519 separately. | [CBOM](docs/samples/tls/breachsafe.io.cdx.json) |
+| [Cloudflare PQ test · **600 (C)**](docs/samples/tls/pq.cloudflareresearch.com.pdf) | **TLS session.** Negotiated X25519MLKEM768. Other connections confirmed X25519 fallback, deprecated TLS, 3DES and static RSA. | [CBOM](docs/samples/tls/pq.cloudflareresearch.com.cdx.json) |
 | [PQC lab · **820 (A+)**](docs/samples/tls/pqc-lab.pdf) | **Alternate TLS probe.** Negotiated ML-KEM-1024 with ML-DSA-87 authentication. The lab rejected X25519 and TLS 1.0–1.2. | [CBOM](docs/samples/tls/pqc-lab.cdx.json) |
 
-[Explore four archived reports in the BreachSAFE CBOM Visualizer](docs/how-to/sample-output.md#compare-saved-reports).
+[See how the three scores were calculated](docs/quscore.md#4-what-do-the-reports-show).
 
 ### 1.2 Measure a configuration change
 
@@ -120,11 +121,11 @@ certificate.
 | TLS 1.3 | +140 | +140 |
 | AES-256-GCM | +110 | +110 |
 | ML-DSA-87 certificate signature | +90 | +90 |
-| [Clean legacy bonus](docs/quscore.md#clean-legacy-bonus-max-30) | +30 | +30 |
+| [Clean legacy bonus](docs/quscore-methods.md#clean-legacy-bonus-max-30) | +30 | +30 |
 | **Key exchange** | **+40** | **+125** |
 | **QuScore** | **710 (B)** | **795 (A)** |
 
-The archived scores include a 30-point [coverage bonus](docs/quscore.md#clean-legacy-bonus-max-30). A separate connection
+The archived scores include a 30-point [coverage bonus](docs/quscore-methods.md#clean-legacy-bonus-max-30). A separate connection
 still succeeded with X25519 alone. Check which clients need that fallback
 before requiring hybrid key exchange.
 
@@ -333,7 +334,7 @@ IKEv1 Main Mode policy confirmed support and triggered **CWE-327**.
 
 The grade measures **IKEv1 exposure**. The scan stops before authentication
 and tunnel setup. [Read the VPN assessment guide](docs/how-to/scan-ike.md#5-interpret-the-result)
-or [check the scoring rule](docs/quscore.md#15-ikev1-exposure).
+or [check the scoring rule](docs/quscore-methods.md#7-ikev1-exposure).
 
 #### Public wallets
 
@@ -386,7 +387,7 @@ docker run --rm --pull=always --network none \
 | Signed message | **606 (C)** | Verified RSA-2048 DKIM signature |
 | Recorded delivery | **725 (B)** | DKIM signature and SMTP TLS session |
 
-The [delivery assessment](docs/quscore.md#12-email) covers one SMTP hop
+The [delivery assessment](docs/quscore-methods.md#4-email) covers one SMTP hop
 using `X25519MLKEM768`. The saved receipt lacks a peer certificate check,
 so QuReddy marks the result `limited`.
 
@@ -457,16 +458,19 @@ The public key and issuer signature account for the 160-point difference.
 These grades assess the certificate files. Assess the deployed service
 separately to inspect its negotiated key exchange and fallback behavior.
 
-[Public ML-DSA-87 certificate](tests/fixtures/certs/ml_dsa_87.pem) · [Certificate scoring methodology](docs/quscore.md#13-offline-certificates)
+[Public ML-DSA-87 certificate](tests/fixtures/certs/ml_dsa_87.pem) · [Certificate scoring methodology](docs/quscore-methods.md#5-offline-certificates)
 
 ## 4. Understanding QuScore
+
+The [Quantum Threat Exposure Score](docs/quscore.md) borrows the 300–850
+scale from credit scoring. Higher scores indicate better preparedness for
+future quantum threats. The report shows which observations changed the grade.
 
 **Compare results for the same kind of evidence.** A TLS path can earn up
 to 820 points and an offline certificate can earn 850. A provisional result
 shows the points supported by the evidence so far.
 
 | Grade | TLS path | Other methods |
-
 | :---: | ---: | ---: |
 | 🟢 **A+** | 800–820 | 800–850 |
 | 🟢 **A** | 750–799 | 750–799 |
@@ -488,10 +492,10 @@ adds the issuer signature on the endpoint leaf separately.
 | **Cipher** | +110 | Suite on that same path |
 | **Certificate** | +90 | Issuer signature on an identifiable server leaf |
 
-In the [BreachSAFE report](docs/samples/tls/breachsafe.io.pdf), the hybrid
+In the [Cloudflare test capture](docs/quscore.md#cloudflare-pq-test-600-c), the hybrid
 exchange (+125), TLS 1.3 (+140), AES-256-GCM (+110) and ECDSA issuer
-(+35) brought the subtotal to **710**. The separate X25519 handshake
-reduced the score to **680 (B)**.
+(+35) brought the subtotal to **710**. Standalone X25519 would bring that
+to **680 (B)** on its own. All four deductions applied, giving **600 (C)**.
 
 | Confirmed exposure | Deduction |
 | --- | ---: |
@@ -500,8 +504,8 @@ reduced the score to **680 (B)**.
 | 3DES accepted | −35 |
 | Static RSA key exchange accepted under TLS 1.2 | −25 |
 
-QuReddy applies each [deduction](docs/quscore.md#5-negotiated-vs-offered)
-once per category. [A+](docs/quscore.md#3-score-range-and-qurating)
+QuReddy applies each [deduction](docs/quscore-methods.md#what-costs-points)
+once per category. [A+](docs/quscore-methods.md#what-qualifies-a-tls-path-for-a-higher-grade)
 requires positive evidence that the server rejected TLS 1.0, 1.1 and 1.2.
 
 ### 4.2 NIST security categories
@@ -539,7 +543,7 @@ defines the QuScore calculation and grade thresholds.
 | Certificate | Individual certificate |
 | DNS | Domain publication controls |
 | Email | Policy, message, transport, delivery or provider |
-| IKE | [Confirmed IKEv1 Main or Aggressive Mode support](docs/quscore.md#15-ikev1-exposure) scores **300 (F)** |
+| IKE | [Confirmed IKEv1 Main or Aggressive Mode support](docs/quscore-methods.md#7-ikev1-exposure) scores **300 (F)** |
 | Wallet | Public account and signing evidence |
 | Directory and image | CycloneDX inventory |
 
@@ -549,7 +553,7 @@ protocol version and cipher suite, plus one identifiable non-CA endpoint
 leaf. If the grade is missing, inspect `summary.quscore_reason`,
 `scan.status`, `coverage[]` and `evidence[]`.
 
-[Complete QuScore methodology and point tables](docs/quscore.md)
+[QuScore methodology and point tables](docs/quscore-methods.md)
 
 ## 5. Harvest now, decrypt later
 
@@ -942,7 +946,7 @@ Modification, repackaging, rebranding and resale require separate permission.
 | [Architecture](docs/architecture/README.md) | Scanner architecture, evidence collection and reporting |
 | [Diagram library](docs/diagrams/README.md) | Illustrated technical workflows |
 | [CLI reference](docs/reference/cli.md) | Commands, arguments and output options |
-| [QuScore methodology](docs/quscore.md) | Scoring criteria and calculation |
+| [QuScore](docs/quscore.md) | Grades, deductions and example reports |
 | [Sample reports](tests/artifacts/README.md#2-compare-the-reports) | Downloadable assessment results |
 | [Masterclasses](docs/masterclasses/README.md) | Technical walkthroughs |
 | [Troubleshooting](docs/reference/failure-categories.md) | Collection failures and diagnostics |

@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="3064" viewBox="0 0 1280 3064" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
 <title id="t">QuReddy scanner and service map</title>
-<desc id="d">The attainable TLS QuScore ranges from 300 to 820. Seven native commands collect evidence for one ScanResult per run. TLS, SSH and IKE use the collector registry. Confirmed IKEv1 support scores 300 (F). Wallet reports show findings without a grade. DNS grading requires seven measured controls. The Docker runtimes provide 179 candidate suites. TLS supports direct connections and 14 upgrade modes. Certificates, wallets, DNS and email use direct scanner calls. Eligible observations support a scoped QuScore. The BadSSL TLS offer scored 398 (F) and included 3DES. The hybrid TLS session at breachsafe.io scored 680 (B) with standalone X25519 available. The local PQC lab scored 820 (A+) on an alternate probe with ML-KEM-1024 and ML-DSA-87. In an archived PostgreSQL lab, enabling hybrid key exchange raised the TLS score from 710 B to 795 A. On BadSSL the TLS 1.0 sweep found 3DES, mapped to CWE-327. One native result can produce 11 formats. Rich, Markdown, JSON and JSONL are scan reports. CSV, Nuclei, SARIF and OCSF support finding review. The CycloneDX CBOM supplies HTML and PDF. The two file scanners use CBOMkit Theia to return a separate CycloneDX CBOM directly.</desc>
+<desc id="d">The attainable TLS QuScore ranges from 300 to 820. Seven native commands collect evidence for one ScanResult per run. TLS, SSH and IKE use the collector registry. Confirmed IKEv1 support scores 300 (F). Wallet reports show findings without a grade. DNS grading requires seven measured controls. The Docker runtimes provide 179 candidate suites. TLS supports direct connections and 14 upgrade modes. Certificates, wallets, DNS and email use direct scanner calls. Eligible observations support a scoped QuScore. The BadSSL TLS offer scored 398 (F) and included 3DES. The hybrid TLS session at pq.cloudflareresearch.com scored 600 (C) with standalone X25519 and three legacy exposures. The local PQC lab scored 820 (A+) on an alternate probe with ML-KEM-1024 and ML-DSA-87. In an archived PostgreSQL lab, enabling hybrid key exchange raised the TLS score from 710 B to 795 A. On BadSSL the TLS 1.0 sweep found 3DES, mapped to CWE-327. One native result can produce 11 formats. Rich, Markdown, JSON and JSONL are scan reports. CSV, Nuclei, SARIF and OCSF support finding review. The CycloneDX CBOM supplies HTML and PDF. The two file scanners use CBOMkit Theia to return a separate CycloneDX CBOM directly.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -78,8 +78,8 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text x="320" y="76" font-size="24" text-anchor="start" letter-spacing="1" fill="#78dacc" >TLS / 300 – 820</text>
 <text class="copy" x="42" y="128" font-size="22" text-anchor="start" font-weight="650" fill="#ff8c8d">TLS offer</text>
 <text class="copy" x="236" y="128" font-size="22" text-anchor="start" font-weight="400" fill="#eef6ff">3DES accepted</text>
-<text class="copy" x="42" y="170" font-size="22" text-anchor="start" font-weight="650" fill="#f7d66e">TLS session</text>
-<text class="copy" x="236" y="170" font-size="22" text-anchor="start" font-weight="400" fill="#eef6ff">Hybrid + X25519 fallback</text>
+<text class="copy" x="42" y="170" font-size="22" text-anchor="start" font-weight="650" fill="#ffab62">TLS session</text>
+<text class="copy" x="236" y="170" font-size="22" text-anchor="start" font-weight="400" fill="#eef6ff">X25519 fallback · legacy TLS</text>
 <text class="copy" x="42" y="212" font-size="22" text-anchor="start" font-weight="650" fill="#78dacc">Alternate probe</text>
 <text class="copy" x="236" y="212" font-size="22" text-anchor="start" font-weight="400" fill="#eef6ff">ML-KEM-1024 · ML-DSA-87</text>
 <g transform="translate(662 105)">
@@ -125,39 +125,39 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <g transform="scale(1.24)">
 <ellipse cx="0" cy="0" rx="68" ry="68" fill="#0b141d" stroke="none" stroke-width="0"/>
 <ellipse cx="0" cy="0" rx="65" ry="65" fill="none" stroke="#304154" stroke-width="1.3"/>
-<ellipse cx="0" cy="0" rx="63" ry="63" fill="#f7d66e" stroke="none" stroke-width="0" opacity="0.035"/>
+<ellipse cx="0" cy="0" rx="63" ry="63" fill="#ffab62" stroke="none" stroke-width="0" opacity="0.035"/>
 <path d="M-46.92,34.09 A58 58 0 1 1 46.92,34.09" fill="none" stroke="#304054" stroke-width="7.6" opacity="1"/>
-<path d="M-46.92,34.09 A58 58 0 1 1 49.27,-30.60" fill="none" stroke="#f7d66e" stroke-width="22" opacity="0.07"/>
-<path d="M-46.92,34.09 A58 58 0 1 1 49.27,-30.60" fill="none" stroke="#f7d66e" stroke-width="14" opacity="0.18"/>
-<path d="M-46.92,34.09 A58 58 0 1 1 49.27,-30.60" fill="none" stroke="#f7d66e" stroke-width="7" opacity="1"/>
-<path d="M-37.21,27.04L-40.45,29.39" fill="none" stroke="#f7d66e" stroke-width="1.7"/>
-<path d="M-44.57,20.36L-45.48,20.77" fill="none" stroke="#f7d66e" stroke-width="1.7"/>
-<path d="M-44.8,10.42L-48.7,11.32" fill="none" stroke="#f7d66e" stroke-width="1.7"/>
-<path d="M-48.98,1.4L-49.98,1.43" fill="none" stroke="#f7d66e" stroke-width="1.7"/>
-<path d="M-45.33,-7.84L-49.27,-8.53" fill="none" stroke="#f7d66e" stroke-width="1.7"/>
-<path d="M-45.66,-17.78L-46.59,-18.14" fill="none" stroke="#f7d66e" stroke-width="1.7"/>
-<path d="M-38.7,-24.87L-42.06,-27.03" fill="none" stroke="#f7d66e" stroke-width="1.7"/>
-<path d="M-35.14,-34.15L-35.86,-34.85" fill="none" stroke="#f7d66e" stroke-width="1.7"/>
-<path d="M-25.96,-37.97L-28.22,-41.27" fill="none" stroke="#f7d66e" stroke-width="1.7"/>
-<path d="M-19.07,-45.14L-19.46,-46.06" fill="none" stroke="#f7d66e" stroke-width="1.7"/>
-<path d="M-9.14,-45.08L-9.93,-49" fill="none" stroke="#f7d66e" stroke-width="1.7"/>
-<path d="M0,-49L0,-50" fill="none" stroke="#f7d66e" stroke-width="1.7"/>
-<path d="M9.14,-45.08L9.93,-49" fill="none" stroke="#f7d66e" stroke-width="1.7"/>
-<path d="M19.07,-45.14L19.46,-46.06" fill="none" stroke="#f7d66e" stroke-width="1.7"/>
-<path d="M25.96,-37.97L28.22,-41.27" fill="none" stroke="#f7d66e" stroke-width="1.7"/>
-<path d="M35.14,-34.15L35.86,-34.85" fill="none" stroke="#f7d66e" stroke-width="1.7"/>
-<path d="M38.7,-24.87L42.06,-27.03" fill="none" stroke="#f7d66e" stroke-width="1.7"/>
+<path d="M-46.92,34.09 A58 58 0 0 1 19.25,-54.71" fill="none" stroke="#ffab62" stroke-width="22" opacity="0.07"/>
+<path d="M-46.92,34.09 A58 58 0 0 1 19.25,-54.71" fill="none" stroke="#ffab62" stroke-width="14" opacity="0.18"/>
+<path d="M-46.92,34.09 A58 58 0 0 1 19.25,-54.71" fill="none" stroke="#ffab62" stroke-width="7" opacity="1"/>
+<path d="M-37.21,27.04L-40.45,29.39" fill="none" stroke="#ffab62" stroke-width="1.7"/>
+<path d="M-44.57,20.36L-45.48,20.77" fill="none" stroke="#ffab62" stroke-width="1.7"/>
+<path d="M-44.8,10.42L-48.7,11.32" fill="none" stroke="#ffab62" stroke-width="1.7"/>
+<path d="M-48.98,1.4L-49.98,1.43" fill="none" stroke="#ffab62" stroke-width="1.7"/>
+<path d="M-45.33,-7.84L-49.27,-8.53" fill="none" stroke="#ffab62" stroke-width="1.7"/>
+<path d="M-45.66,-17.78L-46.59,-18.14" fill="none" stroke="#ffab62" stroke-width="1.7"/>
+<path d="M-38.7,-24.87L-42.06,-27.03" fill="none" stroke="#ffab62" stroke-width="1.7"/>
+<path d="M-35.14,-34.15L-35.86,-34.85" fill="none" stroke="#ffab62" stroke-width="1.7"/>
+<path d="M-25.96,-37.97L-28.22,-41.27" fill="none" stroke="#ffab62" stroke-width="1.7"/>
+<path d="M-19.07,-45.14L-19.46,-46.06" fill="none" stroke="#ffab62" stroke-width="1.7"/>
+<path d="M-9.14,-45.08L-9.93,-49" fill="none" stroke="#ffab62" stroke-width="1.7"/>
+<path d="M0,-49L0,-50" fill="none" stroke="#ffab62" stroke-width="1.7"/>
+<path d="M9.14,-45.08L9.93,-49" fill="none" stroke="#ffab62" stroke-width="1.7"/>
+<path d="M19.07,-45.14L19.46,-46.06" fill="none" stroke="#475d6f" stroke-width="1.7"/>
+<path d="M25.96,-37.97L28.22,-41.27" fill="none" stroke="#475d6f" stroke-width="1.7"/>
+<path d="M35.14,-34.15L35.86,-34.85" fill="none" stroke="#475d6f" stroke-width="1.7"/>
+<path d="M38.7,-24.87L42.06,-27.03" fill="none" stroke="#475d6f" stroke-width="1.7"/>
 <path d="M45.66,-17.78L46.59,-18.14" fill="none" stroke="#475d6f" stroke-width="1.7"/>
 <path d="M45.33,-7.84L49.27,-8.53" fill="none" stroke="#475d6f" stroke-width="1.7"/>
 <path d="M48.98,1.4L49.98,1.43" fill="none" stroke="#475d6f" stroke-width="1.7"/>
 <path d="M44.8,10.42L48.7,11.32" fill="none" stroke="#475d6f" stroke-width="1.7"/>
 <path d="M44.57,20.36L45.48,20.77" fill="none" stroke="#475d6f" stroke-width="1.7"/>
 <path d="M37.21,27.04L40.45,29.39" fill="none" stroke="#475d6f" stroke-width="1.7"/>
-<ellipse cx="49.27" cy="-30.60" rx="8" ry="8" fill="#f7d66e" stroke="none" stroke-width="0" opacity="0.32"/>
-<ellipse cx="49.27" cy="-30.60" rx="4.3" ry="4.3" fill="#edfff9" stroke="none" stroke-width="0"/>
-<text x="0" y="10" font-size="37" text-anchor="middle" letter-spacing="-0.9" fill="#eef6ff" >680</text>
-<text x="0" y="46" font-size="27" text-anchor="middle" letter-spacing="0" fill="#f7d66e" >B</text>
-<text class="copy" x="0" y="97" font-size="21" text-anchor="middle" font-weight="600" fill="#eef6ff">BreachSAFE</text>
+<ellipse cx="19.25" cy="-54.71" rx="8" ry="8" fill="#ffab62" stroke="none" stroke-width="0" opacity="0.32"/>
+<ellipse cx="19.25" cy="-54.71" rx="4.3" ry="4.3" fill="#edfff9" stroke="none" stroke-width="0"/>
+<text x="0" y="10" font-size="37" text-anchor="middle" letter-spacing="-0.9" fill="#eef6ff" >600</text>
+<text x="0" y="46" font-size="27" text-anchor="middle" letter-spacing="0" fill="#ffab62" >C</text>
+<text class="copy" x="0" y="97" font-size="21" text-anchor="middle" font-weight="600" fill="#eef6ff">Cloudflare PQ test</text>
 </g>
 </g>
 <g transform="translate(1138 105)">

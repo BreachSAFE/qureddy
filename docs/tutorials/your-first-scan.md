@@ -57,7 +57,7 @@ docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest
 
 Look for `CN=ISRG Root X1` in the subject and `4096` in `public_key_bits`.
 The public key size and the issuer’s signature algorithm describe different
-properties. See the [certificate score](../quscore.md#13-offline-certificates)
+properties. See the [certificate score](../quscore-methods.md#5-offline-certificates)
 to trace their contributions.
 
 ## 3. Choose a live check

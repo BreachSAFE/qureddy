@@ -63,32 +63,15 @@ For an application that launches scans, use the
 
 ## 3. Check the evidence
 
-The HTML and PDF list both delivery findings in severity order. In
-`scan.json`, follow `findings[].evidence_ids` to `evidence[].id`.
+The converter reads the [CycloneDX inventory](../../tests/artifacts/reports/delivery.cdx.json)
+to produce both HTML and PDF. Both reports list the two findings in severity
+order. In the [native JSON](../../tests/artifacts/reports/delivery.json),
+match `findings[].evidence_ids` to `evidence[].id` to inspect each observation.
+
 In the saved example, `summary.quscore.status` is `limited` because the
 receipt lacks a peer certificate check. The **unknown** readiness label
 applies to the domain. The [delivery score](scan/masterclass/email-security.md#3-read-the-smtp-session)
 combines 300 base points, 375 for the SMTP connection and 50 for DKIM.
-
-[![The delivery scan supplies both native JSON and a CycloneDX inventory. The HTML converter reads that inventory. Use the native JSON to review the full evidence.](../diagrams/guides/browser-report.svg)](../diagrams/guides/browser-report.svg)
-
-<details>
-<summary>Trace a browser report to the same scan</summary>
-
-```mermaid
-flowchart TD
-    accTitle: Trace a browser report to the same scan
-    accDescr: The delivery scan supplies both native JSON and a CycloneDX inventory. The HTML converter reads that inventory. Use the native JSON to review the full evidence.
-    Scan["Saved delivery scan"]:::focus --> Inventory["scan.cdx.json"]
-    Scan --> Source["scan.json"]
-    Inventory --> Preview["report.html"]
-    Preview --> Review["Check findings and coverage"]:::result
-    Source --> Review
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 For an inventory view, [open the CBOM in CRYPT](sample-output.md#4-save-a-cbom-in-crypt).
 Check report contents before sharing them with another service.

@@ -172,7 +172,7 @@ ending in `.pem`, `.crt`, `.cer`, `.der` or `.cert`.
 qureddy scan cert certificate.pem --openssl "$(command -v openssl)" --format json
 ```
 
-[One certificate](../quscore.md#13-offline-certificates) can earn a grade
+[One certificate](../quscore-methods.md#5-offline-certificates) can earn a grade
 for its subject key, issuer signature, usage and validity. Directories and
 multi-certificate files retain the inventory. No trust path is validated.
 Reports include local paths. Review them before sharing.
@@ -227,7 +227,7 @@ queries and fragments. QuReddy never fetches the input URL. Use this form
 for live DNS if a [local file](#saved-dns-snapshots) shares the domain name.
 
 Inspect `evidence[].dns` for each question and `summary.quscore.factors`
-for the corresponding units and evidence IDs. The [DNS policy grade](../quscore.md#14-standalone-dns)
+for the corresponding units and evidence IDs. The [DNS policy grade](../quscore-methods.md#6-standalone-dns)
 requires all seven decisions. A failed lookup can leave a gap. A confirmed
 missing policy can earn zero. Use a [configured lab zone](#local-mail-dns)
 for the following example.
@@ -522,7 +522,7 @@ qureddy scan tls [OPTIONS] TARGET
 `--timeout` applies to each capability, handshake, legacy protocol, and
 certificate probe. Total wall time can exceed the option value.
 
-The [endpoint QuScore](../quscore.md#4-scoring-pillars) requires a successful
+The [endpoint QuScore](../quscore-methods.md#scoring-pillars) requires a successful
 offer or negotiation that identifies the TLS version and cipher suite.
 Use `summary.quscore.factors` to [compare the measured contributions](../how-to/sample-output.md#compare-saved-reports).
 
