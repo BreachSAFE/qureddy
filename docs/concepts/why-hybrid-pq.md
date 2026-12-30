@@ -232,6 +232,36 @@ quantum computer would compute, and read the traffic.
 > **31** is the ClientHello, **33** the ServerHello, **43** the
 > request and **85** the refusal on port 4444.
 
+**The lab.** Everything runs on loopback on one machine.
+[`run_lab.sh`](../samples/tls/fallback/run_lab.sh) starts the capture,
+two OpenSSL 3.5 listeners and four client connections.
+
+```text
+                      dumpcap on lo0  ──►  tls-fallback.pcapng  (the observer's copy)
+                            │
+ lab_client.py ─────────────┼──────────►  openssl s_server :4443   groups X25519MLKEM768:X25519
+   offers one group         │                                      hybrid preferred, classical accepted
+   keeps its X25519 key     │
+ lab_client.py ─────────────┴──────────►  openssl s_server :4444   groups X25519MLKEM768
+                                                                   hybrid required
+```
+
+| Stream | Client offers | Listener | Result | Frames |
+| ---: | --- | --- | --- | --- |
+| 0 | X25519MLKEM768 | 4443 | 🟢 Handshake and request | 5, 7, 17 |
+| **1** | **X25519** | **4443** | 🔴 **Handshake and request** | **31, 33, 43** |
+| 2 | X25519MLKEM768 | 4444 | 🟢 Handshake and request | 57, 59, 69 |
+| 3 | X25519 | 4444 | 🟢 Fatal alert 40 | 83, 85 |
+
+Both listeners present the same ML-DSA-87 certificate and offer only
+`TLS_AES_256_GCM_SHA384`. Each completed connection sends one request
+for a made-up account record with a made-up bearer token. Run the lab
+yourself with OpenSSL 3.5, Wireshark’s `dumpcap` and Python 3.15.
+
+```sh
+sh run_lab.sh /tmp/tls-fallback-lab
+```
+
 **1. The observer holds a complete recording.** Every protected frame
 in stream 1 reads `Application Data`. Frames 31 and 33 also carry the
 two 32-byte X25519 public shares in the clear.
