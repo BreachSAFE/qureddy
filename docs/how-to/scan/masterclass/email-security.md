@@ -19,7 +19,7 @@ It needs no mail server, account or DNS setup. For live measurements,
 [check a server](#check-a-live-smtp-connection), [inspect domain policy](#4-check-published-policy)
 or [collect a message from an inbox](#5-collect-an-original-from-an-inbox).
 
-[Email inputs](../../../reference/email-profiles.md) · [Scoring rules](../../../quscore.md#12-email)
+[Email inputs](../../../reference/email-profiles.md) · [Scoring rules](../../../quscore-methods.md#4-email)
 
 ## Contents
 
@@ -200,7 +200,7 @@ against the message itself.
 
 **Why does the same DKIM pass contribute 50 points here?** For a message,
 QuReddy scales the signing result across the full 550-point range above
-the base. For a delivery, the [email scoring rules](../../../quscore.md#12-email)
+the base. For a delivery, the [email scoring rules](../../../quscore-methods.md#4-email)
 add the 50 signing points directly to the 375 transport points. Compare
 results with the same `scope` to measure a change.
 
@@ -324,7 +324,7 @@ both ends of the range would earn the same grade.
 In JSON, look for `email.dane.unassessed` in `summary.quscore.policy_gaps`
 and follow the matching finding’s `evidence_ids` to those two DNS responses.
 The report keeps `score` at 625 and sets `rating` to `null`. The
-[scoring rules](../../../quscore.md#12-email) explain when a policy earns a letter.
+[scoring rules](../../../quscore-methods.md#4-email) explain when a policy earns a letter.
 
 The HTML and PDF cards label that subtotal **Policy · Provisional**.
 An **Ungraded** card means there is no numeric score for that scope. For

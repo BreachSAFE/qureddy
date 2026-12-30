@@ -10,7 +10,7 @@
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
 The [current BadSSL PDF](../samples/tls/badssl.com.pdf) shows **398 (F)**
-and 22 findings. [Check the scoring calculation](../quscore.md#7-example-scores)
+and 22 findings. [Check the scoring calculation](../quscore.md#badssl-398-f)
 and [open the matching CBOM](../samples/tls/badssl.com.cdx.json).
 
 This guide traces an earlier **22-finding** BadSSL import from the
@@ -358,17 +358,17 @@ The two services incurred the same deductions for TLS 1.0, TLS 1.1 and
 | Legacy bonus | +15 | +15 |
 | **QuScore** | **453 (D)** | **685 (C)** |
 
-[Compare negotiated and offered evidence](../quscore.md#5-negotiated-vs-offered)
+[Compare negotiated and offered evidence](../quscore-methods.md#negotiated-paths-and-offers)
 to see why the same cipher earned different points.
 
 ### PostgreSQL over STARTTLS
 
-The [archived endpoint reports](../quscore.md#7-example-scores) compare three
+The [archived endpoint reports](../quscore-methods.md#8-archived-scoring) compare three
 key exchange configurations on one PostgreSQL listener.
 Each run earned **670 points before key exchange**.
 The base contributed 300, TLS 1.3 added 140, AES-256-GCM added 110,
 the ML-DSA-87 certificate signature added 90 and the
-[clean legacy bonus](../quscore.md#clean-legacy-bonus-max-30) added 30.
+[clean legacy bonus](../quscore-methods.md#clean-legacy-bonus-max-30) added 30.
 
 | Key exchange | Exchange points | Change from X25519 | QuScore |
 | --- | ---: | ---: | ---: |
@@ -382,7 +382,7 @@ the ML-DSA-87 certificate signature added 90 and the
 AES-256-GCM and an ML-DSA-87 signature. The certificate probe confirmed
 an ML-DSA-87 leaf key and issuer signature. The primary OpenSSL runtime
 confirmed that the listener rejected TLS 1.0, 1.1 and 1.2, satisfying the
-[final A+ requirement](../quscore.md#3-score-range-and-qurating).
+[final A+ requirement](../quscore-methods.md#what-qualifies-a-tls-path-for-a-higher-grade).
 
 [Review the PostgreSQL settings and CLI reports](../reference/starttls-profiles.md#32-postgresql-comparison)
 

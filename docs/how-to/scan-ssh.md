@@ -82,7 +82,7 @@ jq '.summary | {readiness, quscore_reason,
 ## 4. Read the verdict
 
 **An SSH offer can earn a B while readiness stays `unknown`.** The
-[offer grade](../quscore.md#11-ssh-offers) measures the server’s choices.
+[offer grade](../quscore-methods.md#3-ssh-offers) measures the server’s choices.
 The scan stops before the client selects one.
 
 In this [controlled comparison](../../tests/test_quscore_ssh.py), only
@@ -103,7 +103,7 @@ support before removing any exchange.
 - **`classically_weak`** indicates a weak offer. Follow each finding’s
   `evidence_ids` to the exchange, host key, cipher or MAC that triggered it.
 - **No grade** means the scan lacked a qualifying set of offers. Check
-  `summary.quscore_reason` and the [evidence requirements](../quscore.md#11-ssh-offers).
+  `summary.quscore_reason` and the [evidence requirements](../quscore-methods.md#3-ssh-offers).
 
 ## 5. Scan an allowlisted endpoint
 

@@ -67,7 +67,7 @@ A DNS error leaves the affected policy unassessed. If every mail policy
 and route lookup fails, a domain check still writes a report and exits 2,
 even if BIMI was available. Plain DNS establishes no DNSSEC trust. A domain
 check leaves the sending IP, SMTP session and mail server certificate
-unassessed. The [policy QuScore](../quscore.md#12-email) grades the
+unassessed. The [policy QuScore](../quscore-methods.md#4-email) grades the
 published controls. A combined inbox scan keeps this grade separate from
 the message QuScore.
 

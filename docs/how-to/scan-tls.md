@@ -129,7 +129,7 @@ still have missing checks. Read the fields in this order.
 | `scan.status`, `summary.failure_category` | Check for a collection error even if some probes succeeded. |
 | `coverage[]` | Inspect the scope, state and reason for each incomplete or skipped check. |
 | `evidence[]` | Compare `probe_role` and `expected_group` with `observation_type` and `negotiated_group`. A requested group alone establishes no peer support. |
-| `summary.quscore` | Read the [endpoint grade](../quscore.md#4-scoring-pillars) and the points in `factors`. A grade requires a successful offer or negotiation with a protocol version and cipher suite. |
+| `summary.quscore` | Read the [endpoint grade](../quscore-methods.md#scoring-pillars) and the points in `factors`. A grade requires a successful offer or negotiation with a protocol version and cipher suite. |
 | `summary.readiness` and `summary.highest_severity` | A successful hybrid exchange can coexist with a critical finding. Review each finding separately. |
 | `summary.interpretation.hndl_exposure` | Check whether a classical fallback was also observed. |
 

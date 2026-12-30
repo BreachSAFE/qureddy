@@ -130,4 +130,4 @@ The rejected proposals leave `summary.readiness` at `unknown` and
 `summary.quscore` empty. In the second run the matching proposal produced
 `ike.mode.responded`. Follow `evidence/0000` in the [PDF](../samples/ike/strongswan-confirmed.pdf)
 from the protocol factor to the **CWE-327** finding. That response meets
-the [IKEv1 exposure rule](../quscore.md#15-ikev1-exposure).
+the [IKEv1 exposure rule](../quscore-methods.md#7-ikev1-exposure).

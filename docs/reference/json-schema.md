@@ -493,7 +493,7 @@ vulnerability requires independent evidence.
 | `readiness` | enum | Rolled-up readiness |
 | `transport_mode`, `starttls_mode` | optional strings | Same TLS transport fields as `scan`, independent of the port |
 | `nist_levels` | optional object | Key exchange categories by measurement basis |
-| `nist_quantum_security_levels` | array of integers `0..5` or null | Sorted, distinct [levels](../quscore.md#2-nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `null` if none is known |
+| `nist_quantum_security_levels` | array of integers `0..5` or null | Sorted, distinct [levels](../quscore-methods.md#nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `null` if none is known |
 | `nist_quantum_security_level_max` | integer `0..5` or null | Largest entry in the list, or `null` for an unknown list. It can come from any included algorithm |
 | `failure_category` | string or null | Canonical top-level failure reason |
 | `interpretation` | object or null | Evidence-derived posture interpretation |
@@ -524,14 +524,14 @@ negotiation or `tls_offer` for a legacy suite observation.
 Read `raw_score` before applying `ceiling` and `score` after it.
 Read signed point contributions from `factors[]`. Each transport factor
 cites a single common evidence ID. The endpoint leaf has its own source.
-Each [confirmed exposure category](../quscore.md#5-negotiated-vs-offered)
+Each [confirmed exposure category](../quscore-methods.md#what-costs-points)
 contributes at most one deduction. An existing negative factor for that
 category carries the deduction. Otherwise an `exposure` factor cites the
 supporting observation. Read every `exposure` entry in `factors[]`.
 For a scored hybrid or post-quantum path, a successful separate classical
 TLS 1.3 negotiation contributes one −30 exposure with that observation's
 ID. A graded result has a ceiling of 689 when this exposure is confirmed.
-The [TLS grade bands](../quscore.md#3-score-range-and-qurating) include B+.
+The [TLS grade bands](../quscore.md#2-how-do-i-read-my-grade) include B+.
 An unresolved leaf leaves `rating` null with a numeric transport subtotal
 and `status: provisional`. A cap that reduces a graded score sets
 `status: limited`. Other graded TLS paths use `status: assessed`.
@@ -555,10 +555,10 @@ For DNS, `summary.quscore` has method `dns-policy-v1` and scope `dns`.
 Each factor's `source` matches an `evidence[].id`. Its `points` count toward
 `units` out of a `budget` of 600. When `gaps` is empty, `status` is `assessed`.
 Otherwise `status` is `insufficient`, and `score`, `raw_score` and `rating` are
-null. See [standalone DNS scoring](../quscore.md#14-standalone-dns) for
+null. See [standalone DNS scoring](../quscore-methods.md#6-standalone-dns) for
 the effect of live and imported evidence on the grade.
 
-For [offline certificates](../quscore.md#13-offline-certificates),
+For [offline certificates](../quscore-methods.md#5-offline-certificates),
 `summary.quscore.method` is `certificate-v2` and `scope` is `certificate`.
 `purpose` describes the subject key. The four factor categories are
 `subject_key`, `issuer_signature`, `key_usage` and `validity`. Each measured
@@ -601,7 +601,7 @@ single measured session earns the primary grade, the publisher assessment
 moves to `policy_score`. Neither subject borrows points from the other.
 
 An unresolved policy check appears in `policy_gaps` on the corresponding
-[assessment](../quscore.md#12-email). When a numeric policy subtotal has any
+[assessment](../quscore-methods.md#4-email). When a numeric policy subtotal has any
 unresolved control, `rating` is `null` and `status` is `provisional`.
 The limitation explains the possible range, even within one rating band. For domain checks, look up the gap in
 `findings[].finding_type` and follow `evidence_ids` to the affected observations.
@@ -736,7 +736,7 @@ Failure values are listed in the
 Follow `ev-example` from the advertised key exchange to the finding.
 This example uses fixed IDs and timestamps. The hybrid has no assigned
 NIST category, and there is no host key offer. The
-[SSH grading requirements](../quscore.md#11-ssh-offers) remain unmet.
+[SSH grading requirements](../quscore-methods.md#3-ssh-offers) remain unmet.
 
 ```json
 {

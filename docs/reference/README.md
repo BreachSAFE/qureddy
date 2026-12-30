@@ -22,7 +22,7 @@ Use the [CLI reference](cli.md) for commands and the [JSON schema](json-schema.m
 | --- | --- |
 | Which flags and inputs are supported? | [Commands](cli.md#2-qureddy-scan), [STARTTLS modes](starttls-profiles.md), [mail inputs](email-profiles.md) |
 | What did DNS establish? | [DNSSEC and route evidence](../architecture/dns-evidence.md#reading-smtp-dane-coverage), [trusted validators](email-profiles.md#use-a-trusted-dns-validator) |
-| Why is the result ungraded? | [QuScore eligibility](../quscore.md#1-overview), [NIST categories](../quscore.md#2-nist-categories-and-quscore), [coverage limits](known-limitations.md) |
+| Why is the result ungraded? | [QuScore eligibility](../quscore-methods.md#when-a-grade-is-missing-or-limited), [NIST categories](../quscore-methods.md#nist-categories-and-quscore), [coverage limits](known-limitations.md) |
 | What produced a finding? | [Evidence](json-schema.md#7-evidence), [registry guidance](json-schema.md#finding-registry), [scanner contract](scan-contract.md) |
 | What survives an export? | [Output formats](cli.md#10-output-formats), [CycloneDX CBOM](cbom.md), [occurrence provenance](cbom-occurrence-provenance.md) |
 | What should automation check? | [Exit codes](exit-codes.md), [failure categories](failure-categories.md), [host integration](host-integration.md) |

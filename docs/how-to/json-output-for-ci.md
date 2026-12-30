@@ -107,7 +107,7 @@ jq '{target: .target.locator, status: .scan.status,
 
 The sample scored **850 (A+)** for the ML-DSA-87 certificate. Its status
 is `assessed` and both findings are informational. The grade covers the
-[certificate](../quscore.md#13-offline-certificates) at scan time. A live
+[certificate](../quscore-methods.md#5-offline-certificates) at scan time. A live
 service needs its own TLS assessment.
 
 This example policy requires one completed report with an assessed
@@ -170,7 +170,7 @@ jq -s 'map({
 
 The chain has high-severity findings, including `tls.cert.expired`.
 Its grade status is `insufficient` and its score is `null` because
-[certificate grading](../quscore.md#13-offline-certificates) requires a
+[certificate grading](../quscore-methods.md#5-offline-certificates) requires a
 single certificate. Keep the findings and supply one certificate per
 file for individual grades. The [example policy](#4-read-fields-with-jq)
 returns `false` for `scans/two_cert_chain.json`.

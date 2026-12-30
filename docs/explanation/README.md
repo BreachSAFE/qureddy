@@ -25,7 +25,7 @@ Start with the [threat model](threat-model.md) to see which conclusions a scan s
 | Why can a DNS policy be ungraded? | [DNSSEC, DANE and publication evidence](../architecture/dns-evidence.md) |
 | What changes when a signed message is available? | [Mail policy, signatures and transport](../how-to/scan/masterclass/email-security.md#1-choose-the-evidence) |
 | How do fallback paths affect a TLS result? | [Harvest now, decrypt later](hndl.md) and [hybrid key exchange](why-hybrid-pq.md) |
-| How does evidence become an assessment? | [Posture and status](posture-status-model.md) and [scoring methods](../quscore.md) |
+| How does evidence become an assessment? | [Posture and status](posture-status-model.md) and [scoring methods](../quscore-methods.md) |
 | How does a report preserve evidence? | [CBOM design](cbom-design.md) and [Markdown report design](markdown-output-architecture.md) |
 
 ## From observation to decision

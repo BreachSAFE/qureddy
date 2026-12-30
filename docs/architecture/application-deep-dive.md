@@ -51,7 +51,7 @@ a CycloneDX cryptography bill of materials (CBOM) from Theia directly.
 
 See the [CLI reference](../reference/cli.md) for arguments, the
 [JSON contract](../reference/json-schema.md) for serialized records and
-[QuScore](../quscore.md) for grading rules.
+[QuScore scoring rules](../quscore-methods.md).
 
 ## 2. Scan capabilities and report flow
 
@@ -169,7 +169,7 @@ On reload, [`ScanResult._validate_assessment`](../../src/qureddy/core/models.py)
 checks the scanner, scoring method, scope and recorded signature exposure.
 [`validate_assessment`](../../src/qureddy/core/score_policy.py) recomputes
 certificate, DNS and email assessments where applicable. The
-[source build used in the PostgreSQL lab](../quscore.md#1-overview)
+[source build used in the PostgreSQL lab](../quscore-methods.md#8-archived-scoring)
 also checks recorded TLS scores against their evidence and reconstructs
 SSH scores from the server’s offers and linked findings.
 
@@ -268,7 +268,7 @@ At least one `ssh.kex` record must have a value for
 `nist_quantum_security_level`. Zero means classified with no NIST
 category. An absent value cannot establish that baseline. A recognized
 hybrid without a level can still earn credit alongside a classified
-exchange. The [SSH point table](../quscore.md#11-ssh-offers)
+exchange. The [SSH point table](../quscore-methods.md#3-ssh-offers)
 shows how the best exchange and the weakest fallback affect the grade.
 
 ### IKE
@@ -298,7 +298,7 @@ To explain a TLS score, start with `summary.quscore.factors`. Resolve each
 nonempty `source` against `evidence[].id`. The source build checks these references
 and points when reloading the result. For an aggregate penalty, use
 `protocols_offered` and `weak_ciphers_found` to identify the affected
-versions and families. The [BadSSL breakdown](../quscore.md#7-example-scores)
+versions and families. The [BadSSL breakdown](../quscore.md#badssl-398-f)
 shows how the factors add up to **398 (F)**.
 
 ### Certificate capture and replay
@@ -316,8 +316,8 @@ only a verified self-signature establishes that the subject key signed it.
 
 For a TLS assessment, the source build verifies RSA and ECDSA leaf
 signatures against the captured chain. An unknown issuer key size earns
-[zero TLS certificate points](../quscore.md#certificate-max-90). A supported
-signature with the same limitation can earn [40 points offline](../quscore.md#where-the-points-come-from).
+[zero TLS certificate points](../quscore-methods.md#leaf-issuer-signature-max-90). A supported
+signature with the same limitation can earn [40 points offline](../quscore-methods.md#where-the-points-come-from).
 
 [`score_certificate`](../../src/qureddy/core/certificate_score.py) needs
 exactly one successful observation from a single file. It assesses subject

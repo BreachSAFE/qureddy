@@ -59,7 +59,7 @@ flowchart TD
 | TLS versions, ciphers and hybrid negotiation | [TLS collection](../how-to/scan-tls.md) and [harvest now, decrypt later](../explanation/hndl.md) |
 | DNSSEC, DANE and mail policy | [DNS evidence](../architecture/dns-evidence.md) and [mail input profiles](../reference/email-profiles.md) |
 | SSH key exchange and host keys | [Read server offers](../how-to/scan-ssh.md) |
-| X.509 and signature risk | [First certificate scan](../tutorials/your-first-scan.md) and [signing risk](../quscore.md#how-to-read-signature-risk) |
+| X.509 and signature risk | [First certificate scan](../tutorials/your-first-scan.md) and [signing risk](../quscore-methods.md#how-to-read-signature-risk) |
 
 Use the [standards index](../references/README.md) for the underlying
 specifications and the [CLI reference](../reference/cli.md) for supported

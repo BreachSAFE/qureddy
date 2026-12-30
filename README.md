@@ -95,7 +95,7 @@ accepted X25519 alone on a separate connection (−30). Deprecated TLS,
 
 ### 1.1 Compare cryptographic exposure
 
-[![TLS QuScore ranges and three results. BadSSL scored 398 F, Cloudflare’s PQ test endpoint 600 C and the local PQC lab 820 A+.](docs/diagrams/reporting/read-quscore.svg)](docs/quscore.md#7-example-scores)
+[![TLS QuScore ranges and three results. BadSSL scored 398 F, Cloudflare’s PQ test endpoint 600 C and the local PQC lab 820 A+.](docs/diagrams/reporting/read-quscore.svg)](docs/quscore.md#4-what-do-the-reports-show)
 
 | Open the PDF | What QuReddy measured | Inspect the evidence |
 | --- | --- | --- |
@@ -121,11 +121,11 @@ certificate.
 | TLS 1.3 | +140 | +140 |
 | AES-256-GCM | +110 | +110 |
 | ML-DSA-87 certificate signature | +90 | +90 |
-| [Clean legacy bonus](docs/quscore.md#clean-legacy-bonus-max-30) | +30 | +30 |
+| [Clean legacy bonus](docs/quscore-methods.md#clean-legacy-bonus-max-30) | +30 | +30 |
 | **Key exchange** | **+40** | **+125** |
 | **QuScore** | **710 (B)** | **795 (A)** |
 
-The archived scores include a 30-point [coverage bonus](docs/quscore.md#clean-legacy-bonus-max-30). A separate connection
+The archived scores include a 30-point [coverage bonus](docs/quscore-methods.md#clean-legacy-bonus-max-30). A separate connection
 still succeeded with X25519 alone. Check which clients need that fallback
 before requiring hybrid key exchange.
 
@@ -334,7 +334,7 @@ IKEv1 Main Mode policy confirmed support and triggered **CWE-327**.
 
 The grade measures **IKEv1 exposure**. The scan stops before authentication
 and tunnel setup. [Read the VPN assessment guide](docs/how-to/scan-ike.md#5-interpret-the-result)
-or [check the scoring rule](docs/quscore.md#15-ikev1-exposure).
+or [check the scoring rule](docs/quscore-methods.md#7-ikev1-exposure).
 
 #### Public wallets
 
@@ -387,7 +387,7 @@ docker run --rm --pull=always --network none \
 | Signed message | **606 (C)** | Verified RSA-2048 DKIM signature |
 | Recorded delivery | **725 (B)** | DKIM signature and SMTP TLS session |
 
-The [delivery assessment](docs/quscore.md#12-email) covers one SMTP hop
+The [delivery assessment](docs/quscore-methods.md#4-email) covers one SMTP hop
 using `X25519MLKEM768`. The saved receipt lacks a peer certificate check,
 so QuReddy marks the result `limited`.
 
@@ -458,7 +458,7 @@ The public key and issuer signature account for the 160-point difference.
 These grades assess the certificate files. Assess the deployed service
 separately to inspect its negotiated key exchange and fallback behavior.
 
-[Public ML-DSA-87 certificate](tests/fixtures/certs/ml_dsa_87.pem) · [Certificate scoring methodology](docs/quscore.md#13-offline-certificates)
+[Public ML-DSA-87 certificate](tests/fixtures/certs/ml_dsa_87.pem) · [Certificate scoring methodology](docs/quscore-methods.md#5-offline-certificates)
 
 ## 4. Understanding QuScore
 
@@ -492,7 +492,7 @@ adds the issuer signature on the endpoint leaf separately.
 | **Cipher** | +110 | Suite on that same path |
 | **Certificate** | +90 | Issuer signature on an identifiable server leaf |
 
-In the [Cloudflare test capture](docs/quscore.md#7-example-scores), the hybrid
+In the [Cloudflare test capture](docs/quscore.md#cloudflare-pq-test-600-c), the hybrid
 exchange (+125), TLS 1.3 (+140), AES-256-GCM (+110) and ECDSA issuer
 (+35) brought the subtotal to **710**. Standalone X25519 would bring that
 to **680 (B)** on its own. All four deductions applied, giving **600 (C)**.
@@ -504,8 +504,8 @@ to **680 (B)** on its own. All four deductions applied, giving **600 (C)**.
 | 3DES accepted | −35 |
 | Static RSA key exchange accepted under TLS 1.2 | −25 |
 
-QuReddy applies each [deduction](docs/quscore.md#5-negotiated-vs-offered)
-once per category. [A+](docs/quscore.md#3-score-range-and-qurating)
+QuReddy applies each [deduction](docs/quscore-methods.md#what-costs-points)
+once per category. [A+](docs/quscore-methods.md#what-qualifies-a-tls-path-for-a-higher-grade)
 requires positive evidence that the server rejected TLS 1.0, 1.1 and 1.2.
 
 ### 4.2 NIST security categories
@@ -543,7 +543,7 @@ defines the QuScore calculation and grade thresholds.
 | Certificate | Individual certificate |
 | DNS | Domain publication controls |
 | Email | Policy, message, transport, delivery or provider |
-| IKE | [Confirmed IKEv1 Main or Aggressive Mode support](docs/quscore.md#15-ikev1-exposure) scores **300 (F)** |
+| IKE | [Confirmed IKEv1 Main or Aggressive Mode support](docs/quscore-methods.md#7-ikev1-exposure) scores **300 (F)** |
 | Wallet | Public account and signing evidence |
 | Directory and image | CycloneDX inventory |
 
@@ -553,7 +553,7 @@ protocol version and cipher suite, plus one identifiable non-CA endpoint
 leaf. If the grade is missing, inspect `summary.quscore_reason`,
 `scan.status`, `coverage[]` and `evidence[]`.
 
-[Complete QuScore methodology and point tables](docs/quscore.md)
+[QuScore methodology and point tables](docs/quscore-methods.md)
 
 ## 5. Harvest now, decrypt later
 
@@ -946,7 +946,7 @@ Modification, repackaging, rebranding and resale require separate permission.
 | [Architecture](docs/architecture/README.md) | Scanner architecture, evidence collection and reporting |
 | [Diagram library](docs/diagrams/README.md) | Illustrated technical workflows |
 | [CLI reference](docs/reference/cli.md) | Commands, arguments and output options |
-| [QuScore methodology](docs/quscore.md) | Scoring criteria and calculation |
+| [QuScore](docs/quscore.md) | Grades, deductions and example reports |
 | [Sample reports](tests/artifacts/README.md#2-compare-the-reports) | Downloadable assessment results |
 | [Masterclasses](docs/masterclasses/README.md) | Technical walkthroughs |
 | [Troubleshooting](docs/reference/failure-categories.md) | Collection failures and diagnostics |
