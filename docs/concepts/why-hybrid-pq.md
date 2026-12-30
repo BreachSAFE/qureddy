@@ -15,8 +15,8 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Concepts](README.md)
 
 **A server can authenticate with a post-quantum signature and still accept
-a connection vulnerable to harvest now, decrypt later.** In two lab
-connections, the same server presented the same certificate, signed with
+a connection vulnerable to harvest now, decrypt later.** In two
+connections in our lab, the same server presented the same certificate, signed with
 ML-DSA-87 and negotiated TLS 1.3 with AES-256-GCM. Only one connection
 used hybrid key exchange.
 
@@ -81,13 +81,13 @@ its bearer token. [Follow the six steps](#open-the-recorded-x25519-session).
 
 A passive observer can copy encrypted traffic while both endpoints
 report success. Which records would remain confidential if the classical
-exchange failed? The lab compared two full handshakes on the same
+exchange failed? In our lab we compared two full handshakes on the same
 listener, each without a pre-shared key.
-The [lab capture](../samples/tls/fallback/tls-fallback.pcapng) contains **90 loopback
+Our [lab capture](../samples/tls/fallback/tls-fallback.pcapng) contains **90 loopback
 packets** across four connection attempts. Three handshakes completed
 and each carried **one request** for a made-up account record. The
 fourth ended in a fatal alert. The diagrams show what a passive
-observer holds, and the lab [reads one of those requests](#open-the-recorded-x25519-session)
+observer holds, and we [read one of those requests](#open-the-recorded-x25519-session)
 from the recording.
 
 ### A. How hybrid TLS protects a recording
@@ -128,7 +128,7 @@ describes the hybrid confidentiality property.
 
 ### B. When the server accepts X25519 alone
 
-The lab client deliberately offered **X25519 alone**. The handshake
+In our lab, we configured the client to offer **X25519 alone**. The handshake
 succeeded. The server still presented its **ML-DSA-87** certificate.
 
 *Threat model.* Assume an adversary can influence the client’s policy
@@ -158,8 +158,8 @@ the traffic with keys derived from this connection’s secrets.
 
 **B5 · Forward secrecy.** When an adversary can defeat X25519, the TLS
 records in a complete capture of this session lose confidentiality.
-AES-256-GCM can continue to work exactly as designed. The lab
-[opens such a recording](#open-the-recorded-x25519-session) below.
+AES-256-GCM can continue to work exactly as designed. We
+[open such a recording](#open-the-recorded-x25519-session) below.
 
 **B6 · Server enforcement.** The listener on **port 4444** rejected
 the X25519-only client in frame 85, before it could send application data.
@@ -178,7 +178,7 @@ The hybrid client acts as a control for availability on both ports.
 ### Read the four connections in QuReddy App
 
 **Four ClientHellos, three ServerHellos.** Where did the fourth
-connection end? These screenshots follow the [saved lab capture](../samples/tls/fallback/tls-fallback.pcapng)
+connection end? These screenshots follow our [saved lab capture](../samples/tls/fallback/tls-fallback.pcapng)
 in BreachSAFE QuReddy App’s Wire Trace viewer. We loaded a copy into
 an isolated run directory for offline review.
 
@@ -226,7 +226,7 @@ confidentiality while AES-256-GCM stays secure.** This section tests
 it. We recorded that session, gave the observer the single number a
 quantum computer would compute, and read the traffic.
 
-**The lab.** Everything runs on loopback on one machine.
+**Our lab.** Everything runs on loopback on one machine.
 [`run_lab.sh`](../samples/tls/fallback/run_lab.sh) starts the capture,
 two OpenSSL 3.5 listeners and four client connections.
 
@@ -241,7 +241,7 @@ two OpenSSL 3.5 listeners and four client connections.
 
 Both listeners present the same ML-DSA-87 certificate and offer only
 `TLS_AES_256_GCM_SHA384`. Each completed connection sends one request
-for a made-up account record with a made-up bearer token. The lab
+for a made-up account record with a made-up bearer token. Our lab
 client verifies the server `Finished` MAC and skips certificate
 validation. Run the lab yourself with OpenSSL 3.5, Wireshark’s `dumpcap`,
 Python 3.15 and `cryptography`.
@@ -262,8 +262,8 @@ key behind either public share. Recovering it classically takes about
 2^126 operations. [Shor’s algorithm](https://csrc.nist.gov/pubs/ir/8105/final)
 on a large quantum computer recovers it in polynomial time. The
 [lab client](../samples/tls/fallback/lab_client.py) stands in for that
-attack: it saved its ephemeral private key to [a file](../samples/tls/fallback/client-x25519.json).
-A production client erases it. This is the lab’s one departure from
+attack: we had it save its ephemeral private key to [a file](../samples/tls/fallback/client-x25519.json).
+A production client erases it. This is our one departure from
 the threat model in B, where the observer holds only the capture.
 
 **3. Every other input is public.** The [recovery script](../samples/tls/fallback/recover_session.py)
@@ -280,7 +280,7 @@ python recover_session.py tls-fallback.pcapng 1 \
 | --- | --- | --- |
 | 🔵 Client share | `8752a239…6b595c75` | Frame 31, in the capture |
 | 🔵 Server share | `2af12b25…3a9a0d06` | Frame 33, in the capture |
-| 🔴 Client private key | `9834a992…54fb0273` | The attack. In the lab, the key file |
+| 🔴 Client private key | `9834a992…54fb0273` | The attack. In our lab, the key file |
 | 🟠 X25519 shared secret | `5948fb5f…1ba3ee0d` | Private key and frame 33 share |
 | 🟠 Handshake secret | `9117c920…7947df07` | HKDF-SHA384 over the shared secret |
 | 🟠 Client AES-256-GCM key | `9803f0eb…8562672f` | Key schedule and the transcript |
@@ -398,7 +398,7 @@ The [European Court of Human Rights, §§18, 36 and 290](https://hudoc.echr.coe.
 describes cross-border fiber collection in Sweden. A separate
 [joint government advisory, pp. 10–11](https://www.ic3.gov/CSA/2025/250827.pdf#page=10)
 documents state-sponsored packet collection from selected ISP customer
-networks. The fiber branch above models the access boundary. The lab
+networks. The fiber branch above models the access boundary. Our lab
 capture contains only local client and server traffic.
 
 ### HTTPS interception in Kazakhstan
@@ -526,7 +526,7 @@ is the **length**. Both decode to decimal 23.
 Wireshark can display **Application Data** during the handshake because
 [TLS 1.3 uses outer type 23 for protected records](https://www.rfc-editor.org/rfc/rfc9846.html#section-5.2).
 The *inner type* distinguishes handshake messages, alerts and application
-data. The lab trace shows the label on 24 frames and carried **three**
+data. Our lab trace shows the label on 24 frames and carried **three**
 requests, so counting the label would overstate them.
 
 ### Which sessions remain confidential
@@ -539,8 +539,8 @@ carried made-up data only. The last row uses a *separate lab report*.
 | :---: | --- | --- |
 | 🔴 | TLS 1.2 · static RSA transport | **Exposed when the RSA transport key fails.** [RFC 10015 §4](https://www.rfc-editor.org/rfc/rfc10015.html#section-4) prohibits this mode. |
 | 🔴 | TLS 1.2 · ECDHE with X25519 and RSA authentication | **Exposed when X25519 fails.** A later compromise of the RSA signing key alone would leave the earlier exchange protected. |
-| 🔴 | TLS 1.3 · X25519 alone, frame 33 | **Exposed.** AES-256-GCM relies on keys established through X25519 in this session. The lab [opened a recording](#open-the-recorded-x25519-session) of this exchange. |
-| 🟢 | TLS 1.3 · X25519MLKEM768, frame 7 | **Protected while ML-KEM holds.** The exchange includes an independent ML-KEM secret. In the lab, the same attack ended in a rejected tag. |
+| 🔴 | TLS 1.3 · X25519 alone, frame 33 | **Exposed.** AES-256-GCM relies on keys established through X25519 in this session. We [opened a recording](#open-the-recorded-x25519-session) of this exchange. |
+| 🟢 | TLS 1.3 · X25519MLKEM768, frame 7 | **Protected while ML-KEM holds.** The exchange includes an independent ML-KEM secret. In our lab, the same attack ended in a rejected tag. |
 | 🟢 | TLS 1.3 · [ML-KEM-1024 and ML-DSA-87](../samples/tls/pqc-lab.pdf) | **Protected under the stated assumptions.** ML-KEM-1024 established the secret. ML-DSA-87 authenticated the server under local trust. |
 
 🔴 A recording of this exchange opens when the classical key fails.
@@ -569,8 +569,8 @@ will need new credentials and which clients will need new trust anchors.
 ## 4. How to establish the scope of exposure
 
 **One classical handshake. How many sensitive requests crossed it?**
-The [lab trace](#read-the-four-connections-in-qureddy-app) gives an exact
-answer. One request crossed the X25519-only connection, and the lab
+Our [lab trace](#read-the-four-connections-in-qureddy-app) gives an exact
+answer. One request crossed the X25519-only connection, and we
 [read it](#open-the-recorded-x25519-session). A production connection can carry many
 requests, and a gateway can reuse one origin connection for many clients.
 The incident team needs a request count and a confidentiality lifetime
@@ -628,7 +628,7 @@ authentication tokens from the inventory.
 ## 5. Measuring hybrid enforcement with QuReddy
 
 The server on **4444** refused one client and accepted another.
-The lab configuration explains the difference.
+Our lab configuration explains the difference.
 Both listeners used the same ML-DSA-87 certificate and TLS 1.3 cipher
 suite, `TLS_AES_256_GCM_SHA384`. Port **4443** allowed standalone X25519.
 Port **4444** required X25519MLKEM768. Each client offered one group.
@@ -637,7 +637,7 @@ Port **4444** required X25519MLKEM768. Each client offered one group.
 
 [![Frames 5 and 7 show hybrid success on port 4443. Frames 31 and 33 show X25519 accepted. Frames 57 and 59 show hybrid success on port 4444. Frame 85 rejects the offer in frame 83.](../diagrams/explanation/tls-policy-frames.svg)](../diagrams/explanation/tls-policy-frames.svg)
 
-**Hold the client offer constant.** Frames 31 and 83 offer X25519 alone.
+**We held the client offer constant.** Frames 31 and 83 offer X25519 alone.
 Port 4443 **accepts** it in frame 33. Port 4444 **rejects** it in frame 85.
 Frames 57 and 59 show that the second listener accepts the hybrid
 group. This control distinguishes a working listener from an outage.
@@ -793,7 +793,7 @@ primary handshake still selects X25519MLKEM768. Repeat both controls
 after client, certificate, proxy or routing changes. A timeout reduces
 coverage and leaves that listener’s status unresolved.
 
-Return to the [four lab attempts](#packet-evidence-from-both-listeners).
+Return to our [four lab attempts](#packet-evidence-from-both-listeners).
 Both listeners accepted the hybrid client. Counting only successful
 hybrid checks gives **2 of 2**. Counting listeners that also refused
 the X25519-only client gives **1 of 2**. The second measure identifies
