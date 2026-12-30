@@ -44,6 +44,7 @@ class DNSScore(BaseModel):
     method: Literal["dns-policy-v1"]
     scope: Literal["dns"] = "dns"
     factors: list[ScoreFactor]
+    headline: str
     reason: str
 
     @computed_field  # type: ignore[prop-decorator]
@@ -218,24 +219,64 @@ def _dane(rows: _Index, domain: str) -> ScoreFactor | None:
     return _factor("dane", routes[0][1], "usable TLSA on every selected route", MAX_POINTS["dane"])
 
 
-def _reason(rows: _Index, domain: str, gaps: list[str], *, live: bool) -> str:
-    if live and not any(row.usable_response for _, row in rows.values()):
-        return "No usable responses from the DNS resolver."
-    details = []
-    if gaps:
-        details.append("Unresolved controls include " + ", ".join(_LABELS[k] for k in gaps) + ".")
+def _summary(
+    rows: _Index,
+    domain: str,
+    decisions: Mapping[str, ScoreFactor | None],
+    *,
+    live: bool,
+) -> tuple[str, str]:
+    """Describe the measured publication and its effect on senders using DANE."""
     if not live:
-        details.append("Saved DNSSEC claims cannot establish validation.")
-    elif "dnssec" in gaps:
-        if any(row.source == "system-resolver" for _, row in rows.values()):
-            details.append("Use Unbound or configure a trusted DNS validator for DNSSEC and DANE.")
-        else:
-            details.append("DNSSEC requires authenticated answers or proof of delegation.")
+        return "Saved DNS records", "Run a live DNS check to verify the signatures and mail routes."
+    if not any(row.usable_response for _, row in rows.values()):
+        return "DNS lookups failed", "The resolver returned no usable answers."
+    gaps = [_LABELS[k] for k in MAX_POINTS if decisions.get(k) is None]
     mx = rows.get((domain, "MX"))
-    if mx and mx[1].publication and mx[1].publication.state == "null_mx":
-        details.append("Null MX makes SMTP DANE inapplicable.")
-    details.append("This score covers DNS publication. SMTP and delivery checks run separately.")
-    return " ".join(details)
+    publication = mx[1].publication if mx else None
+    if publication and publication.state == "null_mx":
+        return "Null MX record published", "The domain signals that it accepts no inbound mail."
+    if gaps:
+        reason = "Unresolved controls include " + ", ".join(gaps) + "."
+        if any(row.source == "system-resolver" for _, row in rows.values()):
+            reason += " Use Unbound or configure a trusted DNS validator."
+        return "DNS assessment incomplete", reason
+    if mx is None:
+        raise ValueError("complete DNS assessment requires MX evidence")
+    return _routing_summary(mx[1], decisions)
+
+
+def _routing_summary(
+    mx: DNSObservation, decisions: Mapping[str, ScoreFactor | None]
+) -> tuple[str, str]:
+    """Name the trust boundary before describing individual mail routes."""
+    if mx.dnssec == "insecure":
+        zone = mx.unsigned_delegation or mx.optout_span or mx.name
+        return (
+            "Mail routing lacks DNSSEC protection",
+            "Senders cannot verify the MX records through DNSSEC. Check the DS record "
+            f"for {zone} with the domain registrar.",
+        )
+    if (dnssec := decisions.get("dnssec")) and dnssec.points == 0:
+        return (
+            "DNSSEC coverage is incomplete",
+            "Check the delegation for each policy record marked insecure.",
+        )
+    if (dane := decisions.get("dane")) and dane.points == 0:
+        return (
+            "DANE coverage is incomplete",
+            "Check DNSSEC and the TLSA records for each mail server on port 25.",
+        )
+    publication = mx.publication
+    if not publication or not publication.route_digests:
+        raise ValueError("DANE coverage requires published mail routes")
+    count = len(publication.route_digests)
+    routes = "the mail route" if count == 1 else f"all {count} mail routes"
+    return (
+        f"DANE covers {routes}",
+        "DNSSEC authenticates the mail routes and TLSA records. Senders using DANE "
+        "can verify the receiving server before delivering mail.",
+    )
 
 
 def assess_dns(domain: str, rows: Mapping[str, DNSObservation], *, live: bool) -> DNSScore:
@@ -258,10 +299,8 @@ def assess_dns(domain: str, rows: Mapping[str, DNSObservation], *, live: bool) -
         decisions["dnssec"] = _trust(index, [*direct.values(), (domain, "MX")])
         decisions["dane"] = _dane(index, domain)
     factors = [factor for key in MAX_POINTS if (factor := decisions.get(key)) is not None]
-    gaps = [key for key in MAX_POINTS if decisions.get(key) is None]
-    return DNSScore(
-        method=DNS_METHOD, factors=factors, reason=_reason(index, domain, gaps, live=live)
-    )
+    headline, reason = _summary(index, domain, decisions, live=live)
+    return DNSScore(method=DNS_METHOD, factors=factors, headline=headline, reason=reason)
 
 
 def score_dns(domain: str, evidence: Sequence[Evidence], *, live: bool) -> DNSScore:

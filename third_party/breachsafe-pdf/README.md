@@ -24,7 +24,7 @@ CBOM -> shared ReportData model    -> embedded HTML template
 The print backend uses WeasyPrint so the default container user can print
 without launching a browser. The Go build uses only the standard library.
 
-All scanners use the Quantum Threat Exposure Report. The converter reads
+DNS scans use the DNS Security Assessment heading. Other scanners use the Quantum Threat Exposure Report. The converter reads
 the assessment from the CBOM once. The same template places the target,
 decision, score, recommendation and coverage in the HTML and PDF. A missing
 grade leaves the recommendation and observed findings visible. After a
@@ -38,6 +38,8 @@ on tunnel assessment. A partial certificate assessment can show individual
 factors without a total. Email reports identify the scope beside the grade
 and separate message inputs from the normalized score. DNS reports show
 the scanner's policy units, source IDs and coverage, including zero units.
+The scanner supplies the DNS headline and explanation. Green highlights
+identify authenticated live answers. Imported DNSSEC labels stay neutral.
 
 TLS assessments use the score scope and signed factors from the CBOM.
 The certificate factor's evidence ID selects the leaf for the identity row.

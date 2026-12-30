@@ -54,6 +54,26 @@ func NewTemplateData(rd *ReportData) *TemplateData {
 	return td
 }
 
+// LiveDNS separates the collector's verdicts from statuses supplied in a snapshot.
+func (rd *ReportData) LiveDNS() bool {
+	return slices.ContainsFunc(rd.Coverage, func(note CoverageNote) bool {
+		return note.Collector == "DNS"
+	})
+}
+
+// A zero is an observed gap. An omitted factor has no verdict.
+func (p *DNSPolicy) Control(category string) string {
+	for _, f := range p.Factors {
+		if f.Category == category && f.Points != nil {
+			if *f.Points > 0 {
+				return "positive"
+			}
+			return "caution"
+		}
+	}
+	return ""
+}
+
 // ScoreContext preserves the scope and limitations of inventory and offer scores.
 func (rd *ReportData) ScoreContext() string {
 	scope := rd.Scan.QuScoreScope
@@ -99,6 +119,11 @@ func (rd *ReportData) CoverageGaps() []string {
 	scopes := make(map[gap][]string)
 	for _, note := range rd.Coverage {
 		if note.State == "complete" {
+			continue
+		}
+		// A completed delegated DNS assessment does not also require a second validator.
+		if rd.DNSPolicy != nil && rd.Scan.QuScoreStatus == "assessed" &&
+			note.Collector == "DNSSEC" && note.Scope == "Local chain validation" && note.State == "not_run" {
 			continue
 		}
 		if rd.TLS != nil && note.Collector == "tls.legacy_cipher_sweep" && note.Reason == "probe_timeout_before_observation" &&

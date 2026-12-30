@@ -81,13 +81,16 @@ def _score_details(result: ScanResult, *, minimal: bool) -> Iterator[tuple[str, 
     summary = result.summary
     score = summary.quscore
     if isinstance(score, DNSScore):
+        yield "DNS policy", score.headline
         yield "Direct publication", score.publication
         yield "Coverage", score.coverage
     elif minimal:
         yield from _delivery_gaps(result)
     if isinstance(score, CertificateScore):
         yield "Purpose", score.purpose
-    if score is not None and summary.quscore_reason:
+    if isinstance(score, DNSScore):
+        yield "Details", score.reason
+    elif score is not None and summary.quscore_reason:
         yield "Limitation", styled(summary.quscore_reason, "yellow")
     if (policy := summary.policy_score) is not None:
         yield "Policy QuScore", _quscore_value(policy)

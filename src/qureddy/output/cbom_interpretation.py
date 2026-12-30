@@ -23,6 +23,9 @@ def add_interpretation_properties(bom: Bom, summary: ScanSummary) -> None:
     if interpretation is None:
         # DNSScore.method → scoped policy identity, independent of any endpoint interpretation.
         if isinstance(score := summary.quscore, DNSScore):
+            bom.metadata.properties.add(
+                Property(name="qureddy:scan.headline", value=score.headline)
+            )
             policy, version = score.method.rsplit("-v", 1)
             bom.metadata.properties.add(Property(name="qureddy:scan.policy_id", value=policy))
             bom.metadata.properties.add(Property(name="qureddy:scan.policy_version", value=version))
