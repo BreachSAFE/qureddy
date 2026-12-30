@@ -80,8 +80,8 @@ func (rd *ReportData) ScoreContext() string {
 	switch scope {
 	case "offered":
 		scope = "SSH offers"
-	case "ikev1":
-		scope = "IKEv1 exposure"
+	case "ike_exposure":
+		scope = "IKE exposure"
 	case "dns":
 		scope = "DNS policy"
 	default:
@@ -99,7 +99,7 @@ func (rd *ReportData) ScoreContext() string {
 
 // AllIKEProposalsRejected uses the scanner verdict. One rejected mode can also set Status.
 func (s ScanProperties) AllIKEProposalsRejected() bool {
-	return s.ScannerName == "ike" && s.Status == "rejected" && s.QuScore == "" &&
+	return s.ScannerName == "ike" && s.Status == "rejected" &&
 		slices.Contains(strings.Split(s.ReasonCodes, ","), "ike_all_proposals_rejected")
 }
 

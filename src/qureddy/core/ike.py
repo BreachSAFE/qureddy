@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Interpret recorded IKE notifications without inferring protocol support."""
+"""Match IKE observations to the same rules in classification and scoring."""
 
 from __future__ import annotations
 
@@ -11,6 +11,25 @@ from qureddy.core.vocabulary import ObservationType
 if TYPE_CHECKING:
     from qureddy.core.models import Evidence
 
+
+_PROHIBITED_ALGORITHMS = frozenset(
+    {
+        "DES",
+        "ENCR_DES",
+        "MD5",
+        "NULL",
+        "ENCR_NULL",
+        "HMAC_MD5",
+        "HMAC_MD5_96",
+        "PRF_HMAC_MD5",
+        "AUTH_HMAC_MD5_96",
+        "AUTH_DES_MAC",
+        "AUTH_KPDK_MD5",
+    }
+)
+_LEGACY_ALGORITHMS = frozenset({"3DES", "ENCR_3DES"})
+PROHIBITED_DH_GROUPS = frozenset({1, 22})
+DISCOURAGED_DH_GROUPS = frozenset({2, 5, 23, 24})
 
 REJECTION = "ike.proposal.rejected"
 GENERIC = "ike.notification"
@@ -52,3 +71,26 @@ def recorded_notification(row: Evidence) -> str | None:
     if row.evidence_type != "ike.notify" or not observed_ike(row):
         return None
     return notification_rule(row.ike_exchange_mode, row.algorithm, row.ike_notify_code)
+
+
+def _algorithm_name(record: Evidence) -> str:
+    """Normalize cipher key lengths while preserving integrity name suffixes."""
+    name = record.algorithm or ""
+    if record.evidence_type != "ike.cipher":
+        return name
+    stem, separator, suffix = name.rpartition("_")
+    return stem if separator and suffix.isdigit() else name
+
+
+def weak_ike_transform(row: Evidence) -> str | None:
+    """Use the same transform vocabulary for findings and exposure factors."""
+    if row.evidence_type == "ike.dh_group":
+        if row.ike_group_id in PROHIBITED_DH_GROUPS | DISCOURAGED_DH_GROUPS:
+            return "ike.dh.weak"
+    elif row.evidence_type in {"ike.cipher", "ike.prf", "ike.integrity"}:
+        name = _algorithm_name(row).upper()
+        if name in _PROHIBITED_ALGORITHMS:
+            return "ike.transport.prohibited"
+        if name in _LEGACY_ALGORITHMS:
+            return "ike.transport.legacy_3des"
+    return None

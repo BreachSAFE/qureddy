@@ -116,7 +116,8 @@ def test_swan_v2_psk_on_custom_port_requires_authenticated_peer(tmp_path: Path) 
     assert result.exit_code == 0, result.output
     data = json.loads(result.stdout)
     (record,) = [r for r in data["evidence"] if r.get("ike_session")]
-    assert data["summary"].get("quscore") is None
+    assert data["summary"]["quscore"]["score"] == 600
+    assert data["summary"]["quscore"]["factors"][0]["source"] == record["id"]
     assert "ike.v2.session" in {item["rule_id"] for item in data["findings"]}
     assert record["ike_exchange_mode"] == "ikev2"
     assert record["ike_session"]["peer_authentication"] == "PSK"

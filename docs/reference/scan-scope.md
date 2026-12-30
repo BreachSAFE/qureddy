@@ -86,7 +86,7 @@ one. The [offer grade](../scans/ssh.md#4-read-the-verdict) can appear while
 readiness remains `unknown`.
 
 **IKE.** A rejection applies to one proposal. The [first strongSwan scan](../samples/ike/strongswan-rejected.pdf)
-recorded only rejections and remained ungraded. In the [second scan](../samples/ike/strongswan-confirmed.pdf),
+recorded only rejections. The [current policy](../reports/quscore-methods.md#7-ike-exposure) scores those replies **600 C**. In the [second scan](../samples/ike/strongswan-confirmed.pdf),
 the gateway rejected two proposals and accepted an IKEv1 Main Mode proposal.
 That acceptance confirmed [IKEv1 support](../scans/ike.md#5-interpret-the-result)
 and set QuScore to **300 (F)**.

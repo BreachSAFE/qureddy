@@ -130,8 +130,9 @@ the peer, completed key exchanges and negotiated Child SA for the traffic
 in question. Keep the authentication algorithm separate from the key
 exchange. A signing certificate alone cannot describe the traffic keys.
 
-The rejected proposals leave `summary.readiness` at `unknown` and
-`summary.quscore` empty. In the second run the matching proposal produced
+The saved reports use the original IKEv1-only method. Today, the three
+rejections earn **600 C** for exposure while `summary.readiness` stays
+`unknown`. In the second run the matching proposal produced
 `ike.mode.responded`. Follow `evidence/0000` in the [PDF](../samples/ike/strongswan-confirmed.pdf)
 from the protocol factor to the **CWE-327** finding. That response meets
-the [IKEv1 exposure rule](../reports/quscore-methods.md#7-ikev1-exposure).
+the [IKEv1 exposure rule](../reports/quscore-methods.md#7-ike-exposure).

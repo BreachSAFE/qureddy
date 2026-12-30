@@ -414,8 +414,11 @@ class ScanResult(BaseModel):
             return None
         if (
             isinstance(score, ProtocolScore)
-            and score.scope == "ikev1"
-            and finding.rule_id != "ike.v1.present"
+            and score.scope == "ike_exposure"
+            and (
+                finding.rule_id != score.rule_id
+                or score.factors[0].source not in finding.evidence_ids
+            )
         ):
             return None
         if isinstance(score, EmailScore):

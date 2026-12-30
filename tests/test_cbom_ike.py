@@ -4,15 +4,33 @@
 
 from __future__ import annotations
 
+import pytest
 from cyclonedx.model.bom import Bom
 
-from qureddy.core.models import ExternalToolDependency, ObservationType
+from qureddy.core.models import ExternalToolDependency, ObservationType, ScanResult
+from qureddy.core.targets import parse_ike_target
 from qureddy.output.cbom import _add_tool_provenance
 from qureddy.output.cbom_cipher import cipher_algorithm_properties
 from qureddy.output.cbom_components import _bare_protocol_version
 from qureddy.output.cbom_metadata import tool_dependency_properties
 from qureddy.output.cbom_native import _ike_protocol_related_refs, _ike_version
-from tests._cbom_fixtures import _build_result, _render
+from qureddy.scanners.ike import IkeScanAdapter, IKEScanner
+from tests._cbom_fixtures import _render
+from tests.test_ike_scanner import _tool
+
+
+@pytest.fixture(scope="module")
+def result(tmp_path_factory: pytest.TempPathFactory) -> ScanResult:
+    """Start each projection with an IKE inventory free of unrelated TLS score citations."""
+    silent = "Ending ike-scan: 0 returned handshake; 0 returned notify"
+    adapter = IkeScanAdapter(_tool(tmp_path_factory.mktemp("ike-cbom"), silent))
+    scan = IKEScanner(adapter, local_sessions=False).scan(
+        parse_ike_target("127.0.0.1"), timeout_seconds=1
+    )
+    assert scan.summary.quscore is None
+    assert scan.summary.interpretation is not None
+    assert "No IKE reply" in scan.summary.interpretation.headline
+    return scan
 
 
 def test_ike_protocol_version_uses_cyclonedx_major_minor_form() -> None:
@@ -34,10 +52,9 @@ def test_ike_cipher_projection_preserves_null_and_3des_classification() -> None:
     assert triple_des.classical_security_level == 112
 
 
-def test_ike_ciphers_are_emitted_in_rendered_cbom() -> None:
+def test_ike_ciphers_are_emitted_in_rendered_cbom(result: ScanResult) -> None:
     """Keep IKE cipher classifications intact through CBOM rendering."""
     # Verify the values survive the complete evidence-to-CBOM projection.
-    result = _build_result()
     evidence = tuple(
         result.evidence[0].model_copy(
             update={
@@ -85,8 +102,7 @@ def test_ike_version_accepts_already_normalized_version() -> None:
     assert _ike_version("2.0") == "2.0"
 
 
-def test_ike_protocol_link_skips_other_protocol_versions() -> None:
-    result = _build_result()
+def test_ike_protocol_link_skips_other_protocol_versions(result: ScanResult) -> None:
     evidence = result.evidence[0].model_copy(
         update={
             "evidence_type": "ike.cipher",
@@ -109,9 +125,8 @@ def test_ike_protocol_link_skips_other_protocol_versions() -> None:
     )
 
 
-def test_ike_mapping_omits_cross_protocol_and_unknown_version_evidence() -> None:
+def test_ike_mapping_omits_cross_protocol_and_unknown_version_evidence(result: ScanResult) -> None:
     """Do not inventory an IKE transform unless its evidence is IKE-v1/v2."""
-    result = _build_result()
     records = tuple(
         result.evidence[0].model_copy(
             update={
@@ -138,9 +153,8 @@ def test_ike_mapping_omits_cross_protocol_and_unknown_version_evidence() -> None
     assert "ENCR_AES_CBC" not in {item["name"] for item in payload["components"]}
 
 
-def test_ike_mapping_links_ikev1_and_ikev2_assets_by_version() -> None:
+def test_ike_mapping_links_ikev1_and_ikev2_assets_by_version(result: ScanResult) -> None:
     """Keep generic protocol links scoped to the matching IKE version."""
-    result = _build_result()
     records = tuple(
         result.evidence[0].model_copy(
             update={
@@ -173,9 +187,8 @@ def test_ike_mapping_links_ikev1_and_ikev2_assets_by_version() -> None:
     assert protocols["2.0"] == {"crypto/algorithm/encr_aes_cbc"}
 
 
-def test_ikev2_native_mapping_carries_each_transform_type() -> None:
+def test_ikev2_native_mapping_carries_each_transform_type(result: ScanResult) -> None:
     """Keep native ENCR, PRF, INTEG, and KE entries linked to their assets."""
-    result = _build_result()
     transforms = (
         ("ike.cipher", "ENCR_AES_GCM_16", None),
         ("ike.prf", "PRF_HMAC_SHA2_256", None),
@@ -225,9 +238,11 @@ def test_ikev2_native_mapping_carries_each_transform_type() -> None:
     }
 
 
-def test_external_tool_provenance_preserves_path_only_when_nondeterministic() -> None:
+def test_external_tool_provenance_preserves_path_only_when_nondeterministic(
+    result: ScanResult,
+) -> None:
     dependency = ExternalToolDependency(name="ike-scan", path="/usr/bin/ike-scan", version="1.9.5")
-    result = _build_result().model_copy(update={"dependencies": (dependency,)})
+    result = result.model_copy(update={"dependencies": (dependency,)})
     bom = Bom()
 
     _add_tool_provenance(bom, result)

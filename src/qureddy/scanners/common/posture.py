@@ -315,7 +315,7 @@ def _axis_display(
     tls = (
         tls_priority(signals, evidence, findings, codes) if protocol == "tls" and positive else None
     )
-    ike = ike_priority(protocol, findings, codes, eligible=failure is None)
+    ike = ike_priority(protocol, evidence, codes, eligible=failure is None)
     if tls:
         headline, priority, impact = tls
     elif ike:

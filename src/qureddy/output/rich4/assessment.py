@@ -36,7 +36,7 @@ _SCOPE_LABELS = {
     "certificate": "Certificate",
     "dns": rule_text(DNS_POLICY, "title"),
     "offered": "SSH offers",
-    "ikev1": "IKEv1 exposure",
+    "ike_exposure": "IKE exposure",
     "message": "Email message",
     "delivery": "Email delivery",
     "transport": "SMTP transport",
@@ -208,22 +208,20 @@ def print_outcome(console: Console, result: ScanResult, *, verbosity: int = 0) -
     """Use the reported facts for subjects without a TLS endpoint assessment."""
     summary = result.summary
     assessment = summary.interpretation
-    if (
-        assessment
-        and result.scan.scanner_name == "ike"
-        and result.scan.status in {"rejected", "notified"}
-        and summary.quscore is None
-    ):
+    if assessment and result.scan.scanner_name == "ike" and summary.quscore is not None:
         console.print(
             field_table(
                 "Assessment",
                 [
+                    ("QuScore", _quscore_value(summary.quscore)),
                     ("IKE result", assessment.headline),
                     ("Response", assessment.display.evaluation.summary),
+                    ("Scope", summary.quscore_reason),
                     ("Recommendation", styled(assessment.recommended_action, "yellow")),
                 ],
             )
         )
+        _print_factors(console, summary.quscore, show_sources=verbosity > 0)
         return
     _print_assessment(console, result, verbosity=verbosity)
     if result.target.scheme in {"cert", "dns", "email"} | SIGNATURE_ONLY_PROTOCOLS:

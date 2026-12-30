@@ -33,7 +33,7 @@ of an endpoint’s cryptographic exposure in minutes.** Discover legacy encrypti
 identify exposure to harvest-now-decrypt-later attacks, measure post-quantum
 readiness and verify the impact of configuration changes.
 
-**QuScore™ grades TLS paths, SSH offers, confirmed IKEv1 exposure,
+**QuScore™ grades TLS paths, SSH offers, IKE exposure,
 certificates, DNS and email.** Each report links the points to the
 observations that earned them.
 
@@ -337,9 +337,14 @@ IKEv1 Main Mode policy confirmed support and triggered **CWE-327**.
 **Which modes carried traffic?** In a separate test, two strongSwan peers
 authenticated and exchanged traffic over IKEv1 Main Mode, IKEv1 Aggressive
 Mode and IKEv2. The [six-page lab report](docs/samples/ike/strongswan-matrix.pdf)
-compares those six tunnel tests with five QuReddy scans. QuReddy grades
-[IKEv1 exposure](docs/reports/quscore-methods.md#7-ikev1-exposure) from the
-handshake. The peers supply the traffic counters.
+compares those six tunnel tests with five QuReddy scans under the earlier
+IKEv1-only method. The peers supply the traffic counters.
+
+**What does a reply reveal?** The [current exposure score](docs/reports/quscore-methods.md#7-ike-exposure)
+uses one observation per gateway. In two lab replays, [Libreswan rejected
+the proposal](docs/samples/ike/libreswan-reply.pdf) (**600 C**) and
+[OpenIKED reported group 2](docs/samples/ike/openiked-weak.pdf) (**450 D**).
+Confirmed IKEv1 support sets **300 F**. Silence leaves the score open.
 
 **Already have strongSwan logs?** [Review all three modes offline](docs/scans/ike.md#81-review-strongswan-sessions-offline)
 with `--strongswan-log`. The [one-page report](docs/samples/ike/strongswan-sessions.pdf)
@@ -556,7 +561,7 @@ defines the QuScore calculation and grade thresholds.
 | Certificate | Individual certificate |
 | DNS | Domain publication controls |
 | Email | Policy, message, transport, delivery or provider |
-| IKE | [Confirmed IKEv1 Main or Aggressive Mode support](docs/reports/quscore-methods.md#7-ikev1-exposure) scores **300 (F)** |
+| IKE | [IKE exposure](docs/reports/quscore-methods.md#7-ike-exposure) · Reply **600 C** · Weak IKEv2 transform **450 D** · Confirmed IKEv1 **300 F** |
 | Wallet | Public account and signing evidence |
 | Directory and image | CycloneDX inventory |
 

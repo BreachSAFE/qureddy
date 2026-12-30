@@ -168,14 +168,18 @@ traffic protection remain unassessed.
 [RFC 9395 §3](https://www.rfc-editor.org/rfc/rfc9395.html#section-3)
 deprecates IKEv1. [NIST SP 800-77 Rev. 1 §3.11](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf#page=52)
 advises against new deployments and recommends migration to IKEv2 where
-possible. The numeric score comes from [QuReddy policy](../../src/qureddy/core/protocol_score.py).
+possible. BreachSAFE assigns the [exposure points](../../src/qureddy/data/registry.json).
 
-**Why is QuScore blank?** Silence, a rejected proposal or an IKEv2 response
-alone cannot confirm IKEv1 support.
+**What can a reply prove?** A notification or IKEv2 handshake earns
+[600 C](../reports/quscore-methods.md#7-ike-exposure) for limited exposure.
+The [Libreswan replay](../samples/ike/libreswan-reply.pdf) shows a rejected
+proposal. The [OpenIKED replay](../samples/ike/openiked-weak.pdf) shows
+group 2, which lowers the score to **450 D**. Silence and collection
+errors alone leave the score absent.
 
 Follow [three strongSwan rejections](../masterclasses/ike.md#2-reconstruct-a-rejection)
-from six evidence records to one finding. The saved report explains
-why `summary.quscore` is absent in `summary.quscore_reason`.
+from six evidence records to one finding. The original strongSwan reports
+below preserve the earlier IKEv1-only scoring method.
 
 **Did the gateway select this policy?** The handshake confirms IKEv1 support
 and sets the score. Stock `ike-scan` prints the reply and omits the sender’s
@@ -354,9 +358,9 @@ The [Main Mode comparison](../images/ike/ike-main-vs-aggressive.png) shows
 how the same IKEv1 score can accompany different exchange evidence.
 
 Each authenticated tunnel carried two echo requests and two replies.
-Both peers counted 168 bytes in each direction. The IKEv2 report leaves
-the IKEv1 exposure score unassigned. Its Low finding describes the
-classical key exchange. The assessment does not rate the PSK's strength.
+Both peers counted 168 bytes in each direction. Under the current policy,
+the IKEv2 session earns **600 C**. Its Low finding describes the classical
+key exchange. PSK strength remains outside the exposure score.
 
 A separate IKEv1 Aggressive Mode attempt with a PSK returned
 `AUTHENTICATION_FAILED`. The responder logged `Aggressive Mode PSK disabled

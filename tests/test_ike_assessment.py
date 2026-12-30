@@ -45,7 +45,9 @@ def test_ike_rejection_explains_the_failed_modes_and_next_step(rejected: ScanRes
     report = ScanResult.model_validate_json(rejected.model_dump_json())
     assert report.scan.status == "rejected"
     assert report.summary.readiness is Readiness.UNKNOWN
-    assert report.summary.quscore is None
+    assert report.summary.quscore is not None
+    assert report.summary.quscore.score == 600
+    assert report.summary.quscore.rating == "C"
     assessment = report.summary.interpretation
     assert assessment is not None
     assert assessment.headline == _TITLE
@@ -76,6 +78,8 @@ def test_ike_exports_preserve_attempts_and_notification_evidence(rejected: ScanR
     (finding,) = rejected.findings
     event = nuclei_event(rejected, finding)
     assert event.info.remediation == _ACTION
+    assert event.meta["qureddy:quscore"] == 600
+    assert event.meta["qureddy:quscore_status"] == "limited"
     assert event.info.description is not None
     assert all(row["evidence_id"] in event.info.description for row in replies)
 
@@ -126,6 +130,8 @@ def test_ike_report_shows_the_rejection_and_action(rejected: ScanResult) -> None
         assert _TITLE in header
         assert _ACTION in header
         assert "Rejected 3 of 3 modes" in header
+        assert "600C" in header.replace(" ", "")
+        assert "IKE exposure" in header
         assert "Exchange results" in header
         for exchange in ("IKEv1 Main Mode", "IKEv1 Aggressive Mode", "IKEv2"):
             assert f"{exchange} UDP NO" in header

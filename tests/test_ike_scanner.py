@@ -37,14 +37,17 @@ from qureddy.scanners.ike.types import IKEMode
 from tests._cbom_fixtures import _render
 
 
-def _tool(tmp_path: Path, output: str = "") -> str:
+def _tool(tmp_path: Path, output: str = "", *, v2_only: bool = False) -> str:
     script = tmp_path / "ike_scan_scanner_fixture.py"
     script.write_text(
         "import sys\n"
         "if '--version' in sys.argv:\n"
         "    print('ike-scan 1.9.5')\n"
         "    raise SystemExit\n"
-        f"print({output!r})\n"
+        f"if {v2_only!r} and '--ikev2' not in sys.argv:\n"
+        "    print('Ending ike-scan: 0 returned handshake; 0 returned notify')\n"
+        "else:\n"
+        f"    print({output!r})\n"
     )
     if os.name == "nt":
         path = tmp_path / "ike-scan-scanner-fixture.cmd"
@@ -176,6 +179,7 @@ def test_shutdown_requested_stops_ike_probe_plan_before_first_attempt(
 
     assert result.scan.total_attempts == 0
     assert not result.evidence
+    assert result.summary.quscore is None
 
 
 def test_probe_plans_and_sources_cover_transport_shapes() -> None:
@@ -227,10 +231,17 @@ def test_summary_failure_and_status_precedence() -> None:
 def test_ike_transform_metadata_matches_the_cbom_without_rating_a_prf_as_a_hash(
     tmp_path: Path,
 ) -> None:
-    output = "Handshake returned (1 transforms) Encr=3DES Prf=SHA1 Group=2:modp1024"
-    result = IKEScanner(IkeScanAdapter(_tool(tmp_path, output))).scan(
+    output = "vpn\tIKEv2 SA_INIT Handshake returned\n\tSA=(Encr=3DES Prf=SHA1 DH_Group=2:modp1024)"
+    result = IKEScanner(IkeScanAdapter(_tool(tmp_path, output, v2_only=True))).scan(
         parse_ike_target("127.0.0.1"), timeout_seconds=1
     )
+    score = result.summary.quscore
+    assert score is not None
+    assert (score.score, score.rating) == (450, "D")
+    weak = next(f for f in result.findings if f.rule_id == "ike.dh.weak")
+    assert score.factors[0].source in weak.evidence_ids
+    assert result.quscore_for(weak) == score
+    assert sum(result.quscore_for(f) is not None for f in result.findings) == 1
     components = {component["name"]: component for component in _render(result)["components"]}
     for name, strength in (("3DES", 112), ("SHA1", None), ("modp1024", 80)):
         record = next(item for item in result.evidence if item.algorithm == name)

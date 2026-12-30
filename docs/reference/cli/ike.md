@@ -60,9 +60,11 @@ qureddy scan ike vpn.example.org --nat-t --format json
 
 ## Discovery outcomes
 
-Check each reply's confidence. [Silence or rejection](../failure-categories.md#1-category-table)
-can exit `0` with `unknown` readiness. Only confirmed IKEv1 support earns
-[300 (F)](../../scans/ike.md#5-interpret-the-result). A discovery reply
-leaves authenticated tunnel and Child SA protection unassessed.
+[IKE exposure](../../reports/quscore-methods.md#7-ike-exposure) scores a
+valid reply **600 C**, a weak IKEv2 transform **450 D** and confirmed
+IKEv1 support **300 F**. Silence alone leaves the score absent.
+[Silence or rejection](../failure-categories.md#1-category-table) can exit
+`0` with `unknown` readiness because the scan completed without establishing
+which algorithms protect traffic.
 
 [Shared options](../cli.md#shared-scan-options) · [IKE walkthrough](../../scans/ike.md) · [Output formats](output.md)

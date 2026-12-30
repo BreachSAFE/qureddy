@@ -529,7 +529,46 @@
         "https://breachsafe.io/crypto101"
       ]
     },
+    "ike.exposure": {
+      "description": "QuScore measures the IKE exposure observed from this client.",
+      "remediation": "Check gateway logs and retry from an approved client network.",
+      "headline": "No IKE reply reached this client.",
+      "summary": "Every attempted exchange ended without a handshake or notification.",
+      "unavailable": "Scoring requires a valid IKE reply or an established session.",
+      "outcomes": {
+        "deprecated": {
+          "rules": ["ike.v1.present"],
+          "points": 0,
+          "reason": "Confirmed IKEv1 support sets the exposure score to the minimum."
+        },
+        "weak": {
+          "rules": ["ike.dh.weak", "ike.transport.prohibited", "ike.transport.legacy_3des"],
+          "points": 150,
+          "reason": "The grade covers the weak IKE transform reported for this exchange."
+        },
+        "reply": {
+          "rules": [
+            "ike.v2.session",
+            "ike.v2.tool_reported",
+            "ike.key_exchange.mismatch",
+            "ike.cookie.challenge",
+            "ike.proposal.rejected",
+            "ike.notification"
+          ],
+          "points": 300,
+          "reason": "The score covers IKE exposure. Peer authentication and ESP protection remain separate checks."
+        }
+      },
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7296.html#section-2.7",
+        "https://www.rfc-editor.org/rfc/rfc8247.html#section-2.4",
+        "https://www.rfc-editor.org/rfc/rfc9395.html#section-3"
+      ]
+    },
     "ike.v1.present": {
+      "score_factor": "Protocol · IKEv1 confirmed (RFC 9395 §3)",
+      "headline": "The gateway supports deprecated IKEv1.",
+      "action": "Migrate clients and peers to IKEv2, verify connectivity, then disable IKEv1.",
       "cwe": "CWE-327",
       "description": "RFC 9395 §3 deprecates IKEv1. NIST SP 800-77 Rev. 1 §3.11 advises against new IKEv1 deployments and recommends migrating existing deployments to IKEv2 where possible.",
       "remediation": "Migrate VPN gateways, clients and partner tunnels to IKEv2. Update the proposals on both peers, confirm authentication and rekeying, then disable IKEv1. Verify that remote users and scheduled connections no longer require it.",
@@ -542,6 +581,8 @@
       ]
     },
     "ike.v2.session": {
+      "score_factor": "Session · IKEv2 Child SA established",
+      "headline": "strongSwan reports an established IKEv2 session.",
       "description": "strongSwan reports an established IKEv2 association and an ESP Child SA. Compare packet counters on both peers to confirm traffic.",
       "remediation": "Compare the IKE and ESP selections with the approved policy. Check inbound and outbound traffic counters and verify rekeying on both peers.",
       "references": [
@@ -550,6 +591,8 @@
       ]
     },
     "ike.v2.tool_reported": {
+      "score_factor": "Protocol · IKEv2 handshake reply",
+      "headline": "The gateway replied to IKEv2 setup.",
       "description": "The gateway responded to an IKEv2 proposal. A response establishes protocol presence. It leaves peer authentication, the algorithms protecting user traffic and post-quantum readiness unresolved.",
       "remediation": "Review an authenticated connection on both gateways. Record the IKE security association and the IPsec child security associations separately, including their negotiated algorithms and rekey behavior.",
       "references": [
@@ -580,6 +623,8 @@
       ]
     },
     "ike.transport.prohibited": {
+      "score_factor": "Prohibited IKE transform · {algorithm}",
+      "headline": "Prohibited IKEv2 transform reported",
       "cwe": "CWE-327",
       "description": "The reported IKE transform falls under an IKEv2 prohibition for encryption, integrity protection or pseudorandom functions. These functions protect the VPN control channel and its keying material. The reported transform alone does not identify the algorithms protecting IPsec traffic.",
       "remediation": "Remove the flagged transform from both peers. Select approved replacements for the affected function, such as AES-GCM for encryption or HMAC-SHA-2 for a pseudorandom function. Verify the negotiated IKE and IPsec algorithms independently.",
@@ -592,6 +637,8 @@
       ]
     },
     "ike.transport.legacy_3des": {
+      "score_factor": "Legacy IKE encryption · {algorithm}",
+      "headline": "Legacy IKEv2 encryption reported",
       "cwe": "CWE-327",
       "description": "The gateway reported 3DES, whose 64-bit block size limits the amount of data that can safely be protected under one key. NIST SP 800-131A Rev. 2 §2 disallows new three-key 3DES encryption after 2023. Legacy decryption of previously protected data remains permitted.",
       "remediation": "Remove 3DES from IKE and IPsec proposals on both peers. Prefer AES-GCM where supported. Reestablish the tunnel and verify the negotiated IKE and IPsec encryption algorithms independently.",
@@ -604,6 +651,10 @@
       ]
     },
     "ike.dh.weak": {
+      "score_factor": "Key exchange · {algorithm} (group {group})",
+      "headline": "Weak IKEv2 key exchange",
+      "summary": "The responder reported {algorithm} (group {group}).",
+      "action": "Remove the weak group from both peers. Verify the replacement during setup and rekeying.",
       "cwe": "CWE-326",
       "description": "The gateway reported a Diffie-Hellman group that falls below current recommendations. Weak key establishment can limit the confidentiality of a VPN even when the traffic cipher is strong. A reported group alone does not establish which group protected an authenticated tunnel.",
       "remediation": "Remove the flagged groups from both peers. For IKEv2, select a mutually supported group appropriate to the required security strength, such as ECP group 19 or 20. Check the group selected during initial setup and rekeying. Plan post-quantum migration separately.",
@@ -639,6 +690,7 @@
       ]
     },
     "ike.cookie.challenge": {
+      "score_factor": "Response · IKEv2 cookie challenge",
       "title": "IKEv2 responder requested a cookie",
       "description": "The responder returned a COOKIE challenge during IKE_SA_INIT.",
       "remediation": "Check the gateway logs for the cookie exchange and verify connectivity with an approved IKEv2 client.",
@@ -647,6 +699,7 @@
       ]
     },
     "ike.key_exchange.mismatch": {
+      "score_factor": "Response · INVALID_KE_PAYLOAD",
       "title": "IKEv2 key exchange group mismatch",
       "description": "The responder returned INVALID_KE_PAYLOAD during IKE_SA_INIT.",
       "remediation": "Compare the client's key exchange group with the approved IKEv2 policy. Correct any mismatch and retry.",
@@ -655,6 +708,7 @@
       ]
     },
     "ike.notification": {
+      "score_factor": "Response · IKE notification",
       "title": "IKE responder returned a notification",
       "description": "The saved reply requires review against the gateway log.",
       "remediation": "Match the recorded notification to the gateway log for this attempt.",
@@ -663,6 +717,13 @@
       ]
     },
     "ike.proposal.rejected": {
+      "score_factor": "Response · NO_PROPOSAL_CHOSEN",
+      "outcomes": {
+        "ikev2": {
+          "headline": "The gateway rejected the IKEv2 proposal.",
+          "summary": "The gateway returned NO_PROPOSAL_CHOSEN. It selected no algorithms."
+        }
+      },
       "title": "IKE responder rejected a proposal",
       "description": "The responder rejected the submitted proposal.",
       "headline": "IKE negotiation failed for IKEv1 Main Mode, IKEv1 Aggressive Mode and IKEv2 from this client.",

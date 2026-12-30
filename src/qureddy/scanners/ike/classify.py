@@ -9,29 +9,18 @@ from types import MappingProxyType
 from typing import Any
 
 from qureddy.core.ids import new_id
-from qureddy.core.ike import NOTIFICATION_RULES, observed_ike, recorded_notification
+from qureddy.core.ike import (
+    DISCOURAGED_DH_GROUPS,
+    NOTIFICATION_RULES,
+    PROHIBITED_DH_GROUPS,
+    observed_ike,
+    recorded_notification,
+    weak_ike_transform,
+)
 from qureddy.core.models import Asset, Evidence, Finding, Readiness, Severity
 from qureddy.core.rules import rule_text
 from qureddy.scanners.common.metadata import finding_evidence_fields
 
-_PROHIBITED_ALGORITHMS = frozenset(
-    {
-        "DES",
-        "ENCR_DES",
-        "MD5",
-        "NULL",
-        "ENCR_NULL",
-        "HMAC_MD5",
-        "HMAC_MD5_96",
-        "PRF_HMAC_MD5",
-        "AUTH_HMAC_MD5_96",
-        "AUTH_DES_MAC",
-        "AUTH_KPDK_MD5",
-    }
-)
-_LEGACY_ALGORITHMS = frozenset({"3DES", "ENCR_3DES"})
-_PROHIBITED_DH_GROUPS = frozenset({1, 22})
-_DISCOURAGED_DH_GROUPS = frozenset({2, 5, 23, 24})
 _RFC8247_DH_REQUIREMENTS = {
     1: ("MUST NOT", "RFC 8247 section 2.4"),
     2: ("SHOULD NOT", "RFC 8247 section 2.4, rfc8247:517"),
@@ -129,15 +118,6 @@ def responding_modes(evidence: list[Evidence]) -> list[Evidence]:
         for record in evidence
         if record.evidence_type == "ike.mode.responded" and observed_ike(record)
     ]
-
-
-def _algorithm_name(record: Evidence) -> str:
-    """Normalize cipher key lengths while preserving integrity name suffixes."""
-    name = record.algorithm or ""
-    if record.evidence_type != "ike.cipher":
-        return name
-    stem, separator, suffix = name.rpartition("_")
-    return stem if separator and suffix.isdigit() else name
 
 
 def _installed_sessions(evidence: list[Evidence]) -> list[Evidence]:
@@ -269,17 +249,8 @@ def _legacy_transport_finding(asset: Asset, records: list[Evidence]) -> Finding 
 
 def _transport_findings(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
     """Classify reported encryption, PRF, and integrity transforms."""
-    algorithms = [
-        record
-        for record in evidence
-        if record.evidence_type in {"ike.cipher", "ike.prf", "ike.integrity"}
-    ]
-    prohibited = [
-        record for record in algorithms if _algorithm_name(record).upper() in _PROHIBITED_ALGORITHMS
-    ]
-    legacy = [
-        record for record in algorithms if _algorithm_name(record).upper() in _LEGACY_ALGORITHMS
-    ]
+    prohibited = [r for r in evidence if weak_ike_transform(r) == "ike.transport.prohibited"]
+    legacy = [r for r in evidence if weak_ike_transform(r) == "ike.transport.legacy_3des"]
     candidates = (
         _prohibited_transport_finding(asset, prohibited),
         _legacy_transport_finding(asset, legacy),
@@ -381,9 +352,9 @@ def _partition_groups(
     post_quantum: list[Evidence] = []
     for record in groups:
         identifier = record.ike_group_id
-        if identifier in _PROHIBITED_DH_GROUPS:
+        if identifier in PROHIBITED_DH_GROUPS:
             prohibited.append(record)
-        if identifier in _DISCOURAGED_DH_GROUPS:
+        if identifier in DISCOURAGED_DH_GROUPS:
             discouraged.append(record)
         if identifier in _CLASSICAL_DH_GROUPS:
             classical.append(record)

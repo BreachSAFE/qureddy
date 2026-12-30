@@ -77,11 +77,16 @@ def test_specific_notification(
 ) -> None:
     scan = _run(tmp_path, _notification(number, label))
     assert scan.scan.status == status
-    assert scan.summary.quscore is None
+    score = scan.summary.quscore
+    assert isinstance(score, ProtocolScore)
+    assert (score.method, score.scope) == ("ike-exposure-v2", "ike_exposure")
+    assert (score.score, score.rating) == (600, "C")
     assert [f.rule_id for f in scan.findings] == [rule]
     finding = scan.findings[0]
     assert finding.algorithm is None
     (notify,) = (e for e in scan.evidence if e.evidence_type == "ike.notify")
+    assert score.factors[0].source == notify.id
+    assert scan.quscore_for(finding) == score
     assert notify.algorithm == label
     assert notify.protocol_version is None
     assert finding.evidence_ids == (notify.id,)
@@ -89,6 +94,9 @@ def test_specific_notification(
     assert assessment is not None
     assert "unknown" not in assessment.headline.lower()
     assert "Aggressive Mode" not in assessment.headline
+    if rule == "ike.proposal.rejected":
+        assert "IKEv2" in assessment.headline
+        assert "NO_PROPOSAL_CHOSEN" in assessment.display.evaluation.summary
     assert assessment.recommended_action == finding.remediation
     out = io.StringIO()
     render_rich4(scan, out)
@@ -103,6 +111,13 @@ def test_mixed_notifications_keep_evidence_separate(tmp_path: Path) -> None:
         tmp_path, _notification(16390, "COOKIE"), main=_notification(14, "NO-PROPOSAL-CHOSEN")
     )
     assert scan.scan.status == "notified"
+    assert isinstance(scan.summary.quscore, ProtocolScore)
+    assert scan.summary.quscore.score == 600
+    assert len(scan.summary.quscore.factors) == 1
+    altered = json.loads(scan.model_dump_json())
+    altered["summary"]["quscore"]["factors"][0]["points"] += 1
+    with pytest.raises(ValueError, match="IKE exposure assessment differs"):
+        ScanResult.model_validate(altered)
     records = {e.id: e for e in scan.evidence}
     assert {
         f.rule_id: [records[key].algorithm for key in f.evidence_ids] for f in scan.findings
@@ -124,6 +139,7 @@ def test_fallback_keeps_both_attempts_and_the_score_source(tmp_path: Path) -> No
     (accepted,) = (e for e in scan.evidence if e.evidence_type == "ike.mode.responded")
     finding = next(f for f in scan.findings if f.rule_id == "ike.v1.present")
     assert finding.evidence_ids == (accepted.id,)
+    assert all(scan.quscore_for(f) is None for f in scan.findings if f != finding)
     assert scan.summary.quscore.factors[0].source == accepted.id
     cipher = next(e for e in scan.evidence if e.evidence_type == "ike.cipher")
     assert cipher.algorithm == "AES_256"

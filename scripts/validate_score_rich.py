@@ -17,7 +17,7 @@ _SCOPES = {
     "dns": "DNS policy",
     "certificate": "Certificate",
     "offered": "SSH offers",
-    "ikev1": "IKEv1 exposure",
+    "ike_exposure": "IKE exposure",
     "delivery": "Email delivery",
     "message": "Email message",
     "transport": "SMTP transport",
@@ -112,21 +112,23 @@ def _delivery_grade(score: dict[str, Any]) -> str:
 
 
 def _ike_rows(summary: dict[str, Any]) -> dict[str, str]:
-    """The unscored IKE table must reproduce the canonical outcome and next step."""
+    """Match the IKE grade, scope, outcome and next step to one scan."""
     view = summary["interpretation"]
     return {
+        "QuScore": _grade(summary["quscore"]),
         "IKE result": view["headline"],
+        "Scope": summary["quscore_reason"],
         "Response": view["display"]["evaluation"]["summary"],
         "Recommendation": view["recommended_action"],
     }
 
 
-def validate_rich_scores(rich: str, summary: dict[str, Any], *, ike_notice: bool = False) -> None:
+def validate_rich_scores(rich: str, summary: dict[str, Any]) -> None:
     """Require every primary, companion and delivery value exactly once, including no-grade rows."""
     score = summary.get("quscore")
     expected = (
         _ike_rows(summary)
-        if ike_notice and score is None
+        if score and score.get("scope") == "ike_exposure"
         else {"QuScore": _grade(score, summary.get("quscore_reason"))}
     )
     if score and score.get("scope") == "certificate":
