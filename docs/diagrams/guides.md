@@ -126,7 +126,7 @@ or open a specific piece of evidence.
 | [ServerHello byte comparison](explanation/tls-adversary-exposure.svg) | [Frames 7 and 31](../concepts/tls-threat-modern-and-future.md#26-read-the-serverhello-bytes) |
 | [Protected record header](explanation/tls-record-boundary.svg) | [Where the visible handshake ends](../concepts/tls-threat-modern-and-future.md#where-the-visible-handshake-ends) |
 | [Historical HTTPS interception measurements](explanation/tls-interception-cohorts.svg) | [How to establish the scope of exposure](../concepts/tls-threat-modern-and-future.md#14-how-to-establish-the-scope-of-exposure) |
-| [Three completed handshakes and one refusal](explanation/tls-policy-frames.svg) | [QuReddy App Wire Trace](../concepts/tls-threat-modern-and-future.md#24-read-the-four-connections-in-qureddy-app) · [Compare listener policies](../concepts/tls-threat-modern-and-future.md#21-the-lab) |
+| [Three completed handshakes and one refusal](explanation/tls-policy-frames.svg) | [QuReddy App Wire Trace](../masterclasses/tls-security.md#qureddy-app-wire-trace) |
 | [Origin preferences and handshake retries](explanation/tls-origin-rollout.svg) | [Continuous verification](../concepts/tls-threat-modern-and-future.md#17-continuous-verification) |
 
 ## Reference
