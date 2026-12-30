@@ -159,7 +159,6 @@ the observations in `scan.json`. The driver compares each certificate
 fingerprint with that listener's public certificate and checks that
 `scan.cdx.json` carries the same score, grade and scope.
 
-For a deployment review, keep **listener policy**, **peer identity** and
-**HTTP delivery** separate. The [wire capture](../concepts/why-hybrid-pq.md)
-shows how to verify a listener's negotiation policy. The four records above
-show how to follow a particular request through a gateway.
+For each connection, compare the [group the server selected](tls-security.md#wire-evidence)
+with the listener’s policy. Check which service name the client verified.
+Then match the request ID at the gateway and origin to confirm **HTTP delivery**.
