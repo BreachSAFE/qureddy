@@ -16,29 +16,34 @@ from urllib.parse import urlsplit
 from scripts.check_docs import github_anchor
 
 _MAX_BYTES = 25_000
-# Keep the quick start, command examples and licensing on Hub. Link longer
-# background sections by heading so edits cannot silently cut off a command.
+# The Hub overview links the comparison gallery and the most useful references.
 _LINK_ONLY = {
-    "12-measure-a-configuration-change",
+    "11-compare-cryptographic-exposure",
     "3-supported-scan-types",
+    "51-prioritize-your-migration",
+    "61-output-formats",
+    "83-signed-releases",
+    "10-documentation-and-support",
+}
+# The complete README already links these deeper topics. Repeating every
+# subsection URL on Hub leaves too little room for both shells' commands.
+_GITHUB_ONLY = {
+    "12-measure-a-configuration-change",
     "32-all-14-starttls-modes",
     "33-ssh-ike-and-public-wallets",
     "41-what-contributes-to-a-tls-quscore",
     "42-nist-security-categories",
     "43-assessment-coverage",
     "5-harvest-now-decrypt-later",
-    "51-prioritize-your-migration",
-    "61-output-formats",
     "63-defectdojo-vulnerability-management",
     "64-cyclonedx-cbom-visualization",
     "65-cwe-mappings-and-remediation",
     "66-executive-reporting-and-audit-evidence",
     "73-financial-sector-requirements",
     "74-cicd-integration",
-    "83-signed-releases",
-    "10-documentation-and-support",
 }
 
+_BADGE = re.compile(r"^\[!\[[^\]\n]*\]\(https://img\.shields\.io/\S+\)\]\(\S+\)\n", re.MULTILINE)
 _ROOT = Path(__file__).resolve().parents[1]
 _GITHUB = "https://github.com/BreachSAFE/qureddy"
 _RAW = "https://raw.githubusercontent.com/BreachSAFE/qureddy/main"
@@ -61,10 +66,13 @@ def _link(match: re.Match[str]) -> str:
 
 
 def _overview(markdown: str) -> str:
-    """Replace complete sections with their GitHub links to fit the Hub byte limit."""
+    """Trim header badges and background sections, always keeping complete examples."""
     sections = re.split(r"(?m)(?=^#{2,3} )", markdown)
     for i, section in enumerate(sections):
         if "```" in section:
+            continue
+        if i == 0:
+            sections[i] = _BADGE.sub("", section)
             continue
         title = section.partition("\n")[0].lstrip("# ")
         anchor = github_anchor(title)
@@ -74,6 +82,8 @@ def _overview(markdown: str) -> str:
             )
         elif anchor in _LINK_ONLY:
             sections[i] = f"[{title}](#{anchor})\n\n"
+        elif anchor in _GITHUB_ONLY:
+            sections[i] = ""
     return "".join(sections)
 
 

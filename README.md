@@ -146,11 +146,9 @@ assessments already installed.
 
 ### 2.1 Run a self-contained TLS assessment
 
-With Docker running and access to Docker Hub, copy one of the following
-blocks into your shell. It starts a temporary HTTPS server, assesses it and
-removes the server when the scan finishes. Every command in this README has
-a Bash form and a PowerShell form; the PowerShell commands stay on one line
-so that a paste cannot break a line continuation.
+Start Docker and connect to Docker Hub. Choose Bash or PowerShell below.
+The example starts a temporary HTTPS server, scans it and removes it.
+Each PowerShell `docker run` command fits on one line.
 
 ```bash
 (
@@ -734,9 +732,9 @@ docker run --rm --pull=always \
 PowerShell on Windows:
 
 ```powershell
-New-Item -ItemType Directory -Force -Path reports | Out-Null
+$reports = New-Item -ItemType Directory -Force -Path reports -ErrorAction Stop
 
-docker run --rm --pull=always -v "${PWD}\reports:/reports" docker.io/breachsafe/qureddy:latest scan tls badssl.com:443 --timeout 90 --format nuclei --format sarif --format ocsf --format html --format pdf --output-dir /reports/badssl
+docker run --rm --pull=always -v "$($reports.FullName):/reports" docker.io/breachsafe/qureddy:latest scan tls badssl.com:443 --timeout 90 --format nuclei --format sarif --format ocsf --format html --format pdf --output-dir /reports/badssl
 ```
 
 The seven native scanners share the Quantum Threat Exposure Report layout.
@@ -905,9 +903,9 @@ docker run --rm --pull=always --network none \
 PowerShell on Windows:
 
 ```powershell
-New-Item -ItemType Directory -Force -Path reports | Out-Null
+$reports = New-Item -ItemType Directory -Force -Path reports -ErrorAction Stop
 
-docker run --rm --pull=always --network none -v "${PWD}\reports:/reports" docker.io/breachsafe/qureddy:latest scan email /tests/artifacts/email/delivery.json --offline --format nuclei --format sarif --format ocsf --format html --format pdf --output-dir /reports/delivery
+docker run --rm --pull=always --network none -v "$($reports.FullName):/reports" docker.io/breachsafe/qureddy:latest scan email /tests/artifacts/email/delivery.json --offline --format nuclei --format sarif --format ocsf --format html --format pdf --output-dir /reports/delivery
 ```
 
 The recorded delivery produces the following files.
@@ -949,13 +947,13 @@ change `reports/delivery` to `reports/badssl`.
 PowerShell on Windows:
 
 ```powershell
-Push-Location reports/delivery
+Push-Location reports/delivery -ErrorAction Stop
 try {
-    $manifest = Get-Content manifest.json | ConvertFrom-Json
+    $manifest = Get-Content -Raw manifest.json -ErrorAction Stop | ConvertFrom-Json
     foreach ($artifact in $manifest.artifacts) {
-        $actual = (Get-FileHash $artifact.name -Algorithm SHA256).Hash.ToLower()
-        $state = if ($actual -eq $artifact.sha256) { 'OK' } else { 'FAILED' }
-        "{0}: {1}" -f $artifact.name, $state
+        $actual = Get-FileHash -LiteralPath $artifact.name -Algorithm SHA256 -ErrorAction Stop
+        if ($actual.Hash -ne $artifact.sha256) { throw "FAILED $($artifact.name)" }
+        "OK $($artifact.name)"
     }
 }
 finally {
@@ -963,8 +961,7 @@ finally {
 }
 ```
 
-Each verified file should return `OK`. The PowerShell form prints the same
-verdict per file and uses `Get-FileHash` in place of `shasum`.
+Expect `OK` for each listed file. PowerShell stops at the first missing or changed file.
 
 ### 7.3 Financial sector requirements
 
