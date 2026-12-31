@@ -14,9 +14,12 @@ from pydantic import ValidationError
 
 from qureddy.core.coverage import CoverageState
 from qureddy.core.dns import DNSObservation, DNSRecord
+from qureddy.core.dns_assets import signing_method
+from qureddy.core.dns_inventory import DelegationDetail
 from qureddy.core.email import EmailReceipt
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import ScanResult
+from qureddy.output.cbom import build_cbom_payload
 from qureddy.scanners.dns.report import import_dns
 
 if TYPE_CHECKING:
@@ -93,6 +96,9 @@ def test_saved_signature_is_inventory_only(tmp_path: Path) -> None:
     assert ScanResult.model_validate_json(payload) == result
     assert _SIGNATURE not in payload
     assert "private" not in payload
+    (component,) = build_cbom_payload(result)["components"]
+    props = {item["name"]: item["value"] for item in component["properties"]}
+    assert props["qureddy:signature.authentication"] == "Ed25519"
     assert result.scan.total_attempts == 0
     assert result.summary.quscore is not None
     assert result.summary.quscore.scope == "dns"
@@ -102,6 +108,15 @@ def test_saved_signature_is_inventory_only(tmp_path: Path) -> None:
     assert result.coverage[1].state == CoverageState.NOT_RUN
     with pytest.raises(ValidationError, match="unsupported email policy record type"):
         EmailReceipt.model_validate_json(path.read_bytes())
+
+
+def test_delegation_digest_and_signing_method_keep_distinct_namespaces() -> None:
+    fields = {"algorithm": 15, "algorithm_name": "ED25519", "key_tag": 12345, "digest": "ab" * 32}
+    assert DelegationDetail.model_validate(fields | {"digest_type": 2}).hash_algorithm == "SHA-256"
+    assert DelegationDetail.model_validate(fields | {"digest_type": 3}).hash_algorithm is None
+    with pytest.raises(ValidationError, match="digest length"):
+        DelegationDetail.model_validate(fields | {"digest_type": 1})
+    assert signing_method(255) == "DNSSEC-255"
 
 
 def test_invalid_saved_signature_never_exposes_record_data(tmp_path: Path) -> None:

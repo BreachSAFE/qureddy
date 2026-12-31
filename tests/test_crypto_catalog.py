@@ -35,6 +35,7 @@ from qureddy.core.crypto_catalog import (
     compile_catalog,
 )
 from qureddy.core.crypto_catalog.builtin import builtin_catalog
+from qureddy.core.dns_tlsa import TLSAAssociation
 
 _DIGEST = "0" * 64
 
@@ -446,13 +447,29 @@ def test_compiler_rejects_conflicting_case_policy_within_a_namespace() -> None:
     assert caught.value.code == "identifier_case_policy_conflict"
 
 
-def test_exchange_hash_rejects_a_valid_kem_reference() -> None:
+@pytest.mark.parametrize(
+    ("kind", "role", "code"),
+    [
+        (EntryKind.KEY_EXCHANGE, ComponentRole.EXCHANGE_HASH, "invalid_exchange_hash"),
+        (EntryKind.SIGNATURE, ComponentRole.AUTHENTICATION, "invalid_signature"),
+    ],
+)
+def test_role_rejects_a_valid_kem_reference(
+    kind: EntryKind, role: ComponentRole, code: str
+) -> None:
     definition = _definition()
-    role = AlgorithmUse(role=ComponentRole.EXCHANGE_HASH, algorithm_id="ml-kem-768")
-    entry = definition.protocol_entries[0].model_copy(update={"algorithms": (role,)})
+    use = AlgorithmUse(role=role, algorithm_id="ml-kem-768")
+    entry = definition.protocol_entries[0].model_copy(update={"kind": kind, "algorithms": (use,)})
     with pytest.raises(CatalogCompileError) as caught:
         compile_catalog(definition.model_copy(update={"protocol_entries": (entry,)}))
-    assert caught.value.code == "invalid_exchange_hash"
+    assert caught.value.code == code
+
+
+def test_missing_dane_assignment_cannot_validate_a_digest(monkeypatch: pytest.MonkeyPatch) -> None:
+    catalog = compile_catalog(_definition())
+    monkeypatch.setattr("qureddy.core.crypto_catalog.builtin.builtin_catalog", lambda: catalog)
+    with pytest.raises(ValidationError, match="Unknown TLSA digest"):
+        TLSAAssociation(usage=3, selector=1, matching_type=1, association_digest="ab" * 32)
 
 
 def test_packaged_ssh_and_tls_share_components_with_protocol_specific_roles() -> None:
