@@ -1,0 +1,340 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1320" viewBox="0 0 1280 1320" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
+<title id="t">What one scan records, and what each projection keeps</title>
+<desc id="d">A ScanResult stacks nine branches. Evidence holds 46 fields across 59 records, findings hold 43 fields across 17 records, and every finding cites at least one observation. Nine output formats keep between 1105 and 2617 of the 2617 recorded values. Only JSON and Markdown keep all of them, and only JSON reloads as a ScanResult.</desc>
+<defs>
+<linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
+<stop stop-color="#3e5060"/>
+<stop offset=".52" stop-color="#31404f"/>
+<stop offset="1" stop-color="#25313d"/>
+</linearGradient>
+<linearGradient id="l" x2="0" y2="1">
+<stop stop-color="#24313e"/>
+<stop offset="1" stop-color="#17202a"/>
+</linearGradient>
+<linearGradient id="r" x2="0" y2="1">
+<stop stop-color="#1c2631"/>
+<stop offset="1" stop-color="#10161e"/>
+</linearGradient>
+<linearGradient id="panel" x2="0" y2="1">
+<stop stop-color="#1d2933"/>
+<stop offset="1" stop-color="#121a23"/>
+</linearGradient>
+<linearGradient id="barteal" x1="0" x2="1" y1="0" y2="0">
+<stop stop-color="#2b414c"/>
+<stop offset="1" stop-color="#78dacc"/>
+</linearGradient>
+<linearGradient id="bargold" x1="0" x2="1" y1="0" y2="0">
+<stop stop-color="#3b3526"/>
+<stop offset="1" stop-color="#f0ba69"/>
+</linearGradient>
+<linearGradient id="bargrey" x1="0" x2="1" y1="0" y2="0">
+<stop stop-color="#243039"/>
+<stop offset="1" stop-color="#576c7b"/>
+</linearGradient>
+<linearGradient id="barred" x1="0" x2="1" y1="0" y2="0">
+<stop stop-color="#3a2328"/>
+<stop offset="1" stop-color="#ff8c8d"/>
+</linearGradient>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<rect width="8" height="8" fill="#243039"/>
+<path d="M0,0 L0,8" stroke="#576c7b" stroke-width="3" opacity="0.55"/>
+</pattern>
+<radialGradient id="glow">
+<stop stop-color="#78dacc" stop-opacity="0.26"/>
+<stop offset="1" stop-color="#78dacc" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="vign">
+<stop stop-color="#162531" stop-opacity="0.64"/>
+<stop offset="1" stop-color="#162531" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="shade">
+<stop stop-color="#000000" stop-opacity="0.92"/>
+<stop offset="1" stop-color="#000000" stop-opacity="0"/>
+</radialGradient>
+<pattern id="grid" width="104" height="60" patternUnits="userSpaceOnUse">
+<path d="M0 0 104 60M0 60 104 0" stroke="#647787" stroke-opacity=".115" stroke-width="1"/>
+<circle cx="52" cy="30" r="1.45" fill="#546b79" fill-opacity=".24"/>
+</pattern>
+<radialGradient id="fade">
+<stop stop-color="#fff"/>
+<stop offset=".7" stop-color="#fff" stop-opacity=".72"/>
+<stop offset="1" stop-color="#fff" stop-opacity="0"/>
+</radialGradient>
+<mask id="gridMask">
+<rect width="1280" height="1320" fill="url(#fade)"/>
+</mask>
+</defs>
+<style>
+  .copy { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif }
+  text:not(.copy) {
+    font-family: "JetBrains Mono", Menlo, Consolas, monospace;
+    font-weight: 600;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .packet { animation: flow 3.4s linear infinite }
+    .pulse { animation: breathe 4s ease-in-out infinite }
+  }
+  @keyframes flow { to { stroke-dashoffset: var(--end) } }
+  @keyframes breathe { 50% { opacity: .42 } }
+</style>
+<rect x="0" y="0" width="1280" height="1320" rx="18" fill="#0b1016"/>
+<ellipse cx="640" cy="660" rx="755" ry="805" fill="url(#vign)"/>
+<rect x="0" y="0" width="1280" height="1320" fill="url(#grid)" mask="url(#gridMask)"/>
+
+<g id="masthead">
+<text x="42" y="46" font-size="20" fill="#78dacc">BREACHSAFE / QUREDDY / SCAN RESULT</text>
+<text class="copy" x="40" y="111" font-size="46" font-weight="700" fill="#eef6ff">What one scan records</text>
+<text x="42" y="167" font-size="28" fill="#78dacc">qureddy.scan.v2</text>
+<text class="copy" x="340" y="166" font-size="24" fill="#c4d1dd">51 models · 488 fields · one frozen object</text>
+<text x="42" y="200" font-size="17" fill="#546679">qureddy scan tls example.com</text>
+<text class="copy" x="372" y="200" font-size="17" fill="#546679">10 probes · 2 runtimes · openssl 3.5.10 and 1.0.2u</text>
+</g>
+
+<g id="stack-glow">
+<ellipse cx="236" cy="546" rx="250" ry="180" fill="url(#glow)" class="pulse" opacity="0.85"/>
+</g>
+
+<!-- Isometric stack of the nine ScanResult branches, drawn front plate first -->
+<g id="result-stack">
+
+<ellipse cx="236" cy="640" rx="235" ry="60" fill="url(#shade)"/>
+
+<g id="plate-summary">
+<path d="M71,610L236,705L236,714L71,619Z" fill="url(#l)" stroke="#546679" stroke-width="1.1"/>
+<path d="M236,705L401,610L401,619L236,714Z" fill="url(#r)" stroke="#546679" stroke-width="1.1"/>
+<path d="M236,515L401,610L236,705L71,610Z" fill="#241f33" stroke="#b8a2ff" stroke-width="1.6"/>
+</g>
+
+<g id="plate-findings">
+<path d="M71,578L236,673L236,682L71,587Z" fill="url(#l)" stroke="#546679" stroke-width="1.1"/>
+<path d="M236,673L401,578L401,587L236,682Z" fill="url(#r)" stroke="#546679" stroke-width="1.1"/>
+<path d="M236,483L401,578L236,673L71,578Z" fill="#30291b" stroke="#f0ba69" stroke-width="1.6"/>
+</g>
+
+<g id="plate-evidence">
+<path d="M71,546L236,641L236,650L71,555Z" fill="url(#l)" stroke="#546679" stroke-width="1.1"/>
+<path d="M236,641L401,546L401,555L236,650Z" fill="url(#r)" stroke="#546679" stroke-width="1.1"/>
+<path d="M236,451L401,546L236,641L71,546Z" fill="#17302f" stroke="#78dacc" stroke-width="1.6"/>
+</g>
+
+<g id="plate-assets">
+<path d="M71,514L236,609L236,618L71,523Z" fill="url(#l)" stroke="#435565" stroke-width="1.1"/>
+<path d="M236,609L401,514L401,523L236,618Z" fill="url(#r)" stroke="#435565" stroke-width="1.1"/>
+<path d="M236,419L401,514L236,609L71,514Z" fill="url(#top)" stroke="#516273" stroke-width="1.2"/>
+</g>
+
+<g id="plate-coverage">
+<path d="M71,482L236,577L236,586L71,491Z" fill="url(#l)" stroke="#435565" stroke-width="1.1"/>
+<path d="M236,577L401,482L401,491L236,586Z" fill="url(#r)" stroke="#435565" stroke-width="1.1"/>
+<path d="M236,387L401,482L236,577L71,482Z" fill="url(#top)" stroke="#516273" stroke-width="1.2"/>
+</g>
+
+<g id="plate-dependencies">
+<path d="M71,450L236,545L236,554L71,459Z" fill="url(#l)" stroke="#435565" stroke-width="1.1"/>
+<path d="M236,545L401,450L401,459L236,554Z" fill="url(#r)" stroke="#435565" stroke-width="1.1"/>
+<path d="M236,355L401,450L236,545L71,450Z" fill="url(#top)" stroke="#516273" stroke-width="1.2"/>
+</g>
+
+<g id="plate-target">
+<path d="M71,418L236,513L236,522L71,427Z" fill="url(#l)" stroke="#435565" stroke-width="1.1"/>
+<path d="M236,513L401,418L401,427L236,522Z" fill="url(#r)" stroke="#435565" stroke-width="1.1"/>
+<path d="M236,323L401,418L236,513L71,418Z" fill="url(#top)" stroke="#516273" stroke-width="1.2"/>
+</g>
+
+<g id="plate-scan">
+<path d="M71,386L236,481L236,490L71,395Z" fill="url(#l)" stroke="#435565" stroke-width="1.1"/>
+<path d="M236,481L401,386L401,395L236,490Z" fill="url(#r)" stroke="#435565" stroke-width="1.1"/>
+<path d="M236,291L401,386L236,481L71,386Z" fill="url(#top)" stroke="#516273" stroke-width="1.2"/>
+</g>
+
+<g id="plate-schema">
+<path d="M71,354L236,449L236,458L71,363Z" fill="url(#l)" stroke="#435565" stroke-width="1.1"/>
+<path d="M236,449L401,354L401,363L236,458Z" fill="url(#r)" stroke="#435565" stroke-width="1.1"/>
+<path d="M236,259L401,354L236,449L71,354Z" fill="#1d2933" stroke="#78dacc" stroke-width="1.3"/>
+</g>
+</g>
+
+<g id="stack-labels">
+<path d="M401,354 L418,354" fill="none" stroke="#78dacc" stroke-width="1.6" opacity="0.85"/>
+<circle cx="401" cy="354" r="3.2" fill="#78dacc"/>
+<text x="424" y="360" font-size="17" fill="#78dacc">schema_version</text>
+<text x="604" y="360" font-size="18" text-anchor="end" fill="#7a91a0">1</text>
+<path d="M401,386 L418,386" fill="none" stroke="#2f404e" stroke-width="1.6" opacity="0.85"/>
+<circle cx="401" cy="386" r="3.2" fill="#c4d1dd"/>
+<text x="424" y="392" font-size="18" fill="#c4d1dd">scan</text>
+<text x="604" y="392" font-size="18" text-anchor="end" fill="#7a91a0">11</text>
+<path d="M401,418 L418,418" fill="none" stroke="#2f404e" stroke-width="1.6" opacity="0.85"/>
+<circle cx="401" cy="418" r="3.2" fill="#c4d1dd"/>
+<text x="424" y="424" font-size="18" fill="#c4d1dd">target</text>
+<text x="604" y="424" font-size="18" text-anchor="end" fill="#7a91a0">8</text>
+<path d="M401,450 L418,450" fill="none" stroke="#2f404e" stroke-width="1.6" opacity="0.85"/>
+<circle cx="401" cy="450" r="3.2" fill="#c4d1dd"/>
+<text x="424" y="456" font-size="17" fill="#c4d1dd">dependencies[]</text>
+<text x="604" y="456" font-size="18" text-anchor="end" fill="#7a91a0">6</text>
+<path d="M401,482 L418,482" fill="none" stroke="#2f404e" stroke-width="1.6" opacity="0.85"/>
+<circle cx="401" cy="482" r="3.2" fill="#c4d1dd"/>
+<text x="424" y="488" font-size="18" fill="#c4d1dd">coverage[]</text>
+<text x="604" y="488" font-size="18" text-anchor="end" fill="#7a91a0">7</text>
+<path d="M401,514 L418,514" fill="none" stroke="#2f404e" stroke-width="1.6" opacity="0.85"/>
+<circle cx="401" cy="514" r="3.2" fill="#c4d1dd"/>
+<text x="424" y="520" font-size="18" fill="#c4d1dd">assets[]</text>
+<text x="604" y="520" font-size="18" text-anchor="end" fill="#7a91a0">16</text>
+<path d="M401,546 L418,546" fill="none" stroke="#78dacc" stroke-width="1.6" opacity="0.85"/>
+<circle cx="401" cy="546" r="3.2" fill="#78dacc"/>
+<text x="424" y="552" font-size="18" fill="#78dacc">evidence[]</text>
+<text x="604" y="552" font-size="18" text-anchor="end" fill="#7a91a0">46</text>
+<path d="M401,578 L418,578" fill="none" stroke="#f0ba69" stroke-width="1.6" opacity="0.85"/>
+<circle cx="401" cy="578" r="3.2" fill="#f0ba69"/>
+<text x="424" y="584" font-size="18" fill="#f0ba69">findings[]</text>
+<text x="604" y="584" font-size="18" text-anchor="end" fill="#7a91a0">43</text>
+<path d="M401,610 L418,610" fill="none" stroke="#b8a2ff" stroke-width="1.6" opacity="0.85"/>
+<circle cx="401" cy="610" r="3.2" fill="#b8a2ff"/>
+<text x="424" y="616" font-size="18" fill="#b8a2ff">summary</text>
+<text x="604" y="616" font-size="18" text-anchor="end" fill="#7a91a0">17</text>
+<text x="424" y="300" font-size="15" fill="#546679">BRANCH</text>
+<text x="604" y="300" font-size="15" text-anchor="end" fill="#546679">FIELDS</text>
+</g>
+<g id="stack-legend">
+<text x="42" y="752" font-size="20" fill="#7a91a0">SEVEN OF NINE BRANCHES REQUIRED</text>
+<text class="copy" x="42" y="784" font-size="21" fill="#a3b5c7">An empty findings tuple satisfies the contract.</text>
+<text class="copy" x="42" y="810" font-size="21" fill="#a3b5c7">A missing findings key fails validation.</text>
+</g>
+
+<!-- Flow from the evidence plate into the three record panels -->
+
+<g id="panel-evidence">
+<rect x="612" y="238" width="628" height="124" rx="12" fill="url(#panel)" stroke="#78dacc" stroke-width="1.5"/>
+<text x="636" y="274" font-size="22" fill="#78dacc">evidence[]</text>
+<text class="copy" x="636" y="308" font-size="26" font-weight="700" fill="#eef6ff">What was observed</text>
+<text class="copy" x="636" y="340" font-size="20" fill="#a3b5c7">46 fields · 5 required · one record type for nine scanners</text>
+<text x="1216" y="286" font-size="44" text-anchor="end" fill="#78dacc">59</text>
+<text x="1216" y="314" font-size="18" text-anchor="end" fill="#7a91a0">RECORDS</text>
+</g>
+
+<g id="evidence-to-finding">
+<path d="M926,362 L926,392" fill="none" stroke="#576c7b" stroke-width="2"/>
+<path d="M920,386 L926,394 L932,386" fill="none" stroke="#f0ba69" stroke-width="2.4"/>
+<path d="M926,364 L926,392" fill="none" stroke="#f0ba69" stroke-width="9" class="packet" stroke-dasharray="8 40" opacity="0.2" style="--end:-96"/>
+<path d="M926,364 L926,392" fill="none" stroke="#f0ba69" stroke-width="3.5" class="packet" stroke-dasharray="8 40" opacity="0.95" style="--end:-96"/>
+<text x="946" y="386" font-size="19" fill="#f0ba69">evidence_ids[]</text>
+</g>
+
+<g id="panel-findings">
+<rect x="612" y="400" width="628" height="124" rx="12" fill="url(#panel)" stroke="#f0ba69" stroke-width="1.5"/>
+<text x="636" y="436" font-size="22" fill="#f0ba69">findings[]</text>
+<text class="copy" x="636" y="470" font-size="26" font-weight="700" fill="#eef6ff">What it means</text>
+<text class="copy" x="636" y="502" font-size="20" fill="#a3b5c7">43 fields · 10 required · every finding cites an observation</text>
+<text x="1216" y="448" font-size="44" text-anchor="end" fill="#f0ba69">17</text>
+<text x="1216" y="476" font-size="18" text-anchor="end" fill="#7a91a0">RECORDS</text>
+</g>
+
+<g id="asset-link">
+<path d="M636,528 L636,558" fill="none" stroke="#435565" stroke-width="1.6" stroke-dasharray="4 4"/>
+<path d="M630,552 L636,560 L642,552" fill="none" stroke="#435565" stroke-width="1.8"/>
+<text x="656" y="550" font-size="16" fill="#7a91a0">asset_id · carried by every evidence and finding row</text>
+</g>
+
+<g id="panel-assets">
+<rect x="612" y="562" width="300" height="124" rx="12" fill="url(#panel)" stroke="#435565" stroke-width="1.4"/>
+<text x="636" y="598" font-size="22" fill="#c4d1dd">assets[]</text>
+<text class="copy" x="636" y="630" font-size="24" font-weight="700" fill="#eef6ff">What was assessed</text>
+<text class="copy" x="636" y="662" font-size="20" fill="#a3b5c7">16 fields · 4 required</text>
+<text x="888" y="606" font-size="38" text-anchor="end" fill="#c4d1dd">1</text>
+</g>
+
+<g id="panel-coverage">
+<rect x="940" y="562" width="300" height="124" rx="12" fill="url(#panel)" stroke="#435565" stroke-width="1.4"/>
+<text x="964" y="598" font-size="22" fill="#c4d1dd">coverage[]</text>
+<text class="copy" x="964" y="630" font-size="24" font-weight="700" fill="#eef6ff">What was checked</text>
+<text class="copy" x="964" y="662" font-size="20" fill="#a3b5c7">7 fields · 3 partial in this run</text>
+<text x="1216" y="606" font-size="38" text-anchor="end" fill="#c4d1dd">7</text>
+</g>
+
+<g id="shared-columns">
+<rect x="612" y="712" width="628" height="76" rx="12" fill="#111b22" stroke="#2f404e" stroke-width="1.3"/>
+<text x="636" y="744" font-size="19" fill="#7a91a0">TEN COLUMNS APPEAR IN ALL THREE COLLECTIONS</text>
+<text x="636" y="772" font-size="16" fill="#a3b5c7">algorithm · primitive · protocol · oid · +6 more</text>
+</g>
+
+<g id="strap">
+<path d="M40,828 L406,828" fill="none" stroke="#2f404e" stroke-width="1.4"/>
+<path d="M874,828 L1240,828" fill="none" stroke="#2f404e" stroke-width="1.4"/>
+<text x="640" y="834" font-size="18" text-anchor="middle" fill="#f0ba69">86 RECORDS BECOME 2,617 VALUES</text>
+</g>
+
+<g id="projection-header">
+<text x="42" y="868" font-size="20" fill="#f0ba69">ONE SCAN, NINE RENDERINGS</text>
+<text class="copy" x="40" y="906" font-size="34" font-weight="700" fill="#eef6ff">Values each projection keeps, of 2,617 recorded</text>
+</g>
+
+<g id="bar-header">
+<text x="42" y="938" font-size="15" fill="#546679">FORMAT</text>
+<text x="250" y="938" font-size="15" fill="#546679">VALUES KEPT OF 2,617</text>
+<text x="986" y="938" font-size="15" fill="#546679">WHAT IT KEEPS</text>
+</g>
+<g id="bars" font-size="21">
+<g>
+<text x="42" y="968" fill="#78dacc">json</text>
+<rect x="250" y="952" width="600" height="20" rx="4" fill="url(#barteal)"/>
+<text x="866" y="968" fill="#eef6ff">2,617</text>
+<text class="copy" x="986" y="968" font-size="19" fill="#78dacc">reloads as a ScanResult</text>
+</g>
+<g>
+<text x="42" y="1002" fill="#78dacc">markdown</text>
+<rect x="250" y="986" width="600" height="20" rx="4" fill="url(#barteal)"/>
+<text x="866" y="1002" fill="#eef6ff">2,617</text>
+<text class="copy" x="986" y="1002" font-size="19" fill="#a3b5c7">readable archive</text>
+</g>
+<g>
+<text x="42" y="1036" fill="#c4d1dd">csv</text>
+<rect x="250" y="1020" width="527" height="20" rx="4" fill="url(#hatch)" stroke="#576c7b" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="793" y="1036" fill="#a3b5c7">≈2,300</text>
+<text class="copy" x="986" y="1036" font-size="19" fill="#7a91a0">upper bound · text match</text>
+</g>
+<g>
+<text x="42" y="1070" fill="#c4d1dd">jsonl</text>
+<rect x="250" y="1054" width="417" height="20" rx="4" fill="url(#bargrey)"/>
+<text x="683" y="1070" fill="#a3b5c7">1,820</text>
+<text class="copy" x="986" y="1070" font-size="19" fill="#7a91a0">155 of 192 paths whole</text>
+</g>
+<g>
+<text x="42" y="1104" fill="#c4d1dd">sarif</text>
+<rect x="250" y="1088" width="353" height="20" rx="4" fill="url(#bargrey)"/>
+<text x="619" y="1104" fill="#a3b5c7">1,538</text>
+<text class="copy" x="986" y="1104" font-size="19" fill="#7a91a0">keeps signature exposure whole</text>
+</g>
+<g>
+<text x="42" y="1138" fill="#c4d1dd">ocsf</text>
+<rect x="250" y="1122" width="341" height="20" rx="4" fill="url(#bargrey)"/>
+<text x="607" y="1138" fill="#a3b5c7">1,489</text>
+<text class="copy" x="986" y="1138" font-size="19" fill="#7a91a0">92 of 192 paths whole</text>
+</g>
+<g>
+<text x="42" y="1172" fill="#ff8c8d">nuclei</text>
+<rect x="250" y="1156" width="332" height="20" rx="4" fill="url(#barred)"/>
+<text x="598" y="1172" fill="#a3b5c7">1,446</text>
+<text class="copy" x="986" y="1172" font-size="19" fill="#ff8c8d">certificate PEM only</text>
+</g>
+<g>
+<text x="42" y="1206" fill="#c4d1dd">cbom</text>
+<rect x="250" y="1190" width="261" height="20" rx="4" fill="url(#bargrey)"/>
+<text x="527" y="1206" fill="#a3b5c7">1,140</text>
+<text class="copy" x="986" y="1206" font-size="19" fill="#7a91a0">the only asset graph</text>
+</g>
+<g>
+<text x="42" y="1240" fill="#c4d1dd">rich</text>
+<rect x="250" y="1224" width="253" height="20" rx="4" fill="url(#bargrey)"/>
+<text x="519" y="1240" fill="#a3b5c7">1,105</text>
+<text class="copy" x="986" y="1240" font-size="19" fill="#7a91a0">declares its own truncation</text>
+</g>
+</g>
+
+<g id="footer">
+<text x="42" y="1298" font-size="18" fill="#546679">MEASURED FROM ONE TLS SCAN RENDERED NINE WAYS IN A SINGLE RUN</text>
+<text x="1240" y="1298" font-size="18" text-anchor="end" fill="#546679">BREACHSAFE.IO</text>
+</g>
+</svg>
