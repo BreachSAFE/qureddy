@@ -34,7 +34,7 @@ A score tells you where to look. Open the [BadSSL PDF](../samples/tls/badssl.com
 | Task | Use | Guide |
 | --- | --- | --- |
 | Review a result in the terminal | Rich | [Read the assessment](quscore-usage.md#1-read-the-terminal-output) |
-| Share a readable summary | PDF, HTML or Markdown | [HTML and PDF options](../reference/cli/documents.md) · [Markdown reports](../concepts/markdown-output-architecture.md) |
+| Share a readable summary | PDF, HTML or Markdown | [HTML and PDF options](../reference/cli/documents.md) · [Markdown reports](../reference/cli/output.md) |
 | Keep the source evidence | JSON | [Inspect a scan in CI](ci.md#4-read-fields-with-jq) |
 | Inventory algorithms and certificates | CycloneDX CBOM | [Generate and validate a CBOM](cbom.md) |
 | Import findings into DefectDojo | Nuclei JSONL | [Create import files](sample-output.md#3-create-files-for-import) |

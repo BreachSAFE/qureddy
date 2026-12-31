@@ -168,7 +168,7 @@ See the [format reference](../reference/cli/output.md) for bundle options and th
 
 - **Missing certificate.** Check `evidence[].certificate` in the native
   JSON, then find its [CBOM component](../reference/cbom.md) and compare
-  the [two Markdown views](../concepts/markdown-output-architecture.md).
+  the [output projections](../architecture/report-publication.md#output-projections).
   When the bundle includes public PEM, [`evidence.csv`](../../src/qureddy/output/certificate_files.py)
   links each block in `certificate.pem` to its source observation.
 - **Missing DefectDojo finding.** Only findings generate Nuclei events.

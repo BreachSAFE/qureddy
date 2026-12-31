@@ -34,7 +34,7 @@ check that client’s connection record.
 | When can a compromised client expose AES-encrypted traffic? | [TLS paths, trust boundaries and packet evidence](why-hybrid-pq.md#2-where-confidentiality-fails) |
 | How do fallback paths affect a TLS result? | [Harvest now, decrypt later](hndl.md) and [hybrid key exchange](why-hybrid-pq.md) |
 | How does evidence become an assessment? | [Posture and status](posture-status-model.md) and [scoring methods](../reports/quscore-methods.md) |
-| How does a report preserve evidence? | [CBOM design](cbom-design.md) and [Markdown report design](markdown-output-architecture.md) |
+| How does a report preserve evidence? | [CBOM design](cbom-design.md) and [report publication](../architecture/report-publication.md) |
 
 ## From observation to decision
 
