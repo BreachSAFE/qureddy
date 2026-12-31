@@ -78,6 +78,7 @@ def record_bitcoin_chain(builder: Builder, facts: ChainFacts, script: str = "") 
 
     _record_key_publication(builder, facts, script)
     _record_ledger_counts(builder, facts)
+    _record_public_keys(builder, facts)
     _record_bitcoin_defects(builder, facts)
     _record_coverage(builder, facts)
 
@@ -184,8 +185,10 @@ def _record_ledger_counts(builder: Builder, facts: ChainFacts) -> None:
         builder.record(
             name, read(facts), lane="chain", source=source, observation=ObservationType.OBSERVED
         )
-    if not facts.reachable or facts.error:
-        return
+
+
+def _record_public_keys(builder: Builder, facts: ChainFacts) -> None:
+    """Attach observed public key bytes only after the ledger page succeeds."""
     for key in sorted(facts.public_keys):
         builder.record(
             "pubkey",

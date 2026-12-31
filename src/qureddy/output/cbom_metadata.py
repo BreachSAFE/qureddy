@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from itertools import chain
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
@@ -20,7 +21,7 @@ from qureddy.core.crypto_catalog.builtin import builtin_catalog
 from qureddy.core.pqc import pq_kem_category
 from qureddy.core.probe_models import OPENSSL_SUPPORT_FIELDS
 from qureddy.core.quscore import QuScoreResult, negotiated_pq_groups, path_protection
-from qureddy.core.registry_identifiers import RegistryIdentifier, format_registry_identifiers
+from qureddy.core.registry_identifiers import format_registry_identifiers
 from qureddy.output.cbom_assets import (
     ENDPOINT_REF,
     algorithm_ref,
@@ -41,8 +42,10 @@ if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
 
     from qureddy.core.models import (
+        Asset,
         Evidence,
         ExternalToolDependency,
+        Finding,
         OpenSSLDependency,
         ScanResult,
         ScanSummary,
@@ -103,6 +106,17 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
             Property(name="qureddy:scan.protocol_identifiers", value=identifier_context)
         )
     evidence_keys = _stable_evidence_keys(result)
+    _add_trust_observations(bom, result, evidence_keys)
+    _add_score_properties(bom, result, evidence_keys)
+    add_interpretation_properties(bom, result.summary)
+    _add_provenance_properties(bom, result)
+    _add_rollup_properties(bom, result.summary)
+    _add_coverage_properties(bom, result, reproducible=reproducible)
+    add_ike_probe_properties(bom, result, evidence_keys, reproducible=reproducible)
+
+
+def _add_trust_observations(bom: Bom, result: ScanResult, evidence_keys: dict[str, str]) -> None:
+    """Preserve independent TLS and signature observations, even on ungraded scans."""
     if result.scan.scanner_name == "tls":
         for key, field in tls_trust(result).items():
             value = evidence_keys[field] if key == "source" else field
@@ -114,6 +128,10 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
         ]
         value = json.dumps(rows, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
         bom.metadata.properties.add(Property(name="qureddy:scan.signature_exposure", value=value))
+
+
+def _add_score_properties(bom: Bom, result: ScanResult, evidence_keys: dict[str, str]) -> None:
+    """Map factor sources to the same stable evidence IDs as the inventory."""
     # Direct DNS already carries source IDs in qureddy:dns.policy_factors.
     score = result.summary.quscore
     if score and score.scope != "dns" and score.factors:
@@ -125,11 +143,6 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
         bom.metadata.properties.add(Property(name="qureddy:scan.quscore_factors", value=value))
     if isinstance(score, QuScoreResult):
         _add_tls_details(bom, result, score, evidence_keys)
-    add_interpretation_properties(bom, result.summary)
-    _add_provenance_properties(bom, result)
-    _add_rollup_properties(bom, result.summary)
-    _add_coverage_properties(bom, result, reproducible=reproducible)
-    add_ike_probe_properties(bom, result, evidence_keys, reproducible=reproducible)
 
 
 def _add_tls_details(
@@ -170,25 +183,15 @@ def _nist_category_properties(summary: ScanSummary) -> tuple[Property, ...]:
 
 def _scan_identifier_context(result: ScanResult) -> str:
     """Return one deterministic rollup of identifiers preserved in this scan."""
+    items: chain[Asset | Evidence | Finding] = chain(
+        result.assets, result.evidence, result.findings
+    )
     identifiers = {
-        (identifier.namespace, identifier.value, identifier.case_sensitive)
-        for item in result.assets
+        (identifier.namespace, identifier.value, identifier.case_sensitive): identifier
+        for item in items
         for identifier in item.protocol_identifiers
     }
-    identifiers.update(
-        (identifier.namespace, identifier.value, identifier.case_sensitive)
-        for item in result.evidence
-        for identifier in item.protocol_identifiers
-    )
-    identifiers.update(
-        (identifier.namespace, identifier.value, identifier.case_sensitive)
-        for item in result.findings
-        for identifier in item.protocol_identifiers
-    )
-    return format_registry_identifiers(
-        RegistryIdentifier(namespace=namespace, value=value, case_sensitive=case_sensitive)
-        for namespace, value, case_sensitive in sorted(identifiers)
-    )
+    return format_registry_identifiers(identifiers[key] for key in sorted(identifiers))
 
 
 def _add_provenance_properties(bom: Bom, result: ScanResult) -> None:
@@ -301,12 +304,7 @@ def evidence_occurrences(
     evidence_keys = _stable_evidence_keys(result)
     for evidence in result.evidence:
         name = _occurrence_name(result, evidence, component_refs)
-        if name:
-            ref = _occurrence_subject_ref(evidence, name)
-        elif evidence.protocol_version:
-            ref = protocol_ref(evidence.protocol, evidence.protocol_version)
-        else:
-            ref = ENDPOINT_REF
+        ref = _occurrence_subject_ref(evidence, name)
         fields = _provenance_fields(
             evidence, name, evidence_key=evidence_keys[evidence.id], reproducible=reproducible
         )
@@ -335,6 +333,10 @@ def _occurrence_name(
     # A NOTIFY names an endpoint response. No algorithm component owns it.
     if evidence.protocol == "ike" and evidence.algorithm:
         return None if evidence.evidence_type == "ike.notify" else evidence.algorithm
+    return _transport_component(evidence, component_refs)
+
+
+def _transport_component(evidence: Evidence, component_refs: set[str]) -> str | None:
     name = evidence.negotiated_group or evidence.cipher_suite
     # A decomposed suite belongs to the protocol. Opaque suites keep their own component.
     if (
@@ -348,8 +350,12 @@ def _occurrence_name(
     return name
 
 
-def _occurrence_subject_ref(evidence: Evidence, name: str) -> str:
+def _occurrence_subject_ref(evidence: Evidence, name: str | None) -> str:
     """Return the emitted component ref for an evidence subject."""
+    if not name:
+        if evidence.protocol_version:
+            return protocol_ref(evidence.protocol, evidence.protocol_version)
+        return ENDPOINT_REF
     if evidence.evidence_type == "ssh.compression":
         return ssh_compression_ref(name)
     return algorithm_ref(name)
@@ -426,6 +432,13 @@ def _probe_context_fields(evidence: Evidence) -> list[tuple[str, str]]:
         fields.append(("expected", evidence.expected_group))
     if evidence.protocol_identifiers:
         fields.append(("protocol_identifiers", _identifier_context(evidence)))
+    fields.extend(_notify_fields(evidence))
+    return fields
+
+
+def _notify_fields(evidence: Evidence) -> list[tuple[str, str]]:
+    """Keep the notify name and wire code together on endpoint responses."""
+    fields: list[tuple[str, str]] = []
     if evidence.evidence_type == "ike.notify" and evidence.algorithm:
         fields.append(("notify", evidence.algorithm))
         if evidence.ike_notify_code is not None:

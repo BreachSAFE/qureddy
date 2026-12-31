@@ -19,10 +19,7 @@ if TYPE_CHECKING:
 def email_outcome_hash(finding: Finding, assets: tuple[Asset, ...]) -> str | None:
     """Distinguish conclusions in importers which discard custom metadata."""
     if (
-        finding.dkim
-        or finding.dmarc_request
-        or finding.dmarc_alternatives
-        or finding.postmaster
+        any((finding.dkim, finding.dmarc_request, finding.dmarc_alternatives, finding.postmaster))
         or finding.protocol == "dns"
         # Same-host batch imports lose the child asset unless its hash is part of the key.
         or (finding.protocol == "email" and is_delivery_child(finding, assets))

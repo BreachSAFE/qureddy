@@ -280,12 +280,17 @@ def assessment_headline(result: ScanResult, protection: str) -> str:
     return f"{protection} Domain readiness is unknown."
 
 
+def _smtp_reasons(result: ScanResult) -> Iterator[str]:
+    """Only direct SMTP targets supply transport coverage reasons."""
+    if result.target.port is not None:
+        yield from (c.reason for c in result.coverage if c.collector == "SMTP" and c.reason)
+
+
 def observed_email_facts(result: ScanResult) -> tuple[str, ...]:
     """Preserve the source and scope of each fact, including coverage without findings."""
     assessments = result.dkim_by_evidence()
     facts = list(_domain_facts(result))
-    if result.target.port is not None:
-        facts.extend(c.reason for c in result.coverage if c.collector == "SMTP" and c.reason)
+    facts.extend(_smtp_reasons(result))
     # DNS coverage already reports a missing session for a single message.
     report_missing = not facts or len(result.assets) > 1
     for item in result.evidence:

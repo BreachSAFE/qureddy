@@ -86,6 +86,16 @@ def _terms(terms: list[str]) -> tuple[str, bool, bool]:
     return fallback, "redirect" in modifiers, broad_pass
 
 
+def _all_result(fallback: str) -> tuple[str, str]:
+    """Describe an explicit all mechanism independently of redirect."""
+    meaning = {"-": "fail", "+": "pass", "~": "softfail", "?": "neutral"}[fallback[0]]
+    status = "observed" if fallback == "-all" else "review"
+    return (
+        status,
+        f"Published SPF fallback {fallback} ({meaning}). Sender evaluation unavailable.",
+    )
+
+
 def _fallback(policy: str) -> tuple[str, str]:
     if not policy.isascii() or not policy.isprintable():
         return "invalid", "SPF requires printable US-ASCII."
@@ -93,12 +103,7 @@ def _fallback(policy: str) -> tuple[str, str]:
     if broad_pass:
         return "broad_pass", rule_text(SPF_CATCH_ALL_RULE, "description")
     if fallback:
-        meaning = {"-": "fail", "+": "pass", "~": "softfail", "?": "neutral"}[fallback[0]]
-        status = "observed" if fallback == "-all" else "review"
-        return (
-            status,
-            f"Published SPF fallback {fallback} ({meaning}). Sender evaluation unavailable.",
-        )
+        return _all_result(fallback)
     if redirect:
         # RFC 7208 §6.1 requires the target policy to resolve this fallback.
         return (

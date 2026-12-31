@@ -188,6 +188,21 @@ def _document_inventory(
     return data
 
 
+def _bundle_destination(
+    output_format: FormatSelection, output_dir: Path | None
+) -> tuple[SelectedFiles, Path]:
+    """Resolve the selected file set and its directory before rendering any bytes."""
+    selection = (
+        output_format
+        if isinstance(output_format, SelectedFiles)
+        else SelectedFiles((output_format,), None)
+    )
+    directory = output_dir or selection.directory
+    if directory is None:
+        _fail("missing output directory", EXIT_USAGE)
+    return selection, directory
+
+
 def _render_bundle(
     result: ScanResult,
     output_dir: Path | None,
@@ -201,14 +216,7 @@ def _render_bundle(
     min_severity: Severity | None = None,
 ) -> None:
     """Only --output-dir includes the standard bundle and owns its manifest."""
-    selection = (
-        output_format
-        if isinstance(output_format, SelectedFiles)
-        else SelectedFiles((output_format,), None)
-    )
-    directory = output_dir or selection.directory
-    if directory is None:
-        _fail("missing output directory", EXIT_USAGE)
+    selection, directory = _bundle_destination(output_format, output_dir)
     files: dict[str, bytes] = {}
     if output_dir is not None:
         core = _render_projection_files(result, reproducible=reproducible, compact=compact)

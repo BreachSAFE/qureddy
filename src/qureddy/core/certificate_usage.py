@@ -64,16 +64,22 @@ def _permitted(oid: str) -> frozenset[str]:
     return _ALLOWED.get(oid, frozenset())
 
 
+def _signing_constraints(cert: CertificateDetails) -> str | None:
+    """A key permitted to sign certificates requires a critical CA assertion."""
+    if cert.is_ca is not True:
+        return "keyCertSign requires Basic Constraints CA=true."
+    if cert.basic_constraints_critical is False:
+        return "A certificate-signing CA requires critical Basic Constraints."
+    return None
+
+
 def _ca_conflict(cert: CertificateDetails, bits: frozenset[str]) -> str | None:
     """Check issuer permissions under RFC 5280 §4.2.1.9 and RFC 9295 §3."""
     if "keyCertSign" in bits:
-        if cert.is_ca is not True:
-            return "keyCertSign requires Basic Constraints CA=true."
-        if cert.basic_constraints_critical is False:
-            return "A certificate-signing CA requires critical Basic Constraints."
-    if cert.path_length_constraint is not None and (not cert.is_ca or "keyCertSign" not in bits):
+        return _signing_constraints(cert)
+    if cert.path_length_constraint is not None:
         return "pathLenConstraint requires a CA permitted to sign certificates."
-    if cert.is_ca and cert.public_key_oid in _EDDSA and bits and "keyCertSign" not in bits:
+    if cert.is_ca and cert.public_key_oid in _EDDSA and bits:
         return "An EdDSA CA with keyUsage requires keyCertSign."
     return None
 
@@ -84,22 +90,38 @@ def _conflict(cert: CertificateDetails, bits: frozenset[str]) -> str | None:
         return "The keyUsage extension has no asserted bits."
     if cert.extended_key_usage == ():
         return "The extendedKeyUsage extension is empty."
-    if bits & {"encipherOnly", "decipherOnly"} and "keyAgreement" not in bits:
+    return _direction_conflict(bits) or _pss_conflict(cert, bits) or _ca_conflict(cert, bits)
+
+
+def _direction_conflict(bits: frozenset[str]) -> str | None:
+    directions = bits & {"encipherOnly", "decipherOnly"}
+    if directions and "keyAgreement" not in bits:
         return "A key agreement direction requires keyAgreement."
-    if {"encipherOnly", "decipherOnly"} <= bits:
+    if directions == {"encipherOnly", "decipherOnly"}:
         return "The two key agreement directions conflict."
+    return None
+
+
+def _pss_conflict(cert: CertificateDetails, bits: frozenset[str]) -> str | None:
     pss = cert.public_key_oid == PublicKeyAlgorithmOID.RSASSA_PSS.dotted_string
     if pss and bits and not cert.is_ca and not bits & _SIGN:
         return "An RSA-PSS end entity requires digitalSignature or nonRepudiation."
-    return _ca_conflict(cert, bits)
+    return None
 
 
 def _purpose(oid: str, bits: frozenset[str]) -> str:
     """Describe the effective role, keeping KEM encapsulation distinct from signing."""
     if oid in ML_KEM_LEVELS:
         return "Key encapsulation"
-    if "keyCertSign" in bits or bits == {"cRLSign"}:
-        return "Certificate signing" if "keyCertSign" in bits else "CRL signing"
+    if "keyCertSign" in bits:
+        return "Certificate signing"
+    if bits == {"cRLSign"}:
+        return "CRL signing"
+    return _subject_purpose(bits)
+
+
+def _subject_purpose(bits: frozenset[str]) -> str:
+    """Describe the ordinary uses left after checking CA and KEM roles."""
     if bits & _AGREE:
         return "Signing or key agreement" if bits & _SIGNING else "Key agreement"
     if bits & _ENCRYPT:
@@ -109,19 +131,31 @@ def _purpose(oid: str, bits: frozenset[str]) -> str:
     return "Signing" if bits & _SIGNING else "Unknown"
 
 
+def _compatible_bits(eku: tuple[str, ...], bits: frozenset[str]) -> frozenset[str]:
+    """RFC 5280 permits a use shared by keyUsage and any recognized extended purpose."""
+    return bits.intersection(bit for name in eku for bit in _EKU_BITS.get(name, ()))
+
+
 def _extended(cert: CertificateDetails, oid: str, bits: frozenset[str]) -> tuple[str, str, str]:
     """Unknown private EKUs cannot prove an incompatibility or earn usage credit."""
-    purpose = _purpose(oid, bits)
     eku = cert.extended_key_usage
     if not eku or ExtendedKeyUsageOID.ANY_EXTENDED_KEY_USAGE.dotted_string in eku:
         detail = "No keyUsage restriction." if cert.key_usage is None else "Compatible key usage."
-        return purpose, "pass", detail
+        return _purpose(oid, bits), "pass", detail
+    return _restricted_purpose(oid, bits, eku)
+
+
+def _restricted_purpose(
+    oid: str, bits: frozenset[str], eku: tuple[str, ...]
+) -> tuple[str, str, str]:
+    """Apply explicit EKU constraints only to the subject uses we can verify."""
+    purpose = _purpose(oid, bits)
     if "keyCertSign" in bits:
         return purpose, "unknown", "CA extended purposes require a certification path."
-    compatible = frozenset(bit for name in eku for bit in _EKU_BITS.get(name, ()) if bit in bits)
+    compatible = _compatible_bits(eku, bits)
     if compatible:
         return _purpose(oid, compatible), "pass", "A compatible extended purpose is present."
-    if any(name not in _EKU_BITS for name in eku):
+    if set(eku) - _EKU_BITS.keys():
         return purpose, "unknown", "Unrecognized extended purpose."
     return purpose, "fail", "No extended purpose matches the permitted subject key uses."
 
@@ -140,8 +174,10 @@ def usage_assessment(cert: CertificateDetails) -> tuple[str, str, str]:
         return purpose, "fail", error
     if not allowed:
         return "Unknown", "unknown", "Unrecognized subject key algorithm."
-    if prohibited := bits - allowed:
+    if cert.key_usage is None:
+        if cert.is_ca:
+            return purpose, "unknown", "CA signing permission requires explicit keyUsage."
+        bits = ordinary
+    elif prohibited := bits - allowed:
         return purpose, "fail", f"Subject key cannot use {', '.join(sorted(prohibited))}."
-    if cert.is_ca and cert.key_usage is None:
-        return purpose, "unknown", "CA signing permission requires explicit keyUsage."
-    return _extended(cert, oid, bits if cert.key_usage is not None else ordinary)
+    return _extended(cert, oid, bits)

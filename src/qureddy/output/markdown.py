@@ -98,6 +98,13 @@ def _path_for_key(prefix: str, key: str) -> str:
     return f"{prefix}.{component}" if prefix else component
 
 
+def _validate_cbom_pem(item: JsonValue) -> None:
+    # A raw CBOM mapping does not carry the typed certificate's validation.
+    if not isinstance(item, str):
+        raise TypeError("expected a certificate PEM string")
+    parse_public_certificate(item)
+
+
 def _write_mapping(stream: IO[str], value: Mapping[str, JsonValue], prefix: str = "") -> None:
     """Flatten mappings and sequences into deterministic field/value bullets."""
     for key, item in value.items():
@@ -106,10 +113,7 @@ def _write_mapping(stream: IO[str], value: Mapping[str, JsonValue], prefix: str 
         path = _path_for_key(prefix, key)
         cbom_pem = key == "value" and value.get("name") == CERTIFICATE_PEM_PROPERTY
         if cbom_pem:
-            # A raw CBOM mapping does not carry the typed certificate's validation.
-            if not isinstance(item, str):
-                raise TypeError("expected a certificate PEM string")
-            parse_public_certificate(item)
+            _validate_cbom_pem(item)
         if isinstance(item, str) and (path == "certificate.pem" or cbom_pem):
             stream.write(f"- {path}:\n\n```pem\n{item.rstrip('\r\n')}\n```\n\n")
         else:

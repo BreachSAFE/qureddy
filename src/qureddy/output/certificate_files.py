@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""One ordered traversal of validated certificate evidence supplies both sidecars."""
+"""Wire-ordered certificate evidence → matching PEM blocks and CSV rows."""
 
 from __future__ import annotations
 
@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING
 from qureddy.output.index import in_wire_order
 
 if TYPE_CHECKING:
-    from qureddy.core.models import ScanResult
+    from qureddy.core.certificate import CertificateDetails
+    from qureddy.core.models import Evidence, ScanResult
 
 _PEM = "certificate.pem"
 _CSV = "evidence.csv"
@@ -30,6 +31,23 @@ _COLUMNS = (
 )
 
 
+def _certificate_row(
+    scan_id: str, item: Evidence, cert: CertificateDetails
+) -> tuple[str | int | None, ...]:
+    """Keep CSV column order aligned with the occurrence and its wire position."""
+    return (
+        scan_id,
+        item.asset_id,
+        item.id,
+        cert.source_id,
+        cert.chain.wire_index if cert.chain else None,
+        cert.sha256_fingerprint,
+        cert.public_key_sha256,
+        cert.authority_key_identifier,
+        cert.pem,
+    )
+
+
 def certificate_artifacts(result: ScanResult) -> dict[str, str]:
     """Preserve each public occurrence, even when several share the same fingerprint."""
     pem = io.StringIO()
@@ -40,19 +58,7 @@ def certificate_artifacts(result: ScanResult) -> dict[str, str]:
         cert = item.certificate
         if cert and cert.pem:
             pem.write(cert.pem + "\n")
-            writer.writerow(
-                (
-                    result.scan.scan_id,
-                    item.asset_id,
-                    item.id,
-                    cert.source_id,
-                    cert.chain.wire_index if cert.chain else None,
-                    cert.sha256_fingerprint,
-                    cert.public_key_sha256,
-                    cert.authority_key_identifier,
-                    cert.pem,
-                )
-            )
+            writer.writerow(_certificate_row(result.scan.scan_id, item, cert))
     if not pem.tell():
         return {}
     return {_PEM: pem.getvalue(), _CSV: stream.getvalue()}

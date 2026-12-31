@@ -11,16 +11,22 @@ from pydantic import BaseModel, ConfigDict, computed_field
 
 from qureddy.core._quscore_evidence import attributable as _attributable
 from qureddy.core._quscore_evidence import (
+    classical_legacy,
     classical_tls13,
     complete_tls13,
     endpoint_leaf,
+    exposure_candidate,
     fallback_factor,
     issuer_points,
+    legacy_accepted,
+    offered_legacy_cipher,
+    rejected_control,
     selected_path,
+    standalone_tls,
+    tls_observation,
 )
 from qureddy.core._quscore_evidence import path_protection as path_protection  # noqa: PLC0414
 from qureddy.core._quscore_tables import (
-    PROTOCOL_POINTS,
     TLS13_SUITES,
     TLS_DEPRECATED_PENALTY,
     TLS_KEX_PENALTY,
@@ -30,7 +36,6 @@ from qureddy.core._quscore_tables import (
 from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.ciphers import weak_cipher_family
 from qureddy.core.pqc import is_pq_kem
-from qureddy.core.protocol_identifiers import tls_group_name
 from qureddy.core.quscore_factors import ScoreCategory as ScoreCategory  # noqa: PLC0414 -- score API
 from qureddy.core.quscore_factors import ScoreFactor as ScoreFactor  # noqa: PLC0414 -- score API
 from qureddy.core.quscore_factors import group_name
@@ -203,15 +208,6 @@ def _confirmed_rejections(checks: Sequence[Evidence]) -> bool:
     ) == len(observations)
 
 
-def _legacy_accepted(row: Evidence) -> bool:
-    """One positive observation outweighs contradictory rejection records."""
-    return row.protocol_version not in (None, "TLSv1.3") and row.observation_type in {
-        ObservationType.OFFERED,
-        ObservationType.NEGOTIATED,
-        ObservationType.OBSERVED,
-    }
-
-
 def tls_fallback(
     evidence: Sequence[Evidence], findings: Sequence[Finding]
 ) -> tuple[AxisStatus, str | None, str | None]:
@@ -225,24 +221,23 @@ def tls_fallback(
     control = None
     legacy = None
     for row in evidence:
-        if row.protocol != "tls" or row.email is not None or not _attributable(row):
+        if not tls_observation(row):
             continue
-        if (
-            _legacy_accepted(row)
-            and row.protocol_version in PROTOCOL_POINTS
-            and path_protection(row) == "Classical"
-        ):
+        if classical_legacy(row):
             return AxisStatus.ACTION_NEEDED, row.negotiated_group, row.id
-        if row.evidence_type == "tls.legacy.cipher" and row.cipher_suite and _legacy_accepted(row):
-            legacy = legacy or row
-        if (
-            row.probe_role is ProbeRole.CLASSICAL_CONTROL
-            and row.observation_type is ObservationType.NOT_OFFERED
-            and (group := tls_group_name(row.expected_group or ""))
-        ):
-            control = (group_name(group), row.id)
+        if legacy is None and offered_legacy_cipher(row):
+            legacy = row
+        if rejected := rejected_control(row):
+            control = rejected
     if legacy:
         return AxisStatus.ACTION_NEEDED, legacy.protocol_version, legacy.id
+    return _rejection_status(control, findings)
+
+
+def _rejection_status(
+    control: tuple[str, str] | None, findings: Sequence[Finding]
+) -> tuple[AxisStatus, str | None, str | None]:
+    """A recorded rejection can support the axis even when the control group is absent."""
     if control:
         return AxisStatus.ACCEPTABLE, *control
     if any(f.finding_type == "tls.kex.classical_control_rejected" for f in findings):
@@ -257,7 +252,7 @@ def legacy_versions_rejected(session: Evidence, rows: Sequence[Evidence]) -> boo
     checks: list[Evidence] = []
     gaps: list[Evidence] = []
     for row in rows:
-        if _legacy_accepted(row):
+        if legacy_accepted(row):
             return False
         if row.evidence_type != "tls.legacy.protocol":
             continue
@@ -322,9 +317,7 @@ def negotiated_pq_groups(rows: Sequence[Evidence]) -> dict[str, Evidence]:
     groups: dict[str, Evidence] = {}
     for row in rows:
         if (
-            row.protocol == "tls"
-            and row.email is None
-            and _attributable(row)
+            tls_observation(row)
             and row.observation_type is ObservationType.NEGOTIATED
             and row.negotiated_group
             and is_pq_kem(row.negotiated_group)
@@ -352,32 +345,31 @@ def _inventory(
     return tuple(sorted(groups)), tuple(sorted(protocols)), tuple(sorted(weak))
 
 
+def _add_cipher_exposure(
+    sources: dict[ScoreCategory, tuple[str, str]], row: Evidence, cipher: str
+) -> None:
+    """Bind weakness and key exchange penalties to the first eligible cipher observation."""
+    name, identifiers = cipher_suite_identity(cipher)
+    if identifiers and (family := weak_cipher_family(name)):
+        label = "Triple DES" if family == "3DES" else family
+        sources.setdefault(ScoreCategory.CIPHER, (f"{label} accepted", row.id))
+    if row.protocol_version == "TLSv1.2" and (policy := tls12_key_exchange_policy(name)):
+        sources.setdefault(
+            ScoreCategory.PQ_KEX, (f"TLS 1.2 {policy.construction} accepted", row.id)
+        )
+
+
 def _exposure_sources(rows: Sequence[Evidence]) -> dict[ScoreCategory, tuple[str, str]]:
     """One stable supporting observation per category, independent of sweep order."""
     sources: dict[ScoreCategory, tuple[str, str]] = {}
     for row in sorted(rows, key=lambda item: item.id):
-        if row.protocol != "tls" or row.email is not None or not _attributable(row):
-            continue
-        if row.protocol_version not in PROTOCOL_POINTS or not _legacy_accepted(row):
-            continue
-        if (row.evidence_type, row.observation_type) not in {
-            ("tls.legacy.protocol", ObservationType.OFFERED),
-            ("tls.legacy.cipher", ObservationType.OFFERED),
-            ("tls.negotiation", ObservationType.NEGOTIATED),
-        }:
+        if not exposure_candidate(row):
             continue
         if row.protocol_version in {"TLSv1", "TLSv1.1", "SSLv3"}:
             sources.setdefault(ScoreCategory.PROTOCOL, ("Deprecated TLS accepted", row.id))
         if row.evidence_type == "tls.legacy.protocol" or not row.cipher_suite:
             continue
-        name, identifiers = cipher_suite_identity(row.cipher_suite)
-        if identifiers and (family := weak_cipher_family(name)):
-            label = "Triple DES" if family == "3DES" else family
-            sources.setdefault(ScoreCategory.CIPHER, (f"{label} accepted", row.id))
-        if row.protocol_version == "TLSv1.2" and (policy := tls12_key_exchange_policy(name)):
-            sources.setdefault(
-                ScoreCategory.PQ_KEX, (f"TLS 1.2 {policy.construction} accepted", row.id)
-            )
+        _add_cipher_exposure(sources, row, row.cipher_suite)
     return sources
 
 
@@ -410,7 +402,7 @@ def apply_tls_exposure(
 
 def calculate_quscore(evidence: Sequence[Evidence]) -> QuScoreResult | None:
     """Use canonical evidence IDs for scoring, strict replay and every export."""
-    rows = [row for row in evidence if row.protocol == "tls" and row.email is None]
+    rows = [row for row in evidence if standalone_tls(row)]
     if len({row.asset_id for row in rows}) != 1 or not (path := selected_path(rows)):
         return None
     row, factors = path

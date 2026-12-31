@@ -24,42 +24,51 @@ INPUT_HINT = "pipe a message to stdin or supply a file path such as ./NAME, mail
 
 
 # RFC 8314 §3.3. An explicit scheme chooses the connection mode even on a custom port.
-_IMPLICIT_PORT = 465
-_SUBMISSION_PORT = 587
+_SMTP_PORTS = {"smtp": 587, "smtps": 465}
 _SMTP_AUTHORITY = re.compile(r"(\[[a-fA-F0-9:.]+\]|[a-zA-Z0-9.-]+)(?::([0-9]{1,5}))?")
 _BAD_SMTP = "expected a mail server as HOST:PORT, smtp://HOST or smtps://HOST"
 
 
-def smtp_target(value: str) -> ScanTarget | None:
-    """Only a bare host and port or an explicit SMTP authority selects a connection."""
+def _smtp_authority(value: str) -> tuple[str, str] | None:
+    """Route files, mailboxes and non-SMTP schemes back to input detection."""
     prefix, marker, authority = value.partition("://")
-    scheme = prefix.lower() if marker else ""
-    if marker and scheme not in {"smtp", "smtps"}:
+    if marker:
+        scheme = prefix.lower()
+        return (scheme, authority) if scheme in _SMTP_PORTS else None
+    if ":" not in value or "/" in value or "@" in value or Path(value).is_file():
         return None
-    if not marker:
-        if ":" not in value or "/" in value or "@" in value or Path(value).is_file():
-            return None
-        authority = value
+    return "", value
+
+
+def _smtp_endpoint(scheme: str, authority: str) -> ScanTarget:
+    """Validate the host and port without exposing a malformed authority."""
     match = _SMTP_AUTHORITY.fullmatch(authority)
     if not match or not (scheme or match[2]):
         raise TargetParseError(_BAD_SMTP)
-    default = _IMPLICIT_PORT if scheme == "smtps" else _SUBMISSION_PORT
     try:
         host = match[1].lower()
         if host.startswith("["):
             host = f"[{IPv6Address(host[1:-1])}]"
-        endpoint = parse_target(f"{host}:{match[2] or default}")
+        return parse_target(f"{host}:{match[2] or _SMTP_PORTS[scheme]}")
     except TargetParseError, ValueError:
         raise TargetParseError(_BAD_SMTP) from None
-    implicit = scheme == "smtps" or (not scheme and endpoint.port == _IMPLICIT_PORT)
-    protocol = "smtps" if implicit else "smtp"
+
+
+def smtp_target(value: str) -> ScanTarget | None:
+    """Only a bare host and port or an explicit SMTP authority selects a connection."""
+    parsed = _smtp_authority(value)
+    if parsed is None:
+        return None
+    scheme, authority = parsed
+    endpoint = _smtp_endpoint(scheme, authority)
+    protocol = scheme or ("smtps" if endpoint.port == _SMTP_PORTS["smtps"] else "smtp")
     return ScanTarget(
         original_input=value,
         host=endpoint.host,
         port=endpoint.port,
         sni=endpoint.sni,
         scheme="email",
-        starttls_mode=None if implicit else StartTLSMode.SMTP,
+        starttls_mode=None if protocol == "smtps" else StartTLSMode.SMTP,
         locator=protocol + endpoint.locator.removeprefix("tls"),
     )
 
@@ -88,16 +97,21 @@ def _domain(target: str) -> str:
     return target
 
 
+def _is_message_path(file: Path, target: str) -> bool:
+    """Recognize explicit paths without probing the filesystem."""
+    # A slash is legal in a mailbox local part (RFC 5322 §3.2.3). Only an
+    # explicit path overrides a valid mailbox. Path normalizes away a leading ./.
+    if file.anchor or target.startswith(("./", "../")):
+        return True
+    return "@" not in target and (file.name != target or file.suffix.lower() in {".eml", ".json"})
+
+
 def _standalone_target(target: str) -> tuple[str | None, Path | None]:
     """Distinguish a path from an expected identity when no source was specified."""
     if host := domain_from_origin(target):
         return host, None
     file = Path(target)
-    # A slash is legal in a mailbox local part (RFC 5322 §3.2.3). Only an
-    # explicit path overrides a valid mailbox. Path normalizes away a leading ./.
-    if file.anchor or target.startswith(("./", "../")):
-        return None, file
-    if "@" not in target and (file.name != target or file.suffix.lower() in {".eml", ".json"}):
+    if _is_message_path(file, target):
         return None, file
     # A local receipt must never replace a domain-bound message on stdin (#1619).
     # Only unambiguous filenames such as "saved mail" need an existence check.

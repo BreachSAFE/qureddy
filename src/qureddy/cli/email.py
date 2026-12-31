@@ -161,6 +161,14 @@ def _domain_result(domain: str, key: Path | None, *, offline: bool) -> ScanResul
     return _live_input(domain, inbox) if inbox else check_publisher(domain)
 
 
+def _validate_smtp_inputs(
+    source: Path | None, key: Path | None, inbox: str | None, *, offline: bool
+) -> None:
+    """Reject competing sources before opening any SMTP connection."""
+    if offline or key or inbox is not None or source or _has_redirected_input():
+        _fail("SMTP requires a server alone, without offline or message inputs", EXIT_USAGE)
+
+
 def _import_input(
     target: str,
     source: Path | None,
@@ -173,8 +181,7 @@ def _import_input(
     """Keep untrusted mail and local parts out of every failure diagnostic."""
     try:
         if endpoint := smtp_target(target):
-            if offline or key or inbox is not None or source or _has_redirected_input():
-                _fail("SMTP requires a server alone, without offline or message inputs", EXIT_USAGE)
+            _validate_smtp_inputs(source, key, inbox, offline=offline)
             return check_submission(endpoint), ()
         domain, path = resolve_input(target, source)
         bare = domain if _bare_domain(path, source) else None

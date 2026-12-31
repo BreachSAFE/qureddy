@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
     from qureddy.core.dns import DNSObservation
-    from qureddy.core.dns_inventory import InventoryQuestion
+    from qureddy.core.dns_inventory import DNSKeyDetail, InventoryQuestion
 
 # IANA DNSSEC mnemonics mapped to names accepted by the shared signature classifier.
 # The original number and mnemonic stay on the observation.
@@ -85,6 +85,23 @@ _ZONE = 0x0100
 _REVOKE = 0x0080
 
 
+def _eligible_child_keys(
+    answers: Mapping[InventoryQuestion, DNSObservation],
+) -> tuple[DNSKeyDetail, ...]:
+    """Require the entire child set to contain published, unrevoked zone keys."""
+    child = answers["CDNSKEY"].keys
+    if not child or not set(child).issubset(answers["DNSKEY"].keys):
+        return ()
+    if any(key.flags & (_ZONE | _REVOKE) != _ZONE for key in child):
+        return ()
+    return child
+
+
+def _ds_identities(row: DNSObservation) -> set[tuple[int, int, str]]:
+    """Use identical fields to compare the child signal and the parent delegation."""
+    return {(ds.key_tag, ds.algorithm, ds.digest) for ds in row.delegations}
+
+
 def compare_delegation(
     answers: Mapping[InventoryQuestion, DNSObservation],
 ) -> DelegationState | None:
@@ -93,23 +110,19 @@ def compare_delegation(
     One resolver observes one view of a rollover. RFC 9975 requires a parent to
     establish consistency across authorities before acting on these signals.
     """
-    child = answers["CDNSKEY"].keys
-    if (
-        not child
-        or not set(child).issubset(answers["DNSKEY"].keys)
-        or any(not k.flags & _ZONE or k.flags & _REVOKE for k in child)
-    ):
+    child = _eligible_child_keys(answers)
+    if not child:
         return None
     parent = answers["DS"]
-    cds = answers["CDS"].delegations
-    if any(d.digest_type != _SHA256 for d in (*cds, *parent.delegations)):
+    cds = answers["CDS"]
+    if any(d.digest_type != _SHA256 for d in (*cds.delegations, *parent.delegations)):
         return None
     expected = {(k.key_tag, k.algorithm, k.ds_sha256) for k in child}
-    if expected != {(d.key_tag, d.algorithm, d.digest) for d in cds}:
+    if expected != _ds_identities(cds):
         return None
     if not parent.delegations:
         return "parent_missing" if parent.status == "nodata" else None
-    published = {(d.key_tag, d.algorithm, d.digest) for d in parent.delegations}
+    published = _ds_identities(parent)
     if published == expected:
         return "matched"
     return "overlap" if published & expected else "different"
