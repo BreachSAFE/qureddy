@@ -13,6 +13,8 @@ from qureddy.core.crypto_catalog.models import (
     AlgorithmSpec,
     CatalogDefinition,
     CatalogReceipt,
+    ComponentRole,
+    CryptoPrimitive,
     DigestScope,
     Identifier,
     ProtocolEntry,
@@ -155,6 +157,28 @@ def _compile_algorithms(
     return algorithms, identities, policies
 
 
+def _validate_components(
+    entry: ProtocolEntry, algorithms: Mapping[str, AlgorithmSpec], path: str
+) -> None:
+    """Reject dangling component IDs and invalid exchange hash roles before indexing."""
+    for use_index, use in enumerate(entry.algorithms):
+        if use.algorithm_id not in algorithms:
+            raise CatalogCompileError(
+                "unresolved_algorithm_reference",
+                f"{path}.algorithms[{use_index}].algorithm_id",
+                f"algorithm {use.algorithm_id!r} does not exist",
+            )
+        if (
+            use.role is ComponentRole.EXCHANGE_HASH
+            and algorithms[use.algorithm_id].facts.primitive is not CryptoPrimitive.HASH
+        ):
+            raise CatalogCompileError(
+                "invalid_exchange_hash",
+                f"{path}.algorithms[{use_index}]",
+                "an exchange hash must resolve to a hash primitive",
+            )
+
+
 def _compile_protocol_entries(
     definition: CatalogDefinition,
     algorithms: Mapping[str, AlgorithmSpec],
@@ -177,13 +201,9 @@ def _compile_protocol_entries(
             code="duplicate_protocol_entry_id",
             path=f"{path}.id",
         )
-        for use_index, use in enumerate(entry.algorithms):
-            if use.algorithm_id not in algorithms:
-                raise CatalogCompileError(
-                    "unresolved_algorithm_reference",
-                    f"{path}.algorithms[{use_index}].algorithm_id",
-                    f"algorithm {use.algorithm_id!r} does not exist",
-                )
+        _validate_components(entry, algorithms, path)
+        for ref_index, ref in enumerate(entry.source_refs):
+            _validate_source_ref(sources, ref, path=f"{path}.source_refs[{ref_index}]")
         _validate_ratings(sources, entry.ratings, path=path)
         for identifier_index, identifier in enumerate(entry.identifiers):
             identifier_path = f"{path}.identifiers[{identifier_index}]"

@@ -433,8 +433,14 @@ class TestCycloneDx17Contract:
         evidence_only = result.model_copy(update={"findings": ()})
 
         assert _render(finding_only).get("components", []) == []
-        refs = {component["bom-ref"] for component in _render(evidence_only)["components"]}
+        payload = _render(evidence_only)
+        graph = {node["ref"]: node for node in payload["dependencies"]}
+        parts = {"crypto/algorithm/x25519", "crypto/algorithm/ml-kem-768"}
+        assert set(graph["crypto/algorithm/x25519mlkem768"]["dependsOn"]) == parts
+        assert parts.isdisjoint(graph["endpoint"]["provides"])
+        refs = {component["bom-ref"] for component in payload["components"]}
         assert refs == {
+            *parts,
             "crypto/algorithm/x25519mlkem768",
             "crypto/algorithm/aes-256-gcm",
             "crypto/algorithm/sha-384",

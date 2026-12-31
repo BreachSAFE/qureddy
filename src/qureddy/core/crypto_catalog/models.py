@@ -66,6 +66,7 @@ class ComponentRole(StrEnum):
     """Role played by an algorithm inside a protocol entry."""
 
     KEY_ESTABLISHMENT = "key_establishment"
+    EXCHANGE_HASH = "exchange_hash"
     CONFIDENTIALITY = "confidentiality"
     AUTHENTICATION = "authentication"
     INTEGRITY = "integrity"
@@ -246,6 +247,12 @@ class AlgorithmSpec(CatalogModel):
     fact_source_refs: tuple[SourceRef, ...] = Field(default_factory=tuple, max_length=32)
     ratings: tuple[Rating, ...] = Field(default_factory=tuple, max_length=8)
 
+    @property
+    def oid(self) -> str | None:
+        """A protocol name or an ambiguous family cannot stand in for a single OID."""
+        values = tuple(i.value for i in self.identifiers if i.namespace == "oid")
+        return values[0] if len(values) == 1 else None
+
     @model_validator(mode="after")
     def _claims_must_be_unambiguous(self) -> AlgorithmSpec:
         """Require sourced facts and one rating per independent axis."""
@@ -271,6 +278,7 @@ class ProtocolEntry(CatalogModel):
     kind: EntryKind
     identifiers: tuple[Identifier, ...] = Field(min_length=1, max_length=64)
     algorithms: tuple[AlgorithmUse, ...] = Field(min_length=1, max_length=16)
+    source_refs: tuple[SourceRef, ...] = Field(default_factory=tuple, max_length=32)
     ratings: tuple[Rating, ...] = Field(default_factory=tuple, max_length=8)
 
     @model_validator(mode="after")

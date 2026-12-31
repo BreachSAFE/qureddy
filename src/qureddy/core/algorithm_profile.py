@@ -8,6 +8,7 @@ import re
 from typing import NamedTuple
 
 from qureddy.core import pqc
+from qureddy.core.crypto_catalog import ComponentRole, Protocol
 from qureddy.core.crypto_catalog.builtin import builtin_catalog
 from qureddy.core.crypto_strength import classical_security_level_for_family
 from qureddy.core.protocol_identifiers import tls_group_name
@@ -139,13 +140,35 @@ def _classify_pqc_kem(name: str, lowered: str) -> AlgorithmProfile | None:
     )
 
 
+def curve_strength(curve: str | None) -> int | None:
+    """Reuse the reviewed classical strengths for catalog and observed curve names."""
+    return next((bits for _, _, label, bits in _CLASSICAL_KEX_CURVES if label == curve), None)
+
+
+def classify_named_kex(protocol: Protocol, namespace: str, name: str) -> AlgorithmProfile | None:
+    """Use the declared roles for catalog hybrids. Other names retain structural classification."""
+    parts = dict(builtin_catalog().resolve_components(protocol, namespace, name))
+    classical = parts.get(ComponentRole.TRADITIONAL_COMPONENT)
+    kem = parts.get(ComponentRole.POST_QUANTUM_COMPONENT)
+    if classical is None or kem is None:
+        return classify_key_exchange(name)
+    return AlgorithmProfile(
+        "kem",
+        kem.facts.nist_quantum_security_level,
+        parameter_set_identifier=kem.facts.parameter_set_identifier,
+        classical_security_level=curve_strength(classical.facts.curve),
+        is_hybrid=True,
+        family="KEM",
+    )
+
+
 def _ike_ecp_profile(name: str) -> AlgorithmProfile | None:
     """Resolve the exact IKE spelling and reuse the reviewed classical curve strengths."""
     algorithm = builtin_catalog().resolve_algorithm("ike.ecp-name", name)
     if algorithm is None or algorithm.facts.primitive is None or algorithm.facts.curve is None:
         return None
     curve = algorithm.facts.curve
-    strength = next((bits for _, _, label, bits in _CLASSICAL_KEX_CURVES if label == curve), None)
+    strength = curve_strength(curve)
     return AlgorithmProfile(
         algorithm.facts.primitive.value,
         0,

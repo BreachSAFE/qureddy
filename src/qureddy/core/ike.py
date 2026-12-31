@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from qureddy.core.crypto_catalog import ComponentRole, CryptoPrimitive, Protocol
+from qureddy.core.crypto_catalog.builtin import IKEV2_KE, builtin_catalog
 from qureddy.core.vocabulary import ObservationType
 
 if TYPE_CHECKING:
@@ -93,4 +95,21 @@ def weak_ike_transform(row: Evidence) -> str | None:
             return "ike.transport.prohibited"
         if name in _LEGACY_ALGORITHMS:
             return "ike.transport.legacy_3des"
+    return None
+
+
+def reported_ml_kem(record: Evidence) -> str | None:
+    """Only IKEv2 reports use this namespace. The finding describes a standalone ML-KEM ID."""
+    if record.protocol_version != "IKEv2" or record.ike_group_id is None:
+        return None
+    parts = builtin_catalog().resolve_components(Protocol.IKE, IKEV2_KE, str(record.ike_group_id))
+    if len(parts) != 1:
+        return None
+    role, algorithm = parts[0]
+    if (
+        role is ComponentRole.POST_QUANTUM_COMPONENT
+        and algorithm.facts.primitive is CryptoPrimitive.KEM
+        and algorithm.id.startswith("ml-kem-")
+    ):
+        return algorithm.name
     return None

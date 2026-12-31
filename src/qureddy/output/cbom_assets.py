@@ -36,8 +36,9 @@ if TYPE_CHECKING:
     from qureddy.core.models import Evidence, ScanResult
 
 ENDPOINT_REF = "endpoint"
-_KEX_FUNCTIONS = MappingProxyType(
+ALGORITHM_FUNCTIONS = MappingProxyType(
     {
+        "hash": (CryptoFunction.DIGEST,),
         "kem": (CryptoFunction.KEYGEN, CryptoFunction.ENCAPSULATE, CryptoFunction.DECAPSULATE),
         "combiner": (
             CryptoFunction.KEYGEN,
@@ -58,7 +59,7 @@ def project_kex_algorithm_properties(profile: AlgorithmProfile) -> AlgorithmProp
         parameter_set_identifier=profile.parameter_set_identifier,
         curve=profile.curve,
         classical_security_level=profile.classical_security_level,
-        crypto_functions=list(_KEX_FUNCTIONS[primitive]),
+        crypto_functions=list(ALGORITHM_FUNCTIONS[primitive]),
         nist_quantum_security_level=profile.nist_quantum_security_level,
     )
 
@@ -231,10 +232,10 @@ def add_algorithm_component(
     name: str,
     ref: str,
     algorithm_properties: AlgorithmProperties | None,
-    provides_edges: dict[str, list[str]],
+    provides_edges: dict[str, list[str]] | None,
     properties: Sequence[Property] = (),
 ) -> BomRef:
-    """Emit one ALGORITHM cryptographic-asset component plus its endpoint provides edge.
+    """Emit an algorithm. Only observed capabilities receive an endpoint provides edge.
 
     The single place that constructs an algorithm crypto-asset, shared by the evidence-driven
     asset loop above and the certificate-derived single-shot emitters (CA signature algorithm,
@@ -265,7 +266,8 @@ def add_algorithm_component(
             properties=component_properties,
         )
     )
-    add_provides_edge(provides_edges, ref)
+    if provides_edges is not None:
+        add_provides_edge(provides_edges, ref)
     return BomRef(value=ref)
 
 

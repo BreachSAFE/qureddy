@@ -12,6 +12,7 @@ from qureddy.core.crypto_catalog.models import (
     AlgorithmSpec,
     CatalogReceipt,
     Classification,
+    ComponentRole,
     MatchStatus,
     Protocol,
     ProtocolEntry,
@@ -89,6 +90,18 @@ class CryptoCatalogSnapshot:
         policy = self._algorithm_case_policy.get(namespace)
         normalized = value if policy is not False else value.casefold()
         return self._algorithm_identifiers.get((namespace, normalized))
+
+    def resolve_components(
+        self, protocol: Protocol, namespace: str, value: str
+    ) -> tuple[tuple[ComponentRole, AlgorithmSpec], ...]:
+        """Return each role with the shared algorithm object for an exact protocol match."""
+        match = self.classify(protocol, namespace, value)
+        if match.protocol_entry_id is None:
+            return ()
+        entry = self._protocol_entries_by_id[match.protocol_entry_id]
+        return tuple(
+            (use.role, self._algorithms_by_id[use.algorithm_id]) for use in entry.algorithms
+        )
 
     def classify(self, protocol: Protocol, namespace: str, value: str) -> Classification:
         """Resolve one exact protocol identifier without fabricating family facts."""

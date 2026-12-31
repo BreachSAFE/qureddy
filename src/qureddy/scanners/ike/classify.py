@@ -7,7 +7,6 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from qureddy.core.crypto_catalog.builtin import ike_ml_kem
 from qureddy.core.ids import new_id
 from qureddy.core.ike import (
     DISCOURAGED_DH_GROUPS,
@@ -15,6 +14,7 @@ from qureddy.core.ike import (
     PROHIBITED_DH_GROUPS,
     observed_ike,
     recorded_notification,
+    reported_ml_kem,
     weak_ike_transform,
 )
 from qureddy.core.models import Asset, Evidence, Finding, Readiness, Severity
@@ -350,8 +350,8 @@ def _partition_groups(
             discouraged.append(record)
         if identifier in _CLASSICAL_DH_GROUPS:
             classical.append(record)
-        if algorithm := ike_ml_kem(record.protocol_version, identifier):
-            post_quantum.append((record, algorithm.name))
+        if name := reported_ml_kem(record):
+            post_quantum.append((record, name))
     return prohibited, discouraged, classical, post_quantum
 
 

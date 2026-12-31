@@ -34,6 +34,7 @@ from qureddy.core.crypto_catalog import (
     SourceRef,
     compile_catalog,
 )
+from qureddy.core.crypto_catalog.builtin import builtin_catalog
 
 _DIGEST = "0" * 64
 
@@ -443,3 +444,25 @@ def test_compiler_rejects_conflicting_case_policy_within_a_namespace() -> None:
         compile_catalog(changed)
 
     assert caught.value.code == "identifier_case_policy_conflict"
+
+
+def test_exchange_hash_rejects_a_valid_kem_reference() -> None:
+    definition = _definition()
+    role = AlgorithmUse(role=ComponentRole.EXCHANGE_HASH, algorithm_id="ml-kem-768")
+    entry = definition.protocol_entries[0].model_copy(update={"algorithms": (role,)})
+    with pytest.raises(CatalogCompileError) as caught:
+        compile_catalog(definition.model_copy(update={"protocol_entries": (entry,)}))
+    assert caught.value.code == "invalid_exchange_hash"
+
+
+def test_packaged_ssh_and_tls_share_components_with_protocol_specific_roles() -> None:
+    catalog = builtin_catalog()
+    name = "mlkem1024nistp384-sha384"
+    ssh = dict(catalog.resolve_components(Protocol.SSH, "iana-ssh.kex", name))
+    tls = dict(catalog.resolve_components(Protocol.TLS, "iana-tls.supported-group", "4589"))
+    assert ssh.pop(ComponentRole.EXCHANGE_HASH).name == "SHA-384"
+    assert len(tls) == 2
+    assert ssh.keys() == tls.keys()
+    assert all(ssh[role] is tls[role] for role in tls)
+    assert catalog.resolve_components(Protocol.SSH, "iana-ssh.kex", name.upper()) == ()
+    assert catalog.resolve_components(Protocol.TLS, "iana-ssh.kex", name) == ()

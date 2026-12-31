@@ -438,13 +438,39 @@ def test_sntrup_hybrid_kex_component_has_no_fabricated_nist_level() -> None:
 
 
 def test_nistp_mlkem_hybrid_component_level_5() -> None:
-    # #241 + #247: a non-x25519 ML-KEM-1024 hybrid emits with its category (5).
-    components = _cbom_components(_run(("mlkem1024nistp384-sha384",), ("ssh-ed25519",)))
-    props = components["crypto/algorithm/mlkem1024nistp384-sha384"]["cryptoProperties"][
-        "algorithmProperties"
-    ]
+    """A KEX offer references its parts. Only the method was offered standalone."""
+    names = ("mlkem1024nistp384-sha384", "mlkem768nistp256-sha256", "mlkem768x25519-sha256")
+    result = _run(names, ("ssh-ed25519",))
+    stream = io.StringIO()
+    render_cbom(result, stream, reproducible=True)
+    payload = json.loads(stream.getvalue())
+    components = {c["bom-ref"]: c for c in payload["components"]}
+    graph = {node["ref"]: node for node in payload["dependencies"]}
+    prefix = "crypto/algorithm/"
+    method = components[prefix + names[0]]
+    props = method["cryptoProperties"]["algorithmProperties"]
     assert props["primitive"] == "combiner"
     assert props["nistQuantumSecurityLevel"] == 5
+    assert props["classicalSecurityLevel"] == 192
+    for name, parts in zip(
+        names,
+        (
+            {"ecdh-p-384", "ml-kem-1024", "sha-384"},
+            {"ecdh-p-256", "ml-kem-768", "sha-256"},
+            {"x25519", "ml-kem-768", "sha-256"},
+        ),
+        strict=True,
+    ):
+        refs = {prefix + part for part in parts}
+        assert set(graph[prefix + name]["dependsOn"]) == refs
+        assert refs.isdisjoint(graph["endpoint"]["provides"])
+        assert prefix + name in graph["endpoint"]["provides"]
+    roles = {p["name"]: p["value"] for p in method["properties"]}
+    assert roles["qureddy:component.exchange_hash"] == prefix + "sha-384"
+    sha = components[prefix + "sha-384"]["cryptoProperties"]
+    assert sha["algorithmProperties"]["primitive"] == "hash"
+    assert sha["oid"] == "2.16.840.1.101.3.4.2.2"
+    assert sum(c["name"] == "SHA-256" for c in payload["components"]) == 1
 
 
 # --- #242: full KEX inventory (classical + weak groups) as components ------------

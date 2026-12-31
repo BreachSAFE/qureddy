@@ -87,12 +87,12 @@ describes the graded subject.
 ## 4. Check a catalog or probe plan offline
 
 QuReddy loads the [packaged catalog](../../src/qureddy/data/crypto-registry.json)
-on the first IKE lookup. It resolves selected ECP names and reported IKEv2
-ML-KEM identifiers. The [loader](../../src/qureddy/core/crypto_catalog/builtin.py)
+on first use. It resolves IKE ECP names, reported IKEv2 ML-KEM identifiers,
+and registered SSH and TLS hybrids. The [loader](../../src/qureddy/core/crypto_catalog/builtin.py)
 binds the receipt to the SHA-256 digest of the installed JSON.
 
 ```python
-from qureddy.core.crypto_catalog import Protocol
+from qureddy.core.crypto_catalog import ComponentRole, Protocol
 from qureddy.core.crypto_catalog.builtin import builtin_catalog
 
 catalog = builtin_catalog()
@@ -105,6 +105,23 @@ In the [recorded IKEv2 session](../../tests/fixtures/ike-discovery/strongswan-v2
 `ECP_384` appears in the selected proposal. QuReddy preserves `ecp384` in the
 inventory and adds `P-384` and 192 bits of classical security to its CBOM
 component. An identifier in a tool response alone leaves selection unconfirmed.
+
+An SSH server can advertise `mlkem1024nistp384-sha384` in its key exchange
+offer. The CBOM records the method as offered. Its `dependsOn` links point
+to ECDH P-384, ML-KEM-1024 and SHA-384. The property
+`qureddy:component.exchange_hash` identifies the SHA-384 reference.
+The endpoint's `provides` list includes only independently observed assets.
+
+```python
+ssh = dict(catalog.resolve_components(Protocol.SSH, "iana-ssh.kex", "mlkem1024nistp384-sha384"))
+tls = dict(catalog.resolve_components(Protocol.TLS, "iana-tls.supported-group", "4589"))
+assert ssh.pop(ComponentRole.EXCHANGE_HASH).name == "SHA-384"
+assert ssh == tls
+```
+
+[SSH](https://www.rfc-editor.org/rfc/rfc10042.html#section-2.3.2) specifies
+the hash in the method name. [TLS](https://www.rfc-editor.org/rfc/rfc10024.html)
+uses the same key exchange pair with the hash determined separately by the cipher suite.
 
 - [`compile_catalog(definition)`](../../src/qureddy/core/crypto_catalog/compiler.py)
   builds an immutable snapshot from a [`CatalogDefinition`](../../src/qureddy/core/crypto_catalog/models.py).

@@ -1,6 +1,6 @@
 {
   "registry_id": "qureddy.crypto",
-  "registry_version": "2026.12.31.2",
+  "registry_version": "2026.12.31.3",
   "sources": [
     {
       "id": "nist",
@@ -55,6 +55,17 @@
       "retrieved": "2026-12-31",
       "sha256": "cc1708791ff88378893d75928a48568d92e25f010c8bdd5eda403470a1961146",
       "license": "Apache-2.0",
+      "verified": true
+    },
+    {
+      "id": "iana-ssh-parameters",
+      "kind": "registry",
+      "title": "Secure Shell (SSH) Protocol Parameters",
+      "uri": "https://www.iana.org/assignments/ssh-parameters/ssh-parameters.xml",
+      "release": "2026-12-24",
+      "retrieved": "2026-12-31",
+      "sha256": "011d8acb089b4e3ca594ae6d3f8da17c8d623a3766e7356bed12749ae0279b3e",
+      "license": "LicenseRef-IANA",
       "verified": true
     }
   ],
@@ -374,6 +385,83 @@
           "locator": "tls-parameters-8, value 25"
         }
       ]
+    },
+    {
+      "id": "x25519",
+      "name": "X25519",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "X25519",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "curve25519"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ECDH].variant, other/Curve25519"
+        }
+      ]
+    },
+    {
+      "id": "sha-256",
+      "name": "SHA-256",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SHA-256",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.1"
+        }
+      ],
+      "facts": {
+        "primitive": "hash"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha-256]"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SHA-2].variant"
+        }
+      ]
+    },
+    {
+      "id": "sha-384",
+      "name": "SHA-384",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SHA-384",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.2"
+        }
+      ],
+      "facts": {
+        "primitive": "hash"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha-384]"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SHA-2].variant"
+        }
+      ]
     }
   ],
   "protocol_entries": [
@@ -686,6 +774,198 @@
         {
           "role": "key_establishment",
           "algorithm_id": "ecdh-p-521"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.4587",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "4587"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "SecP256r1MLKEM768",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "traditional_component",
+          "algorithm_id": "ecdh-p-256"
+        },
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-768"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 4587, RFC 10024"
+        }
+      ]
+    },
+    {
+      "id": "ssh.kex.mlkem768nistp256-sha256",
+      "protocol": "ssh",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.kex",
+          "value": "mlkem768nistp256-sha256",
+          "case_sensitive": true
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "traditional_component",
+          "algorithm_id": "ecdh-p-256"
+        },
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-768"
+        },
+        {
+          "role": "exchange_hash",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-16, mlkem768nistp256-sha256, RFC 10042 section 2.3"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.4589",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "4589"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "SecP384r1MLKEM1024",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "traditional_component",
+          "algorithm_id": "ecdh-p-384"
+        },
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-1024"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 4589, RFC 10024"
+        }
+      ]
+    },
+    {
+      "id": "ssh.kex.mlkem1024nistp384-sha384",
+      "protocol": "ssh",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.kex",
+          "value": "mlkem1024nistp384-sha384",
+          "case_sensitive": true
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "traditional_component",
+          "algorithm_id": "ecdh-p-384"
+        },
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-1024"
+        },
+        {
+          "role": "exchange_hash",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-16, mlkem1024nistp384-sha384, RFC 10042 section 2.3"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.4588",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "4588"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "X25519MLKEM768",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "traditional_component",
+          "algorithm_id": "x25519"
+        },
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-768"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 4588, RFC 10024"
+        }
+      ]
+    },
+    {
+      "id": "ssh.kex.mlkem768x25519-sha256",
+      "protocol": "ssh",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.kex",
+          "value": "mlkem768x25519-sha256",
+          "case_sensitive": true
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "traditional_component",
+          "algorithm_id": "x25519"
+        },
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-768"
+        },
+        {
+          "role": "exchange_hash",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-16, mlkem768x25519-sha256, RFC 10042 section 2.3"
         }
       ]
     }

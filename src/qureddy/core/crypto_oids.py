@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from types import MappingProxyType
 
+from qureddy.core.crypto_catalog.builtin import builtin_catalog
 from qureddy.core.signatures import pqc_signature_oid
 
 _ALGORITHM_OIDS = MappingProxyType(
@@ -22,8 +23,6 @@ _ALGORITHM_OIDS = MappingProxyType(
         # FIPS 180-4 and RFC 5758.
         "sha-1": "1.3.14.3.2.26",
         "sha-224": "2.16.840.1.101.3.4.2.4",
-        "sha-256": "2.16.840.1.101.3.4.2.1",
-        "sha-384": "2.16.840.1.101.3.4.2.2",
         "sha-512": "2.16.840.1.101.3.4.2.3",
         "ripemd-160": "1.3.36.3.2.1",
         # PKCS#5 / RFC 2268, RFC 2311, RFC 3211, RFC 8018, and RFC 7518.
@@ -70,10 +69,6 @@ _ALGORITHM_OIDS = MappingProxyType(
         "hmac-sha256": "1.2.840.113549.2.9",
         "hmac-sha384": "1.2.840.113549.2.10",
         "hmac-sha512": "1.2.840.113549.2.11",
-        # FIPS 203.
-        "ml-kem-512": "2.16.840.1.101.3.4.4.1",
-        "ml-kem-768": "2.16.840.1.101.3.4.4.2",
-        "ml-kem-1024": "2.16.840.1.101.3.4.4.3",
     }
 )
 
@@ -101,7 +96,13 @@ def algorithm_oid(name: str) -> str | None:
     if normalized.startswith("hmac-sha2-"):
         digest = normalized.removeprefix("hmac-sha2-").split("-", 1)[0]
         normalized = f"hmac-sha{digest}"
-    return pqc_signature_oid(name) or _ALGORITHM_OIDS.get(normalized)
+    return pqc_signature_oid(name) or _ALGORITHM_OIDS.get(normalized) or _catalog_oid(normalized)
+
+
+def _catalog_oid(name: str) -> str | None:
+    """Only a standalone algorithm with an unambiguous OID can supply a component OID."""
+    algorithm = builtin_catalog().resolve_algorithm("standard-name", name)
+    return algorithm.oid if algorithm else None
 
 
 def certificate_algorithm_matches(name: str, oid: str) -> bool:
@@ -120,7 +121,8 @@ def certificate_algorithm_matches(name: str, oid: str) -> bool:
         return known == oid
     # Keep unfamiliar names only for algorithms outside the current vocabulary.
     return not (
-        oid in _ALGORITHM_OIDS.values()
+        builtin_catalog().resolve_algorithm("oid", oid) is not None
+        or oid in _ALGORITHM_OIDS.values()
         or oid in certificate_names.values()
         or pqc_signature_oid(oid)
     )
