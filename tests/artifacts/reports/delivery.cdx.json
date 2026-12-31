@@ -534,11 +534,11 @@
       },
       {
         "name": "qureddy:catalog.sha256",
-        "value": "0b659a944d0944e9dc2f6e5affc7ffc33860fe36b6da57be576b0b11c0fb81c5"
+        "value": "4de670fdec8eea584674816327a4148f3de15c075710e0c98490750f3055dd84"
       },
       {
         "name": "qureddy:catalog.version",
-        "value": "2026.12.31.5"
+        "value": "2026.12.31.7"
       },
       {
         "name": "qureddy:email.evidence/0000.dkim",
@@ -837,7 +837,7 @@
         "value": "email"
       }
     ],
-    "timestamp": "2026-12-31T20:11:25.164794+00:00",
+    "timestamp": "2026-12-31T21:42:37.787991+00:00",
     "tools": {
       "components": [
         {
@@ -849,7 +849,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:74b7bee1-dfb8-43a2-80f6-06d75433f755",
+  "serialNumber": "urn:uuid:7b22659e-0773-4c40-a353-102255e24af0",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
