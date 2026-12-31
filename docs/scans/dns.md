@@ -20,9 +20,10 @@ decision open. Use the evidence ID to see which happened.
 
 | What you see | First check |
 | --- | --- |
-| **Provisional** score | Read `summary.quscore.gaps` and repeat the missing lookups with a [validating resolver](../reference/email-profiles.md#use-a-trusted-dns-validator). |
+| **Provisional** score | [Compare coverage and credit](../masterclasses/dns-security.md#why-506-can-be-provisional), then repeat the lookups in `summary.quscore.gaps` with a [validating resolver](../reference/email-profiles.md#use-a-trusted-dns-validator). |
 | **SPF permits a catch-all pass** | Read the domain’s SPF mechanisms in order. A broad pass can take effect before `-all`. |
 | **No direct DMARC policy found** | Check for an [inherited policy](../concepts/email-policy.md#inherited-dmarc) before editing DNS. |
+| **CWE-327 or CWE-328** | [Trace the finding](../masterclasses/dns-security.md#trace-a-weak-signature-to-a-cwe) to the signing method or delegation digest before planning a rollover. |
 | **Signed TLSA records** | Compare each gateway’s certificate with its [authenticated associations](../masterclasses/dns-security.md#when-an-a-mail-route-fails-authentication). |
 
 ## Contents
@@ -37,7 +38,7 @@ decision open. Use the evidence ID to see which happened.
 ## Check a live domain
 
 ```sh
-docker run --rm docker.io/breachsafe/qureddy:latest scan dns cloudflare.com --format rich
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest scan dns cloudflare.com --format rich
 ```
 
 In the recorded run, QuReddy assessed **7/7 controls** and found signed TLSA records on **all four mail routes**. The DNS policy earned **600/600 units**, or **850 (A+)**. Compare your own coverage and route count with the records returned by your resolver.

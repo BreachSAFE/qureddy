@@ -7,6 +7,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from qureddy.core.dns_score import DNS_POLICY
+from qureddy.core.rules import rule_text
 from qureddy.output.rich4.index import short_identifier
 
 # Check visible scope independently of the renderer.
@@ -77,7 +79,7 @@ def _score_rows(rich: str, title: str, *, extra: tuple[str, ...] = ()) -> dict[s
                 rows[label] = []
         if active in rows:
             rows[active].append(line[column:].strip())
-    if title == "Assessment" and len(_SCORE_ROW.findall(rich)) != len(rows.keys() & _GRADE_LABELS):
+    if title != _DELIVERIES and len(_SCORE_ROW.findall(rich)) != len(rows.keys() & _GRADE_LABELS):
         raise ValueError("Rich unexpected or malformed QuScore row")
     return rows
 
@@ -107,6 +109,23 @@ def _delivery_grade(score: dict[str, Any]) -> str:
     return f"{grade} · {scope} · {status}"
 
 
+def _dns_rows(score: dict[str, Any]) -> dict[str, str]:
+    """Check policy, credit and operator guidance against the saved assessment."""
+    rows = {
+        "DNS policy": score["headline"],
+        "Direct publication": score["publication"],
+        "Coverage": score["coverage"],
+        "Details": score["detail"],
+    }
+    if score.get("remediation"):
+        rows["Action"] = score["remediation"]
+    if (maximum := score.get("completion_max")) is not None:
+        rows[rule_text(DNS_POLICY, "progress_label")] = rule_text(
+            DNS_POLICY, "provisional", score=str(score["score"]), maximum=str(maximum)
+        )
+    return rows
+
+
 def validate_rich_scores(rich: str, summary: dict[str, Any]) -> None:
     """Require every primary, companion and delivery value exactly once, including no-grade rows."""
     score = summary.get("quscore")
@@ -115,10 +134,13 @@ def validate_rich_scores(rich: str, summary: dict[str, Any]) -> None:
         expected["Purpose"] = score["purpose"]
     if (policy := summary.get("policy_score")) is not None:
         expected["Policy QuScore"] = _grade(policy)
+    title = "Assessment"
+    extra: set[str] = set()
     if score and score.get("scope") == "dns":
-        expected["Direct publication"] = score["publication"]
-        expected["Coverage"] = score["coverage"]
-        expected["Quantum readiness"] = score["readiness_scope"]
+        title = rule_text(DNS_POLICY, "assessment")
+        expected.update(_dns_rows(score))
+        # Reject invented grades or advice even when the canonical row is absent.
+        extra.update(("Quantum readiness", "Action", rule_text(DNS_POLICY, "progress_label")))
     if score and score["scope"] in {"session", "tls_probe", "tls_offer"}:
         grades = re.findall(r"^│ +● +(.+?) +QuScore™ +│$", rich, re.MULTILINE)
         if grades != [expected["QuScore"]] or _SCORE_ROW.search(rich):
@@ -128,7 +150,7 @@ def validate_rich_scores(rich: str, summary: dict[str, Any]) -> None:
         if totals != [(label, str(score["score"]))]:
             raise ValueError("Rich TLS breakdown differs from scan.json")
     else:
-        _match_rows(_score_rows(rich, "Assessment", extra=tuple(expected)), expected)
+        _match_rows(_score_rows(rich, title, extra=tuple(extra | expected.keys())), expected)
     deliveries = summary.get("delivery_scores", {})
     if not deliveries:
         if re.search(rf"^ *{_DELIVERIES} *$", rich, re.MULTILINE):

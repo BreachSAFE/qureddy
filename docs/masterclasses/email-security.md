@@ -225,14 +225,20 @@ qureddy scan email example.org --format rich
 
 Start with the MX answer. Both commands request SMTP TLSA records at
 `_25._tcp.<mx-host>` for up to eight routes, including third-party hosts.
-Compare the response status with the DNSSEC column. The default system
-resolver leaves trust `indeterminate`, so DANE publication remains unresolved.
+Compare the response status with the DNSSEC column. For public domains,
+Docker uses recursive Unbound by default. Native `auto` uses Unbound with
+the network’s DNS servers when installed. Without Unbound, `auto` uses
+system DNS directly and trust stays `indeterminate`. Check the
+[resolver selection](../concepts/dnssec.md#resolver-selection) before
+asking a provider to change records.
 
 With a [trusted DNS validator](../reference/email-profiles.md#use-a-trusted-dns-validator),
 look for `secure` on both the MX and TLSA responses. A proven unsigned
 delegation or a verified NSEC3 Opt-Out span can yield `insecure`. Neither
-establishes DANE trust. Even a
-secure TLSA record needs an observed SMTP peer to confirm a certificate match.
+establishes DANE trust. Compare each [authenticated TLSA association](../concepts/smtp-dane.md#check-the-tlsa-association)
+with the key or certificate observed on that route. A
+[stale association](dns-security.md#when-an-a-mail-route-fails-authentication)
+can delay delivery even when the domain earns all 125 DANE units.
 
 The email report adds SPF, DMARC, MTA-STS, TLS-RPT and BIMI checks.
 With a valid MTA-STS indicator and an applicable route, it retrieves

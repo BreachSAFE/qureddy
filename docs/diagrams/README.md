@@ -55,6 +55,7 @@ earned 750 (A).
 - [PostgreSQL QuScore before and after hybrid key exchange](architecture/postgres-quscore.svg)
 - [How a resolver finds the authoritative MX answer](masterclasses/dns-lookup.svg)
 - [DNSSEC wire exchange, signing keys, SMTP and report diagrams](guides.md#masterclasses)
+- [Why a secure MX can appear alongside unresolved DNSSEC](architecture/dnssec-verdict.svg) · [Follow the evidence](../concepts/dnssec.md#from-dns-query-to-pdf)
 - [DNSSEC trust from root key to signed mail routes](architecture/dnssec-chain.svg)
 - [DNS control weights and eligibility for QuScore](architecture/dns-score.svg)
 - [SSH from the command handler to Rich](architecture/ssh-rich.svg)

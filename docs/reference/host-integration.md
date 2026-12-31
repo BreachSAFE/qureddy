@@ -101,4 +101,4 @@ conversion or compliance decision belongs to downstream tooling.
 
 - [Handle scan results in CI](../reports/ci.md)
 - [Match findings across runs](../architecture/scan-identity.md)
-- [Run QuReddy with a GUI](../reports/html-and-pdf.md)
+- [Check HTML and PDF prerequisites](cli/documents.md#html-and-pdf-prerequisites)

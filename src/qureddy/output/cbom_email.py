@@ -10,12 +10,13 @@ each score with its original context and its linked evidence IDs.
 
 from __future__ import annotations
 
-from collections import defaultdict
+import json
+from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
 
-from qureddy.core.dns_score import DNSScore
+from qureddy.core.dns_score import DNS_POLICY, DNSScore
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.core.email_scope import (
@@ -25,6 +26,7 @@ from qureddy.core.email_scope import (
     verified_smtp_session,
 )
 from qureddy.core.email_sts import STSObservation
+from qureddy.core.rules import rule_text
 from qureddy.output.cbom_assets import add_algorithm_component, algorithm_ref
 from qureddy.output.cbom_components import signature_algorithm_properties
 from qureddy.output.cbom_dns import add_dns_components
@@ -86,11 +88,47 @@ def smtp_algorithms(result: ScanResult) -> dict[str, str]:
     return fields
 
 
+def _dns_action(score: DNSScore) -> str | None:
+    """Give operators a follow-up for an observed delegation gap or an intentional Null MX."""
+    if score.outcome == "null_mx":
+        return rule_text(DNS_POLICY, "remediation", outcome=score.outcome)
+    if (
+        score.outcome == "insecure_mx"
+        and score.delegation == "parent_missing"
+        and score.remediation
+    ):
+        check = rule_text(DNS_POLICY, "parent_check", outcome=score.outcome)
+        return f"{score.remediation} {check}"
+    return score.remediation
+
+
+def _dns_report(score: DNSScore) -> str:
+    """Keep presentation separate from validated score factors and missing units."""
+    credit = {}
+    for factor in score.factors:
+        key = score.credit_state(factor.category.value)
+        credit[factor.category.value] = {"state": key, "label": rule_text(DNS_POLICY, key)}
+    missing = score.missing_labels()
+    counts = Counter(row["label"] for row in credit.values())
+    counts.update(missing.values())
+    return json.dumps(
+        {
+            "detail": score.detail,
+            "action": _dns_action(score),
+            "progress": score.progress,
+            "breakdown": " · ".join(f"{n} {label.lower()}" for label, n in counts.items()),
+            "credit": credit,
+            "missing": missing,
+        }
+    )
+
+
 def _add_domain_scores(bom: Bom, result: ScanResult) -> None:
     """Preserve policy explanations and source links even when there are no findings."""
     if isinstance(score := result.summary.quscore, DNSScore):
         factors = score.model_dump_json(include={"factors"})
         bom.metadata.properties.add(Property(name="qureddy:dns.policy_factors", value=factors))
+        bom.metadata.properties.add(Property(name="qureddy:dns.report", value=_dns_report(score)))
         if score.delegation:
             bom.metadata.properties.add(
                 Property(name="qureddy:dns.delegation", value=score.delegation)
