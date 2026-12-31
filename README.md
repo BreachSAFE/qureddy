@@ -149,9 +149,9 @@ assessments already installed.
 
 ### 2.1 Run a self-contained TLS assessment
 
-With Docker running and access to Docker Hub, copy the following block into
-Bash or Zsh. It starts a temporary HTTPS server, assesses it and removes
-the server when the scan finishes.
+Start Docker and connect to Docker Hub. Choose Bash or PowerShell below.
+The example starts a temporary HTTPS server, scans it and removes it.
+Each PowerShell `docker run` command fits on one line.
 
 ```bash
 (
@@ -165,6 +165,18 @@ the server when the scan finishes.
     docker.io/breachsafe/qureddy:latest \
     scan tls localhost:443 --format rich
 )
+```
+
+PowerShell on Windows:
+
+```powershell
+$demo = docker run -d --rm --pull=always --network none docker.io/library/caddy:latest caddy file-server --domain localhost
+try {
+    docker run --rm --pull=always --network "container:$demo" docker.io/breachsafe/qureddy:latest scan tls localhost:443 --format rich
+}
+finally {
+    docker stop $demo | Out-Null
+}
 ```
 
 The demonstration uses an isolated Docker network and publishes no host ports.
@@ -187,11 +199,23 @@ docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan tls www.example.org:443 --format rich
 ```
 
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest scan tls www.example.org:443 --format rich
+```
+
 #### SSH and SFTP
 
 ```bash
 docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan ssh ssh.example.org:22 --format rich
+```
+
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest scan ssh ssh.example.org:22 --format rich
 ```
 
 #### PostgreSQL
@@ -201,11 +225,23 @@ docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan tls db.example.org:5432 --starttls postgres --format rich
 ```
 
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest scan tls db.example.org:5432 --starttls postgres --format rich
+```
+
 #### SMTP STARTTLS
 
 ```bash
 docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan tls smtp.example.org:587 --starttls smtp --format rich
+```
+
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest scan tls smtp.example.org:587 --starttls smtp --format rich
 ```
 
 #### Public Bitcoin wallet
@@ -217,6 +253,12 @@ Online wallet lookups send the public address to an external indexer.
 ```bash
 docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan wallet bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0
+```
+
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest scan wallet bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0
 ```
 
 [Docker guide](docs/getting-started/docker.md) · [CLI reference](docs/reference/cli.md) · [Offline examples](tests/artifacts/README.md)
@@ -276,6 +318,12 @@ configured assessment completed.
 ```bash
 docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan tls www.example.org:443 --format rich --vvv
+```
+
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest scan tls www.example.org:443 --format rich --vvv
 ```
 
 Verbose output exposes collector activity, runtime selection, individual
@@ -398,6 +446,12 @@ docker run --rm --pull=always --network none \
   --format rich
 ```
 
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest scan email /tests/artifacts/email/delivery.eml --offline --dkim-key /tests/artifacts/email/delivery-key.txt --format rich
+```
+
 #### Assess the recorded delivery
 
 ```bash
@@ -405,6 +459,12 @@ docker run --rm --pull=always --network none \
   docker.io/breachsafe/qureddy:latest \
   scan email /tests/artifacts/email/delivery.json \
   --offline --format rich
+```
+
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest scan email /tests/artifacts/email/delivery.json --offline --format rich
 ```
 
 | Recorded example | QuScore | Evidence |
@@ -431,6 +491,12 @@ QuReddy uses CBOMkit Theia to generate CycloneDX inventories of cryptographic fi
 docker run --rm --pull=always --network none \
   docker.io/breachsafe/qureddy:latest \
   scan dir /usr/share/ca-certificates/mozilla > mozilla.cdx.json
+```
+
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest scan dir /usr/share/ca-certificates/mozilla | Set-Content -Encoding utf8 mozilla.cdx.json
 ```
 
 [![Certificate records in the Mozilla CA directory, Nginx and QuReddy images, and the paths for ISRG Root X1](docs/images/artifact-inventories.svg)](docs/images/artifact-inventories.svg)
@@ -462,12 +528,24 @@ docker run --rm --pull=always --network none \
   scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
 ```
 
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
+```
+
 #### ML-DSA-87
 
 ```bash
 docker run --rm --pull=always --network none \
   docker.io/breachsafe/qureddy:latest \
   scan cert /tests/artifacts/certs/ml_dsa_87.pem --format rich
+```
+
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest scan cert /tests/artifacts/certs/ml_dsa_87.pem --format rich
 ```
 
 | Scoring factor | RSA-4096 | ML-DSA-87 |
@@ -674,6 +752,14 @@ docker run --rm --pull=always \
   --output-dir /reports/badssl
 ```
 
+PowerShell on Windows:
+
+```powershell
+$reports = New-Item -ItemType Directory -Force -Path reports -ErrorAction Stop
+
+docker run --rm --pull=always -v "$($reports.FullName):/reports" docker.io/breachsafe/qureddy:latest scan tls badssl.com:443 --timeout 90 --format nuclei --format sarif --format ocsf --format html --format pdf --output-dir /reports/badssl
+```
+
 The seven native scanners share the Quantum Threat Exposure Report layout.
 A TLS session and an SSH offer each show their own score breakdown and
 evidence IDs. Ungraded reports still show findings and available actions.
@@ -837,6 +923,14 @@ docker run --rm --pull=always --network none \
   --output-dir /reports/delivery
 ```
 
+PowerShell on Windows:
+
+```powershell
+$reports = New-Item -ItemType Directory -Force -Path reports -ErrorAction Stop
+
+docker run --rm --pull=always --network none -v "$($reports.FullName):/reports" docker.io/breachsafe/qureddy:latest scan email /tests/artifacts/email/delivery.json --offline --format nuclei --format sarif --format ocsf --format html --format pdf --output-dir /reports/delivery
+```
+
 The recorded delivery produces the following files.
 
 ```text
@@ -873,7 +967,24 @@ change `reports/delivery` to `reports/badssl`.
 )
 ```
 
-Each verified file should return `OK`.
+PowerShell on Windows:
+
+```powershell
+Push-Location reports/delivery -ErrorAction Stop
+try {
+    $manifest = Get-Content -Raw manifest.json -ErrorAction Stop | ConvertFrom-Json
+    foreach ($artifact in $manifest.artifacts) {
+        $actual = Get-FileHash -LiteralPath $artifact.name -Algorithm SHA256 -ErrorAction Stop
+        if ($actual.Hash -ne $artifact.sha256) { throw "FAILED $($artifact.name)" }
+        "OK $($artifact.name)"
+    }
+}
+finally {
+    Pop-Location
+}
+```
+
+Expect `OK` for each listed file. PowerShell stops at the first missing or changed file.
 
 ### 7.3 Financial sector requirements
 
@@ -914,6 +1025,13 @@ docker pull docker.io/breachsafe/qureddy:latest
 docker run --rm docker.io/breachsafe/qureddy:latest --version
 ```
 
+PowerShell on Windows:
+
+```powershell
+docker pull docker.io/breachsafe/qureddy:latest
+docker run --rm docker.io/breachsafe/qureddy:latest --version
+```
+
 For a disconnected lab, pull the image while online. Replace `--pull=always`
 with `--pull=never` for the offline examples and keep `--network none`.
 
@@ -922,6 +1040,13 @@ with `--pull=never` for the offline examples and keep `--network none`.
 Download the latest release or clone the repository.
 
 ```bash
+git clone https://github.com/BreachSAFE/qureddy.git
+cd qureddy
+```
+
+PowerShell on Windows:
+
+```powershell
 git clone https://github.com/BreachSAFE/qureddy.git
 cd qureddy
 ```

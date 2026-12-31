@@ -207,6 +207,25 @@ def test_hub_overview_uses_the_repository_readme() -> None:
     assert render(hub) == hub
 
 
+def test_hub_keeps_both_shells_when_compacting_the_readme() -> None:
+    """Only the header badges and command-free background can leave the overview."""
+    badge = "[![Release](https://img.shields.io/badge/example)](https://example.org)"
+    example = "```powershell\ndocker run --rm example --version\n```"
+    source = (
+        f"# Demo\n\n{badge}\n\n"
+        "### 1.1 Compare cryptographic exposure\n\nGallery\n\n"
+        "### 4.2 NIST security categories\n\nBackground\n\n"
+        f"### 4.3 Assessment coverage\n\n```bash\necho demo\n```\n\n{example}\n"
+    )
+    hub = render(source)
+    assert "img.shields.io" not in hub
+    assert "README.md#11-compare-cryptographic-exposure" in hub
+    assert "Gallery" not in hub
+    assert "Background" not in hub
+    assert hub.split("```")[1::2] == source.split("```")[1::2]
+    assert render(hub) == hub
+
+
 def test_hub_limit_uses_bytes_and_never_truncates_a_command() -> None:
     example = "```sh\necho " + "é" * 12_500 + "\n```\n"
     with pytest.raises(ValueError, match="25,000 bytes"):
