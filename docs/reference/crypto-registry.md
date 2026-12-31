@@ -205,8 +205,12 @@ filename and a newline. The archive comes first and the registry second.
 The importer requires `registry_id` to be `qureddy.crypto`. The reader accepts
 `schema_version` equal to the string `"1"`. The separate `registry_version`
 identifies the data snapshot. Each protocol assignment requires a source
-and locator. The compiler also checks the reviewed FIPS category assignments
-before replacing the JSON atomically. An import failure
+and locator. The compiler checks two independent digests before replacing
+the JSON atomically. One covers identities, aliases and facts. The other
+covers every protocol assignment and its complete set of role and algorithm
+ID pairs. A valid signature on a document that assigns IKEv2 group 36 to
+ML-KEM-512 still fails the second check. For an intentional mapping change,
+review the publisher evidence and update the reader with its registry. An import failure
 leaves the previous file in place and stops the build. On success, record
 the printed version, approved commit and SHA-256 of the installed bytes.
 The recipe then runs `uv build`. Review the JSON diff before committing.

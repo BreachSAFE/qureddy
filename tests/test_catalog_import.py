@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Iterator
 from importlib.resources import files
 from pathlib import Path
 
@@ -15,6 +16,27 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from scripts.import_crypto_catalog import import_catalog
 
 from qureddy.core.crypto_catalog import CatalogCompileError
+
+
+def _invalid_graphs(raw: bytes) -> Iterator[tuple[bytes, str]]:
+    """Each document has one defect and will receive a valid signature."""
+    invalid = json.loads(raw)
+    kem = next(a for a in invalid["algorithms"] if a["id"] == "ml-kem-768")
+    kem["facts"]["nist_quantum_security_level"] = 1
+    yield json.dumps(invalid).encode(), "unreviewed_identities"
+
+    wrong = json.loads(raw)
+    group = next(e for e in wrong["protocol_entries"] if e["id"] == "ikev2-ke.36")
+    group["algorithms"][0]["algorithm_id"] = "ml-kem-512"
+    yield json.dumps(wrong).encode(), "unreviewed_assignments"
+
+    uncited = json.loads(raw)
+    next(a for a in uncited["algorithms"] if a["id"] == "rsaencryption").pop("fact_source_refs")
+    yield json.dumps(uncited).encode(), "uncited_identity"
+
+    broken = json.loads(raw)
+    broken["algorithms"].append(broken["algorithms"][0])
+    yield json.dumps(broken).encode(), "duplicate_algorithm_id"
 
 
 def test_refresh_installs_only_the_signed_compilable_bytes(tmp_path: Path) -> None:
@@ -67,15 +89,8 @@ def test_refresh_installs_only_the_signed_compilable_bytes(tmp_path: Path) -> No
             import_catalog(bundle, trusted, commit, target)
         owner[field] = saved
 
-    kem = next(a for a in invalid["algorithms"] if a["id"] == "ml-kem-768")
-    kem["facts"]["nist_quantum_security_level"] = 1
-    sign(json.dumps(invalid).encode())
-    with pytest.raises(CatalogCompileError, match="unreviewed_categories"):
-        import_catalog(bundle, trusted, commit, target)
-
-    broken = json.loads(raw)
-    broken["algorithms"].append(broken["algorithms"][0])
-    sign(json.dumps(broken).encode())
-    with pytest.raises(CatalogCompileError, match="duplicate"):
-        import_catalog(bundle, trusted, commit, target)
-    assert target.read_bytes() == b"previous"
+    for document, error in _invalid_graphs(raw):
+        sign(document)
+        with pytest.raises(CatalogCompileError, match=error):
+            import_catalog(bundle, trusted, commit, target)
+        assert target.read_bytes() == b"previous"

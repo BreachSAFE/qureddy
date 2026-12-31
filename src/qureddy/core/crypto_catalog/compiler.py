@@ -269,25 +269,51 @@ def _build_receipt(
     )
 
 
-# Review each change against FIPS 203, 204 and 205 independently of the incoming snapshot.
-_CATEGORY_SHA256 = "e1d0e0e6c752e96b06532a9949ee7b68db821a5ceafd4fd829af80a41d531ede"
+# These anchors belong to the reader and stay independent of the incoming document.
+_IDENTITIES_SHA256 = "85653de066f2ddf6ad8b6becc0123ed94a69e5e4b0909ffb7dca5b3a33d740ac"
+_ASSIGNMENTS_SHA256 = "fb7ff9bbd86a055cb108584fe3d5428201ef434b7aab6a3db9259f2496b659eb"
 
 
-def _check_published_categories(definition: CatalogDefinition) -> None:
-    """Bind the published parameter sets to reviewed categories, including completeness."""
+def _aliases(row: AlgorithmSpec | ProtocolEntry) -> list[tuple[str, str, bool]]:
+    """Keep the exact spelling and effective case policy in the reviewed profile."""
+    return sorted((i.namespace, i.value, i.case_sensitive) for i in row.identifiers)
+
+
+def _profile_digest(rows: list[tuple[object, ...]]) -> str:
+    """Sort by unique stable ID and use the v1 compact UTF-8 representation."""
+    data = json.dumps(sorted(rows), sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(data.encode()).hexdigest()
+
+
+def _check_published_profile(definition: CatalogDefinition) -> None:
+    """Check exact identities and assignments after validating graph references."""
     if definition.registry_id != "qureddy.crypto":
         return
-    lines = sorted(
-        f"{spec.id} {spec.name} {spec.facts.parameter_set_identifier} "
-        f"{spec.facts.nist_quantum_security_level}\n"
-        for spec in definition.algorithms
-        if spec.facts.nist_quantum_security_level is not None
-    )
-    if hashlib.sha256("".join(lines).encode()).hexdigest() != _CATEGORY_SHA256:
+    identities: list[tuple[object, ...]] = []
+    for spec in definition.algorithms:
+        if not spec.fact_source_refs:
+            raise CatalogCompileError(
+                "uncited_identity", spec.id, "published identities require a source reference"
+            )
+        facts = spec.facts.model_dump(mode="json", exclude_none=True)
+        identities.append((spec.id, spec.name, _aliases(spec), facts))
+    if _profile_digest(identities) != _IDENTITIES_SHA256:
         raise CatalogCompileError(
-            "unreviewed_categories",
-            "algorithms",
-            "published parameter sets or categories differ from the reviewed FIPS profile",
+            "unreviewed_identities", "algorithms", "identities, aliases or facts changed"
+        )
+    assignments: list[tuple[object, ...]] = [
+        (
+            entry.id,
+            entry.protocol,
+            entry.kind,
+            _aliases(entry),
+            sorted((part.role, part.algorithm_id) for part in entry.algorithms),
+        )
+        for entry in definition.protocol_entries
+    ]
+    if _profile_digest(assignments) != _ASSIGNMENTS_SHA256:
+        raise CatalogCompileError(
+            "unreviewed_assignments", "protocol_entries", "identifiers or role assignments changed"
         )
 
 
@@ -311,12 +337,12 @@ def compile_catalog(
         definition,
         sources,
     )
-    _check_published_categories(definition)
     entries, protocol_identities, protocol_policies = _compile_protocol_entries(
         definition,
         algorithms,
         sources,
     )
+    _check_published_profile(definition)
     receipt = _build_receipt(
         definition,
         content_sha256=content_sha256,
