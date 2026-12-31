@@ -55,7 +55,7 @@ def path_protection(row: Evidence) -> str | None:
     return "Classical" if profile.nist_quantum_security_level == 0 else None
 
 
-def _complete_tls13(row: Evidence) -> bool:
+def complete_tls13(row: Evidence) -> bool:
     """Only a successful TLS handshake can demonstrate a second working path."""
     return (
         row.protocol == "tls"
@@ -76,7 +76,7 @@ def classical_tls13(rows: Sequence[Evidence]) -> Evidence | None:
         (
             row
             for row in rows
-            if _complete_tls13(row)
+            if complete_tls13(row)
             and tls_group_name(row.negotiated_group or "")
             and path_protection(row) == "Classical"
         ),
@@ -87,7 +87,7 @@ def classical_tls13(rows: Sequence[Evidence]) -> Evidence | None:
 
 def fallback_factor(path: Evidence, rows: Sequence[Evidence]) -> ScoreFactor | None:
     """A classical session alone earns no second penalty for being classical."""
-    if not _complete_tls13(path) or path_protection(path) not in {"Hybrid", "Post-quantum"}:
+    if not complete_tls13(path) or path_protection(path) not in {"Hybrid", "Post-quantum"}:
         return None
     witness = classical_tls13(rows)
     if not witness or witness.asset_id != path.asset_id or witness.id == path.id:

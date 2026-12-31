@@ -34,6 +34,8 @@ _ANSWERS: dict[tuple[str, str], _Reply] = {
 
 @pytest.fixture
 def published(monkeypatch: pytest.MonkeyPatch) -> _Questions:
+    # Keep every question on the patched resolver even when Unbound is installed.
+    monkeypatch.setenv("QUREDDY_DNS_MODE", "system")
     monkeypatch.delenv("QUREDDY_EMAIL_DIR", raising=False)
     monkeypatch.delenv("QUREDDY_EMAIL_INBOX", raising=False)
     # Exercise the DNS indicator without downloading a policy or counting an HTTPS attempt.

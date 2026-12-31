@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, computed_field
 from qureddy.core._quscore_evidence import attributable as _attributable
 from qureddy.core._quscore_evidence import (
     classical_tls13,
+    complete_tls13,
     endpoint_leaf,
     fallback_factor,
     issuer_points,
@@ -251,7 +252,7 @@ def tls_fallback(
 
 def legacy_versions_rejected(session: Evidence, rows: Sequence[Evidence]) -> bool:
     """Verify older protocol rejection for the selected TLS 1.3 negotiation."""
-    if not _attributable(session):
+    if not complete_tls13(session):
         return False
     checks: list[Evidence] = []
     gaps: list[Evidence] = []
