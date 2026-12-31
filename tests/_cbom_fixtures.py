@@ -37,6 +37,7 @@ from qureddy.core.models import (
     ScanTarget,
     Severity,
 )
+from qureddy.core.quscore import calculate_quscore
 from qureddy.output.cbom import render_cbom
 
 
@@ -75,7 +76,8 @@ def _rsa_certificates(*, self_signed: bool | None = False) -> tuple[CertificateD
     return tuple(details)
 
 
-def _build_result() -> ScanResult:
+def _build_result(*observations: Evidence) -> ScanResult:
+    """Build the score and its source references from the same observations."""
     target = ScanTarget(
         original_input="example.com",
         host="example.com",
@@ -89,10 +91,22 @@ def _build_result() -> ScanResult:
         locator=target.locator,
         display_name="example.com:443",
     )
+    observations = observations or (
+        Evidence(
+            id="ev-1",
+            asset_id=asset.id,
+            evidence_type="tls.negotiation",
+            observation_type=ObservationType.NEGOTIATED,
+            source="qureddy.scanners.tls.parse",
+            protocol_version="TLSv1.3",
+            cipher_suite="TLS_AES_256_GCM_SHA384",
+            negotiated_group="X25519MLKEM768",
+        ),
+    )
     finding = Finding(
         id="finding-1",
         asset_id=asset.id,
-        evidence_ids=("ev-1",),
+        evidence_ids=(observations[0].id,),
         rule_id="tls.hybrid.negotiated_pq",
         finding_type="tls.kex.hybrid",
         title="TLS 1.3 negotiated X25519MLKEM768",
@@ -103,22 +117,14 @@ def _build_result() -> ScanResult:
         protocol_version="TLSv1.3",
         negotiated_group="X25519MLKEM768",
     )
-    evidence = Evidence(
-        id="ev-1",
-        asset_id=asset.id,
-        evidence_type="tls.negotiation",
-        observation_type=ObservationType.NEGOTIATED,
-        source="qureddy.scanners.tls.parse",
-        protocol_version="TLSv1.3",
-        cipher_suite="TLS_AES_256_GCM_SHA384",
-        negotiated_group="X25519MLKEM768",
-    )
     dependency = OpenSSLDependency(
         path="/opt/homebrew/opt/openssl@3.5/bin/openssl",
         version="3.5.7",
         supports_tls13_groups=True,
         supports_x25519mlkem768=True,
     )
+    findings = (finding,) if observations[0].negotiated_group == finding.negotiated_group else ()
+    score = calculate_quscore(observations)
     return ScanResult(
         scan=ScanMetadata(
             scan_id="scan-test",
@@ -129,13 +135,15 @@ def _build_result() -> ScanResult:
         target=target,
         dependencies=(dependency,),
         assets=(asset,),
-        evidence=(evidence,),
-        findings=(finding,),
+        evidence=observations,
+        findings=findings,
         summary=ScanSummary(
             target=target.locator,
-            finding_count=1,
-            highest_severity=Severity.INFO,
-            readiness=Readiness.TRANSITIONAL_HYBRID,
+            finding_count=len(findings),
+            highest_severity=finding.severity if findings else None,
+            readiness=finding.readiness if findings else Readiness.UNKNOWN,
+            quscore=score,
+            quscore_reason=score.limitation if score else None,
         ),
     )
 

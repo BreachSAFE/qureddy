@@ -428,7 +428,8 @@ class TestCycloneDx17Contract:
 
     def test_inventory_comes_from_positive_evidence_not_findings(self) -> None:
         result = _build_result()
-        finding_only = result.model_copy(update={"evidence": ()})
+        unscored = result.summary.model_copy(update={"quscore": None, "quscore_reason": None})
+        finding_only = result.model_copy(update={"evidence": (), "summary": unscored})
         evidence_only = result.model_copy(update={"findings": ()})
 
         assert _render(finding_only).get("components", []) == []

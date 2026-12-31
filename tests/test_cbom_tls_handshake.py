@@ -16,9 +16,9 @@ import pytest
 
 from qureddy.core.certificate import CertificateDetails
 from qureddy.core.errors import CbomError
-from qureddy.core.models import Evidence, ObservationType, ProbeRole, ScanResult, ScanTarget
+from qureddy.core.models import Evidence, ObservationType, ProbeRole, ScanResult
 from qureddy.output.cbom_semantics import validate_cbom_semantics
-from qureddy.scanners.tls._evidence import build_asset, evidence_from_probe
+from qureddy.scanners.tls._evidence import evidence_from_probe
 from qureddy.scanners.tls.openssl_probe import HYBRID_GROUP, run_hybrid_probe
 from qureddy.scanners.tls.parse import parse_brief_output
 from tests._cbom_fixtures import _build_result, _render
@@ -29,7 +29,6 @@ FIXTURES = Path(__file__).parent / "fixtures" / "openssl"
 
 
 def _result_with_handshake_details() -> ScanResult:
-    result = _build_result()
     evidence = Evidence(
         id="ev-live-auth",
         asset_id="asset-1",
@@ -43,7 +42,7 @@ def _result_with_handshake_details() -> ScanResult:
         handshake_hash="SHA256",
         key_bits=253,
     )
-    return result.model_copy(update={"evidence": (evidence,)})
+    return _build_result(evidence)
 
 
 def _real_mldsa_result() -> ScanResult:
@@ -79,7 +78,7 @@ def _real_mldsa_result() -> ScanResult:
         algorithm=certificate.signature_algorithm,
         certificate=certificate,
     )
-    return result.model_copy(update={"evidence": (handshake, certificate_evidence)})
+    return _build_result(handshake, certificate_evidence)
 
 
 def test_json_evidence_exposes_live_handshake_details() -> None:
@@ -112,15 +111,14 @@ def test_live_probe_fields_reach_tls_cipher_suite_cbom_asset() -> None:
         port=443,
         sni="example.com",
     )
-    assert isinstance(result.target, ScanTarget)
     evidence = evidence_from_probe(
-        asset=build_asset(result.target),
+        asset=result.assets[0],
         probe=probe,
         expected_group=HYBRID_GROUP,
         probe_role=ProbeRole.HYBRID_READINESS,
     )
 
-    payload = _render(result.model_copy(update={"evidence": (evidence,)}))
+    payload = _render(_build_result(evidence))
     assert any(item["name"] == "AES-256-GCM" for item in payload["components"])
 
     assert evidence.protocol_version == "TLSv1.3"
@@ -165,7 +163,7 @@ def test_classical_dsa_handshake_name_is_preserved() -> None:
         update={"handshake_signature": parsed.handshake_signature}
     )
 
-    payload = _render(result.model_copy(update={"evidence": (evidence,)}))
+    payload = _render(_build_result(evidence))
     component = next(item for item in payload["components"] if item["name"] == "dsa_sha256")
     assert parsed.handshake_signature == "dsa_sha256"
     assert component["cryptoProperties"]["algorithmProperties"]["nistQuantumSecurityLevel"] == 0
@@ -210,7 +208,7 @@ def test_duplicate_ephemeral_observations_emit_one_material_asset() -> None:
     result = _result_with_handshake_details()
     duplicate = result.evidence[0].model_copy(update={"id": "ev-live-auth-2"})
 
-    payload = _render(result.model_copy(update={"evidence": (*result.evidence, duplicate)}))
+    payload = _render(_build_result(*result.evidence, duplicate))
     materials = [
         item
         for item in payload["components"]
