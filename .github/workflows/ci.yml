@@ -205,6 +205,9 @@ jobs:
       - name: Install project (dev extras)
         run: uv sync --locked --extra dev --extra mcp
 
+      - name: Build the report converter in the test environment
+        run: uv run --locked bash scripts/build-report-tools.sh
+
       - name: pytest (unit only, with coverage)
         run: uv run --locked pytest --ignore=tests/live --ignore=tests/ike_lab --cov=qureddy --cov-report=term-missing --cov-report=xml:coverage.xml --cov-fail-under=90 --junitxml=pytest-results.xml
 

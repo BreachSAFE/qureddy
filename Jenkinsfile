@@ -46,6 +46,7 @@ pipeline {
     stage('setup') {
       steps {
         sh 'uv sync --frozen --all-extras --dev'
+        sh 'uv run --locked bash scripts/build-report-tools.sh'
         sh "mkdir -p ${REPORT_DIR}"
       }
     }
