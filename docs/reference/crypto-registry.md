@@ -88,7 +88,8 @@ describes the graded subject.
 
 QuReddy loads the [packaged catalog](../../src/qureddy/data/crypto-registry.json)
 on first use. It resolves IKE ECP names, reported IKEv2 ML-KEM identifiers,
-and registered SSH and TLS hybrids. The [loader](../../src/qureddy/core/crypto_catalog/builtin.py)
+registered SSH and TLS hybrids, TLS signature schemes, JOSE and COSE
+identifiers, DNSSEC signatures, DS and DANE digests and DKIM methods. The [loader](../../src/qureddy/core/crypto_catalog/builtin.py)
 binds the receipt to the SHA-256 digest of the installed JSON.
 
 ```python
@@ -100,6 +101,30 @@ group = catalog.classify(Protocol.IKE, "iana-ikev2.ke", "20")
 assert group.algorithm_ids == ("ecdh-p-384",)
 assert catalog.resolve_algorithm("ike.ecp-name", "ecp384").facts.curve == "P-384"
 ```
+
+The same number can identify different algorithms. The first column below
+is part of every lookup.
+
+| Namespace | Value | Resolved identity |
+| --- | --- | --- |
+| `iana-dnssec.ds-digest` | 1 | SHA-1 |
+| `iana-dane.matching-type` | 1 | SHA-256 |
+| `iana-dnssec.algorithm` | 18 | ML-DSA-44 |
+| `iana-tls.signature-scheme` | 0x0904 | ML-DSA-44 |
+| `iana-jose.alg` | ML-DSA-44 | ML-DSA-44 |
+| `iana-cose.alg` | -48 | ML-DSA-44 |
+
+```python
+parts = catalog.resolve_components(Protocol.DKIM, "dkim.signature", "ed25519-sha256")
+assert [(role.value, a.name) for role, a in parts] == [
+    ("authentication", "Ed25519"), ("digest", "SHA-256")
+]
+```
+
+The email CBOM keeps both names on the signature component. A DKIM declaration
+identifies the method. The verification result belongs to the individual message.
+For SMTP, the [DANE association](cli/dns.md) identifies a digest,
+while a peer match needs certificate evidence and validated DNS data.
 
 In the [recorded IKEv2 session](../../tests/fixtures/ike-discovery/strongswan-v2.txt),
 `ECP_384` appears in the selected proposal. QuReddy preserves `ecp384` in the

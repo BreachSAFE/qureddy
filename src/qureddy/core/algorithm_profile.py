@@ -14,38 +14,27 @@ from qureddy.core.crypto_strength import classical_security_level_for_family
 from qureddy.core.protocol_identifiers import tls_group_name
 from qureddy.core.signatures import classify_pqc_signature
 
-_CLASSICAL_KEX_CURVES: tuple[tuple[re.Pattern[str], re.Pattern[str], str, int], ...] = (
-    # Classical strength is in bits, and the source is family-specific:
-    # RFC 7748 s1/s7 names 128 for Curve25519 and 224 for Curve448; NIST
-    # SP 800-57 Part 1 Rev. 5 Table 2 supplies the P-256/P-384/P-521 values.
-    # The second pattern recognizes the same curve inside a hybrid KEX name;
-    # keeping both match forms here avoids a second strength table (#1215).
-    # Curve25519/Curve448 use RFC 7748's named security levels, not the
-    # NIST-table band that would result from treating the field size as f.
+_CLASSICAL_KEX_CURVES: tuple[tuple[re.Pattern[str], re.Pattern[str], str], ...] = (
     (
         re.compile(r"(?<![a-z0-9])(?:x25519|curve25519)(?![a-z0-9])"),
         re.compile(r"(?:x25519|curve25519)"),
-        "curve25519",
-        128,
+        "x25519",
     ),
-    (re.compile(r"(?<![a-z0-9])x448(?![a-z0-9])"), re.compile(r"x448"), "curve448", 224),
+    (re.compile(r"(?<![a-z0-9])x448(?![a-z0-9])"), re.compile(r"x448"), "x448"),
     (
         re.compile(r"^secp256r1$|(?<![a-z0-9])nistp256(?![a-z0-9])"),
         re.compile(r"(?:secp256|nistp256|prime256v1)"),
-        "P-256",
-        128,
+        "ecdh-p-256",
     ),
     (
         re.compile(r"^secp384r1$|(?<![a-z0-9])nistp384(?![a-z0-9])"),
         re.compile(r"(?:secp384|nistp384)"),
-        "P-384",
-        192,
+        "ecdh-p-384",
     ),
     (
         re.compile(r"^secp521r1$|(?<![a-z0-9])nistp521(?![a-z0-9])"),
         re.compile(r"(?:secp521|nistp521)"),
-        "P-521",
-        256,
+        "ecdh-p-521",
     ),
 )
 _CLASSICAL_SIGNATURE_STRENGTHS: tuple[tuple[re.Pattern[str], int], ...] = (
@@ -124,8 +113,8 @@ def _classify_pqc_kem(name: str, lowered: str) -> AlgorithmProfile | None:
     parameter_set, level = parameters if parameters is not None else (None, None)
     classical_level = next(
         (
-            strength
-            for _standalone, hybrid, _curve, strength in _CLASSICAL_KEX_CURVES
+            builtin_catalog().algorithms_by_id[key].facts.classical_security_level
+            for _standalone, hybrid, key in _CLASSICAL_KEX_CURVES
             if hybrid.search(lowered)
         ),
         None,
@@ -140,11 +129,6 @@ def _classify_pqc_kem(name: str, lowered: str) -> AlgorithmProfile | None:
     )
 
 
-def curve_strength(curve: str | None) -> int | None:
-    """Reuse the reviewed classical strengths for catalog and observed curve names."""
-    return next((bits for _, _, label, bits in _CLASSICAL_KEX_CURVES if label == curve), None)
-
-
 def classify_named_kex(protocol: Protocol, namespace: str, name: str) -> AlgorithmProfile | None:
     """Use the declared roles for catalog hybrids. Other names retain structural classification."""
     parts = dict(builtin_catalog().resolve_components(protocol, namespace, name))
@@ -156,7 +140,7 @@ def classify_named_kex(protocol: Protocol, namespace: str, name: str) -> Algorit
         "kem",
         kem.facts.nist_quantum_security_level,
         parameter_set_identifier=kem.facts.parameter_set_identifier,
-        classical_security_level=curve_strength(classical.facts.curve),
+        classical_security_level=classical.facts.classical_security_level,
         is_hybrid=True,
         family="KEM",
     )
@@ -167,13 +151,11 @@ def _ike_ecp_profile(name: str) -> AlgorithmProfile | None:
     algorithm = builtin_catalog().resolve_algorithm("ike.ecp-name", name)
     if algorithm is None or algorithm.facts.primitive is None or algorithm.facts.curve is None:
         return None
-    curve = algorithm.facts.curve
-    strength = curve_strength(curve)
     return AlgorithmProfile(
         algorithm.facts.primitive.value,
         0,
-        curve=curve,
-        classical_security_level=strength,
+        curve=algorithm.facts.curve,
+        classical_security_level=algorithm.facts.classical_security_level,
         family="EC",
     )
 
@@ -186,13 +168,14 @@ def _classify_classical_kex(lowered: str) -> AlgorithmProfile | None:
     registered = tls_group_name(lowered)
     if registered and registered.startswith("ffdhe"):
         return _finite_field_profile(int(registered.removeprefix("ffdhe")))
-    for standalone, _hybrid, curve, classical_level in _CLASSICAL_KEX_CURVES:
+    for standalone, _hybrid, key in _CLASSICAL_KEX_CURVES:
         if standalone.search(registered or lowered):
+            facts = builtin_catalog().algorithms_by_id[key].facts
             return AlgorithmProfile(
                 "key-agree",
                 0,
-                curve=curve,
-                classical_security_level=classical_level,
+                curve=facts.curve,
+                classical_security_level=facts.classical_security_level,
                 family="EC",
             )
     return None

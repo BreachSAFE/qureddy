@@ -466,3 +466,24 @@ def test_packaged_ssh_and_tls_share_components_with_protocol_specific_roles() ->
     assert all(ssh[role] is tls[role] for role in tls)
     assert catalog.resolve_components(Protocol.SSH, "iana-ssh.kex", name.upper()) == ()
     assert catalog.resolve_components(Protocol.TLS, "iana-ssh.kex", name) == ()
+
+
+def test_signature_namespaces_share_the_certificate_algorithm() -> None:
+    catalog = builtin_catalog()
+    signature = catalog.resolve_algorithm("oid", "2.16.840.1.101.3.4.3.17")
+    assert signature is not None
+    assert signature.name == "ML-DSA-44"
+    for protocol, namespace, value in (
+        (Protocol.TLS, "iana-tls.signature-scheme", "0x0904"),
+        (Protocol.JOSE, "iana-jose.alg", "ML-DSA-44"),
+        (Protocol.COSE, "iana-cose.alg", "-48"),
+    ):
+        pair = catalog.resolve_components(protocol, namespace, value)
+        assert pair == ((ComponentRole.AUTHENTICATION, signature),)
+        assert pair is catalog.resolve_components(protocol, namespace, value)
+    assert catalog.resolve_components(Protocol.JOSE, "iana-jose.alg", "ml-dsa-44") == ()
+    assert catalog.resolve_components(Protocol.COSE, "iana-cose.alg", "-46") == ()
+    assert (
+        catalog.resolve_components(Protocol.TLS, "iana-tls.signature-scheme", "0x091A")[0][1].name
+        == "SLH-DSA-SHAKE-192f"
+    )

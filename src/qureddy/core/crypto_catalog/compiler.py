@@ -16,6 +16,7 @@ from qureddy.core.crypto_catalog.models import (
     ComponentRole,
     CryptoPrimitive,
     DigestScope,
+    EntryKind,
     Identifier,
     ProtocolEntry,
     Rating,
@@ -169,13 +170,23 @@ def _validate_components(
                 f"algorithm {use.algorithm_id!r} does not exist",
             )
         if (
-            use.role is ComponentRole.EXCHANGE_HASH
+            entry.kind is EntryKind.SIGNATURE
+            and use.role is ComponentRole.AUTHENTICATION
+            and algorithms[use.algorithm_id].facts.primitive is not CryptoPrimitive.SIGNATURE
+        ):
+            raise CatalogCompileError(
+                "invalid_signature",
+                f"{path}.algorithms[{use_index}]",
+                "signature authentication requires a signature primitive",
+            )
+        if (
+            use.role in {ComponentRole.EXCHANGE_HASH, ComponentRole.DIGEST}
             and algorithms[use.algorithm_id].facts.primitive is not CryptoPrimitive.HASH
         ):
             raise CatalogCompileError(
-                "invalid_exchange_hash",
+                f"invalid_{use.role.value}",
                 f"{path}.algorithms[{use_index}]",
-                "an exchange hash must resolve to a hash primitive",
+                "a digest role must resolve to a hash primitive",
             )
 
 

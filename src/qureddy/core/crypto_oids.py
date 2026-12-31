@@ -21,9 +21,7 @@ from qureddy.core.signatures import pqc_signature_oid
 _ALGORITHM_OIDS = MappingProxyType(
     {
         # FIPS 180-4 and RFC 5758.
-        "sha-1": "1.3.14.3.2.26",
         "sha-224": "2.16.840.1.101.3.4.2.4",
-        "sha-512": "2.16.840.1.101.3.4.2.3",
         "ripemd-160": "1.3.36.3.2.1",
         # PKCS#5 / RFC 2268, RFC 2311, RFC 3211, RFC 8018, and RFC 7518.
         # These are standalone cipher names only; packed TLS/SSH suite names
@@ -44,8 +42,6 @@ _ALGORITHM_OIDS = MappingProxyType(
         "ecdsa-with-sha256": "1.2.840.10045.4.3.2",
         "ecdsa-with-sha384": "1.2.840.10045.4.3.3",
         "ecdsa-with-sha512": "1.2.840.10045.4.3.4",
-        "ed25519": "1.3.101.112",
-        "ed448": "1.3.101.113",
         "x25519": "1.3.101.110",
         "x448": "1.3.101.111",
         "nistp256": "1.2.840.10045.3.1.7",
@@ -124,5 +120,4 @@ def certificate_algorithm_matches(name: str, oid: str) -> bool:
         builtin_catalog().resolve_algorithm("oid", oid) is not None
         or oid in _ALGORITHM_OIDS.values()
         or oid in certificate_names.values()
-        or pqc_signature_oid(oid)
     )

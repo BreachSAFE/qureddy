@@ -10,7 +10,7 @@ from importlib import resources
 from typing import TYPE_CHECKING
 
 from qureddy.core.crypto_catalog.compiler import compile_catalog
-from qureddy.core.crypto_catalog.models import CatalogDefinition
+from qureddy.core.crypto_catalog.models import CatalogDefinition, ComponentRole, Protocol
 
 if TYPE_CHECKING:
     from qureddy.core.crypto_catalog.snapshot import CryptoCatalogSnapshot
@@ -28,3 +28,17 @@ def builtin_catalog() -> CryptoCatalogSnapshot:
         CatalogDefinition.model_validate_json(raw),
         content_sha256=hashlib.sha256(raw).hexdigest(),
     )
+
+
+def dnssec_name(number: int, namespace: str) -> str | None:
+    """Return the registered mnemonic or the inventory spelling for this DNSSEC number."""
+    entry = builtin_catalog().resolve_entry(Protocol.DNSSEC, "iana-dnssec.algorithm", str(number))
+    if entry is None:
+        return None
+    return next((id_.value for id_ in entry.identifiers if id_.namespace == namespace), None)
+
+
+def digest_name(protocol: Protocol, namespace: str, number: int) -> str | None:
+    """Resolve an assigned digest in its protocol namespace."""
+    parts = builtin_catalog().resolve_components(protocol, namespace, str(number))
+    return next((a.name for role, a in parts if role is ComponentRole.DIGEST), None)

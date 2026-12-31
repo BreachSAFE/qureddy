@@ -33,6 +33,7 @@ class CryptoCatalogSnapshot:
     _protocol_entries_by_id: Mapping[str, ProtocolEntry]
     _protocol_identifiers: Mapping[ProtocolIdentity, ProtocolEntry]
     _protocol_case_policy: Mapping[ProtocolNamespace, bool]
+    _components: Mapping[str, tuple[tuple[ComponentRole, AlgorithmSpec], ...]]
     receipt: CatalogReceipt
 
     def __init__(
@@ -73,6 +74,13 @@ class CryptoCatalogSnapshot:
             "_protocol_case_policy",
             MappingProxyType(dict(protocol_case_policy)),
         )
+        components = {
+            key: tuple(
+                (use.role, self._algorithms_by_id[use.algorithm_id]) for use in entry.algorithms
+            )
+            for key, entry in self._protocol_entries_by_id.items()
+        }
+        object.__setattr__(self, "_components", MappingProxyType(components))
         object.__setattr__(self, "receipt", receipt)
 
     @property
@@ -95,19 +103,18 @@ class CryptoCatalogSnapshot:
         self, protocol: Protocol, namespace: str, value: str
     ) -> tuple[tuple[ComponentRole, AlgorithmSpec], ...]:
         """Return each role with the shared algorithm object for an exact protocol match."""
-        match = self.classify(protocol, namespace, value)
-        if match.protocol_entry_id is None:
-            return ()
-        entry = self._protocol_entries_by_id[match.protocol_entry_id]
-        return tuple(
-            (use.role, self._algorithms_by_id[use.algorithm_id]) for use in entry.algorithms
-        )
+        entry = self.resolve_entry(protocol, namespace, value)
+        return self._components[entry.id] if entry is not None else ()
+
+    def resolve_entry(self, protocol: Protocol, namespace: str, value: str) -> ProtocolEntry | None:
+        """Return the registered entry under the namespace's exact case policy."""
+        policy = self._protocol_case_policy.get((protocol, namespace))
+        normalized = value if policy is not False else value.casefold()
+        return self._protocol_identifiers.get((protocol, namespace, normalized))
 
     def classify(self, protocol: Protocol, namespace: str, value: str) -> Classification:
         """Resolve one exact protocol identifier without fabricating family facts."""
-        policy = self._protocol_case_policy.get((protocol, namespace))
-        normalized = value if policy is not False else value.casefold()
-        entry = self._protocol_identifiers.get((protocol, namespace, normalized))
+        entry = self.resolve_entry(protocol, namespace, value)
         if entry is None:
             return Classification(
                 match_status=MatchStatus.UNKNOWN,

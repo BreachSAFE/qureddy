@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING
 from cyclonedx.model import Property
 from cyclonedx.model.crypto import AlgorithmProperties, CryptoPrimitive
 
-from qureddy.core.algorithm_profile import curve_strength
 from qureddy.core.crypto_catalog.builtin import builtin_catalog
 from qureddy.output.cbom_assets import (
     ALGORITHM_FUNCTIONS,
@@ -37,7 +36,7 @@ def _properties(algorithm: AlgorithmSpec) -> AlgorithmProperties:
     return AlgorithmProperties(
         primitive=primitive,
         curve=facts.curve,
-        classical_security_level=facts.classical_security_level or curve_strength(facts.curve),
+        classical_security_level=facts.classical_security_level,
         parameter_set_identifier=facts.parameter_set_identifier,
         nist_quantum_security_level=level,
         crypto_functions=list(ALGORITHM_FUNCTIONS.get(primitive.value, ())),

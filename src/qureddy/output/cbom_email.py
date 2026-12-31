@@ -16,6 +16,8 @@ from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
 
+from qureddy.core.crypto_catalog import Protocol
+from qureddy.core.crypto_catalog.builtin import builtin_catalog
 from qureddy.core.dns_score import DNS_POLICY, DNSScore
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
@@ -192,6 +194,12 @@ def _add_methods(
             ref=algorithm_ref(name),
             provides_edges=provides_edges,
             algorithm_properties=signature_algorithm_properties(name, level),
+            properties=[
+                Property(name=f"qureddy:signature.{role.value}", value=algorithm.name)
+                for role, algorithm in builtin_catalog().resolve_components(
+                    Protocol.DKIM, "dkim.signature", name
+                )
+            ],
         )
 
 

@@ -7,6 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
+from qureddy.core.crypto_catalog import Protocol
+from qureddy.core.crypto_catalog.builtin import digest_name, dnssec_name
 from qureddy.core.dnssec import dnssec_algorithm
 
 if TYPE_CHECKING:
@@ -17,25 +19,22 @@ if TYPE_CHECKING:
 
 # IANA DNSSEC mnemonics mapped to names accepted by the shared signature classifier.
 # The original number and mnemonic stay on the observation.
-_SIGNATURE_NAMES = {
+_SHARED_OR_LEGACY_NAMES = {
     1: "RSA-MD5",
     3: "DSA-SHA1",
     5: "RSA-SHA1",
     6: "DSA-SHA1",
     7: "RSA-SHA1",
-    8: "RSA-SHA256",
-    10: "RSA-SHA512",
-    13: "ECDSA-P256-SHA256",
-    14: "ECDSA-P384-SHA384",
-    18: "ML-DSA-44",
 }
-# IANA DS Digest Algorithms. Unknown codes remain in the inventory without a guessed hash.
-_DS_DIGESTS = {1: "SHA-1", 2: "SHA-256", 4: "SHA-384"}
 
 
 def signing_method(number: int) -> str:
     """Unknown DNS algorithms retain their number so distinct methods never collapse."""
-    name = _SIGNATURE_NAMES.get(number, dnssec_algorithm(number))
+    name = (
+        dnssec_name(number, "dnssec.signing-method")
+        or _SHARED_OR_LEGACY_NAMES.get(number)
+        or dnssec_algorithm(number)
+    )
     return f"DNSSEC-{number}" if name == "unknown" else name
 
 
@@ -69,7 +68,7 @@ def dns_materials(row: DNSObservation) -> Iterator[DNSMaterial]:
             "digest",
             f"DS {ds.key_tag} {ds.algorithm} {ds.digest_type}",
             ds.digest,
-            _DS_DIGESTS.get(ds.digest_type),
+            digest_name(Protocol.DNSSEC, "iana-dnssec.ds-digest", ds.digest_type),
         )
     for sig in row.details:
         if sig.fingerprint_sha256:

@@ -47,6 +47,11 @@ class Protocol(StrEnum):
     SSH = "ssh"
     IKE = "ike"
     CERTIFICATE = "certificate"
+    JOSE = "jose"
+    COSE = "cose"
+    DNSSEC = "dnssec"
+    DANE = "dane"
+    DKIM = "dkim"
 
 
 class EntryKind(StrEnum):
@@ -58,6 +63,8 @@ class EntryKind(StrEnum):
     CIPHER = "cipher"
     MAC = "mac"
     PUBLIC_KEY = "public_key"
+    SIGNATURE = "signature"
+    DIGEST = "digest"
     PRF = "prf"
     INTEGRITY = "integrity"
 
@@ -67,6 +74,7 @@ class ComponentRole(StrEnum):
 
     KEY_ESTABLISHMENT = "key_establishment"
     EXCHANGE_HASH = "exchange_hash"
+    DIGEST = "digest"
     CONFIDENTIALITY = "confidentiality"
     AUTHENTICATION = "authentication"
     INTEGRITY = "integrity"
