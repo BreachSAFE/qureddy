@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, NamedTuple
 
-from qureddy.core.algorithm_profile import modp_group_bits
+from qureddy.core.algorithm_profile import classify_key_exchange, modp_group_bits
 from qureddy.core.ciphers import transport_nist_level
 from qureddy.core.ids import new_id
 from qureddy.core.models import (
@@ -164,6 +164,12 @@ def _algorithm_evidence(response: ParsedIKEResponse, mode: Evidence) -> list[Evi
     return algorithm_evidence(mode, _reported_transforms(response))
 
 
+def _group_primitive(name: str) -> str | None:
+    """Use the same named group profile as the CBOM, even for an offered transform."""
+    profile = classify_key_exchange(name)
+    return profile.primitive if profile else None
+
+
 def algorithm_evidence(
     mode: Evidence, transforms: tuple[tuple[str, int | None, str], ...]
 ) -> list[Evidence]:
@@ -182,6 +188,7 @@ def algorithm_evidence(
             negotiated_group=name if selected and group_id is not None else None,
             confidence=Confidence.MEDIUM if selected else Confidence.LOW,
             ike_group_id=group_id,
+            primitive=_group_primitive(name) if group_id is not None else None,
             nist_quantum_security_level=transport_nist_level(
                 name, evidence_type.removeprefix("ike.")
             ),

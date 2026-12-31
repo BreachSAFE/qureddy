@@ -8,6 +8,7 @@ import re
 from typing import NamedTuple
 
 from qureddy.core import pqc
+from qureddy.core.crypto_catalog.builtin import builtin_catalog
 from qureddy.core.crypto_strength import classical_security_level_for_family
 from qureddy.core.protocol_identifiers import tls_group_name
 from qureddy.core.signatures import classify_pqc_signature
@@ -104,7 +105,7 @@ class AlgorithmProfile(NamedTuple):
 
 
 def classify_key_exchange(name: str) -> AlgorithmProfile | None:
-    """Classify a TLS or SSH key-exchange identifier conservatively."""
+    """Classify a TLS, SSH or IKE key-exchange identifier conservatively."""
     lowered = name.lower()
     profile = _classify_pqc_kem(name, lowered)
     if profile is not None:
@@ -138,9 +139,27 @@ def _classify_pqc_kem(name: str, lowered: str) -> AlgorithmProfile | None:
     )
 
 
+def _ike_ecp_profile(name: str) -> AlgorithmProfile | None:
+    """Resolve the exact IKE spelling and reuse the reviewed classical curve strengths."""
+    algorithm = builtin_catalog().resolve_algorithm("ike.ecp-name", name)
+    if algorithm is None or algorithm.facts.primitive is None or algorithm.facts.curve is None:
+        return None
+    curve = algorithm.facts.curve
+    strength = next((bits for _, _, label, bits in _CLASSICAL_KEX_CURVES if label == curve), None)
+    return AlgorithmProfile(
+        algorithm.facts.primitive.value,
+        0,
+        curve=curve,
+        classical_security_level=strength,
+        family="EC",
+    )
+
+
 def _classify_classical_kex(lowered: str) -> AlgorithmProfile | None:
     # RFC 9846 §4.3.7 and RFC 7919 Appendix A. Read a modulus size only from
     # a registered group. RFC 5480 §2.1.1.1 identifies the named curve aliases.
+    if lowered.startswith("ecp"):
+        return _ike_ecp_profile(lowered)
     registered = tls_group_name(lowered)
     if registered and registered.startswith("ffdhe"):
         return _finite_field_profile(int(registered.removeprefix("ffdhe")))

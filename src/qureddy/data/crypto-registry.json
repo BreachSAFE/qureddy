@@ -1,0 +1,693 @@
+{
+  "registry_id": "qureddy.crypto",
+  "registry_version": "2026.12.31.2",
+  "sources": [
+    {
+      "id": "nist",
+      "kind": "registry",
+      "title": "NIST Cryptographic Algorithm Transitions",
+      "uri": "https://csrc.nist.gov/csrc/media/Projects/crypto-transitions/data/crypto-status.json",
+      "release": "0.1.0",
+      "retrieved": "2026-12-31",
+      "sha256": "fbe5b0f99e0afc65e5965b9a430cb20ff9899881eabc8b1f479bfec95f0b23a5",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "fips",
+      "kind": "publication",
+      "title": "FIPS 203",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf",
+      "release": "2024-08-13",
+      "retrieved": "2026-12-31",
+      "sha256": "fe1f12f32a7e44ec9fdebbf400cda843a40b506dee676725234dc6f7923b6cac",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "ike",
+      "kind": "registry",
+      "title": "Transform Type 4 - Key Exchange Method Transform IDs",
+      "uri": "https://www.iana.org/assignments/ikev2-parameters/ikev2-parameters.xml",
+      "release": "2026-11-13",
+      "retrieved": "2026-12-31",
+      "sha256": "2f7f8578be3c06c8aab71dedbf06bfad174c08be7f482905749f8a516085b7bc",
+      "license": "LicenseRef-IANA",
+      "verified": true
+    },
+    {
+      "id": "tls",
+      "kind": "registry",
+      "title": "TLS Supported Groups",
+      "uri": "https://www.iana.org/assignments/tls-parameters/tls-parameters.xml",
+      "release": "2026-12-23",
+      "retrieved": "2026-12-31",
+      "sha256": "28df29b39d5b5e1f7c0a1bde95cbbdacbdec9e2ae48296c1bb9f0821791a2253",
+      "license": "LicenseRef-IANA",
+      "verified": true
+    },
+    {
+      "id": "cdx",
+      "kind": "registry",
+      "title": "CycloneDX Cryptography Registry",
+      "uri": "https://raw.githubusercontent.com/CycloneDX/specification/349314a9d7671d7d2ca5b711a725f49a73979da6/schema/cryptography-defs.json",
+      "release": "1.7.2",
+      "retrieved": "2026-12-31",
+      "sha256": "cc1708791ff88378893d75928a48568d92e25f010c8bdd5eda403470a1961146",
+      "license": "Apache-2.0",
+      "verified": true
+    }
+  ],
+  "algorithms": [
+    {
+      "id": "ml-kem-512",
+      "name": "ML-KEM-512",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ML-KEM-512",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.4.1"
+        }
+      ],
+      "facts": {
+        "primitive": "kem",
+        "nist_quantum_security_level": 1,
+        "parameter_set_identifier": "ML-KEM-512"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ml-kem].identifiers, parameter_set=ML-KEM-512"
+        },
+        {
+          "source_id": "fips",
+          "locator": "Section 8, parameter sets and security categories"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ML-KEM].variant"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 35"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 512"
+        }
+      ]
+    },
+    {
+      "id": "ml-kem-768",
+      "name": "ML-KEM-768",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ML-KEM-768",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.4.2"
+        }
+      ],
+      "facts": {
+        "primitive": "kem",
+        "nist_quantum_security_level": 3,
+        "parameter_set_identifier": "ML-KEM-768"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ml-kem].identifiers, parameter_set=ML-KEM-768"
+        },
+        {
+          "source_id": "fips",
+          "locator": "Section 8, parameter sets and security categories"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ML-KEM].variant"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 36"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 513"
+        }
+      ]
+    },
+    {
+      "id": "ml-kem-1024",
+      "name": "ML-KEM-1024",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ML-KEM-1024",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.4.3"
+        }
+      ],
+      "facts": {
+        "primitive": "kem",
+        "nist_quantum_security_level": 5,
+        "parameter_set_identifier": "ML-KEM-1024"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ml-kem].identifiers, parameter_set=ML-KEM-1024"
+        },
+        {
+          "source_id": "fips",
+          "locator": "Section 8, parameter sets and security categories"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ML-KEM].variant"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 37"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 514"
+        }
+      ]
+    },
+    {
+      "id": "ecdh-p-192",
+      "name": "ECDH-P-192",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-P-192",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "ike.ecp-name",
+          "value": "ecp192",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "P-192"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh].identifiers, curve=P-192"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ECDH], ellipticCurves[nist]/P-192"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 25"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 19"
+        }
+      ]
+    },
+    {
+      "id": "ecdh-p-224",
+      "name": "ECDH-P-224",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-P-224",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "ike.ecp-name",
+          "value": "ecp224",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "P-224"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh].identifiers, curve=P-224"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ECDH], ellipticCurves[nist]/P-224"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 26"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 21"
+        }
+      ]
+    },
+    {
+      "id": "ecdh-p-256",
+      "name": "ECDH-P-256",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-P-256",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "ike.ecp-name",
+          "value": "ecp256",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "P-256"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh].identifiers, curve=P-256"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ECDH], ellipticCurves[nist]/P-256"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 19"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 23"
+        }
+      ]
+    },
+    {
+      "id": "ecdh-p-384",
+      "name": "ECDH-P-384",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-P-384",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "ike.ecp-name",
+          "value": "ecp384",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "P-384"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh].identifiers, curve=P-384"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ECDH], ellipticCurves[nist]/P-384"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 20"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 24"
+        }
+      ]
+    },
+    {
+      "id": "ecdh-p-521",
+      "name": "ECDH-P-521",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-P-521",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "ike.ecp-name",
+          "value": "ecp521",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "P-521"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh].identifiers, curve=P-521"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ECDH], ellipticCurves[nist]/P-521"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 21"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 25"
+        }
+      ]
+    }
+  ],
+  "protocol_entries": [
+    {
+      "id": "ikev2-ke.35",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "35"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-512"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.512",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "512"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "MLKEM512",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-512"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.36",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "36"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-768"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.513",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "513"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "MLKEM768",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-768"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.37",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "37"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-1024"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.514",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "514"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "MLKEM1024",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-1024"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.25",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "25"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-192"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.19",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "19"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "secp192r1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-192"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.26",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "26"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-224"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.21",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "21"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "secp224r1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-224"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.19",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "19"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-256"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.23",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "23"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "secp256r1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-256"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.20",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "20"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-384"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.24",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "24"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "secp384r1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-384"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.21",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "21"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-521"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.25",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "25"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "secp521r1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-521"
+        }
+      ]
+    }
+  ]
+}

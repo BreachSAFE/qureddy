@@ -92,6 +92,15 @@ def test_session_exports_bind_one_ike_and_esp_selection_to_each_attempt(tmp_path
     result = CliRunner().invoke(app, [*args, "--format", "nuclei", "--output-dir", str(tmp_path)])
     assert result.exit_code == 0, result.output
     cbom = json.loads((tmp_path / "scan.cdx.json").read_bytes())
+    # ECP_384 in the session → ecp384 in evidence → the P-384 profile in the CBOM.
+    group = next(c for c in cbom["components"] if c["name"] == "ecp384")
+    profile = group["cryptoProperties"]["algorithmProperties"]
+    evidence = json.loads((tmp_path / "scan.json").read_bytes())["evidence"]
+    row = next(e for e in evidence if e.get("algorithm") == "ecp384")
+    assert row["primitive"] == profile["primitive"] == "key-agree"
+    assert profile["curve"] == "P-384"
+    assert profile["classicalSecurityLevel"] == 192
+    assert profile["nistQuantumSecurityLevel"] == 0
     props = {p["name"]: p["value"] for p in cbom["metadata"]["properties"]}
     prefix = "qureddy:ike.ikev2.nat_t.3."
     assert props[prefix + "esp_proposal"] == "AES_GCM_16_256/NO_EXT_SEQ"

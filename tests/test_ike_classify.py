@@ -131,6 +131,9 @@ def test_ml_kem_identifier_never_emits_classical_finding() -> None:
     assert findings[0].readiness is Readiness.UNKNOWN
     assert "draft-ietf-ipsecme-ikev2-mlkem-09" in findings[0].description
     assert "not an RFC" in findings[0].description
+    assert "ML-KEM-768" in findings[0].title
+    v1 = classify_ike(_asset(), [_group(36, "ml-kem-768", protocol_version="IKEv1")])
+    assert all(item.rule_id != "ike.pq.transform_reported" for item in v1)
 
 
 @pytest.mark.parametrize("name", ["AUTH_HMAC_MD5_96", "HMAC_MD5_96"])

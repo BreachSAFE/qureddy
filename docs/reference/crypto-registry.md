@@ -86,10 +86,25 @@ describes the graded subject.
 
 ## 4. Check a catalog or probe plan offline
 
-The Python APIs below validate caller-supplied data. The CLI does not
-load the [proposed registry](https://github.com/BreachSAFE/qureddy/blob/e9c3ec99fcd5348861865751e9259c2d03c3a5e3/docs/architecture/examples/qureddy-crypto-registry.proposed.json)
-or the [proposed TLS plan](https://github.com/BreachSAFE/qureddy/blob/e9c3ec99fcd5348861865751e9259c2d03c3a5e3/docs/architecture/examples/tls-weak-ciphers-probe-plan.proposed.json).
-Those files are design examples.
+QuReddy loads the [packaged catalog](../../src/qureddy/data/crypto-registry.json)
+on the first IKE lookup. It resolves selected ECP names and reported IKEv2
+ML-KEM identifiers. The [loader](../../src/qureddy/core/crypto_catalog/builtin.py)
+binds the receipt to the SHA-256 digest of the installed JSON.
+
+```python
+from qureddy.core.crypto_catalog import Protocol
+from qureddy.core.crypto_catalog.builtin import builtin_catalog
+
+catalog = builtin_catalog()
+group = catalog.classify(Protocol.IKE, "iana-ikev2.ke", "20")
+assert group.algorithm_ids == ("ecdh-p-384",)
+assert catalog.resolve_algorithm("ike.ecp-name", "ecp384").facts.curve == "P-384"
+```
+
+In the [recorded IKEv2 session](../../tests/fixtures/ike-discovery/strongswan-v2.txt),
+`ECP_384` appears in the selected proposal. QuReddy preserves `ecp384` in the
+inventory and adds `P-384` and 192 bits of classical security to its CBOM
+component. An identifier in a tool response alone leaves selection unconfirmed.
 
 - [`compile_catalog(definition)`](../../src/qureddy/core/crypto_catalog/compiler.py)
   builds an immutable snapshot from a [`CatalogDefinition`](../../src/qureddy/core/crypto_catalog/models.py).
