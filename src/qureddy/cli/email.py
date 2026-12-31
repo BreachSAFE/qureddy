@@ -30,7 +30,7 @@ from qureddy.cli._options import (
     configure_output_logging,
     select_output,
 )
-from qureddy.cli._render import _render, protect_inputs, report_destination, report_output
+from qureddy.cli._render import protect_inputs, run_report
 from qureddy.cli.main import scan_app
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import OutputFormat, ScanResult
@@ -223,22 +223,20 @@ def scan_email_cmd(
     configure_output_logging(output_dir, fmt, verbose, quiet=False, json_logs=False)
     if file and evidence:
         _fail("supply only one input file", EXIT_USAGE)
-    destination = report_destination(fmt, output, output_dir)
-    with report_output(output_dir, output) as stream:
-        result, inputs = _import_input(
+
+    def collect(destination: Path | None) -> tuple[ScanResult, tuple[os.stat_result, ...]]:
+        return _import_input(
             target, file or evidence, destination, dkim_key, offline=offline, inbox=inbox
         )
-        _render(
-            result,
-            fmt,
-            verbose,
-            theme=theme,
-            compact=compact,
-            stream=stream,
-            output_dir=output_dir,
-            protected_inputs=inputs,
-            min_severity=min_severity,
-            reproducible=deterministic,
-        )
-    if result.summary.failure_category:
-        raise typer.Exit(EXIT_TARGET_FAILED)
+
+    run_report(
+        collect,
+        fmt,
+        verbose,
+        output=output,
+        output_dir=output_dir,
+        theme=theme,
+        compact=compact,
+        min_severity=min_severity,
+        deterministic=deterministic,
+    )

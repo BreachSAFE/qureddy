@@ -136,11 +136,14 @@ def test_direct_message_path(published: _Questions) -> None:
     assert not published
 
 
-def test_resolver_failure_cannot_claim_absence(published: _Questions) -> None:
+def test_resolver_failure_cannot_claim_absence(published: _Questions, tmp_path: Path) -> None:
+    """Commit the failed scan before returning the target error to the caller."""
+    output = tmp_path / "report.json"
     with patch.object(dns.resolver, "resolve", side_effect=dns.resolver.LifetimeTimeout):
-        run = CliRunner().invoke(app, ["scan", _DOMAIN, "--format", "json"])
+        run = CliRunner().invoke(app, ["scan", _DOMAIN, "--format", "json", "-o", str(output)])
     assert run.exit_code == 2, run.output
-    report = json.loads(run.stdout)
+    assert not run.stdout
+    report = json.loads(output.read_bytes())
     assert all(row["dns"]["status"] == "error" for row in report["evidence"])
     assert all("missing" not in row["finding_type"] for row in report["findings"])
     assert any(item["state"] == "failed" for item in report["coverage"])

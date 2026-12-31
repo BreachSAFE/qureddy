@@ -12,13 +12,21 @@ import os
 import shutil
 import sys
 import tempfile
-from collections.abc import Iterator
-from contextlib import AbstractContextManager, contextmanager, nullcontext
+from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 from typing import IO, TYPE_CHECKING
 
+import typer
+
 from qureddy.cli._bundle import REPORT_NAMES, managed_names, publish_bundle, report_name
-from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_LOCAL_DEPENDENCY, EXIT_USAGE, _fail
+from qureddy.cli._errors import (
+    EXIT_INTERNAL_ERROR,
+    EXIT_LOCAL_DEPENDENCY,
+    EXIT_TARGET_FAILED,
+    EXIT_USAGE,
+    _fail,
+)
 from qureddy.cli._options import DOCUMENT_FORMATS, FormatSelection, SelectedFiles
 from qureddy.core.errors import CbomError
 from qureddy.core.models import OutputFormat, ScanResult, Severity
@@ -272,15 +280,40 @@ def report_destination(
     return output or default_report_path(fmt)
 
 
-@contextmanager
-def report_output(output_dir: Path | None, output: Path | None) -> Iterator[IO[str] | None]:
-    """Commit only a completely rendered report, including a failed collection report."""
+def run_report(
+    collect: Callable[[Path | None], tuple[ScanResult, tuple[os.stat_result, ...]]],
+    fmt: FormatSelection,
+    verbose: int,
+    *,
+    output: Path | None,
+    output_dir: Path | None,
+    theme: DocumentTheme,
+    compact: bool,
+    min_severity: Severity | None,
+    deterministic: bool,
+) -> None:
+    """Validate output before collection and publish failure evidence before exit 2."""
+    destination = report_destination(fmt, output, output_dir)
     with managed_output(output_dir, output) as stream:
         try:
-            yield stream
+            result, inputs = collect(destination)
+            _render(
+                result,
+                fmt,
+                verbose,
+                theme=theme,
+                compact=compact,
+                stream=stream,
+                output_dir=output_dir,
+                protected_inputs=inputs,
+                min_severity=min_severity,
+                reproducible=deterministic,
+            )
             _commit_output(stream)
         except CbomError as exc:
             _fail(f"internal error rendering output: {exc}", EXIT_INTERNAL_ERROR)
+    if result.summary.failure_category:
+        raise typer.Exit(EXIT_TARGET_FAILED)
 
 
 def _render(
