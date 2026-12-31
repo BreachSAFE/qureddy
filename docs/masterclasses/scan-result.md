@@ -67,6 +67,8 @@ the command answers today's question about today's endpoint. Every question
 about last quarter is answered from what the run wrote down, so what it wrote
 down is worth knowing in detail.
 
+[![One ScanResult holds 2,617 values in 86 records. The JSON archive keeps all 2,617 and reloads as a ScanResult. The CycloneDX inventory keeps 1,140 and adds the asset graph. The Nuclei findings export keeps 1,446, including every finding with its remediation.](../diagrams/architecture/scan-result-anatomy.svg)](../diagrams/architecture/scan-result-anatomy.svg)
+
 A [`ScanResult`](../../src/qureddy/core/models.py) is one immutable object
 describing one run. It holds the run context, the subject, every observation,
 every classification drawn from those observations, and one summary. A format
@@ -129,8 +131,6 @@ The `--check` mode fails on a stale count, the same gate that guards the
 
 **Nine branches, and each fact has one home.** Knowing which branch holds a
 value is what lets you check whether a given export still carries it.
-
-[![One scan records 86 rows across nine ScanResult branches, which become 2,617 values. Nine renderings keep between 1,105 and 2,617 of those values. JSON and Markdown keep all of them, and JSON alone reloads as a ScanResult.](../diagrams/architecture/scan-result-anatomy.svg)](../diagrams/architecture/scan-result-anatomy.svg)
 
 ```text
 ScanResult (9 fields, 7 required)
