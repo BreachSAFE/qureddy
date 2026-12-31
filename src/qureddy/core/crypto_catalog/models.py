@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 from datetime import date
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -170,7 +170,7 @@ class Identifier(CatalogModel):
 
     namespace: StableId
     value: ShortText
-    case_sensitive: bool = True
+    case_sensitive: bool = Field(default=True, strict=True)
 
     @field_validator("value")
     @classmethod
@@ -195,6 +195,7 @@ class AlgorithmFacts(CatalogModel):
     )
     nist_quantum_security_level: int | None = Field(
         default=None,
+        strict=True,
         serialization_alias="nistQuantumSecurityLevel",
         ge=0,
         le=6,
@@ -286,7 +287,7 @@ class ProtocolEntry(CatalogModel):
     kind: EntryKind
     identifiers: tuple[Identifier, ...] = Field(min_length=1, max_length=64)
     algorithms: tuple[AlgorithmUse, ...] = Field(min_length=1, max_length=16)
-    source_refs: tuple[SourceRef, ...] = Field(default_factory=tuple, max_length=32)
+    source_refs: tuple[SourceRef, ...] = Field(min_length=1, max_length=32)
     ratings: tuple[Rating, ...] = Field(default_factory=tuple, max_length=8)
 
     @model_validator(mode="after")
@@ -303,6 +304,7 @@ class ProtocolEntry(CatalogModel):
 class CatalogDefinition(CatalogModel):
     """Source-neutral input compiled into an immutable runtime snapshot."""
 
+    schema_version: Literal["1"]
     registry_id: StableId
     registry_version: ShortText
     sources: tuple[SourceRecord, ...] = Field(min_length=1, max_length=1024)

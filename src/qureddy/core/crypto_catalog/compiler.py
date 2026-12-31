@@ -269,6 +269,28 @@ def _build_receipt(
     )
 
 
+# Review each change against FIPS 203, 204 and 205 independently of the incoming snapshot.
+_CATEGORY_SHA256 = "e1d0e0e6c752e96b06532a9949ee7b68db821a5ceafd4fd829af80a41d531ede"
+
+
+def _check_published_categories(definition: CatalogDefinition) -> None:
+    """Bind the published parameter sets to reviewed categories, including completeness."""
+    if definition.registry_id != "qureddy.crypto":
+        return
+    lines = sorted(
+        f"{spec.id} {spec.name} {spec.facts.parameter_set_identifier} "
+        f"{spec.facts.nist_quantum_security_level}\n"
+        for spec in definition.algorithms
+        if spec.facts.nist_quantum_security_level is not None
+    )
+    if hashlib.sha256("".join(lines).encode()).hexdigest() != _CATEGORY_SHA256:
+        raise CatalogCompileError(
+            "unreviewed_categories",
+            "algorithms",
+            "published parameter sets or categories differ from the reviewed FIPS profile",
+        )
+
+
 def compile_catalog(
     definition: CatalogDefinition,
     *,
@@ -289,6 +311,7 @@ def compile_catalog(
         definition,
         sources,
     )
+    _check_published_categories(definition)
     entries, protocol_identities, protocol_policies = _compile_protocol_entries(
         definition,
         algorithms,
@@ -308,3 +331,11 @@ def compile_catalog(
         protocol_case_policy=protocol_policies,
         receipt=receipt,
     )
+
+
+def compile_published(raw: bytes) -> CryptoCatalogSnapshot:
+    """Give signed imports and packaged reads one boundary and the same byte receipt."""
+    definition = CatalogDefinition.model_validate_json(raw)
+    if definition.registry_id != "qureddy.crypto":
+        raise ValueError("Expected registry_id qureddy.crypto")
+    return compile_catalog(definition, content_sha256=hashlib.sha256(raw).hexdigest())

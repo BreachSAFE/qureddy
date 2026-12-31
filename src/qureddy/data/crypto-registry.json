@@ -1,6 +1,7 @@
 {
+  "schema_version": "1",
   "registry_id": "qureddy.crypto",
-  "registry_version": "2026.12.31.5",
+  "registry_version": "2026.12.31.7",
   "sources": [
     {
       "id": "nist",
@@ -3414,6 +3415,12 @@
           "role": "post_quantum_component",
           "algorithm_id": "ml-kem-512"
         }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 35"
+        }
       ]
     },
     {
@@ -3436,6 +3443,12 @@
           "role": "post_quantum_component",
           "algorithm_id": "ml-kem-512"
         }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 512"
+        }
       ]
     },
     {
@@ -3452,6 +3465,12 @@
         {
           "role": "post_quantum_component",
           "algorithm_id": "ml-kem-768"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 36"
         }
       ]
     },
@@ -3475,6 +3494,12 @@
           "role": "post_quantum_component",
           "algorithm_id": "ml-kem-768"
         }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 513"
+        }
       ]
     },
     {
@@ -3491,6 +3516,12 @@
         {
           "role": "post_quantum_component",
           "algorithm_id": "ml-kem-1024"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 37"
         }
       ]
     },
@@ -3514,6 +3545,12 @@
           "role": "post_quantum_component",
           "algorithm_id": "ml-kem-1024"
         }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 514"
+        }
       ]
     },
     {
@@ -3530,6 +3567,12 @@
         {
           "role": "key_establishment",
           "algorithm_id": "ecdh-p-192"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 25"
         }
       ]
     },
@@ -3553,6 +3596,12 @@
           "role": "key_establishment",
           "algorithm_id": "ecdh-p-192"
         }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 19"
+        }
       ]
     },
     {
@@ -3569,6 +3618,12 @@
         {
           "role": "key_establishment",
           "algorithm_id": "ecdh-p-224"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 26"
         }
       ]
     },
@@ -3592,6 +3647,12 @@
           "role": "key_establishment",
           "algorithm_id": "ecdh-p-224"
         }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 21"
+        }
       ]
     },
     {
@@ -3608,6 +3669,12 @@
         {
           "role": "key_establishment",
           "algorithm_id": "ecdh-p-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 19"
         }
       ]
     },
@@ -3631,6 +3698,12 @@
           "role": "key_establishment",
           "algorithm_id": "ecdh-p-256"
         }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 23"
+        }
       ]
     },
     {
@@ -3647,6 +3720,12 @@
         {
           "role": "key_establishment",
           "algorithm_id": "ecdh-p-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 20"
         }
       ]
     },
@@ -3670,6 +3749,12 @@
           "role": "key_establishment",
           "algorithm_id": "ecdh-p-384"
         }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 24"
+        }
       ]
     },
     {
@@ -3686,6 +3771,12 @@
         {
           "role": "key_establishment",
           "algorithm_id": "ecdh-p-521"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 21"
         }
       ]
     },
@@ -3708,6 +3799,12 @@
         {
           "role": "key_establishment",
           "algorithm_id": "ecdh-p-521"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 25"
         }
       ]
     },
@@ -4290,6 +4387,12 @@
           "role": "key_establishment",
           "algorithm_id": "x25519"
         }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 31"
+        }
       ]
     },
     {
@@ -4312,6 +4415,12 @@
           "role": "key_establishment",
           "algorithm_id": "x25519"
         }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 29"
+        }
       ]
     },
     {
@@ -4328,6 +4437,12 @@
         {
           "role": "key_establishment",
           "algorithm_id": "x448"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 32"
         }
       ]
     },
@@ -4350,6 +4465,12 @@
         {
           "role": "key_establishment",
           "algorithm_id": "x448"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 30"
         }
       ]
     },

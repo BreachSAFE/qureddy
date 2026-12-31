@@ -4,13 +4,12 @@
 
 from __future__ import annotations
 
-import hashlib
 from functools import cache
 from importlib import resources
 from typing import TYPE_CHECKING
 
-from qureddy.core.crypto_catalog.compiler import compile_catalog
-from qureddy.core.crypto_catalog.models import CatalogDefinition, ComponentRole, Protocol
+from qureddy.core.crypto_catalog.compiler import compile_published
+from qureddy.core.crypto_catalog.models import ComponentRole, Protocol
 
 if TYPE_CHECKING:
     from qureddy.core.crypto_catalog.snapshot import CryptoCatalogSnapshot
@@ -24,10 +23,7 @@ TLS_GROUP_NAME = "iana-tls.group-name"
 def builtin_catalog() -> CryptoCatalogSnapshot:
     """Compile the shipped snapshot once, binding its receipt to the exact bytes."""
     raw = resources.files("qureddy.data").joinpath("crypto-registry.json").read_bytes()
-    return compile_catalog(
-        CatalogDefinition.model_validate_json(raw),
-        content_sha256=hashlib.sha256(raw).hexdigest(),
-    )
+    return compile_published(raw)
 
 
 def dnssec_name(number: int, namespace: str) -> str | None:

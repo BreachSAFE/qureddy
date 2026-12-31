@@ -67,6 +67,7 @@ def _definition() -> CatalogDefinition:
         source_refs=(_source_ref(),),
     )
     return CatalogDefinition(
+        schema_version="1",
         registry_id="qureddy-crypto-registry",
         registry_version="fixture-1",
         sources=(_source(),),
@@ -98,6 +99,7 @@ def _definition() -> CatalogDefinition:
         ),
         protocol_entries=(
             ProtocolEntry(
+                source_refs=(_source_ref(),),
                 id="tls.x25519mlkem768",
                 protocol=Protocol.TLS,
                 kind=EntryKind.KEY_EXCHANGE,
@@ -120,6 +122,7 @@ def _definition() -> CatalogDefinition:
                 ),
             ),
             ProtocolEntry(
+                source_refs=(_source_ref(),),
                 id="ikev2.ke.36",
                 protocol=Protocol.IKE,
                 kind=EntryKind.KEY_EXCHANGE,
@@ -320,6 +323,7 @@ def test_protocol_component_roles_are_unique() -> None:
 
     with pytest.raises(ValidationError, match="algorithm roles must be unique"):
         ProtocolEntry(
+            source_refs=(_source_ref(),),
             id="tls.duplicate-role",
             protocol=Protocol.TLS,
             kind=EntryKind.KEY_EXCHANGE,
@@ -330,6 +334,7 @@ def test_protocol_component_roles_are_unique() -> None:
     rating = _definition().algorithms[0].ratings[0]
     with pytest.raises(ValidationError, match="rating axes must be unique"):
         ProtocolEntry(
+            source_refs=(_source_ref(),),
             id="tls.duplicate-rating-axis",
             protocol=Protocol.TLS,
             kind=EntryKind.KEY_EXCHANGE,

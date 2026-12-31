@@ -53,6 +53,26 @@ def test_refresh_installs_only_the_signed_compilable_bytes(tmp_path: Path) -> No
     sign(raw, b"wrong-context")
     with pytest.raises(ValueError, match="signature"):
         import_catalog(bundle, trusted, commit, target)
+    invalid = json.loads(raw)
+    invalid["registry_id"] = "different"
+    sign(json.dumps(invalid).encode())
+    with pytest.raises(ValueError, match="registry_id"):
+        import_catalog(bundle, trusted, commit, target)
+    invalid["registry_id"] = "qureddy.crypto"
+    for field in ("schema_version", "source_refs"):
+        owner = invalid if field == "schema_version" else invalid["protocol_entries"][0]
+        saved = owner.pop(field)
+        sign(json.dumps(invalid).encode())
+        with pytest.raises(ValueError, match=field):
+            import_catalog(bundle, trusted, commit, target)
+        owner[field] = saved
+
+    kem = next(a for a in invalid["algorithms"] if a["id"] == "ml-kem-768")
+    kem["facts"]["nist_quantum_security_level"] = 1
+    sign(json.dumps(invalid).encode())
+    with pytest.raises(CatalogCompileError, match="unreviewed_categories"):
+        import_catalog(bundle, trusted, commit, target)
+
     broken = json.loads(raw)
     broken["algorithms"].append(broken["algorithms"][0])
     sign(json.dumps(broken).encode())

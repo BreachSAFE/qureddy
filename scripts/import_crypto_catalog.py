@@ -15,7 +15,7 @@ from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA87PublicKey
 from cryptography.hazmat.primitives.serialization import load_pem_public_key
 
-from qureddy.core.crypto_catalog import CatalogDefinition, compile_catalog
+from qureddy.core.crypto_catalog.compiler import compile_published
 
 if TYPE_CHECKING:
     from qureddy.core.crypto_catalog import CatalogReceipt
@@ -57,10 +57,7 @@ def import_catalog(
     if manifest != expected.encode("ascii"):
         raise ValueError("Catalog manifest differs from the approved filenames or file digests")
 
-    definition = CatalogDefinition.model_validate_json(raw)
-    if definition.registry_id != "qureddy.crypto":
-        raise ValueError("Expected registry_id qureddy.crypto")
-    catalog = compile_catalog(definition, content_sha256=hashlib.sha256(raw).hexdigest())
+    catalog = compile_published(raw)
     with TemporaryDirectory(dir=destination.parent) as work:
         staged = Path(work) / _REGISTRY
         staged.write_bytes(raw)
