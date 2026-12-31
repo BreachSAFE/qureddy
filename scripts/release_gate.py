@@ -50,6 +50,7 @@ def _static_commands(uv: Path, gitleaks: Path, gate: Gate) -> None:
         # CI duplicate-code gate's structural check so a clone fails before push, not only in
         # CI. The token-level jscpd half of that gate runs in CI (needs Node).
         ("pylint-dupcode", [*run, "pylint", "src/qureddy"]),
+        ("report-tools", [*run, "bash", "scripts/build-report-tools.sh"]),
         (
             "tests",
             [

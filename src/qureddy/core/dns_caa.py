@@ -79,6 +79,19 @@ def _report_scheme(value: bytes) -> _Scheme:
     raise ValueError("invalid IODEF destination")
 
 
+def _parse_record(value: str) -> CAA:
+    row = dns.rdata.from_text("IN", "CAA", value)
+    if not isinstance(row, CAA):
+        raise ValueError("expected CAA data")
+    return row
+
+
+def _add_issuer(issuers: set[str], value: bytes) -> None:
+    """An explicit empty issuer keeps the property present without authorizing a CA."""
+    if name := _issuer(value):
+        issuers.add(name)
+
+
 def caa_metadata(values: tuple[str, ...]) -> CAAProjection:
     """Combine additive authorizations. Invalid issue values authorize no issuer (§4.2)."""
     issuers: dict[str, set[str]] = {}
@@ -86,14 +99,10 @@ def caa_metadata(values: tuple[str, ...]) -> CAAProjection:
     malformed = unknown_critical = False
     for value in values:
         try:
-            row = dns.rdata.from_text("IN", "CAA", value)
-            if not isinstance(row, CAA):
-                raise ValueError("expected CAA data")
+            row = _parse_record(value)
             tag = row.tag.decode("ascii").lower()
             if tag in {"issue", "issuewild"}:
-                names = issuers.setdefault(tag, set())
-                if name := _issuer(row.value):
-                    names.add(name)
+                _add_issuer(issuers.setdefault(tag, set()), row.value)
             elif tag == "iodef":
                 schemes.add(_report_scheme(row.value))
             elif row.flags & _ISSUER_CRITICAL:

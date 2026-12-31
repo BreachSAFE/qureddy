@@ -391,8 +391,10 @@ jq -r '.components[].name' "$lab/reports/scan.cdx.json"
 jq -c '.annotations[].subjects' "$lab/reports/scan.cdx.json"
 ```
 
-Find six components. SMTP accounts for `TLSv1.3`, `X25519MLKEM768`,
-`AES-256-GCM` and `SHA-384`. DKIM accounts for `rsa-sha256` and the
+Find eight components. SMTP accounts for `TLSv1.3`, `X25519MLKEM768`,
+`AES-256-GCM` and `SHA-384`. Follow the group’s `dependsOn` links to
+`X25519` and `ML-KEM-768`. Both belong to the same observed exchange.
+DKIM accounts for `rsa-sha256` and the
 RSA-2048 key at `delivery._domainkey.qureddy.test`. The annotations
 identify the signing algorithm and key exchange behind the two findings.
 
@@ -402,21 +404,25 @@ checks the inventory, which still contains classical RSA. QuScore awards
 points for observed protections on this delivery, including the hybrid
 exchange. Neither result certifies the domain or establishes NIST approval.
 
+The screenshots show the earlier six-component report. The current
+[delivery CBOM](../../tests/artifacts/reports/delivery.cdx.json) also lists
+the two parts of the hybrid group. The delivery score stays at 725.
+
 | QuReddy delivery assessment | Local CBOM policy check |
 | --- | --- |
 | [![Delivery scored 725 (B) from the 300 base, 375 transport, 20 signature and 30 DKIM coverage points](../images/email-delivery.png)](../images/email-delivery.png) | [![The CBOM viewer lists six assets and reports Not compliant](../images/email-cbom-viewer.png)](../images/email-cbom-viewer.png) |
 
 **Check the saved revision.** With access to a CRYPT instance,
 [save the CBOM](../reports/sample-output.md#4-save-a-cbom-in-crypt) under
-`email://qureddy.test`. In **Reporting**, open the saved revision. The
-local run retained the same six components, two findings and score of 725.
-The downloaded CBOM contained the same JSON values and scan ID.
+`email://qureddy.test`. In **Reporting**, open the saved revision. Compare
+the eight component names, two findings and score of 725 with the export.
+Check that the downloaded CBOM retains the original scan ID.
 
 ![CRYPT Reporting shows six components, NIST levels 0 and 3 and a delivery QuScore of 725](../images/email-crypt.png)
 
 **Trace a finding.** Select **Explore in KRYPTONITE**, open **Explore** and
 choose **All relationships**. Follow the first finding to `rsa-sha256` and
-the signing key, then the second to `X25519MLKEM768`. The graph has nine
+the signing key, then the second to `X25519MLKEM768`. The earlier graph has nine
 nodes because it includes the assessment and two findings alongside the
 six components. These viewers run separately from the CLI.
 

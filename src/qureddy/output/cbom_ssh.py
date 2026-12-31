@@ -18,6 +18,8 @@ from cyclonedx.model import Property
 from cyclonedx.model.crypto import AlgorithmProperties, CryptoPrimitive
 
 from qureddy.core import ssh_algorithms
+from qureddy.core.crypto_catalog import Protocol
+from qureddy.core.crypto_catalog.builtin import SSH_KEX
 from qureddy.output.cbom_assets import (
     add_algorithm_assets,
     project_kex_algorithm_properties,
@@ -30,6 +32,7 @@ from qureddy.output.cbom_cipher import (
     mac_algorithm_properties,
 )
 from qureddy.output.cbom_components import signature_algorithm_properties
+from qureddy.output.cbom_composition import add_kex_assets
 from qureddy.scanners.common.rollup import ssh_asset_verdicts
 
 if TYPE_CHECKING:
@@ -121,10 +124,12 @@ def add_ssh_kex_components(
     classical groups and a hybrid endpoint keeps its classical groups alongside the PQ
     one, each carrying the strongest observation seen.
     """
-    add_algorithm_assets(
+    add_kex_assets(
         bom,
         result,
         provides_edges,
+        protocol=Protocol.SSH,
+        namespace=SSH_KEX,
         select=select_capability_by_evidence_type("ssh.kex"),
         algorithm_properties=ssh_kex_algorithm_properties,
         extra_properties=_ssh_verdict_properties(result, "ssh.kex"),

@@ -57,17 +57,23 @@ def select_output(
         _fail("--theme black requires --format pdf or --format html", EXIT_USAGE)
     if len(requested) == 1 and (output is None or not output.is_dir()):
         return requested[0], output
+    return _select_files(requested, output, output_dir), None
+
+
+def _select_files(
+    requested: list[OutputFormat], output: Path | None, output_dir: Path | None
+) -> SelectedFiles:
     # Repetition selects file mode even if every flag maps to the same artifact.
     canonical = (OutputFormat.RICH4 if fmt is OutputFormat.RICH else fmt for fmt in requested)
     selected = tuple(dict.fromkeys(canonical))
     if output_dir is not None:
-        return SelectedFiles(selected, None), None
+        return SelectedFiles(selected, None)
     directory = output or Path()
     try:
         directory.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
         _fail(f"--output (-o) requires a directory for multiple formats: {exc}", EXIT_USAGE)
-    return SelectedFiles(selected, directory), None
+    return SelectedFiles(selected, directory)
 
 
 def is_human_output(output_dir: Path | None, output_format: FormatSelection) -> bool:

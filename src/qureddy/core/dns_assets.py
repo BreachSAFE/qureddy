@@ -7,35 +7,33 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
+from qureddy.core.crypto_catalog.builtin import dnssec_name
 from qureddy.core.dnssec import dnssec_algorithm
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
     from qureddy.core.dns import DNSObservation
-    from qureddy.core.dns_inventory import InventoryQuestion
+    from qureddy.core.dns_inventory import DNSKeyDetail, InventoryQuestion
 
 # IANA DNSSEC mnemonics mapped to names accepted by the shared signature classifier.
 # The original number and mnemonic stay on the observation.
-_SIGNATURE_NAMES = {
+_SHARED_OR_LEGACY_NAMES = {
     1: "RSA-MD5",
     3: "DSA-SHA1",
     5: "RSA-SHA1",
     6: "DSA-SHA1",
     7: "RSA-SHA1",
-    8: "RSA-SHA256",
-    10: "RSA-SHA512",
-    13: "ECDSA-P256-SHA256",
-    14: "ECDSA-P384-SHA384",
-    18: "ML-DSA-44",
 }
-# IANA DS Digest Algorithms. Unknown codes remain in the inventory without a guessed hash.
-_DS_DIGESTS = {1: "SHA-1", 2: "SHA-256", 4: "SHA-384"}
 
 
 def signing_method(number: int) -> str:
     """Unknown DNS algorithms retain their number so distinct methods never collapse."""
-    name = _SIGNATURE_NAMES.get(number, dnssec_algorithm(number))
+    name = (
+        dnssec_name(number, "dnssec.signing-method")
+        or _SHARED_OR_LEGACY_NAMES.get(number)
+        or dnssec_algorithm(number)
+    )
     return f"DNSSEC-{number}" if name == "unknown" else name
 
 
@@ -69,7 +67,7 @@ def dns_materials(row: DNSObservation) -> Iterator[DNSMaterial]:
             "digest",
             f"DS {ds.key_tag} {ds.algorithm} {ds.digest_type}",
             ds.digest,
-            _DS_DIGESTS.get(ds.digest_type),
+            ds.hash_algorithm,
         )
     for sig in row.details:
         if sig.fingerprint_sha256:
@@ -87,6 +85,23 @@ _ZONE = 0x0100
 _REVOKE = 0x0080
 
 
+def _eligible_child_keys(
+    answers: Mapping[InventoryQuestion, DNSObservation],
+) -> tuple[DNSKeyDetail, ...]:
+    """Require the entire child set to contain published, unrevoked zone keys."""
+    child = answers["CDNSKEY"].keys
+    if not child or not set(child).issubset(answers["DNSKEY"].keys):
+        return ()
+    if any(key.flags & (_ZONE | _REVOKE) != _ZONE for key in child):
+        return ()
+    return child
+
+
+def _ds_identities(row: DNSObservation) -> set[tuple[int, int, str]]:
+    """Use identical fields to compare the child signal and the parent delegation."""
+    return {(ds.key_tag, ds.algorithm, ds.digest) for ds in row.delegations}
+
+
 def compare_delegation(
     answers: Mapping[InventoryQuestion, DNSObservation],
 ) -> DelegationState | None:
@@ -95,23 +110,19 @@ def compare_delegation(
     One resolver observes one view of a rollover. RFC 9975 requires a parent to
     establish consistency across authorities before acting on these signals.
     """
-    child = answers["CDNSKEY"].keys
-    if (
-        not child
-        or not set(child).issubset(answers["DNSKEY"].keys)
-        or any(not k.flags & _ZONE or k.flags & _REVOKE for k in child)
-    ):
+    child = _eligible_child_keys(answers)
+    if not child:
         return None
     parent = answers["DS"]
-    cds = answers["CDS"].delegations
-    if any(d.digest_type != _SHA256 for d in (*cds, *parent.delegations)):
+    cds = answers["CDS"]
+    if any(d.digest_type != _SHA256 for d in (*cds.delegations, *parent.delegations)):
         return None
     expected = {(k.key_tag, k.algorithm, k.ds_sha256) for k in child}
-    if expected != {(d.key_tag, d.algorithm, d.digest) for d in cds}:
+    if expected != _ds_identities(cds):
         return None
     if not parent.delegations:
         return "parent_missing" if parent.status == "nodata" else None
-    published = {(d.key_tag, d.algorithm, d.digest) for d in parent.delegations}
+    published = _ds_identities(parent)
     if published == expected:
         return "matched"
     return "overlap" if published & expected else "different"

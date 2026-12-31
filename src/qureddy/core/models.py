@@ -84,10 +84,8 @@ from qureddy.core.vocabulary import StartTLSMode as StartTLSMode  # noqa: PLC041
 FROZEN = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
 
 
-def _optional_metadata_field(*, ge: int | None = None) -> Any:
-    if ge is None:
-        return Field(default=None, exclude_if=lambda value: value is None)
-    return Field(default=None, ge=ge, exclude_if=lambda value: value is None)
+def _optional_metadata_field(*, ge: int | None = None, le: int | None = None) -> Any:
+    return Field(default=None, ge=ge, le=le, exclude_if=operator.is_none)
 
 
 class Asset(BaseModel):
@@ -184,15 +182,8 @@ class Evidence(BaseModel):
     )
     ike_session: IkeSession | None = _optional_metadata_field()
     ike_installed: IkeInstalledSession | None = _optional_metadata_field()
-    ike_notify_code: int | None = Field(
-        default=None, ge=0, le=65535, exclude_if=lambda value: value is None
-    )
-    ike_group_id: int | None = Field(
-        default=None,
-        ge=0,
-        le=65535,
-        exclude_if=lambda value: value is None,
-    )
+    ike_notify_code: int | None = _optional_metadata_field(ge=0, le=65535)
+    ike_group_id: int | None = _optional_metadata_field(ge=0, le=65535)
     probe_result: ProbeResult | None = None
     failure_category: FailureCategory | None = None
     confidence: Confidence = Confidence.HIGH
@@ -208,20 +199,28 @@ class Evidence(BaseModel):
 
     @model_validator(mode="after")
     def _validate_certificate(self) -> Evidence:
+        self._validate_tls_identity()
         public = self.certificate
-        checked = (self.tls_reference_name, self.tls_name_matches, self.tls_chain_error)
-        if any(value is not None for value in checked) and (
-            not self.tls_reference_name or not public or not public.is_presented_leaf
-        ):
-            raise ValueError("TLS verification requires a reference name and the presented leaf")
         if public is None:
             return self
-        if (
-            self.tls_reference_name
-            and public.pem
-            and self.tls_name_matches is not matches_san(public.pem, self.tls_reference_name)
+        self._validate_signature(public)
+        return self
+
+    def _validate_tls_identity(self) -> None:
+        """Only a presented leaf can support a TLS identity check."""
+        checked = (self.tls_reference_name, self.tls_name_matches, self.tls_chain_error)
+        if all(value is None for value in checked):
+            return
+        public = self.certificate
+        if not self.tls_reference_name or not public or not public.is_presented_leaf:
+            raise ValueError("TLS verification requires a reference name and the presented leaf")
+        if public.pem and self.tls_name_matches is not matches_san(
+            public.pem, self.tls_reference_name
         ):
             raise ValueError("TLS identity result differs from the certificate SAN")
+
+    def _validate_signature(self, public: CertificateDetails) -> None:
+        """Ensure the signer metadata belongs to the measured observation."""
         if (
             self.evidence_type != "tls.cert.signature"
             or self.observation_type is not ObservationType.OBSERVED
@@ -230,7 +229,6 @@ class Evidence(BaseModel):
             or self.key_bits != public.verified_signer_bits
         ):
             raise ValueError("certificate signature differs from the linked observation")
-        return self
 
 
 class Finding(BaseModel):
@@ -385,18 +383,20 @@ class ScanResult(BaseModel):
     def _validate_assessment(self) -> ScanResult:
         """Reject replayed grades that moved, duplicated or changed a contribution."""
         validate_assessment(self)
-        for row in self.evidence:
-            if row.tls_reference_name is not None and (
-                not isinstance(self.target, ScanTarget)
-                or self.target.scheme != "tls"
-                or row.tls_reference_name != (self.target.sni or self.target.host)
-            ):
-                raise ValueError("TLS identity check belongs to a different target")
+        self._validate_reference_names()
         if self.summary.signature_exposure and self.summary.signature_exposure != assess_signatures(
             self.evidence
         ):
             raise ValueError("signature exposure differs from the linked evidence")
         return self
+
+    def _validate_reference_names(self) -> None:
+        """Bind every identity check to the same target and SNI as the scan."""
+        reference = None
+        if isinstance(self.target, ScanTarget) and self.target.scheme == "tls":
+            reference = self.target.sni or self.target.host
+        if any(row.tls_reference_name not in (None, reference) for row in self.evidence):
+            raise ValueError("TLS identity check belongs to a different target")
 
     def publisher_assessment(self) -> EmailScore | None:
         """A saved route may also have policy scope. Only DNS can supply a publisher grade."""

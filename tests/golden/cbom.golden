@@ -58,6 +58,26 @@
       "type": "cryptographic-asset"
     },
     {
+      "bom-ref": "crypto/algorithm/ml-kem-768",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "ML-KEM",
+          "cryptoFunctions": [
+            "decapsulate",
+            "encapsulate",
+            "keygen"
+          ],
+          "nistQuantumSecurityLevel": 3,
+          "parameterSetIdentifier": "ML-KEM-768",
+          "primitive": "kem"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.4.2"
+      },
+      "name": "ML-KEM-768",
+      "type": "cryptographic-asset"
+    },
+    {
       "bom-ref": "crypto/algorithm/sha-384",
       "cryptoProperties": {
         "algorithmProperties": {
@@ -255,6 +275,14 @@
       "name": "X25519MLKEM768",
       "properties": [
         {
+          "name": "qureddy:component.post_quantum_component",
+          "value": "crypto/algorithm/ml-kem-768"
+        },
+        {
+          "name": "qureddy:component.traditional_component",
+          "value": "crypto/algorithm/x25519"
+        },
+        {
           "name": "qureddy:observation",
           "value": "negotiated"
         },
@@ -295,12 +323,19 @@
       "ref": "crypto/algorithm/aes-256-gcm"
     },
     {
+      "ref": "crypto/algorithm/ml-kem-768"
+    },
+    {
       "ref": "crypto/algorithm/sha-384"
     },
     {
       "ref": "crypto/algorithm/x25519"
     },
     {
+      "dependsOn": [
+        "crypto/algorithm/ml-kem-768",
+        "crypto/algorithm/x25519"
+      ],
       "ref": "crypto/algorithm/x25519mlkem768"
     },
     {
@@ -324,6 +359,18 @@
       "type": "application"
     },
     "properties": [
+      {
+        "name": "qureddy:catalog.id",
+        "value": "qureddy.crypto"
+      },
+      {
+        "name": "qureddy:catalog.sha256",
+        "value": "4de670fdec8eea584674816327a4148f3de15c075710e0c98490750f3055dd84"
+      },
+      {
+        "name": "qureddy:catalog.version",
+        "value": "2026.12.31.7"
+      },
       {
         "name": "qureddy:scan.completed_at",
         "value": "2026-04-26T00:00:00+00:00"
@@ -488,7 +535,7 @@
           "bom-ref": "tool/qureddy",
           "name": "qureddy",
           "type": "application",
-          "version": "0.15.15"
+          "version": "0.15.16"
         }
       ]
     }

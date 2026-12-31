@@ -56,7 +56,10 @@ def test_cbom_traceable_scores_without_merging_shared_algorithms(tmp_path: Path)
     doc = json.loads(raw)
     assert not official_errors(doc)
     assert not semantic_errors(doc)
-    assert sum(item["name"] == "rsa-sha256" for item in doc["components"]) == 1
+    (method,) = (item for item in doc["components"] if item["name"] == "rsa-sha256")
+    parts = {p["name"]: p["value"] for p in method["properties"]}
+    assert parts["qureddy:signature.authentication"] == "RSA-PKCS1-1.5"
+    assert parts["qureddy:signature.digest"] == "SHA-256"
     fields = {row["name"]: row["value"] for row in doc["metadata"]["properties"]}
     assert fields["qureddy:scan.quscore"] == "640"
     assert {score.score for score in scan.summary.delivery_scores.values()} == {640, 725}

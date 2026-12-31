@@ -25,7 +25,7 @@ on:
       version:
         description: Image version to publish
         required: true
-        default: 0.15.15
+        default: 0.15.16
       publish:
         description: Push the multi-architecture image to GHCR and Docker Hub
         required: true
@@ -56,10 +56,8 @@ jobs:
       # buildx, so the build below can read the registry layer cache. Plain
       # `docker build` cannot.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      # Single source of truth: [project] version in pyproject.toml. The Dockerfile
-      # COPYs dist/breachsafe_qureddy-<version>-*.whl and its ARG QUREDDY_VERSION.
-      # The workflow still resolves the version from package metadata so manual
-      # dispatches cannot publish an image with a mismatched package version.
+      # Docker builds the wheel from src/ and the packaged registry. Use the
+      # same project version for the image label and the PDF converter path.
       # Export via $GITHUB_ENV (not inline ${{ }}) so it can't break out of the shell.
       - name: Resolve version from pyproject.toml
         run: |
@@ -107,6 +105,14 @@ jobs:
           docker run --rm --entrypoint ike-scan qureddy-container:smoke --version
           docker run --rm --entrypoint sh qureddy-container:smoke -c \
             'test -r /usr/share/doc/ike-scan/copyright'
+      - name: Verify the packaged catalog offline
+        run: |
+          set -euo pipefail
+          expected="$(sha256sum src/qureddy/data/crypto-registry.json | cut -d' ' -f1)"
+          actual="$(docker run --rm --network none --entrypoint python qureddy-container:smoke \
+            -c 'from qureddy.core.crypto_catalog.builtin import builtin_catalog; print(builtin_catalog().receipt.sha256)')"
+          echo "Catalog SHA-256 expected=$expected installed=$actual"
+          test "$actual" = "$expected"
       - name: Verify offline certificate examples without host mounts
         run: |
           set -euo pipefail

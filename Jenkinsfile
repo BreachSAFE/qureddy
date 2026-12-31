@@ -46,6 +46,7 @@ pipeline {
     stage('setup') {
       steps {
         sh 'uv sync --frozen --all-extras --dev'
+        sh 'uv run --locked bash scripts/build-report-tools.sh'
         sh "mkdir -p ${REPORT_DIR}"
       }
     }
@@ -59,7 +60,7 @@ pipeline {
           def legacyOpenSSL = env.LEGACY_OPENSSL?.trim()
           if (!legacyOpenSSL) {
             legacyOpenSSL = sh(
-              script: 'for candidate in /opt/openssl-legacy/bin/openssl /Users/paul/Library/Caches/qureddy-app/openssl-legacy-docker/bin/openssl /Users/paul/Library/Caches/qureddy-app/openssl-legacy/bin/openssl; do if [ -x "$candidate" ]; then printf "%s" "$candidate"; break; fi; done',
+              script: 'for candidate in /opt/openssl-legacy/bin/openssl "$HOME/Library/Caches/qureddy-app/openssl-legacy-docker/bin/openssl" "$HOME/Library/Caches/qureddy-app/openssl-legacy/bin/openssl"; do if [ -x "$candidate" ]; then printf "%s" "$candidate"; break; fi; done',
               returnStdout: true,
             ).trim()
           }

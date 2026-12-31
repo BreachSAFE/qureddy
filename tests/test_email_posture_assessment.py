@@ -129,10 +129,10 @@ def _replace_session(fields: dict[str, str]) -> dict[str, Any]:
 @pytest.mark.parametrize(
     ("fields", "description", "action"),
     [
-        ({"outcome": "plaintext"}, "plaintext", "authenticated TLS"),
-        ({"outcome": "starttls_failed"}, "STARTTLS failed", "failed STARTTLS"),
-        ({"outcome": "starttls_unavailable"}, "STARTTLS was unavailable", "STARTTLS availability"),
-        ({"outcome": "unknown"}, "Encryption of this SMTP hop is unknown", "TLS version"),
+        ({"outcome": "plaintext"}, "without TLS", "authenticated TLS"),
+        ({"outcome": "starttls_failed"}, "STARTTLS handshake failed", "TLS handshake error"),
+        ({"outcome": "starttls_unavailable"}, "did not offer STARTTLS", "STARTTLS availability"),
+        ({"outcome": "unknown"}, "transport encryption unknown", "TLS version"),
         ({"outcome": "encrypted", "group": "X25519MLKEM768"}, "exchange is unknown", "group"),
         ({"tls": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384"}, "exchange is unknown", "group"),
     ],

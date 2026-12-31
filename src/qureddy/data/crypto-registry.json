@@ -1,0 +1,7480 @@
+{
+  "schema_version": "1",
+  "registry_id": "qureddy.crypto",
+  "registry_version": "2026.12.31.7",
+  "sources": [
+    {
+      "id": "nist",
+      "kind": "registry",
+      "title": "NIST Cryptographic Algorithm Transitions",
+      "uri": "https://csrc.nist.gov/csrc/media/Projects/crypto-transitions/data/crypto-status.json",
+      "release": "0.1.0",
+      "retrieved": "2026-12-31",
+      "sha256": "fbe5b0f99e0afc65e5965b9a430cb20ff9899881eabc8b1f479bfec95f0b23a5",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "fips",
+      "kind": "publication",
+      "title": "FIPS 203",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf",
+      "release": "2024-08-13",
+      "retrieved": "2026-12-31",
+      "sha256": "fe1f12f32a7e44ec9fdebbf400cda843a40b506dee676725234dc6f7923b6cac",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "ike",
+      "kind": "registry",
+      "title": "Transform Type 4 - Key Exchange Method Transform IDs",
+      "uri": "https://www.iana.org/assignments/ikev2-parameters/ikev2-parameters.xml",
+      "release": "2026-11-13",
+      "retrieved": "2026-12-31",
+      "sha256": "2f7f8578be3c06c8aab71dedbf06bfad174c08be7f482905749f8a516085b7bc",
+      "license": "LicenseRef-IANA",
+      "verified": true
+    },
+    {
+      "id": "tls",
+      "kind": "registry",
+      "title": "TLS Supported Groups",
+      "uri": "https://www.iana.org/assignments/tls-parameters/tls-parameters.xml",
+      "release": "2026-12-23",
+      "retrieved": "2026-12-31",
+      "sha256": "28df29b39d5b5e1f7c0a1bde95cbbdacbdec9e2ae48296c1bb9f0821791a2253",
+      "license": "LicenseRef-IANA",
+      "verified": true
+    },
+    {
+      "id": "cdx",
+      "kind": "registry",
+      "title": "CycloneDX Cryptography Registry",
+      "uri": "https://raw.githubusercontent.com/CycloneDX/specification/349314a9d7671d7d2ca5b711a725f49a73979da6/schema/cryptography-defs.json",
+      "release": "1.7.2",
+      "retrieved": "2026-12-31",
+      "sha256": "cc1708791ff88378893d75928a48568d92e25f010c8bdd5eda403470a1961146",
+      "license": "Apache-2.0",
+      "verified": true
+    },
+    {
+      "id": "iana-cbor-encoded-x509-c509",
+      "kind": "registry",
+      "title": "CBOR Encoded X.509 (C509)",
+      "uri": "https://www.iana.org/assignments/cbor-encoded-x509-c509/cbor-encoded-x509-c509.xml",
+      "release": "2026-10-06",
+      "retrieved": "2026-12-31",
+      "sha256": "c428eae3ae4b73e53ab555fcf40808cf74eae16ea3530b6f3f0a1e6240d093d5",
+      "license": "LicenseRef-IANA",
+      "verified": true
+    },
+    {
+      "id": "iana-cose",
+      "kind": "registry",
+      "title": "CBOR Object Signing and Encryption (COSE)",
+      "uri": "https://www.iana.org/assignments/cose/cose.xml",
+      "release": "2026-11-13",
+      "retrieved": "2026-12-31",
+      "sha256": "bebb64ce5d0927b8d1da60ca8ad7518b4b48e3a74936becafb6b9334cc50bb2a",
+      "license": "LicenseRef-IANA",
+      "verified": true
+    },
+    {
+      "id": "iana-dane-parameters",
+      "kind": "registry",
+      "title": "DNS-Based Authentication of Named Entities (DANE) Parameters",
+      "uri": "https://www.iana.org/assignments/dane-parameters/dane-parameters.xml",
+      "release": "2026-10-06",
+      "retrieved": "2026-12-31",
+      "sha256": "30d43a40e871d00a293159957f997fa41c1b5dc745412df05bc9f4670d330bad",
+      "license": "LicenseRef-IANA",
+      "verified": true
+    },
+    {
+      "id": "iana-dkim-parameters",
+      "kind": "registry",
+      "title": "DomainKeys Identified Mail (DKIM) Parameters",
+      "uri": "https://www.iana.org/assignments/dkim-parameters/dkim-parameters.xml",
+      "release": "2018-07-06",
+      "retrieved": "2026-12-31",
+      "sha256": "d54a2da4f57134a05e5ca7fa7d7d5cb3e21b4a96feecc6261adb4899b4eaa974",
+      "license": "LicenseRef-IANA",
+      "verified": true
+    },
+    {
+      "id": "iana-dns-sec-alg-numbers",
+      "kind": "registry",
+      "title": "Domain Name System Security (DNSSEC) Algorithm Numbers",
+      "uri": "https://www.iana.org/assignments/dns-sec-alg-numbers/dns-sec-alg-numbers.xml",
+      "release": "2026-12-03",
+      "retrieved": "2026-12-31",
+      "sha256": "739f412a61e098f03179f992f06241db9efc7ae713a8829ef452a1048a4a9b00",
+      "license": "LicenseRef-IANA",
+      "verified": true
+    },
+    {
+      "id": "iana-ds-rr-types",
+      "kind": "registry",
+      "title": "DNSSEC Delegation Signer (DS) Resource Record (RR) Type Digest Algorithms",
+      "uri": "https://www.iana.org/assignments/ds-rr-types/ds-rr-types.xml",
+      "release": "2026-01-13",
+      "retrieved": "2026-12-31",
+      "sha256": "87e51021198e634d4d960d339fbd307be71014616ef2f5a0273096a5cea260e8",
+      "license": "LicenseRef-IANA",
+      "verified": true
+    },
+    {
+      "id": "iana-jose",
+      "kind": "registry",
+      "title": "JSON Object Signing and Encryption (JOSE)",
+      "uri": "https://www.iana.org/assignments/jose/jose.xml",
+      "release": "2026-11-16",
+      "retrieved": "2026-12-31",
+      "sha256": "c232e2f8ff039ab7f8013f0e0a8baf2e39886df3582c6904dc668aa030f45d2f",
+      "license": "LicenseRef-IANA",
+      "verified": true
+    },
+    {
+      "id": "iana-openpgp",
+      "kind": "registry",
+      "title": "OpenPGP",
+      "uri": "https://www.iana.org/assignments/openpgp/openpgp.xml",
+      "release": "2026-07-02",
+      "retrieved": "2026-12-31",
+      "sha256": "5471eb76d2c869dfee39337470b2d41780a020860001f9440bd4f203cb2f3a8b",
+      "license": "LicenseRef-IANA",
+      "verified": true
+    },
+    {
+      "id": "iana-smi-numbers",
+      "kind": "registry",
+      "title": "Structure of Management Information (SMI) Numbers (MIB Module Registrations)",
+      "uri": "https://www.iana.org/assignments/smi-numbers/smi-numbers.xml",
+      "release": "2026-12-22",
+      "retrieved": "2026-12-31",
+      "sha256": "482245085b45594880e096c7e48ab015e00b271872dfe03bc15e6c347da677e5",
+      "license": "LicenseRef-IANA",
+      "verified": true
+    },
+    {
+      "id": "iana-ssh-parameters",
+      "kind": "registry",
+      "title": "Secure Shell (SSH) Protocol Parameters",
+      "uri": "https://www.iana.org/assignments/ssh-parameters/ssh-parameters.xml",
+      "release": "2026-12-24",
+      "retrieved": "2026-12-31",
+      "sha256": "011d8acb089b4e3ca594ae6d3f8da17c8d623a3766e7356bed12749ae0279b3e",
+      "license": "LicenseRef-IANA",
+      "verified": true
+    },
+    {
+      "id": "fips204",
+      "kind": "publication",
+      "title": "FIPS 204",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf",
+      "release": "2024-08-13",
+      "retrieved": "2026-12-31",
+      "sha256": "57239b9f84c03227eda3ca0991204dc7764c79af9ce2e6824eda774918d46b6b",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "fips205",
+      "kind": "publication",
+      "title": "FIPS 205",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf",
+      "release": "2024-08-13",
+      "retrieved": "2026-12-31",
+      "sha256": "8ef34228276f3386d23cb0da8c14592b8cfb0db3358016bba64df7a004f8d13d",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "sp800-186",
+      "kind": "publication",
+      "title": "NIST SP 800-186",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-186.pdf",
+      "release": "2023-02-03",
+      "retrieved": "2026-12-31",
+      "sha256": "53c7cf3340528aaa0a7bbeaef947f2099568192367d4341a7d4abceb55f78432",
+      "license": "NIST-PD",
+      "verified": true
+    }
+  ],
+  "algorithms": [
+    {
+      "id": "ml-kem-512",
+      "name": "ML-KEM-512",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ML-KEM-512",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.4.1"
+        }
+      ],
+      "facts": {
+        "primitive": "kem",
+        "nist_quantum_security_level": 1,
+        "parameter_set_identifier": "ML-KEM-512"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ml-kem].identifiers, parameter_set=ML-KEM-512"
+        },
+        {
+          "source_id": "fips",
+          "locator": "Section 8, parameter sets and security categories"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ML-KEM].variant"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 35"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 512"
+        }
+      ]
+    },
+    {
+      "id": "ml-kem-768",
+      "name": "ML-KEM-768",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ML-KEM-768",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.4.2"
+        }
+      ],
+      "facts": {
+        "primitive": "kem",
+        "nist_quantum_security_level": 3,
+        "parameter_set_identifier": "ML-KEM-768"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ml-kem].identifiers, parameter_set=ML-KEM-768"
+        },
+        {
+          "source_id": "fips",
+          "locator": "Section 8, parameter sets and security categories"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ML-KEM].variant"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 36"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 513"
+        }
+      ]
+    },
+    {
+      "id": "ml-kem-1024",
+      "name": "ML-KEM-1024",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ML-KEM-1024",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.4.3"
+        }
+      ],
+      "facts": {
+        "primitive": "kem",
+        "nist_quantum_security_level": 5,
+        "parameter_set_identifier": "ML-KEM-1024"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ml-kem].identifiers, parameter_set=ML-KEM-1024"
+        },
+        {
+          "source_id": "fips",
+          "locator": "Section 8, parameter sets and security categories"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ML-KEM].variant"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 37"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 514"
+        }
+      ]
+    },
+    {
+      "id": "ecdh-p-192",
+      "name": "ECDH-P-192",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-P-192",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "ike.ecp-name",
+          "value": "ecp192",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "P-192"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh].identifiers, curve=P-192"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ECDH], ellipticCurves[nist]/P-192"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 25"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 19"
+        }
+      ]
+    },
+    {
+      "id": "ecdh-p-224",
+      "name": "ECDH-P-224",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-P-224",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "ike.ecp-name",
+          "value": "ecp224",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "P-224",
+        "classical_security_level": 112
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh].identifiers, curve=P-224"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ECDH], ellipticCurves[nist]/P-224"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 26"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 21"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=P-224]"
+        }
+      ]
+    },
+    {
+      "id": "ecdh-p-256",
+      "name": "ECDH-P-256",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-P-256",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "ike.ecp-name",
+          "value": "ecp256",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "P-256",
+        "classical_security_level": 128
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh].identifiers, curve=P-256"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ECDH], ellipticCurves[nist]/P-256"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 19"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 23"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=P-256]"
+        }
+      ]
+    },
+    {
+      "id": "ecdh-p-384",
+      "name": "ECDH-P-384",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-P-384",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "ike.ecp-name",
+          "value": "ecp384",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "P-384",
+        "classical_security_level": 192
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh].identifiers, curve=P-384"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ECDH], ellipticCurves[nist]/P-384"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 20"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 24"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=P-384]"
+        }
+      ]
+    },
+    {
+      "id": "ecdh-p-521",
+      "name": "ECDH-P-521",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-P-521",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "ike.ecp-name",
+          "value": "ecp521",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "P-521",
+        "classical_security_level": 256
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh].identifiers, curve=P-521"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ECDH], ellipticCurves[nist]/P-521"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 21"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 25"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=P-521]"
+        }
+      ]
+    },
+    {
+      "id": "ml-dsa-44",
+      "name": "ML-DSA-44",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ML-DSA-44",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.3.17"
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "nist_quantum_security_level": 2,
+        "parameter_set_identifier": "ML-DSA-44"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ml-dsa].identifiers, parameter_set=ML-DSA-44"
+        },
+        {
+          "source_id": "fips204",
+          "locator": "Table 1, claimed security strength. See section 3.6.1 for the ML-DSA-44 RBG condition"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ML-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "ml-dsa-65",
+      "name": "ML-DSA-65",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ML-DSA-65",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.3.18"
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "nist_quantum_security_level": 3,
+        "parameter_set_identifier": "ML-DSA-65"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ml-dsa].identifiers, parameter_set=ML-DSA-65"
+        },
+        {
+          "source_id": "fips204",
+          "locator": "Table 1, claimed security strength. See section 3.6.1 for the ML-DSA-44 RBG condition"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ML-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "ml-dsa-87",
+      "name": "ML-DSA-87",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ML-DSA-87",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.3.19"
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "nist_quantum_security_level": 5,
+        "parameter_set_identifier": "ML-DSA-87"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ml-dsa].identifiers, parameter_set=ML-DSA-87"
+        },
+        {
+          "source_id": "fips204",
+          "locator": "Table 1, claimed security strength. See section 3.6.1 for the ML-DSA-44 RBG condition"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ML-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "slh-dsa-sha2-128s",
+      "name": "SLH-DSA-SHA2-128s",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SLH-DSA-SHA2-128s",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.3.20"
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "nist_quantum_security_level": 1,
+        "parameter_set_identifier": "SLH-DSA-SHA2-128s"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHA2-128s"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "slh-dsa-sha2-128f",
+      "name": "SLH-DSA-SHA2-128f",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SLH-DSA-SHA2-128f",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.3.21"
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "nist_quantum_security_level": 1,
+        "parameter_set_identifier": "SLH-DSA-SHA2-128f"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHA2-128f"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "slh-dsa-sha2-192s",
+      "name": "SLH-DSA-SHA2-192s",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SLH-DSA-SHA2-192s",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.3.22"
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "nist_quantum_security_level": 3,
+        "parameter_set_identifier": "SLH-DSA-SHA2-192s"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHA2-192s"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "slh-dsa-sha2-192f",
+      "name": "SLH-DSA-SHA2-192f",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SLH-DSA-SHA2-192f",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.3.23"
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "nist_quantum_security_level": 3,
+        "parameter_set_identifier": "SLH-DSA-SHA2-192f"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHA2-192f"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "slh-dsa-sha2-256s",
+      "name": "SLH-DSA-SHA2-256s",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SLH-DSA-SHA2-256s",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.3.24"
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "nist_quantum_security_level": 5,
+        "parameter_set_identifier": "SLH-DSA-SHA2-256s"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHA2-256s"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "slh-dsa-sha2-256f",
+      "name": "SLH-DSA-SHA2-256f",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SLH-DSA-SHA2-256f",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.3.25"
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "nist_quantum_security_level": 5,
+        "parameter_set_identifier": "SLH-DSA-SHA2-256f"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHA2-256f"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "slh-dsa-shake-128s",
+      "name": "SLH-DSA-SHAKE-128s",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SLH-DSA-SHAKE-128s",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.3.26"
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "nist_quantum_security_level": 1,
+        "parameter_set_identifier": "SLH-DSA-SHAKE-128s"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHAKE-128s"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "slh-dsa-shake-128f",
+      "name": "SLH-DSA-SHAKE-128f",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SLH-DSA-SHAKE-128f",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.3.27"
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "nist_quantum_security_level": 1,
+        "parameter_set_identifier": "SLH-DSA-SHAKE-128f"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHAKE-128f"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "slh-dsa-shake-192s",
+      "name": "SLH-DSA-SHAKE-192s",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SLH-DSA-SHAKE-192s",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.3.28"
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "nist_quantum_security_level": 3,
+        "parameter_set_identifier": "SLH-DSA-SHAKE-192s"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHAKE-192s"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "slh-dsa-shake-192f",
+      "name": "SLH-DSA-SHAKE-192f",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SLH-DSA-SHAKE-192f",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.3.29"
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "nist_quantum_security_level": 3,
+        "parameter_set_identifier": "SLH-DSA-SHAKE-192f"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHAKE-192f"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "slh-dsa-shake-256s",
+      "name": "SLH-DSA-SHAKE-256s",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SLH-DSA-SHAKE-256s",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.3.30"
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "nist_quantum_security_level": 5,
+        "parameter_set_identifier": "SLH-DSA-SHAKE-256s"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHAKE-256s"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "slh-dsa-shake-256f",
+      "name": "SLH-DSA-SHAKE-256f",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SLH-DSA-SHAKE-256f",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.3.31"
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "nist_quantum_security_level": 5,
+        "parameter_set_identifier": "SLH-DSA-SHAKE-256f"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHAKE-256f"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "x25519",
+      "name": "X25519",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "X25519",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.101.110"
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "curve25519",
+        "classical_security_level": 128
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ECDH].variant, other/Curve25519"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 31"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 29"
+        },
+        {
+          "source_id": "sp800-186",
+          "locator": "Table 1, approximate security strength of the recommended curves"
+        },
+        {
+          "source_id": "iana-cbor-encoded-x509-c509",
+          "locator": "c509-public-key-algorithms, id-X25519"
+        }
+      ]
+    },
+    {
+      "id": "x448",
+      "name": "X448",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "X448",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.101.111"
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "curve448",
+        "classical_security_level": 224
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ECDH].variant, other/Curve448"
+        },
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, value 32"
+        },
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, value 30"
+        },
+        {
+          "source_id": "sp800-186",
+          "locator": "Table 1, approximate security strength of the recommended curves"
+        },
+        {
+          "source_id": "iana-cbor-encoded-x509-c509",
+          "locator": "c509-public-key-algorithms, id-X448"
+        }
+      ]
+    },
+    {
+      "id": "sha-1",
+      "name": "SHA-1",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SHA-1",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.14.3.2.26"
+        }
+      ],
+      "facts": {
+        "primitive": "hash"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha-1]"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SHA-1].variant"
+        }
+      ]
+    },
+    {
+      "id": "sha-224",
+      "name": "SHA-224",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SHA-224",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.4"
+        }
+      ],
+      "facts": {
+        "primitive": "hash"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha-224]"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SHA-2].variant"
+        }
+      ]
+    },
+    {
+      "id": "sha-512-224",
+      "name": "SHA-512/224",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SHA-512/224",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.5"
+        }
+      ],
+      "facts": {
+        "primitive": "hash"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha-512-224]"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SHA-2].variant"
+        }
+      ]
+    },
+    {
+      "id": "sha3-224",
+      "name": "SHA3-224",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SHA3-224",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.7"
+        }
+      ],
+      "facts": {
+        "primitive": "hash"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha3-224]"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SHA-3].variant"
+        }
+      ]
+    },
+    {
+      "id": "sha-256",
+      "name": "SHA-256",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SHA-256",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.1"
+        }
+      ],
+      "facts": {
+        "primitive": "hash"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha-256]"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SHA-2].variant"
+        }
+      ]
+    },
+    {
+      "id": "sha-384",
+      "name": "SHA-384",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SHA-384",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.2"
+        }
+      ],
+      "facts": {
+        "primitive": "hash"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha-384]"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SHA-2].variant"
+        }
+      ]
+    },
+    {
+      "id": "sha-512",
+      "name": "SHA-512",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SHA-512",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.3"
+        }
+      ],
+      "facts": {
+        "primitive": "hash"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha-512]"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SHA-2].variant"
+        }
+      ]
+    },
+    {
+      "id": "sha-512-256",
+      "name": "SHA-512/256",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SHA-512/256",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.6"
+        }
+      ],
+      "facts": {
+        "primitive": "hash"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha-512-256]"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SHA-2].variant"
+        }
+      ]
+    },
+    {
+      "id": "sha3-256",
+      "name": "SHA3-256",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SHA3-256",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.8"
+        }
+      ],
+      "facts": {
+        "primitive": "hash"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha3-256]"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SHA-3].variant"
+        }
+      ]
+    },
+    {
+      "id": "sha3-384",
+      "name": "SHA3-384",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SHA3-384",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.9"
+        }
+      ],
+      "facts": {
+        "primitive": "hash"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha3-384]"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SHA-3].variant"
+        }
+      ]
+    },
+    {
+      "id": "sha3-512",
+      "name": "SHA3-512",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SHA3-512",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.10"
+        }
+      ],
+      "facts": {
+        "primitive": "hash"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha3-512]"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SHA-3].variant"
+        }
+      ]
+    },
+    {
+      "id": "aes-128-cbc",
+      "name": "AES-128-CBC",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-128-CBC",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.2"
+        }
+      ],
+      "facts": {
+        "primitive": "block-cipher"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=cbc].identifiers.oid[name=aes128-CBC]"
+        }
+      ]
+    },
+    {
+      "id": "aes-192-cbc",
+      "name": "AES-192-CBC",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-192-CBC",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.22"
+        }
+      ],
+      "facts": {
+        "primitive": "block-cipher"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=cbc].identifiers.oid[name=aes192-CBC]"
+        }
+      ]
+    },
+    {
+      "id": "aes-256-cbc",
+      "name": "AES-256-CBC",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-256-CBC",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.42"
+        }
+      ],
+      "facts": {
+        "primitive": "block-cipher"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=cbc].identifiers.oid[name=aes256-CBC]"
+        }
+      ]
+    },
+    {
+      "id": "des-ede3-cbc",
+      "name": "des-ede3-cbc",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "des-ede3-cbc",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.113549.3.7"
+        }
+      ],
+      "facts": {
+        "primitive": "block-cipher"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=cbc].identifiers.oid[name=des-ede3-cbc]"
+        }
+      ]
+    },
+    {
+      "id": "aes-128-gcm",
+      "name": "AES-128-GCM",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-128-GCM",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.6"
+        }
+      ],
+      "facts": {
+        "primitive": "ae"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=gcm].identifiers.oid[name=aes128-GCM]"
+        }
+      ]
+    },
+    {
+      "id": "aes-192-gcm",
+      "name": "AES-192-GCM",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-192-GCM",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.26"
+        }
+      ],
+      "facts": {
+        "primitive": "ae"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=gcm].identifiers.oid[name=aes192-GCM]"
+        }
+      ]
+    },
+    {
+      "id": "aes-256-gcm",
+      "name": "AES-256-GCM",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-256-GCM",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.46"
+        }
+      ],
+      "facts": {
+        "primitive": "ae"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=gcm].identifiers.oid[name=aes256-GCM]"
+        }
+      ]
+    },
+    {
+      "id": "aes-128-ccm",
+      "name": "AES-128-CCM",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-128-CCM",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.7"
+        }
+      ],
+      "facts": {
+        "primitive": "ae"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ccm].identifiers.oid[name=aes128-CCM]"
+        }
+      ]
+    },
+    {
+      "id": "aes-192-ccm",
+      "name": "AES-192-CCM",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-192-CCM",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.27"
+        }
+      ],
+      "facts": {
+        "primitive": "ae"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ccm].identifiers.oid[name=aes192-CCM]"
+        }
+      ]
+    },
+    {
+      "id": "aes-256-ccm",
+      "name": "AES-256-CCM",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-256-CCM",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.47"
+        }
+      ],
+      "facts": {
+        "primitive": "ae"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ccm].identifiers.oid[name=aes256-CCM]"
+        }
+      ]
+    },
+    {
+      "id": "aes-128-ecb",
+      "name": "AES-128-ECB",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-128-ECB",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.1"
+        }
+      ],
+      "facts": {
+        "primitive": "block-cipher"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecb].identifiers.oid[name=aes128-ECB]"
+        }
+      ]
+    },
+    {
+      "id": "aes-192-ecb",
+      "name": "AES-192-ECB",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-192-ECB",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.21"
+        }
+      ],
+      "facts": {
+        "primitive": "block-cipher"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecb].identifiers.oid[name=aes192-ECB]"
+        }
+      ]
+    },
+    {
+      "id": "aes-256-ecb",
+      "name": "AES-256-ECB",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-256-ECB",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.41"
+        }
+      ],
+      "facts": {
+        "primitive": "block-cipher"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecb].identifiers.oid[name=aes256-ECB]"
+        }
+      ]
+    },
+    {
+      "id": "hmac-sha-1",
+      "name": "HMAC-SHA-1",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "HMAC-SHA-1",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.113549.2.7"
+        }
+      ],
+      "facts": {
+        "primitive": "mac"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac].identifiers.oid[name=hmacWithSHA1]"
+        }
+      ]
+    },
+    {
+      "id": "hmac-sha-224",
+      "name": "HMAC-SHA-224",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "HMAC-SHA-224",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.113549.2.8"
+        }
+      ],
+      "facts": {
+        "primitive": "mac"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac].identifiers.oid[name=hmacWithSHA224]"
+        }
+      ]
+    },
+    {
+      "id": "hmac-sha-512-224",
+      "name": "HMAC-SHA-512/224",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "HMAC-SHA-512/224",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.113549.2.12"
+        }
+      ],
+      "facts": {
+        "primitive": "mac"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac].identifiers.oid[name=hmacWithSHA512-224]"
+        }
+      ]
+    },
+    {
+      "id": "hmac-sha3-224",
+      "name": "HMAC-SHA3-224",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "HMAC-SHA3-224",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.13"
+        }
+      ],
+      "facts": {
+        "primitive": "mac"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac].identifiers.oid[name=id-hmacWithSHA3-224]"
+        }
+      ]
+    },
+    {
+      "id": "hmac-sha-256",
+      "name": "HMAC-SHA-256",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "HMAC-SHA-256",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.113549.2.9"
+        }
+      ],
+      "facts": {
+        "primitive": "mac"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac].identifiers.oid[name=hmacWithSHA256]"
+        }
+      ]
+    },
+    {
+      "id": "hmac-sha-384",
+      "name": "HMAC-SHA-384",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "HMAC-SHA-384",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.113549.2.10"
+        }
+      ],
+      "facts": {
+        "primitive": "mac"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac].identifiers.oid[name=hmacWithSHA384]"
+        }
+      ]
+    },
+    {
+      "id": "hmac-sha-512",
+      "name": "HMAC-SHA-512",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "HMAC-SHA-512",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.113549.2.11"
+        }
+      ],
+      "facts": {
+        "primitive": "mac"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac].identifiers.oid[name=hmacWithSHA512]"
+        }
+      ]
+    },
+    {
+      "id": "hmac-sha-512-256",
+      "name": "HMAC-SHA-512/256",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "HMAC-SHA-512/256",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.113549.2.13"
+        }
+      ],
+      "facts": {
+        "primitive": "mac"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac].identifiers.oid[name=hmacWithSHA512-256]"
+        }
+      ]
+    },
+    {
+      "id": "hmac-sha3-256",
+      "name": "HMAC-SHA3-256",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "HMAC-SHA3-256",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.14"
+        }
+      ],
+      "facts": {
+        "primitive": "mac"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac].identifiers.oid[name=id-hmacWithSHA3-256]"
+        }
+      ]
+    },
+    {
+      "id": "hmac-sha3-384",
+      "name": "HMAC-SHA3-384",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "HMAC-SHA3-384",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.15"
+        }
+      ],
+      "facts": {
+        "primitive": "mac"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac].identifiers.oid[name=id-hmacWithSHA3-384]"
+        }
+      ]
+    },
+    {
+      "id": "hmac-sha3-512",
+      "name": "HMAC-SHA3-512",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "HMAC-SHA3-512",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.16"
+        }
+      ],
+      "facts": {
+        "primitive": "mac"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac].identifiers.oid[name=id-hmacWithSHA3-512]"
+        }
+      ]
+    },
+    {
+      "id": "ecdsa-with-sha224",
+      "name": "ecdsa-with-SHA224",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ecdsa-with-SHA224",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.10045.4.3.1"
+        }
+      ],
+      "facts": {
+        "primitive": "signature"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa].identifiers.oid[name=ecdsa-with-SHA224]"
+        }
+      ]
+    },
+    {
+      "id": "ecdsa-with-sha256",
+      "name": "ecdsa-with-SHA256",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ecdsa-with-SHA256",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.10045.4.3.2"
+        }
+      ],
+      "facts": {
+        "primitive": "signature"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa].identifiers.oid[name=ecdsa-with-SHA256]"
+        }
+      ]
+    },
+    {
+      "id": "ecdsa-with-sha384",
+      "name": "ecdsa-with-SHA384",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ecdsa-with-SHA384",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.10045.4.3.3"
+        }
+      ],
+      "facts": {
+        "primitive": "signature"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa].identifiers.oid[name=ecdsa-with-SHA384]"
+        }
+      ]
+    },
+    {
+      "id": "ecdsa-with-sha512",
+      "name": "ecdsa-with-SHA512",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ecdsa-with-SHA512",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.10045.4.3.4"
+        }
+      ],
+      "facts": {
+        "primitive": "signature"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa].identifiers.oid[name=ecdsa-with-SHA512]"
+        }
+      ]
+    },
+    {
+      "id": "sha256withrsaencryption",
+      "name": "sha256WithRSAEncryption",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "sha256WithRSAEncryption",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.113549.1.1.11"
+        }
+      ],
+      "facts": {
+        "primitive": "signature"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5].identifiers.oid[name=sha256WithRSAEncryption]"
+        }
+      ]
+    },
+    {
+      "id": "sha384withrsaencryption",
+      "name": "sha384WithRSAEncryption",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "sha384WithRSAEncryption",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.113549.1.1.12"
+        }
+      ],
+      "facts": {
+        "primitive": "signature"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5].identifiers.oid[name=sha384WithRSAEncryption]"
+        }
+      ]
+    },
+    {
+      "id": "sha512withrsaencryption",
+      "name": "sha512WithRSAEncryption",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "sha512WithRSAEncryption",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.113549.1.1.13"
+        }
+      ],
+      "facts": {
+        "primitive": "signature"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5].identifiers.oid[name=sha512WithRSAEncryption]"
+        }
+      ]
+    },
+    {
+      "id": "sha1withrsaencryption",
+      "name": "sha1WithRSAEncryption",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "sha1WithRSAEncryption",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.113549.1.1.5"
+        }
+      ],
+      "facts": {
+        "primitive": "signature"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5].identifiers.oid[name=sha1WithRSAEncryption]"
+        }
+      ]
+    },
+    {
+      "id": "rsa-pkcs1-1.5",
+      "name": "RSA-PKCS1-1.5",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "RSA-PKCS1-1.5",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "signature"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5].identifiers, RSA-PKCS1-1.5"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=RSASSA-PKCS1].variant"
+        }
+      ]
+    },
+    {
+      "id": "ecdsa-p-256",
+      "name": "ECDSA-P-256",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDSA-P-256",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "curve": "P-256",
+        "classical_security_level": 128
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa].identifiers, ECDSA-P-256"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ECDSA].variant"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=P-256]"
+        }
+      ]
+    },
+    {
+      "id": "ecdsa-p-384",
+      "name": "ECDSA-P-384",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDSA-P-384",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "curve": "P-384",
+        "classical_security_level": 192
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa].identifiers, ECDSA-P-384"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ECDSA].variant"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=P-384]"
+        }
+      ]
+    },
+    {
+      "id": "ecdsa-p-521",
+      "name": "ECDSA-P-521",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDSA-P-521",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "curve": "P-521",
+        "classical_security_level": 256
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa].identifiers, ECDSA-P-521"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ECDSA].variant"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=P-521]"
+        }
+      ]
+    },
+    {
+      "id": "ed25519",
+      "name": "Ed25519",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "Ed25519",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.101.112"
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "curve": "edwards25519",
+        "classical_security_level": 128
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=eddsa].identifiers, Ed25519"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=EdDSA].variant"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=edwards25519]"
+        }
+      ]
+    },
+    {
+      "id": "ed448",
+      "name": "Ed448",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "Ed448",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.101.113"
+        }
+      ],
+      "facts": {
+        "primitive": "signature",
+        "curve": "edwards448",
+        "classical_security_level": 224
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=eddsa].identifiers, Ed448"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=EdDSA].variant"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=edwards448]"
+        }
+      ]
+    },
+    {
+      "id": "p-192",
+      "name": "P-192",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "P-192",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.10045.3.1.1"
+        },
+        {
+          "namespace": "standard-name",
+          "value": "secp192r1",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "standard-name",
+          "value": "prime192v1",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "curve": "P-192",
+        "classical_security_level": 80
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=P-192]"
+        }
+      ]
+    },
+    {
+      "id": "p-224",
+      "name": "P-224",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "P-224",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.132.0.33"
+        },
+        {
+          "namespace": "standard-name",
+          "value": "secp224r1",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "curve": "P-224",
+        "classical_security_level": 112
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=P-224]"
+        }
+      ]
+    },
+    {
+      "id": "p-256",
+      "name": "P-256",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "P-256",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.10045.3.1.7"
+        },
+        {
+          "namespace": "standard-name",
+          "value": "secp256r1",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "standard-name",
+          "value": "prime256v1",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "standard-name",
+          "value": "nistp256",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "curve": "P-256",
+        "classical_security_level": 128
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=P-256]"
+        }
+      ]
+    },
+    {
+      "id": "p-384",
+      "name": "P-384",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "P-384",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.132.0.34"
+        },
+        {
+          "namespace": "standard-name",
+          "value": "secp384r1",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "standard-name",
+          "value": "nistp384",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "curve": "P-384",
+        "classical_security_level": 192
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=P-384]"
+        }
+      ]
+    },
+    {
+      "id": "p-521",
+      "name": "P-521",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "P-521",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.132.0.35"
+        },
+        {
+          "namespace": "standard-name",
+          "value": "secp521r1",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "standard-name",
+          "value": "nistp521",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "curve": "P-521",
+        "classical_security_level": 256
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=P-521]"
+        }
+      ]
+    },
+    {
+      "id": "k-163",
+      "name": "K-163",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "K-163",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.132.0.1"
+        },
+        {
+          "namespace": "standard-name",
+          "value": "sect163k1",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "curve": "K-163",
+        "classical_security_level": 80
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=K-163]"
+        }
+      ]
+    },
+    {
+      "id": "k-233",
+      "name": "K-233",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "K-233",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.132.0.26"
+        },
+        {
+          "namespace": "standard-name",
+          "value": "sect233k1",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "curve": "K-233",
+        "classical_security_level": 112
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=K-233]"
+        }
+      ]
+    },
+    {
+      "id": "k-283",
+      "name": "K-283",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "K-283",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.132.0.16"
+        },
+        {
+          "namespace": "standard-name",
+          "value": "sect283k1",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "curve": "K-283",
+        "classical_security_level": 128
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=K-283]"
+        }
+      ]
+    },
+    {
+      "id": "k-409",
+      "name": "K-409",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "K-409",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.132.0.36"
+        },
+        {
+          "namespace": "standard-name",
+          "value": "sect409k1",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "curve": "K-409",
+        "classical_security_level": 192
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=K-409]"
+        }
+      ]
+    },
+    {
+      "id": "k-571",
+      "name": "K-571",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "K-571",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.132.0.38"
+        },
+        {
+          "namespace": "standard-name",
+          "value": "sect571k1",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "curve": "K-571",
+        "classical_security_level": 256
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=K-571]"
+        }
+      ]
+    },
+    {
+      "id": "b-163",
+      "name": "B-163",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "B-163",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.132.0.15"
+        },
+        {
+          "namespace": "standard-name",
+          "value": "sect163r2",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "curve": "B-163",
+        "classical_security_level": 80
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=B-163]"
+        }
+      ]
+    },
+    {
+      "id": "b-233",
+      "name": "B-233",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "B-233",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.132.0.27"
+        },
+        {
+          "namespace": "standard-name",
+          "value": "sect233r1",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "curve": "B-233",
+        "classical_security_level": 112
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=B-233]"
+        }
+      ]
+    },
+    {
+      "id": "b-283",
+      "name": "B-283",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "B-283",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.132.0.17"
+        },
+        {
+          "namespace": "standard-name",
+          "value": "sect283r1",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "curve": "B-283",
+        "classical_security_level": 128
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=B-283]"
+        }
+      ]
+    },
+    {
+      "id": "b-409",
+      "name": "B-409",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "B-409",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.132.0.37"
+        },
+        {
+          "namespace": "standard-name",
+          "value": "sect409r1",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "curve": "B-409",
+        "classical_security_level": 192
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=B-409]"
+        }
+      ]
+    },
+    {
+      "id": "b-571",
+      "name": "B-571",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "B-571",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.132.0.39"
+        },
+        {
+          "namespace": "standard-name",
+          "value": "sect571r1",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "curve": "B-571",
+        "classical_security_level": 256
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=B-571]"
+        }
+      ]
+    },
+    {
+      "id": "secp256k1",
+      "name": "secp256k1",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "secp256k1",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.132.0.10"
+        }
+      ],
+      "facts": {
+        "curve": "secp256k1"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "cdx",
+          "locator": "ellipticCurves[secg]/secp256k1"
+        }
+      ]
+    },
+    {
+      "id": "ripemd-160",
+      "name": "RIPEMD-160",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "RIPEMD-160",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.36.3.2.1"
+        }
+      ],
+      "facts": {
+        "primitive": "hash"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "iana-openpgp",
+          "locator": "openpgp-hash-alg-ids-rsa-sig-emsa-pkcs1-v1_5-padding, RIPEMD-160"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=RIPEMD].variant"
+        }
+      ]
+    },
+    {
+      "id": "md5",
+      "name": "MD5",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "MD5",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.113549.2.5"
+        }
+      ],
+      "facts": {
+        "primitive": "hash"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "iana-openpgp",
+          "locator": "openpgp-hash-alg-ids-rsa-sig-emsa-pkcs1-v1_5-padding, MD5"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=MD5].variant"
+        }
+      ]
+    },
+    {
+      "id": "hmac-sha",
+      "name": "HMAC-SHA",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "HMAC-SHA",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.3.6.1.5.5.8.1.2"
+        }
+      ],
+      "facts": {
+        "primitive": "mac"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "iana-smi-numbers",
+          "locator": "smi-numbers-33, HMAC-SHA"
+        }
+      ]
+    },
+    {
+      "id": "ecdsa-with-sha1",
+      "name": "ecdsa-with-SHA1",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ecdsa-with-SHA1",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.10045.4.1"
+        }
+      ],
+      "facts": {
+        "primitive": "signature"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "iana-cbor-encoded-x509-c509",
+          "locator": "c509-signature-algorithms, ecdsa-with-SHA1"
+        }
+      ]
+    },
+    {
+      "id": "rsaencryption",
+      "name": "rsaEncryption",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "rsaEncryption",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.113549.1.1.1"
+        }
+      ],
+      "facts": {},
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5].identifiers.oid[name=rsaEncryption]"
+        }
+      ]
+    },
+    {
+      "id": "id-ecpublickey",
+      "name": "id-ecPublicKey",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "id-ecPublicKey",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.10045.2.1"
+        }
+      ],
+      "facts": {},
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh].identifiers.oid[name=id-ecPublicKey]"
+        }
+      ]
+    },
+    {
+      "id": "id-rsassa-pss",
+      "name": "id-RSASSA-PSS",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "id-RSASSA-PSS",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.113549.1.1.10"
+        }
+      ],
+      "facts": {
+        "primitive": "signature"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pss].identifiers.oid[name=id-RSASSA-PSS]"
+        }
+      ]
+    },
+    {
+      "id": "ffdhe2048",
+      "name": "ffdhe2048",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ffdhe2048",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "parameter_set_identifier": "ffdhe2048"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ffdh].identifiers.iana, tls-supported-group 256"
+        }
+      ]
+    },
+    {
+      "id": "ffdhe3072",
+      "name": "ffdhe3072",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ffdhe3072",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "parameter_set_identifier": "ffdhe3072"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ffdh].identifiers.iana, tls-supported-group 257"
+        }
+      ]
+    },
+    {
+      "id": "ffdhe4096",
+      "name": "ffdhe4096",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ffdhe4096",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "parameter_set_identifier": "ffdhe4096"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ffdh].identifiers.iana, tls-supported-group 258"
+        }
+      ]
+    },
+    {
+      "id": "ffdhe6144",
+      "name": "ffdhe6144",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ffdhe6144",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "parameter_set_identifier": "ffdhe6144"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ffdh].identifiers.iana, tls-supported-group 259"
+        }
+      ]
+    },
+    {
+      "id": "ffdhe8192",
+      "name": "ffdhe8192",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ffdhe8192",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "parameter_set_identifier": "ffdhe8192"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ffdh].identifiers.iana, tls-supported-group 260"
+        }
+      ]
+    },
+    {
+      "id": "modp-14",
+      "name": "2048-bit MODP Group",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "2048-bit MODP Group",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "parameter_set_identifier": "2048-bit MODP Group"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 14"
+        }
+      ]
+    },
+    {
+      "id": "modp-15",
+      "name": "3072-bit MODP Group",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "3072-bit MODP Group",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "parameter_set_identifier": "3072-bit MODP Group"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 15"
+        }
+      ]
+    },
+    {
+      "id": "modp-16",
+      "name": "4096-bit MODP Group",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "4096-bit MODP Group",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "parameter_set_identifier": "4096-bit MODP Group"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 16"
+        }
+      ]
+    },
+    {
+      "id": "modp-17",
+      "name": "6144-bit MODP Group",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "6144-bit MODP Group",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "parameter_set_identifier": "6144-bit MODP Group"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 17"
+        }
+      ]
+    },
+    {
+      "id": "modp-18",
+      "name": "8192-bit MODP Group",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "8192-bit MODP Group",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "parameter_set_identifier": "8192-bit MODP Group"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 18"
+        }
+      ]
+    },
+    {
+      "id": "modp-1",
+      "name": "768-bit MODP Group",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "768-bit MODP Group",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "parameter_set_identifier": "768-bit MODP Group"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 1"
+        }
+      ]
+    },
+    {
+      "id": "modp-2",
+      "name": "1024-bit MODP Group",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "1024-bit MODP Group",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "parameter_set_identifier": "1024-bit MODP Group"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 2"
+        }
+      ]
+    },
+    {
+      "id": "modp-5",
+      "name": "1536-bit MODP Group",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "1536-bit MODP Group",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "parameter_set_identifier": "1536-bit MODP Group"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 5"
+        }
+      ]
+    },
+    {
+      "id": "modp-22",
+      "name": "1024-bit MODP Group with 160-bit Prime Order Subgroup",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "1024-bit MODP Group with 160-bit Prime Order Subgroup",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "parameter_set_identifier": "1024-bit MODP Group with 160-bit Prime Order Subgroup"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 22"
+        }
+      ]
+    },
+    {
+      "id": "modp-23",
+      "name": "2048-bit MODP Group with 224-bit Prime Order Subgroup",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "2048-bit MODP Group with 224-bit Prime Order Subgroup",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "parameter_set_identifier": "2048-bit MODP Group with 224-bit Prime Order Subgroup"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 23"
+        }
+      ]
+    },
+    {
+      "id": "modp-24",
+      "name": "2048-bit MODP Group with 256-bit Prime Order Subgroup",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "2048-bit MODP Group with 256-bit Prime Order Subgroup",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "parameter_set_identifier": "2048-bit MODP Group with 256-bit Prime Order Subgroup"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 24"
+        }
+      ]
+    }
+  ],
+  "protocol_entries": [
+    {
+      "id": "ikev2-ke.35",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "35"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 35"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.512",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "512"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "MLKEM512",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 512"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.36",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "36"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-768"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 36"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.513",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "513"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "MLKEM768",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-768"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 513"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.37",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "37"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-1024"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 37"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.514",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "514"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "MLKEM1024",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-1024"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 514"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.25",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "25"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-192"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 25"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.19",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "19"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "secp192r1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-192"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 19"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.26",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "26"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-224"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 26"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.21",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "21"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "secp224r1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-224"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 21"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.19",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "19"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 19"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.23",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "23"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "secp256r1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 23"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.20",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "20"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 20"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.24",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "24"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "secp384r1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 24"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.21",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "21"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-521"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 21"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.25",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "25"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "secp521r1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-521"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 25"
+        }
+      ]
+    },
+    {
+      "id": "tls-signature-scheme.ml-dsa-44",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0904",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "mldsa44"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ml-dsa-44"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, value 0x0904"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.ml-dsa-44",
+      "protocol": "cose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-48",
+          "case_sensitive": true
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ml-dsa-44"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, value -48"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.ml-dsa-44",
+      "protocol": "jose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "ML-DSA-44",
+          "case_sensitive": true
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ml-dsa-44"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, value ML-DSA-44"
+        }
+      ]
+    },
+    {
+      "id": "tls-signature-scheme.ml-dsa-65",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0905",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "mldsa65"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ml-dsa-65"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, value 0x0905"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.ml-dsa-65",
+      "protocol": "cose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-49",
+          "case_sensitive": true
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ml-dsa-65"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, value -49"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.ml-dsa-65",
+      "protocol": "jose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "ML-DSA-65",
+          "case_sensitive": true
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ml-dsa-65"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, value ML-DSA-65"
+        }
+      ]
+    },
+    {
+      "id": "tls-signature-scheme.ml-dsa-87",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0906",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "mldsa87"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ml-dsa-87"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, value 0x0906"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.ml-dsa-87",
+      "protocol": "cose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-50",
+          "case_sensitive": true
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ml-dsa-87"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, value -50"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.ml-dsa-87",
+      "protocol": "jose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "ML-DSA-87",
+          "case_sensitive": true
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ml-dsa-87"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, value ML-DSA-87"
+        }
+      ]
+    },
+    {
+      "id": "tls-signature-scheme.slh-dsa-sha2-128s",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0911",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "slhdsa_sha2_128s"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-sha2-128s"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, value 0x0911"
+        }
+      ]
+    },
+    {
+      "id": "tls-signature-scheme.slh-dsa-sha2-128f",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0912",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "slhdsa_sha2_128f"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-sha2-128f"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, value 0x0912"
+        }
+      ]
+    },
+    {
+      "id": "tls-signature-scheme.slh-dsa-sha2-192s",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0913",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "slhdsa_sha2_192s"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-sha2-192s"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, value 0x0913"
+        }
+      ]
+    },
+    {
+      "id": "tls-signature-scheme.slh-dsa-sha2-192f",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0914",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "slhdsa_sha2_192f"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-sha2-192f"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, value 0x0914"
+        }
+      ]
+    },
+    {
+      "id": "tls-signature-scheme.slh-dsa-sha2-256s",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0915",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "slhdsa_sha2_256s"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-sha2-256s"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, value 0x0915"
+        }
+      ]
+    },
+    {
+      "id": "tls-signature-scheme.slh-dsa-sha2-256f",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0916",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "slhdsa_sha2_256f"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-sha2-256f"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, value 0x0916"
+        }
+      ]
+    },
+    {
+      "id": "tls-signature-scheme.slh-dsa-shake-128s",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0917",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "slhdsa_shake_128s"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-shake-128s"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, value 0x0917"
+        }
+      ]
+    },
+    {
+      "id": "tls-signature-scheme.slh-dsa-shake-128f",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0918",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "slhdsa_shake_128f"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-shake-128f"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, value 0x0918"
+        }
+      ]
+    },
+    {
+      "id": "tls-signature-scheme.slh-dsa-shake-192s",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0919",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "slhdsa_shake_192s"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-shake-192s"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, value 0x0919"
+        }
+      ]
+    },
+    {
+      "id": "tls-signature-scheme.slh-dsa-shake-192f",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x091a",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "slhdsa_shake_192f"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-shake-192f"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, value 0x091a"
+        }
+      ]
+    },
+    {
+      "id": "tls-signature-scheme.slh-dsa-shake-256s",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x091b",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "slhdsa_shake_256s"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-shake-256s"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, value 0x091b"
+        }
+      ]
+    },
+    {
+      "id": "tls-signature-scheme.slh-dsa-shake-256f",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x091c",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "slhdsa_shake_256f"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-shake-256f"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, value 0x091c"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.31",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "31"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "x25519"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 31"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.29",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "29"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "x25519",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "x25519"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 29"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.32",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "32"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "x448"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 32"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.30",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "30"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "x448",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "x448"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 30"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.4587",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "4587"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "SecP256r1MLKEM768",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "traditional_component",
+          "algorithm_id": "ecdh-p-256"
+        },
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-768"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 4587, RFC 10024"
+        }
+      ]
+    },
+    {
+      "id": "ssh.kex.mlkem768nistp256-sha256",
+      "protocol": "ssh",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.kex",
+          "value": "mlkem768nistp256-sha256",
+          "case_sensitive": true
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "traditional_component",
+          "algorithm_id": "ecdh-p-256"
+        },
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-768"
+        },
+        {
+          "role": "exchange_hash",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-16, mlkem768nistp256-sha256, RFC 10042 section 2.3"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.4589",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "4589"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "SecP384r1MLKEM1024",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "traditional_component",
+          "algorithm_id": "ecdh-p-384"
+        },
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-1024"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 4589, RFC 10024"
+        }
+      ]
+    },
+    {
+      "id": "ssh.kex.mlkem1024nistp384-sha384",
+      "protocol": "ssh",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.kex",
+          "value": "mlkem1024nistp384-sha384",
+          "case_sensitive": true
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "traditional_component",
+          "algorithm_id": "ecdh-p-384"
+        },
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-1024"
+        },
+        {
+          "role": "exchange_hash",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-16, mlkem1024nistp384-sha384, RFC 10042 section 2.3"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.4588",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "4588"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "X25519MLKEM768",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "traditional_component",
+          "algorithm_id": "x25519"
+        },
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-768"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 4588, RFC 10024"
+        }
+      ]
+    },
+    {
+      "id": "ssh.kex.mlkem768x25519-sha256",
+      "protocol": "ssh",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.kex",
+          "value": "mlkem768x25519-sha256",
+          "case_sensitive": true
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "traditional_component",
+          "algorithm_id": "x25519"
+        },
+        {
+          "role": "post_quantum_component",
+          "algorithm_id": "ml-kem-768"
+        },
+        {
+          "role": "exchange_hash",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-16, mlkem768x25519-sha256, RFC 10042 section 2.3"
+        }
+      ]
+    },
+    {
+      "id": "dnssec.algorithm.5",
+      "protocol": "dnssec",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-dnssec.algorithm",
+          "value": "5"
+        },
+        {
+          "namespace": "iana-dnssec.mnemonic",
+          "value": "RSASHA1"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-1"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-dns-sec-alg-numbers",
+          "locator": "dns-sec-alg-numbers-1, 5"
+        }
+      ]
+    },
+    {
+      "id": "dnssec.algorithm.7",
+      "protocol": "dnssec",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-dnssec.algorithm",
+          "value": "7"
+        },
+        {
+          "namespace": "iana-dnssec.mnemonic",
+          "value": "RSASHA1-NSEC3-SHA1"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-1"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-dns-sec-alg-numbers",
+          "locator": "dns-sec-alg-numbers-1, 7"
+        }
+      ]
+    },
+    {
+      "id": "dnssec.algorithm.8",
+      "protocol": "dnssec",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-dnssec.algorithm",
+          "value": "8"
+        },
+        {
+          "namespace": "iana-dnssec.mnemonic",
+          "value": "RSASHA256"
+        },
+        {
+          "namespace": "dnssec.signing-method",
+          "value": "RSA-SHA256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-dns-sec-alg-numbers",
+          "locator": "dns-sec-alg-numbers-1, 8"
+        }
+      ]
+    },
+    {
+      "id": "dnssec.algorithm.10",
+      "protocol": "dnssec",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-dnssec.algorithm",
+          "value": "10"
+        },
+        {
+          "namespace": "iana-dnssec.mnemonic",
+          "value": "RSASHA512"
+        },
+        {
+          "namespace": "dnssec.signing-method",
+          "value": "RSA-SHA512"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-dns-sec-alg-numbers",
+          "locator": "dns-sec-alg-numbers-1, 10"
+        }
+      ]
+    },
+    {
+      "id": "dnssec.algorithm.13",
+      "protocol": "dnssec",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-dnssec.algorithm",
+          "value": "13"
+        },
+        {
+          "namespace": "iana-dnssec.mnemonic",
+          "value": "ECDSAP256SHA256"
+        },
+        {
+          "namespace": "dnssec.signing-method",
+          "value": "ECDSA-P256-SHA256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa-p-256"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-dns-sec-alg-numbers",
+          "locator": "dns-sec-alg-numbers-1, 13"
+        }
+      ]
+    },
+    {
+      "id": "dnssec.algorithm.14",
+      "protocol": "dnssec",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-dnssec.algorithm",
+          "value": "14"
+        },
+        {
+          "namespace": "iana-dnssec.mnemonic",
+          "value": "ECDSAP384SHA384"
+        },
+        {
+          "namespace": "dnssec.signing-method",
+          "value": "ECDSA-P384-SHA384"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa-p-384"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-dns-sec-alg-numbers",
+          "locator": "dns-sec-alg-numbers-1, 14"
+        }
+      ]
+    },
+    {
+      "id": "dnssec.algorithm.15",
+      "protocol": "dnssec",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-dnssec.algorithm",
+          "value": "15"
+        },
+        {
+          "namespace": "iana-dnssec.mnemonic",
+          "value": "ED25519"
+        },
+        {
+          "namespace": "dnssec.signing-method",
+          "value": "ED25519"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ed25519"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-dns-sec-alg-numbers",
+          "locator": "dns-sec-alg-numbers-1, 15"
+        }
+      ]
+    },
+    {
+      "id": "dnssec.algorithm.16",
+      "protocol": "dnssec",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-dnssec.algorithm",
+          "value": "16"
+        },
+        {
+          "namespace": "iana-dnssec.mnemonic",
+          "value": "ED448"
+        },
+        {
+          "namespace": "dnssec.signing-method",
+          "value": "ED448"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ed448"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-dns-sec-alg-numbers",
+          "locator": "dns-sec-alg-numbers-1, 16"
+        }
+      ]
+    },
+    {
+      "id": "dnssec.algorithm.18",
+      "protocol": "dnssec",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-dnssec.algorithm",
+          "value": "18"
+        },
+        {
+          "namespace": "iana-dnssec.mnemonic",
+          "value": "MLDSA44"
+        },
+        {
+          "namespace": "dnssec.signing-method",
+          "value": "ML-DSA-44"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ml-dsa-44"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-dns-sec-alg-numbers",
+          "locator": "dns-sec-alg-numbers-1, 18"
+        }
+      ]
+    },
+    {
+      "id": "dnssec.ds-digest.1",
+      "protocol": "dnssec",
+      "kind": "digest",
+      "identifiers": [
+        {
+          "namespace": "iana-dnssec.ds-digest",
+          "value": "1"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "digest",
+          "algorithm_id": "sha-1"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ds-rr-types",
+          "locator": "ds-rr-types-1, 1"
+        }
+      ]
+    },
+    {
+      "id": "dnssec.ds-digest.2",
+      "protocol": "dnssec",
+      "kind": "digest",
+      "identifiers": [
+        {
+          "namespace": "iana-dnssec.ds-digest",
+          "value": "2"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ds-rr-types",
+          "locator": "ds-rr-types-1, 2"
+        }
+      ]
+    },
+    {
+      "id": "dnssec.ds-digest.4",
+      "protocol": "dnssec",
+      "kind": "digest",
+      "identifiers": [
+        {
+          "namespace": "iana-dnssec.ds-digest",
+          "value": "4"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ds-rr-types",
+          "locator": "ds-rr-types-1, 4"
+        }
+      ]
+    },
+    {
+      "id": "dane.matching-type.1",
+      "protocol": "dane",
+      "kind": "digest",
+      "identifiers": [
+        {
+          "namespace": "iana-dane.matching-type",
+          "value": "1"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-dane-parameters",
+          "locator": "matching-types, 1"
+        }
+      ]
+    },
+    {
+      "id": "dane.matching-type.2",
+      "protocol": "dane",
+      "kind": "digest",
+      "identifiers": [
+        {
+          "namespace": "iana-dane.matching-type",
+          "value": "2"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-dane-parameters",
+          "locator": "matching-types, 2"
+        }
+      ]
+    },
+    {
+      "id": "dkim.signature.rsa-sha1",
+      "protocol": "dkim",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "dkim.signature",
+          "value": "rsa-sha1"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-1"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-dkim-parameters",
+          "locator": "dkim-parameters-6/rsa, dkim-parameters-7/sha1"
+        }
+      ]
+    },
+    {
+      "id": "dkim.signature.rsa-sha256",
+      "protocol": "dkim",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "dkim.signature",
+          "value": "rsa-sha256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-dkim-parameters",
+          "locator": "dkim-parameters-6/rsa, dkim-parameters-7/sha256"
+        }
+      ]
+    },
+    {
+      "id": "dkim.signature.ed25519-sha256",
+      "protocol": "dkim",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "dkim.signature",
+          "value": "ed25519-sha256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ed25519"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-dkim-parameters",
+          "locator": "dkim-parameters-6/ed25519, dkim-parameters-7/sha256"
+        }
+      ]
+    },
+    {
+      "id": "x509.ml-dsa-44",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "2.16.840.1.101.3.4.3.17"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "ML-DSA-44",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ml-dsa-44"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ml-dsa].identifiers, parameter_set=ML-DSA-44"
+        },
+        {
+          "source_id": "fips204",
+          "locator": "Table 1, claimed security strength. See section 3.6.1 for the ML-DSA-44 RBG condition"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ML-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "x509.ml-dsa-65",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "2.16.840.1.101.3.4.3.18"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "ML-DSA-65",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ml-dsa-65"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ml-dsa].identifiers, parameter_set=ML-DSA-65"
+        },
+        {
+          "source_id": "fips204",
+          "locator": "Table 1, claimed security strength. See section 3.6.1 for the ML-DSA-44 RBG condition"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ML-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "x509.ml-dsa-87",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "2.16.840.1.101.3.4.3.19"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "ML-DSA-87",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ml-dsa-87"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ml-dsa].identifiers, parameter_set=ML-DSA-87"
+        },
+        {
+          "source_id": "fips204",
+          "locator": "Table 1, claimed security strength. See section 3.6.1 for the ML-DSA-44 RBG condition"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ML-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "x509.slh-dsa-sha2-128s",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "2.16.840.1.101.3.4.3.20"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "SLH-DSA-SHA2-128s",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-sha2-128s"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHA2-128s"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "x509.slh-dsa-sha2-128f",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "2.16.840.1.101.3.4.3.21"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "SLH-DSA-SHA2-128f",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-sha2-128f"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHA2-128f"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "x509.slh-dsa-sha2-192s",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "2.16.840.1.101.3.4.3.22"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "SLH-DSA-SHA2-192s",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-sha2-192s"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHA2-192s"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "x509.slh-dsa-sha2-192f",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "2.16.840.1.101.3.4.3.23"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "SLH-DSA-SHA2-192f",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-sha2-192f"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHA2-192f"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "x509.slh-dsa-sha2-256s",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "2.16.840.1.101.3.4.3.24"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "SLH-DSA-SHA2-256s",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-sha2-256s"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHA2-256s"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "x509.slh-dsa-sha2-256f",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "2.16.840.1.101.3.4.3.25"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "SLH-DSA-SHA2-256f",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-sha2-256f"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHA2-256f"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "x509.slh-dsa-shake-128s",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "2.16.840.1.101.3.4.3.26"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "SLH-DSA-SHAKE-128s",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-shake-128s"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHAKE-128s"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "x509.slh-dsa-shake-128f",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "2.16.840.1.101.3.4.3.27"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "SLH-DSA-SHAKE-128f",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-shake-128f"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHAKE-128f"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "x509.slh-dsa-shake-192s",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "2.16.840.1.101.3.4.3.28"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "SLH-DSA-SHAKE-192s",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-shake-192s"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHAKE-192s"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "x509.slh-dsa-shake-192f",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "2.16.840.1.101.3.4.3.29"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "SLH-DSA-SHAKE-192f",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-shake-192f"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHAKE-192f"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "x509.slh-dsa-shake-256s",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "2.16.840.1.101.3.4.3.30"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "SLH-DSA-SHAKE-256s",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-shake-256s"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHAKE-256s"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "x509.slh-dsa-shake-256f",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "2.16.840.1.101.3.4.3.31"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "SLH-DSA-SHAKE-256f",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "slh-dsa-shake-256f"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=slh-dsa].identifiers, parameter_set=SLH-DSA-SHAKE-256f"
+        },
+        {
+          "source_id": "fips205",
+          "locator": "Table 2, SLH-DSA parameter sets"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=SLH-DSA].variant"
+        }
+      ]
+    },
+    {
+      "id": "x509.ecdsa-with-sha224",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "1.2.840.10045.4.3.1"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "ecdsa-with-SHA224",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa-with-sha224"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa].identifiers.oid[name=ecdsa-with-SHA224]"
+        }
+      ]
+    },
+    {
+      "id": "x509.ecdsa-with-sha256",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "1.2.840.10045.4.3.2"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "ecdsa-with-SHA256",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa-with-sha256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa].identifiers.oid[name=ecdsa-with-SHA256]"
+        }
+      ]
+    },
+    {
+      "id": "x509.ecdsa-with-sha384",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "1.2.840.10045.4.3.3"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "ecdsa-with-SHA384",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa-with-sha384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa].identifiers.oid[name=ecdsa-with-SHA384]"
+        }
+      ]
+    },
+    {
+      "id": "x509.ecdsa-with-sha512",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "1.2.840.10045.4.3.4"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "ecdsa-with-SHA512",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa-with-sha512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa].identifiers.oid[name=ecdsa-with-SHA512]"
+        }
+      ]
+    },
+    {
+      "id": "x509.sha256withrsaencryption",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "1.2.840.113549.1.1.11"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "sha256WithRSAEncryption",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "sha256withrsaencryption"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5].identifiers.oid[name=sha256WithRSAEncryption]"
+        }
+      ]
+    },
+    {
+      "id": "x509.sha384withrsaencryption",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "1.2.840.113549.1.1.12"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "sha384WithRSAEncryption",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "sha384withrsaencryption"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5].identifiers.oid[name=sha384WithRSAEncryption]"
+        }
+      ]
+    },
+    {
+      "id": "x509.sha512withrsaencryption",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "1.2.840.113549.1.1.13"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "sha512WithRSAEncryption",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "sha512withrsaencryption"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5].identifiers.oid[name=sha512WithRSAEncryption]"
+        }
+      ]
+    },
+    {
+      "id": "x509.sha1withrsaencryption",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "1.2.840.113549.1.1.5"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "sha1WithRSAEncryption",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "sha1withrsaencryption"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5].identifiers.oid[name=sha1WithRSAEncryption]"
+        }
+      ]
+    },
+    {
+      "id": "x509.ed25519",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "1.3.101.112"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "Ed25519",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ed25519"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=eddsa].identifiers, Ed25519"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=EdDSA].variant"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=edwards25519]"
+        }
+      ]
+    },
+    {
+      "id": "x509.ed448",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "1.3.101.113"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "Ed448",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ed448"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=eddsa].identifiers, Ed448"
+        },
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=EdDSA].variant"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=edwards448]"
+        }
+      ]
+    },
+    {
+      "id": "x509.ecdsa-with-sha1",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "1.2.840.10045.4.1"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "ecdsa-with-SHA1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa-with-sha1"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cbor-encoded-x509-c509",
+          "locator": "c509-signature-algorithms, ecdsa-with-SHA1"
+        }
+      ]
+    },
+    {
+      "id": "x509.rsaencryption",
+      "protocol": "certificate",
+      "kind": "public_key",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "1.2.840.113549.1.1.1"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "rsaEncryption",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsaencryption"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5].identifiers.oid[name=rsaEncryption]"
+        }
+      ]
+    },
+    {
+      "id": "x509.id-ecpublickey",
+      "protocol": "certificate",
+      "kind": "public_key",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "1.2.840.10045.2.1"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "id-ecPublicKey",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "id-ecpublickey"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh].identifiers.oid[name=id-ecPublicKey]"
+        }
+      ]
+    },
+    {
+      "id": "x509.id-rsassa-pss",
+      "protocol": "certificate",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "x509.oid",
+          "value": "1.2.840.113549.1.1.10"
+        },
+        {
+          "namespace": "x509.name",
+          "value": "id-RSASSA-PSS",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "id-rsassa-pss"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pss].identifiers.oid[name=id-RSASSA-PSS]"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.256",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "256"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "ffdhe2048",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ffdhe2048"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 256"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.257",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "257"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "ffdhe3072",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ffdhe3072"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 257"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.258",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "258"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "ffdhe4096",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ffdhe4096"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 258"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.259",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "259"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "ffdhe6144",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ffdhe6144"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 259"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.260",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "260"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "ffdhe8192",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ffdhe8192"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 260"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.14",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "14"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "modp-14"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 14"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.15",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "15"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "modp-15"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 15"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.16",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "16"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "modp-16"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 16"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.17",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "17"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "modp-17"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 17"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.18",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "18"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "modp-18"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 18"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.1",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "1"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "modp-1"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 1"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.2",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "2"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "modp-2"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 2"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.5",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "5"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "modp-5"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 5"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.22",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "22"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "modp-22"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 22"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.23",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "23"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "modp-23"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 23"
+        }
+      ]
+    },
+    {
+      "id": "ikev2-ke.24",
+      "protocol": "ike",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.ke",
+          "value": "24"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "modp-24"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-8, 24"
+        }
+      ]
+    },
+    {
+      "id": "ssh.kex.ecdh-sha2-nistp256",
+      "protocol": "ssh",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.kex",
+          "value": "ecdh-sha2-nistp256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-256"
+        },
+        {
+          "role": "exchange_hash",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-16, ecdh-sha2-nistp256"
+        }
+      ]
+    },
+    {
+      "id": "ssh.kex.ecdh-sha2-nistp384",
+      "protocol": "ssh",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.kex",
+          "value": "ecdh-sha2-nistp384"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-384"
+        },
+        {
+          "role": "exchange_hash",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-16, ecdh-sha2-nistp384"
+        }
+      ]
+    },
+    {
+      "id": "ssh.kex.ecdh-sha2-nistp521",
+      "protocol": "ssh",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.kex",
+          "value": "ecdh-sha2-nistp521"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-p-521"
+        },
+        {
+          "role": "exchange_hash",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-16, ecdh-sha2-nistp521"
+        }
+      ]
+    },
+    {
+      "id": "ssh.kex.curve25519-sha256",
+      "protocol": "ssh",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.kex",
+          "value": "curve25519-sha256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "x25519"
+        },
+        {
+          "role": "exchange_hash",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-16, curve25519-sha256"
+        }
+      ]
+    },
+    {
+      "id": "ssh.host-key.ssh-ed25519",
+      "protocol": "ssh",
+      "kind": "host_key",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.host-key",
+          "value": "ssh-ed25519"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ed25519"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-19, ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "id": "ssh.kex.curve448-sha512",
+      "protocol": "ssh",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.kex",
+          "value": "curve448-sha512"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "x448"
+        },
+        {
+          "role": "exchange_hash",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-16, curve448-sha512"
+        }
+      ]
+    },
+    {
+      "id": "ssh.host-key.ssh-ed448",
+      "protocol": "ssh",
+      "kind": "host_key",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.host-key",
+          "value": "ssh-ed448"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ed448"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-19, ssh-ed448"
+        }
+      ]
+    },
+    {
+      "id": "ssh.host-key.rsa-sha2-256",
+      "protocol": "ssh",
+      "kind": "host_key",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.host-key",
+          "value": "rsa-sha2-256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-19, rsa-sha2-256"
+        }
+      ]
+    },
+    {
+      "id": "ssh.mac.hmac-sha2-256",
+      "protocol": "ssh",
+      "kind": "mac",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.mac",
+          "value": "hmac-sha2-256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "hmac-sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-18, hmac-sha2-256"
+        }
+      ]
+    },
+    {
+      "id": "ssh.host-key.rsa-sha2-512",
+      "protocol": "ssh",
+      "kind": "host_key",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.host-key",
+          "value": "rsa-sha2-512"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-19, rsa-sha2-512"
+        }
+      ]
+    },
+    {
+      "id": "ssh.mac.hmac-sha2-512",
+      "protocol": "ssh",
+      "kind": "mac",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.mac",
+          "value": "hmac-sha2-512"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "hmac-sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-18, hmac-sha2-512"
+        }
+      ]
+    },
+    {
+      "id": "ssh.cipher.aes128-cbc",
+      "protocol": "ssh",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.cipher",
+          "value": "aes128-cbc"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-128-cbc"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-17, aes128-cbc"
+        }
+      ]
+    },
+    {
+      "id": "ssh.cipher.aes192-cbc",
+      "protocol": "ssh",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.cipher",
+          "value": "aes192-cbc"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-192-cbc"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-17, aes192-cbc"
+        }
+      ]
+    },
+    {
+      "id": "ssh.cipher.aes256-cbc",
+      "protocol": "ssh",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.cipher",
+          "value": "aes256-cbc"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-256-cbc"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-17, aes256-cbc"
+        }
+      ]
+    },
+    {
+      "id": "ssh.host-key.ssh-mldsa-44",
+      "protocol": "ssh",
+      "kind": "host_key",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.host-key",
+          "value": "ssh-mldsa-44"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ml-dsa-44"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-19, ssh-mldsa-44"
+        }
+      ]
+    },
+    {
+      "id": "ssh.host-key.ssh-mldsa-65",
+      "protocol": "ssh",
+      "kind": "host_key",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.host-key",
+          "value": "ssh-mldsa-65"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ml-dsa-65"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-19, ssh-mldsa-65"
+        }
+      ]
+    },
+    {
+      "id": "ssh.host-key.ssh-mldsa-87",
+      "protocol": "ssh",
+      "kind": "host_key",
+      "identifiers": [
+        {
+          "namespace": "iana-ssh.host-key",
+          "value": "ssh-mldsa-87"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ml-dsa-87"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-ssh-parameters",
+          "locator": "ssh-parameters-19, ssh-mldsa-87"
+        }
+      ]
+    },
+    {
+      "id": "tls.signature-name.ecdsa_secp256r1_sha256",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "ecdsa_secp256r1_sha256"
+        },
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0403",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa-p-256"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, ecdsa_secp256r1_sha256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa], 0x0403"
+        }
+      ]
+    },
+    {
+      "id": "tls.signature-name.ecdsa_secp384r1_sha384",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "ecdsa_secp384r1_sha384"
+        },
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0503",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa-p-384"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, ecdsa_secp384r1_sha384"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa], 0x0503"
+        }
+      ]
+    },
+    {
+      "id": "tls.signature-name.ecdsa_secp521r1_sha512",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "ecdsa_secp521r1_sha512"
+        },
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0603",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa-p-521"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, ecdsa_secp521r1_sha512"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa], 0x0603"
+        }
+      ]
+    },
+    {
+      "id": "tls.signature-name.ed25519",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "ed25519"
+        },
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0807",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ed25519"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, ed25519"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=eddsa], 0x0807"
+        }
+      ]
+    },
+    {
+      "id": "tls.signature-name.ed448",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "ed448"
+        },
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0808",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ed448"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, ed448"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=eddsa], 0x0808"
+        }
+      ]
+    },
+    {
+      "id": "tls.signature-name.rsa_pkcs1_sha256",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "rsa_pkcs1_sha256"
+        },
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0401",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, rsa_pkcs1_sha256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5], 0x0401"
+        }
+      ]
+    },
+    {
+      "id": "tls.signature-name.rsa_pkcs1_sha384",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "rsa_pkcs1_sha384"
+        },
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0501",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, rsa_pkcs1_sha384"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5], 0x0501"
+        }
+      ]
+    },
+    {
+      "id": "tls.signature-name.rsa_pkcs1_sha512",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "rsa_pkcs1_sha512"
+        },
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0601",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, rsa_pkcs1_sha512"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5], 0x0601"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-prf.prf_hmac_sha1",
+      "protocol": "ike",
+      "kind": "prf",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.prf",
+          "value": "2"
+        },
+        {
+          "namespace": "iana-ikev2.prf-name",
+          "value": "PRF_HMAC_SHA1"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "prf",
+          "algorithm_id": "hmac-sha-1"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-6, PRF_HMAC_SHA1"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac], ikev2-prf 2"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-integ.auth_hmac_sha1_96",
+      "protocol": "ike",
+      "kind": "integrity",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.integ",
+          "value": "2"
+        },
+        {
+          "namespace": "iana-ikev2.integ-name",
+          "value": "AUTH_HMAC_SHA1_96"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "hmac-sha-1"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-7, AUTH_HMAC_SHA1_96"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac], ikev2-integ 2"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-integ.auth_hmac_sha1_160",
+      "protocol": "ike",
+      "kind": "integrity",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.integ",
+          "value": "7"
+        },
+        {
+          "namespace": "iana-ikev2.integ-name",
+          "value": "AUTH_HMAC_SHA1_160"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "hmac-sha-1"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-7, AUTH_HMAC_SHA1_160"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac], ikev2-integ 7"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-prf.prf_hmac_sha2_256",
+      "protocol": "ike",
+      "kind": "prf",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.prf",
+          "value": "5"
+        },
+        {
+          "namespace": "iana-ikev2.prf-name",
+          "value": "PRF_HMAC_SHA2_256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "prf",
+          "algorithm_id": "hmac-sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-6, PRF_HMAC_SHA2_256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac], ikev2-prf 5"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-prf.prf_hmac_sha2_384",
+      "protocol": "ike",
+      "kind": "prf",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.prf",
+          "value": "6"
+        },
+        {
+          "namespace": "iana-ikev2.prf-name",
+          "value": "PRF_HMAC_SHA2_384"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "prf",
+          "algorithm_id": "hmac-sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-6, PRF_HMAC_SHA2_384"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac], ikev2-prf 6"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-prf.prf_hmac_sha2_512",
+      "protocol": "ike",
+      "kind": "prf",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.prf",
+          "value": "7"
+        },
+        {
+          "namespace": "iana-ikev2.prf-name",
+          "value": "PRF_HMAC_SHA2_512"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "prf",
+          "algorithm_id": "hmac-sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-6, PRF_HMAC_SHA2_512"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac], ikev2-prf 7"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-integ.auth_hmac_sha2_256_128",
+      "protocol": "ike",
+      "kind": "integrity",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.integ",
+          "value": "12"
+        },
+        {
+          "namespace": "iana-ikev2.integ-name",
+          "value": "AUTH_HMAC_SHA2_256_128"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "hmac-sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-7, AUTH_HMAC_SHA2_256_128"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac], ikev2-integ 12"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-integ.auth_hmac_sha2_384_192",
+      "protocol": "ike",
+      "kind": "integrity",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.integ",
+          "value": "13"
+        },
+        {
+          "namespace": "iana-ikev2.integ-name",
+          "value": "AUTH_HMAC_SHA2_384_192"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "hmac-sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-7, AUTH_HMAC_SHA2_384_192"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac], ikev2-integ 13"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-integ.auth_hmac_sha2_512_256",
+      "protocol": "ike",
+      "kind": "integrity",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.integ",
+          "value": "14"
+        },
+        {
+          "namespace": "iana-ikev2.integ-name",
+          "value": "AUTH_HMAC_SHA2_512_256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "hmac-sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-7, AUTH_HMAC_SHA2_512_256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac], ikev2-integ 14"
+        }
+      ]
+    }
+  ]
+}

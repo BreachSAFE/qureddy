@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Paul Volosen <paulvolosen@gmail.com>
+# SPDX-FileCopyrightText: 2026 Paul Volosen
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Tests for leaf-certificate signature-algorithm detection (issue #7)."""
 

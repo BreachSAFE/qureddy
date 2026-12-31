@@ -84,7 +84,7 @@ def test_output_short_flag_is_accepted(tmp_path) -> None:
     )
     assert result.exit_code == 3
     assert (
-        json.loads(destination.read_text(encoding="utf-8"))["schema_version"] == "qureddy.scan.v1"
+        json.loads(destination.read_text(encoding="utf-8"))["schema_version"] == "qureddy.scan.v2"
     )
 
 
@@ -275,7 +275,7 @@ def test_min_severity_json_via_cli_keeps_all_findings(tmp_path) -> None:
     # The capability-failure document carries no findings, but the schema and
     # summary are intact — the filter must not have touched the document shape.
     payload = json.loads(destination.read_text(encoding="utf-8"))
-    assert payload["schema_version"] == "qureddy.scan.v1"
+    assert payload["schema_version"] == "qureddy.scan.v2"
     assert "findings" in payload
 
 

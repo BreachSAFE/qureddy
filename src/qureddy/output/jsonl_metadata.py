@@ -13,17 +13,23 @@ if TYPE_CHECKING:
     from qureddy.output.index import RenderIndex
 
 
+def _optional_fields(meta: dict[str, Any], *, email: bool) -> dict[str, Any]:
+    fields: dict[str, Any] = {}
+    # Only mail can have distinct grades per finding in one report.
+    if email:
+        fields.update((key, value) for key, value in meta.items() if key.startswith("quscore"))
+    for key in ("dkim", "certificate_pem_by_evidence"):
+        if key in meta:
+            fields[key] = meta[key]
+    return fields
+
+
 def finding_metadata(index: RenderIndex, finding: Finding) -> dict[str, Any]:
     """Preserve JSONL's null scalars, empty arrays and delivery-specific grades."""
     result = index.result
     meta = finding_meta(index, finding)
     fields = {"finding_id": meta["finding_id"]}
-    # Only mail can have distinct grades per finding in one report.
-    if result.target.scheme == "email":
-        fields.update((key, value) for key, value in meta.items() if key.startswith("quscore"))
-    for key in ("dkim", "certificate_pem_by_evidence"):
-        if key in meta:
-            fields[key] = meta[key]
+    fields.update(_optional_fields(meta, email=result.target.scheme == "email"))
     meta.setdefault("protocol_identifiers", [])
     meta.setdefault("ike_exchange_modes", [])
     fields.update((key, meta.get(key)) for key in FINDING_FIELDS)

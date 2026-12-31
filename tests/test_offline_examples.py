@@ -74,7 +74,7 @@ def test_example_reports_replay_from_the_public_receipt(fmt: str, name: str) -> 
             assert doc["summary"]["quscore"]["score"] == 725
     elif fmt == "cbom":
         assert saved["specVersion"] == fresh["specVersion"] == "1.7"
-        assert len(saved["components"]) == 6
+        assert len(saved["components"]) == 8
         assert {c["name"] for c in saved["components"]} == {c["name"] for c in fresh["components"]}
     else:
         for doc in (saved, fresh):

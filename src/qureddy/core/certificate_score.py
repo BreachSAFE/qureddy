@@ -74,9 +74,7 @@ class CertificateScore(BaseModel):
         if not self.factors:
             details.append("Requires one readable certificate in a single file.")
         elif self.status == "insufficient":
-            observed = {f.category for f in self.factors}
-            missing = ", ".join(v.lower() for k, v in _LABELS.items() if k not in observed)
-            details.append(f"Unrated {missing}.")
+            details.append(f"Unrated {self._missing_labels()}.")
         if self.status == "limited":
             details.append("Issuer key size unknown. Family credit only.")
         if self.ceiling < RATING_D_MIN:
@@ -87,6 +85,11 @@ class CertificateScore(BaseModel):
                 f"A+ requires category 5 for both key and signature. Ceiling {self.ceiling}."
             )
         return " ".join([*details, _LIMIT])
+
+    def _missing_labels(self) -> str:
+        """List missing measurements in the same order as the factor table."""
+        observed = {f.category for f in self.factors}
+        return ", ".join(v.lower() for k, v in _LABELS.items() if k not in observed)
 
     def metadata(self) -> dict[str, str | int]:
         """Flatten once for CBOM, CSV and finding-oriented integrations."""
@@ -126,6 +129,21 @@ def _factor(category: ScoreCategory, label: str, points: int, source: str) -> Sc
     )
 
 
+def _assessment_limits(
+    factors: Sequence[ScoreFactor], *, limited: bool, top_tier: bool
+) -> tuple[Literal["assessed", "adverse", "limited", "insufficient"], int]:
+    """A known failure still caps an incomplete assessment."""
+    adverse = any(f.points == 0 for f in factors)
+    ceiling = QUSCORE_MAX if top_tier else RATING_A_PLUS_MIN - 1
+    if adverse:
+        ceiling = RATING_D_MIN - 1
+    if len(factors) != len(_LABELS):
+        return "insufficient", ceiling
+    if adverse:
+        return "adverse", ceiling
+    return ("limited" if limited else "assessed"), ceiling
+
+
 def assess_certificate(
     cert: CertificateDetails | None, source: str, at: datetime
 ) -> CertificateScore:
@@ -148,17 +166,9 @@ def assess_certificate(
         ScoreCategory.VALIDITY: _validity(cert, at),
     }
     factors = [_factor(k, label, n, source) for k, (label, n) in checks.items() if n is not None]
-    adverse = any(f.points == 0 for f in factors)
-    ceiling = QUSCORE_MAX if (key, signature) == (200, 150) else RATING_A_PLUS_MIN - 1
-    if adverse:
-        ceiling = RATING_D_MIN - 1
-    status: Literal["assessed", "adverse", "limited", "insufficient"]
-    if len(factors) != len(checks):
-        status = "insufficient"
-    elif adverse:
-        status = "adverse"
-    else:
-        status = "limited" if limited else "assessed"
+    status, ceiling = _assessment_limits(
+        factors, limited=limited, top_tier=(key, signature) == (200, 150)
+    )
     return CertificateScore(
         method="certificate-v2", purpose=purpose, status=status, ceiling=ceiling, factors=factors
     )

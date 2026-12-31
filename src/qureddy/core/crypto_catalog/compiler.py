@@ -13,7 +13,10 @@ from qureddy.core.crypto_catalog.models import (
     AlgorithmSpec,
     CatalogDefinition,
     CatalogReceipt,
+    ComponentRole,
+    CryptoPrimitive,
     DigestScope,
+    EntryKind,
     Identifier,
     ProtocolEntry,
     Rating,
@@ -155,6 +158,38 @@ def _compile_algorithms(
     return algorithms, identities, policies
 
 
+def _validate_components(
+    entry: ProtocolEntry, algorithms: Mapping[str, AlgorithmSpec], path: str
+) -> None:
+    """Reject dangling component IDs and invalid exchange hash roles before indexing."""
+    for use_index, use in enumerate(entry.algorithms):
+        if use.algorithm_id not in algorithms:
+            raise CatalogCompileError(
+                "unresolved_algorithm_reference",
+                f"{path}.algorithms[{use_index}].algorithm_id",
+                f"algorithm {use.algorithm_id!r} does not exist",
+            )
+        if (
+            entry.kind is EntryKind.SIGNATURE
+            and use.role is ComponentRole.AUTHENTICATION
+            and algorithms[use.algorithm_id].facts.primitive is not CryptoPrimitive.SIGNATURE
+        ):
+            raise CatalogCompileError(
+                "invalid_signature",
+                f"{path}.algorithms[{use_index}]",
+                "signature authentication requires a signature primitive",
+            )
+        if (
+            use.role in {ComponentRole.EXCHANGE_HASH, ComponentRole.DIGEST}
+            and algorithms[use.algorithm_id].facts.primitive is not CryptoPrimitive.HASH
+        ):
+            raise CatalogCompileError(
+                f"invalid_{use.role.value}",
+                f"{path}.algorithms[{use_index}]",
+                "a digest role must resolve to a hash primitive",
+            )
+
+
 def _compile_protocol_entries(
     definition: CatalogDefinition,
     algorithms: Mapping[str, AlgorithmSpec],
@@ -177,13 +212,9 @@ def _compile_protocol_entries(
             code="duplicate_protocol_entry_id",
             path=f"{path}.id",
         )
-        for use_index, use in enumerate(entry.algorithms):
-            if use.algorithm_id not in algorithms:
-                raise CatalogCompileError(
-                    "unresolved_algorithm_reference",
-                    f"{path}.algorithms[{use_index}].algorithm_id",
-                    f"algorithm {use.algorithm_id!r} does not exist",
-                )
+        _validate_components(entry, algorithms, path)
+        for ref_index, ref in enumerate(entry.source_refs):
+            _validate_source_ref(sources, ref, path=f"{path}.source_refs[{ref_index}]")
         _validate_ratings(sources, entry.ratings, path=path)
         for identifier_index, identifier in enumerate(entry.identifiers):
             identifier_path = f"{path}.identifiers[{identifier_index}]"
@@ -238,6 +269,54 @@ def _build_receipt(
     )
 
 
+# These anchors belong to the reader and stay independent of the incoming document.
+_IDENTITIES_SHA256 = "85653de066f2ddf6ad8b6becc0123ed94a69e5e4b0909ffb7dca5b3a33d740ac"
+_ASSIGNMENTS_SHA256 = "fb7ff9bbd86a055cb108584fe3d5428201ef434b7aab6a3db9259f2496b659eb"
+
+
+def _aliases(row: AlgorithmSpec | ProtocolEntry) -> list[tuple[str, str, bool]]:
+    """Keep the exact spelling and effective case policy in the reviewed profile."""
+    return sorted((i.namespace, i.value, i.case_sensitive) for i in row.identifiers)
+
+
+def _profile_digest(rows: list[tuple[object, ...]]) -> str:
+    """Sort by unique stable ID and use the v1 compact UTF-8 representation."""
+    data = json.dumps(sorted(rows), sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(data.encode()).hexdigest()
+
+
+def _check_published_profile(definition: CatalogDefinition) -> None:
+    """Check exact identities and assignments after validating graph references."""
+    if definition.registry_id != "qureddy.crypto":
+        return
+    identities: list[tuple[object, ...]] = []
+    for spec in definition.algorithms:
+        if not spec.fact_source_refs:
+            raise CatalogCompileError(
+                "uncited_identity", spec.id, "published identities require a source reference"
+            )
+        facts = spec.facts.model_dump(mode="json", exclude_none=True)
+        identities.append((spec.id, spec.name, _aliases(spec), facts))
+    if _profile_digest(identities) != _IDENTITIES_SHA256:
+        raise CatalogCompileError(
+            "unreviewed_identities", "algorithms", "identities, aliases or facts changed"
+        )
+    assignments: list[tuple[object, ...]] = [
+        (
+            entry.id,
+            entry.protocol,
+            entry.kind,
+            _aliases(entry),
+            sorted((part.role, part.algorithm_id) for part in entry.algorithms),
+        )
+        for entry in definition.protocol_entries
+    ]
+    if _profile_digest(assignments) != _ASSIGNMENTS_SHA256:
+        raise CatalogCompileError(
+            "unreviewed_assignments", "protocol_entries", "identifiers or role assignments changed"
+        )
+
+
 def compile_catalog(
     definition: CatalogDefinition,
     *,
@@ -263,6 +342,7 @@ def compile_catalog(
         algorithms,
         sources,
     )
+    _check_published_profile(definition)
     receipt = _build_receipt(
         definition,
         content_sha256=content_sha256,
@@ -277,3 +357,11 @@ def compile_catalog(
         protocol_case_policy=protocol_policies,
         receipt=receipt,
     )
+
+
+def compile_published(raw: bytes) -> CryptoCatalogSnapshot:
+    """Give signed imports and packaged reads one boundary and the same byte receipt."""
+    definition = CatalogDefinition.model_validate_json(raw)
+    if definition.registry_id != "qureddy.crypto":
+        raise ValueError("Expected registry_id qureddy.crypto")
+    return compile_catalog(definition, content_sha256=hashlib.sha256(raw).hexdigest())

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import subprocess
+from datetime import UTC
 from pathlib import Path
 from unittest.mock import patch
 
@@ -25,15 +26,22 @@ from tests.test_output import _build_result
 
 _RECEIPT = Path(__file__).parent / "fixtures/email/delivery.json"
 _PDF = b"%PDF-1.7\n%%EOF\n"
-_TITLE = f"QuReddy Report v{__version__}"
-_TARGET = "TARGET email://qureddy.test"
-_SCORE = "QUSCORE™ 725 B Delivery · Limited"
+_BRAND = "BREACHSAFE QUANTUM THREAT EXPOSURE REPORT QuReddy"
+_TITLE = f"QuReddy v{__version__}"
+_ASSESSMENT = (
+    "EMAIL SECURITY One encrypted SMTP hop used hybrid key exchange. "
+    "Saved DKIM result (pass). Domain readiness is unknown. Saved evidence. No domain grade."
+)
+_TARGET = "EMAIL email://qureddy.test"
+_SCORE = "QUSCORE™ 725 B Delivery · Limited 300 850"
 _CONTEXT = (
     "RECOMMENDED ACTION Saved delivery only. No domain grade. "
     "Collect the SMTP peer certificate check for this hop. Overall hygiene is unknown."
 )
 _STATE = "READINESS unknown"
-_HEADER = f"{_TITLE} {_TARGET} {_SCORE} {_STATE} NIST INVENTORY 0, 3 {_CONTEXT}"
+_HEADER = (
+    f"{_BRAND} {_TARGET} {_TITLE} {_ASSESSMENT} {_SCORE} {_STATE} NIST INVENTORY 0, 3 {_CONTEXT}"
+)
 
 
 def _output(content: bytes) -> subprocess.CompletedProcess[bytes]:
@@ -41,7 +49,7 @@ def _output(content: bytes) -> subprocess.CompletedProcess[bytes]:
 
 
 def _html(text: str) -> bytes:
-    return f"<html><body>{text}<p>FINDINGS {_TARGET}</p></body></html>".encode()
+    return f"<html><body>{text}<p>Findings {_TARGET}</p></body></html>".encode()
 
 
 @pytest.mark.parametrize("fmt", ["html", "pdf"])
@@ -50,9 +58,9 @@ def _html(text: str) -> bytes:
     [
         "QuReddy Report v0.10.3 TARGET QUSCORE™ NIST LEVEL 3 PQC Ready",
         _HEADER.replace(_TITLE, _TITLE + "0"),
-        _HEADER.replace(_TARGET, "TARGET"),
+        _HEADER.replace(_TARGET, "EMAIL"),
         _HEADER.replace(_TARGET, _TARGET + ".invalid"),
-        _HEADER.replace(_TARGET, "TARGET qureddy.test"),
+        _HEADER.replace(_TARGET, "EMAIL qureddy.test"),
         _HEADER.replace(_SCORE, "QUSCORE™ Unknown"),
         _HEADER.replace(_SCORE, "QUSCORE™ Ungraded"),
         _HEADER.replace("725 B", "726 B"),
@@ -80,11 +88,20 @@ def test_invalid_header_preserves_existing_file(tmp_path: Path, fmt: str, header
     """Valid file signatures cannot justify publishing a wrong target or domain verdict."""
     destination = tmp_path / f"delivery.{fmt}"
     destination.write_bytes(b"previous")
-    args = ["scan", "email", str(_RECEIPT), "--format", fmt, "-o", str(destination)]
+    args = [
+        "scan",
+        "email",
+        str(_RECEIPT),
+        "--deterministic",
+        "--format",
+        fmt,
+        "-o",
+        str(destination),
+    ]
     outputs = (
         [_output(_html(header))]
         if fmt == "html"
-        else [_output(_PDF), _output(f"{header} FINDINGS {_TARGET}".encode())]
+        else [_output(_PDF), _output(f"{header} Findings {_TARGET}".encode())]
     )
     with (
         patch("qureddy.cli._render.shutil.which", return_value="breachsafe-pdf"),
@@ -120,7 +137,7 @@ def test_hidden_target_cannot_repair_empty_card(hidden: str) -> None:
         patch("subprocess.run", return_value=_output(_html(_HEADER.replace(_TARGET, hidden)))),
         pytest.raises(RuntimeError, match="email report header"),
     ):
-        render_html(scan, stream)
+        render_html(scan, stream, reproducible=True)
     assert not stream.getvalue()
 
 
@@ -153,10 +170,11 @@ def test_pdf_reads_first_page_in_raw_order_without_a_sidecar() -> None:
     """Accept the converter's compacted explanation and a different column order."""
     scan = import_email("qureddy.test", _RECEIPT)
     stream = io.BytesIO()
+    stamp = scan.scan.completed_at.astimezone(UTC)
     text = (
-        f"BREACHSAFE\n{_TITLE}\n2026-12-25 01:07 UTC\n{scan.scan.scan_id}\n"
-        f"{_STATE}\nNIST INVENTORY\n0, 3\n{_TARGET}\n{_SCORE}\n"
-        f"{_CONTEXT.replace(' ', '')}\nCWE EXPOSURE\nNone detected"
+        f"{_BRAND}\n{_TARGET}\n{stamp:%Y-%m-%d %H:%M} UTC · {_TITLE}\n{_ASSESSMENT}\n"
+        f"{_STATE}\nNIST INVENTORY\n0, 3\n{_SCORE}\n"
+        f"{_CONTEXT.replace(' ', '')}\nFindings\nNone detected"
     )
     with patch("subprocess.run", side_effect=[_output(_PDF), _output(text.encode())]) as command:
         render_pdf(scan, stream)
@@ -176,11 +194,17 @@ def test_html_uses_the_result_version_and_locator(tmp_path: Path) -> None:
     scan = import_email("other.test", source)
     metadata = scan.scan.model_copy(update={"scanner_version": "12.34.56+local"})
     scan = scan.model_copy(update={"scan": metadata})
+    stamp = scan.scan.completed_at.astimezone(UTC)
     text = (
-        "<header>QuReddy Report v12.34.56+local</header><p>TARGET</p><p>email://other.test</p>"
+        f"<header>{_BRAND}</header><p>EMAIL</p><p>email://other.test</p>"
+        f"<p>{stamp:%Y-%m-%d %H:%M} UTC · QuReddy v12.34.56+local</p>"
+        "<p>EMAIL SECURITY Postmaster data cannot establish protection of a delivery. "
+        "Domain readiness is unknown.</p>"
         "<p>QUSCORE&trade;</p><p>Ungraded</p><p>Provider · Insufficient</p>"
-        "Insufficient measurements for a numeric grade. No domain grade."
+        "<p>Insufficient measurements for a numeric grade. No domain grade.</p>"
         "<p>READINESS</p><p>unknown</p><p>NIST INVENTORY</p><p>Unreported</p>"
+        "<p>RECOMMENDED ACTION Supply a Postmaster report with measurements for the "
+        "requested dates. Overall hygiene is unknown.</p>"
     )
     html = _html(text)
     output = io.StringIO()

@@ -15,6 +15,18 @@ if TYPE_CHECKING:
     from qureddy.scanners.common.evaluation.facts import PostureFacts
 
 
+def _ike_hndl_risk(support: PqcSupport) -> str:
+    """Separate handshake observations from unmeasured IPsec traffic."""
+    if support is PqcSupport.CLASSICAL_ONLY_OBSERVED:
+        return "IKE key establishment is exposed; IPsec tunnel exposure could not be determined"
+    if support in {PqcSupport.HYBRID_OBSERVED, PqcSupport.PURE_PQ_OBSERVED}:
+        return (
+            "IKE key establishment has post-quantum protection; "
+            "IPsec tunnel exposure could not be determined"
+        )
+    return "IKE key-establishment exposure and IPsec tunnel exposure could not be determined"
+
+
 def _hndl_risk(facts: PostureFacts) -> str:
     if facts.protocol == "tls" and facts.hndl_exposure in {
         HndlExposure.AT_RISK,
@@ -28,14 +40,7 @@ def _hndl_risk(facts: PostureFacts) -> str:
     if facts.protocol in SIGNATURE_ONLY_PROTOCOLS:
         return "Wallet signatures do not establish traffic confidentiality."
     if facts.protocol == "ike" and facts.hndl_exposure is HndlExposure.UNKNOWN:
-        if facts.support is PqcSupport.CLASSICAL_ONLY_OBSERVED:
-            return "IKE key establishment is exposed; IPsec tunnel exposure could not be determined"
-        if facts.support in {PqcSupport.HYBRID_OBSERVED, PqcSupport.PURE_PQ_OBSERVED}:
-            return (
-                "IKE key establishment has post-quantum protection; "
-                "IPsec tunnel exposure could not be determined"
-            )
-        return "IKE key-establishment exposure and IPsec tunnel exposure could not be determined"
+        return _ike_hndl_risk(facts.support)
     return {
         HndlExposure.AT_RISK: "At risk of harvest-now/decrypt-later exposure",
         HndlExposure.PROTECTED_DEFEASIBLE: (

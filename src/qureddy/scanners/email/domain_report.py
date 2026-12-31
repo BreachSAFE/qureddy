@@ -165,6 +165,15 @@ def _failure_identity(kind: str, sts: STSObservation | None) -> str | None:
     return None
 
 
+def _policy_guidance(rule: str, status: str, title: str) -> tuple[str, str | None]:
+    """Use the registry's route-specific action for a mismatched STS policy."""
+    if rule == "email.mta_sts" and status == "mismatch":
+        return rule_text(rule, "title", outcome=status), rule_text(
+            rule, "remediation", outcome=status
+        )
+    return f"{title} · {status.replace('_', ' ')}", None
+
+
 def domain_findings(
     receipt: EmailReceipt,
     asset: Asset,
@@ -186,12 +195,7 @@ def domain_findings(
         if not refs:
             continue
         dmarc = request if rule == "email.dmarc" else None
-        if rule == "email.mta_sts" and status == "mismatch":
-            label = rule_text(rule, "title", outcome=status)
-            action = rule_text(rule, "remediation", outcome=status)
-        else:
-            label = f"{title} · {status.replace('_', ' ')}"
-            action = None
+        label, action = _policy_guidance(rule, status, title)
         yield Finding(
             id=kind,
             asset_id=asset.id,

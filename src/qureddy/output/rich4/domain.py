@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Project reported DNS response states for any subject with DNS evidence."""
+"""DNS observations → owner, publication, response and reported DNSSEC columns."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from qureddy.core.dns import DNSObservation
+    from qureddy.core.dns_caa import CAAProjection
     from qureddy.core.models import Finding, ScanResult
 
 
@@ -44,8 +45,11 @@ def _publication_details(name: Text, row: DNSObservation) -> None:
         if sig.signer:
             name.append(f"\n{sig.signer} · {sig.algorithm_name} · key {sig.key_tag}")
             name.append(f"\nRRSIG expires {sig.expiration.isoformat()}", style="dim")
-    if not (caa := row.caa):
-        return
+    if row.caa:
+        _caa_details(name, row.caa)
+
+
+def _caa_details(name: Text, caa: CAAProjection) -> None:
     if caa.malformed:
         name.append("\nMalformed CAA data", style="yellow")
     if caa.unknown_critical:
@@ -66,6 +70,15 @@ def dns_findings(findings: Sequence[Finding]) -> Table:
             styled(item.severity, severity_style(item.severity)), item.rule_id, Text(item.title)
         )
     return table
+
+
+def _dnssec_verdict(row: DNSObservation, *, live: bool) -> Text:
+    verdict = Text(row.dnssec)
+    if live and row.status != "error":
+        verdict.stylize(
+            {"secure": "green", "insecure": "yellow", "bogus": "red"}.get(row.dnssec, "")
+        )
+    return verdict
 
 
 def dns_observations(result: ScanResult, *, detail: bool) -> Table:
@@ -91,11 +104,7 @@ def dns_observations(result: ScanResult, *, detail: bool) -> Table:
             if detail:
                 _publication_details(name, row)
                 name.append(f"\n{row.source} · {row.observed_at.isoformat()}", style="dim")
-            verdict = Text(row.dnssec)
-            if live and row.status != "error":
-                verdict.stylize(
-                    {"secure": "green", "insecure": "yellow", "bogus": "red"}.get(row.dnssec, "")
-                )
+            verdict = _dnssec_verdict(row, live=live)
             table.add_row(name, row.rrtype, row.status, verdict)
     return table
 

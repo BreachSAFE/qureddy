@@ -27,6 +27,7 @@ from qureddy.core.vocabulary import (
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
+    from qureddy.core.dns import DNSObservation
     from qureddy.core.models import Evidence, Finding, ScanInterpretation, ScanSummary
 
 type _Role = Literal[
@@ -154,12 +155,17 @@ def _observed(row: Evidence, *, indexer: bool) -> Iterator[SignatureExposure]:
         if row.negotiated_group:
             yield _method(row, "wallet_signing_scheme", row.negotiated_group, "inferred")
     elif row.dns:
-        for sig in row.dns.details:
-            status = _DNS_METHODS.get(sig.algorithm, "unknown")
-            # The resolver authenticates an RRset, not every signature in a rollover.
-            basis: _Basis = "observed" if sig.fingerprint_sha256 else "declared"
-            name = signing_method(sig.algorithm) if sig.fingerprint_sha256 else sig.algorithm_name
-            yield _method(row, "dnssec_rrsig", name, basis, status=status)
+        yield from _dns_signatures(row, row.dns)
+
+
+def _dns_signatures(row: Evidence, dns: DNSObservation) -> Iterator[SignatureExposure]:
+    """Record each DNS signing method with the basis of its own observation."""
+    for sig in dns.details:
+        status = _DNS_METHODS.get(sig.algorithm, "unknown")
+        # The resolver authenticates an RRset, not every signature in a rollover.
+        basis: _Basis = "observed" if sig.fingerprint_sha256 else "declared"
+        name = signing_method(sig.algorithm) if sig.fingerprint_sha256 else sig.algorithm_name
+        yield _method(row, "dnssec_rrsig", name, basis, status=status)
 
 
 def _signatures(row: Evidence, *, indexer: bool) -> Iterator[SignatureExposure]:
@@ -250,27 +256,42 @@ def signature_headline(methods: tuple[SignatureExposure, ...]) -> str:
     return "All listed signature algorithms are post-quantum." if methods else ""
 
 
+def _urgent_tls_issue(interpretation: ScanInterpretation) -> bool:
+    """Keep certificate or endpoint failures ahead of migration advice."""
+    axes = interpretation.axes
+    return (
+        axes.pqc_support is PqcSupport.CLASSICAL_ONLY_OBSERVED
+        or bool(
+            {"tls_name_mismatch", "tls_chain_verification_failed"}.intersection(
+                interpretation.reason_codes
+            )
+        )
+        or axes.downgrade_resistance is not AxisStatus.ACCEPTABLE
+        or axes.protocol_hygiene is not AxisStatus.ACCEPTABLE
+    )
+
+
+def _tls_advice(
+    interpretation: ScanInterpretation, methods: tuple[SignatureExposure, ...], action: str
+) -> str:
+    """Trust, negotiation and fallback issues take priority over signing changes."""
+    if _urgent_tls_issue(interpretation):
+        return action
+    observed = {row.role for row in methods if row.basis == "observed"}
+    if "tls_handshake" in observed:
+        return "Migrate TLS handshake signatures to ML-DSA-87 and verify the certificate chain."
+    if "certificate_issuer" in observed:
+        action = "Replace classical issuer signatures in the certificate chain with ML-DSA-87."
+    return action
+
+
 def _advice(
     interpretation: ScanInterpretation, methods: tuple[SignatureExposure, ...], *, tls: bool
 ) -> str:
     """Keep urgent recommendations first. A method offer cannot establish actual use."""
     action = interpretation.display.evaluation.recommended_action
     if tls:
-        axes = interpretation.axes
-        if (
-            axes.pqc_support is PqcSupport.CLASSICAL_ONLY_OBSERVED
-            or "tls_name_mismatch" in interpretation.reason_codes
-            or "tls_chain_verification_failed" in interpretation.reason_codes
-            or axes.downgrade_resistance is not AxisStatus.ACCEPTABLE
-            or axes.protocol_hygiene is not AxisStatus.ACCEPTABLE
-        ):
-            return action
-        observed = {row.role for row in methods if row.basis == "observed"}
-        if "tls_handshake" in observed:
-            return "Migrate TLS handshake signatures to ML-DSA-87 and verify the certificate chain."
-        if "certificate_issuer" in observed:
-            action = "Replace classical issuer signatures in the certificate chain with ML-DSA-87."
-        return action
+        return _tls_advice(interpretation, methods, action)
     roles = {row.role for row in methods}
     if roles.intersection({"tls_handshake", "certificate_issuer"}):
         return f"{action} Plan a signing upgrade to reduce future quantum forgery risk."

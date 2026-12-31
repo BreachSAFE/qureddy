@@ -229,5 +229,6 @@ def test_unsigned_delivery_without_session(tmp_path: Path) -> None:
     path.write_text(json.dumps(raw))
     result = import_email("qureddy.test", path)
     assert [e.evidence_type for e in result.evidence] == ["email.delivery"]
-    assert "Unsigned message" in result.findings[0].description
+    assert {f.rule_id for f in result.findings} == {"email.dkim.unsigned", "email.delivery"}
+    assert all(f.evidence_ids == (result.evidence[0].id,) for f in result.findings)
     assert result.summary.nist_levels is None

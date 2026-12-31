@@ -15,7 +15,7 @@ import pytest
 from qureddy.core.certificate import CertificateDetails, ChainPosition
 from qureddy.core.models import Evidence, ObservationType
 from qureddy.core.nist_levels import NistLevels
-from qureddy.core.quscore import QuScoreResult
+from qureddy.core.quscore import calculate_quscore
 from qureddy.output.csv_prisma import render_prisma_csv
 from qureddy.scanners.email.report import import_email
 from tests.output_fixture import _build_result
@@ -101,7 +101,7 @@ def test_non_mail_csv_keeps_primary_evidence_scope() -> None:
 
 
 def test_csv_keeps_zero_and_false_values_on_scored_tls_scan() -> None:
-    """Scan fields repeat on every row while certificate data stays with its evidence."""
+    """Scan levels repeat, while the score and certificate follow their evidence IDs."""
     scan = _build_result()
     chain = ChainPosition(wire_index=0, display_index=0, root_status="not_observed")
     first, second = scan.evidence
@@ -126,11 +126,16 @@ def test_csv_keeps_zero_and_false_values_on_scored_tls_scan() -> None:
         certificate=certificate,
         algorithm=certificate.signature_algorithm,
     )
-    score = QuScoreResult(method="quscore-v1")
+    score = calculate_quscore([first, second])
+    assert score is not None
     summary = scan.summary.model_copy(update={"quscore": score, "nist_levels": NistLevels(floor=0)})
     rows = _rows(scan.model_copy(update={"evidence": (first, second), "summary": summary}))
     assert [row["certificate_chain_wire_index"] for row in rows] == ["0", ""]
     assert [row["certificate_is_self_signed"] for row in rows] == ["false", ""]
     assert all(row["nist_levels_floor"] == "0" for row in rows)
-    assert all(row["quscore_score"] == str(score.score) for row in rows)
-    assert all(f"QuScore:{score.score}/{score.rating}" in row["Description"] for row in rows)
+    assert score.path_source == second.id
+    assert score.status == "provisional"
+    assert [row["quscore_score"] for row in rows] == ["", str(score.score)]
+    assert "QuScore:" not in rows[0]["Description"]
+    assert f"QuScore:{score.score}" in rows[1]["Description"]
+    assert f"QuScore:{score.score}/" not in rows[1]["Description"]

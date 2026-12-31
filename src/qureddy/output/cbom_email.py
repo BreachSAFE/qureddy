@@ -27,9 +27,8 @@ from qureddy.core.email_scope import (
 )
 from qureddy.core.email_sts import STSObservation
 from qureddy.core.rules import rule_text
-from qureddy.output.cbom_assets import add_algorithm_component, algorithm_ref
-from qureddy.output.cbom_components import signature_algorithm_properties
-from qureddy.output.cbom_dns import add_dns_components
+from qureddy.output.cbom_assets import algorithm_ref
+from qureddy.output.cbom_dns import add_dns_components, add_domain_signature
 from qureddy.output.cbom_findings import _stable_evidence_keys
 from qureddy.output.cbom_public_key import add_public_key_material
 
@@ -186,13 +185,7 @@ def _add_methods(
     for name, levels in strengths.items():
         # Mixed key sizes cannot supply one strength for the whole algorithm.
         level = next(iter(levels)) if len(levels) == 1 else None
-        add_algorithm_component(
-            bom,
-            name=name,
-            ref=algorithm_ref(name),
-            provides_edges=provides_edges,
-            algorithm_properties=signature_algorithm_properties(name, level),
-        )
+        add_domain_signature(bom, provides_edges, name, level)
 
 
 def _add_key(bom: Bom, sig: DKIMSignature, provides_edges: dict[str, list[str]]) -> None:

@@ -38,11 +38,9 @@ def _exchange_factors(row: Evidence) -> list[ScoreFactor]:
 
 
 def test_saved_session_has_no_endpoint_bonus_or_certificate_credit() -> None:
-    """The historical TLS diagnostic includes a sweep bonus even for this single receipt."""
+    """A saved receipt contributes session factors only to its email assessment."""
     scan = import_email("qureddy.test", _RECEIPT)
-    rows = [item.model_dump(mode="json") for item in scan.evidence]
-    control = calculate_quscore(rows)
-    assert (control.score, control.rating, control.clean_legacy_bonus) == (705, "B", 30)
+    assert calculate_quscore(scan.evidence) is None
     (session,) = [item for item in scan.evidence if item.evidence_type == "tls.negotiation"]
     factors = negotiated_factors(session)
     assert [(f.category, f.points) for f in factors] == [
@@ -72,26 +70,26 @@ def test_classical_group_differs_from_missing(
 @pytest.mark.parametrize(
     ("group", "canonical", "strength", "points"),
     [
-        ("P-256", "secp256r1", 128, [35]),
-        ("prime256v1", "secp256r1", 128, [35]),
-        ("P-384", "secp384r1", 192, [40]),
-        ("P-521", "secp521r1", 256, []),
-        ("ffdhe2048", "ffdhe2048", 112, [25]),
-        ("ffdhe3072", "ffdhe3072", 128, [30]),
-        ("ffdhe4096", "ffdhe4096", None, []),
+        ("P-256", "secp256r1", 128, 35),
+        ("prime256v1", "secp256r1", 128, 35),
+        ("P-384", "secp384r1", 192, 40),
+        ("P-521", "secp521r1", 256, 0),
+        ("ffdhe2048", "ffdhe2048", 112, 25),
+        ("ffdhe3072", "ffdhe3072", 128, 30),
+        ("ffdhe4096", "ffdhe4096", None, 0),
     ],
 )
 def test_registered_session_group_keeps_its_classification_and_weight(
-    tmp_path: Path, group: str, canonical: str, strength: int | None, points: list[int]
+    tmp_path: Path, group: str, canonical: str, strength: int | None, points: int
 ) -> None:
     """An exact TLS name can be classified even if no score weight was assigned."""
     scan = _receipt(tmp_path, group=group)
     (row,) = [e for e in scan.evidence if e.evidence_type == "tls.negotiation"]
     assert row.negotiated_group == group
     assert ("iana", canonical) in {(i.namespace, i.value) for i in row.protocol_identifiers}
-    assert [(f.factor, f.points, f.source) for f in _exchange_factors(row)] == [
-        (canonical, value, row.id) for value in points
-    ]
+    label = canonical if points else f"{canonical} (unweighted)"
+    (exchange,) = _exchange_factors(row)
+    assert (exchange.factor, exchange.points, exchange.source) == (label, points, row.id)
     assert scan.summary.interpretation
     assert scan.summary.interpretation.axes.key_exchange is AxisStatus.CLASSICAL
     assert (row.nist_quantum_security_level, row.classical_security_level) == (0, strength)
@@ -182,10 +180,13 @@ def test_session_is_independent_of_other_records_and_order() -> None:
     session = endpoint.evidence[0]
     leaf = _leaf("another-asset", "ML-DSA-87")
     assert negotiated_factors(leaf) == ()
-    assert calculate_quscore([leaf.model_dump(mode="json")]).certificate_points == 90
+    assert calculate_quscore([leaf]) is None
     factors = negotiated_factors(session)
     assert [f.points for f in factors] == [180, 140, 110]
     assert all(f.source == session.id for f in factors)
-    rows = [item.model_dump(mode="json") for item in (leaf, session, session)]
-    control = calculate_quscore([rows[1]])
-    assert control == calculate_quscore(rows) == calculate_quscore(rows[::-1])
+    control = calculate_quscore([session])
+    assert control is not None
+    assert control.status == "provisional"
+    assert control == calculate_quscore([session, session])
+    assert calculate_quscore([leaf, session]) is None
+    assert calculate_quscore([session, leaf]) is None

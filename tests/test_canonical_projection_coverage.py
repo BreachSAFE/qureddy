@@ -24,7 +24,11 @@ from qureddy.core.models import (
     OutputFormat,
     ScanProvenance,
 )
-from qureddy.core.protocol_identifiers import _tls_cipher_identifiers, _unknown
+from qureddy.core.protocol_identifiers import (
+    _tls_cipher_identifiers,
+    _tls_group_identifier,
+    _unknown,
+)
 from qureddy.core.registry_identifiers import RegistryIdentifier
 from qureddy.core.vocabulary import (
     AxisStatus,
@@ -124,25 +128,15 @@ def test_rich4_full_projection_covers_optional_sections() -> None:
 
 
 def test_cli_dispatches_rich4_projection() -> None:
-    output = io.StringIO()
-    _render(_rich4_result(), OutputFormat.RICH4, 3, stream=output)
-    assert "QuReddy Rich4" in output.getvalue()
-
-
-@pytest.mark.parametrize(
-    ("output_format", "marker"),
-    [
-        (OutputFormat.RICH, "QuReddy Rich4"),
-        (OutputFormat.RICH4, "QuReddy Rich4"),
-    ],
-)
-def test_public_rich_names_select_the_intended_renderer(
-    output_format: OutputFormat, marker: str
-) -> None:
-    """The new Rich name and explicit previous-renderer escape hatch stay unambiguous."""
-    output = io.StringIO()
-    _render(_rich4_result(), output_format, 0, stream=output)
-    assert marker in output.getvalue()
+    result = _rich4_result()
+    for verbosity in (0, 3):
+        expected = io.StringIO()
+        render_rich4(result, expected, verbosity=verbosity)
+        assert "Assessment" in expected.getvalue()
+        for fmt in (OutputFormat.RICH, OutputFormat.RICH4):
+            output = io.StringIO()
+            _render(result, fmt, verbosity, stream=output)
+            assert output.getvalue() == expected.getvalue()
 
 
 def test_rich_compatibility_alias_warns_once(capsys: pytest.CaptureFixture[str]) -> None:
@@ -199,6 +193,19 @@ def test_canonical_identity_rejects_conflicting_child_hashes() -> None:
             )
         )
     assert _asset_fingerprint(result.assets[0]) == "1"
+
+
+def test_tls_group_identifiers_preserve_observed_names_and_registry_scope() -> None:
+    """Only complete group names and documented aliases belong to the TLS name registry."""
+    assert _tls_group_identifier("MLKEM768") == RegistryIdentifier(
+        namespace="iana", value="mlkem768"
+    )
+    assert _tls_group_identifier("secp224r1").namespace == "iana"
+    assert _tls_group_identifier("X25519MLKEM768").value == "x25519mlkem768"
+    assert _tls_group_identifier("prime256v1").value == "secp256r1"
+    assert _tls_group_identifier("FFDHE2048").value == "ffdhe2048"
+    assert _tls_group_identifier("MLKEM768-extra") == _unknown("MLKEM768-extra")
+    assert _tls_group_identifier("513") == _unknown("513")
 
 
 def test_crypto_and_registry_unknown_paths_are_explicit() -> None:

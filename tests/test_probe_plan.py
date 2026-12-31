@@ -21,6 +21,7 @@ from qureddy.core.crypto_catalog import (
     Protocol,
     ProtocolEntry,
     SourceRecord,
+    SourceRef,
     compile_catalog,
 )
 from qureddy.core.probe_plan import (
@@ -39,6 +40,7 @@ _DIGEST = "0" * 64
 
 def _catalog():
     definition = CatalogDefinition(
+        schema_version="1",
         registry_id="qureddy-crypto-registry",
         registry_version="fixture-1",
         sources=(
@@ -65,6 +67,7 @@ def _catalog():
         ),
         protocol_entries=(
             ProtocolEntry(
+                source_refs=(SourceRef(source_id="source.fixture", locator="fixture-1"),),
                 id="tls.aes-128-gcm",
                 protocol=Protocol.TLS,
                 kind=EntryKind.CIPHER_SUITE,

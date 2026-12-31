@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from types import MappingProxyType
 from typing import Any
 
 from qureddy.core.ids import new_id
@@ -15,6 +14,7 @@ from qureddy.core.ike import (
     PROHIBITED_DH_GROUPS,
     observed_ike,
     recorded_notification,
+    reported_ml_kem,
     weak_ike_transform,
 )
 from qureddy.core.models import Asset, Evidence, Finding, Readiness, Severity
@@ -33,7 +33,6 @@ _RFC8247_DH_REQUIREMENTS = {
 # unassigned identifiers are excluded; the separately scheduled registry will own
 # this vocabulary when it lands.
 _CLASSICAL_DH_GROUPS = frozenset({1, 2, 5, *range(14, 35)})
-_ML_KEM_GROUPS = MappingProxyType({35: "ML-KEM-512", 36: "ML-KEM-768", 37: "ML-KEM-1024"})
 
 
 def _finding(
@@ -286,21 +285,14 @@ def _weak_dh_finding(asset: Asset, records: list[Evidence], *, prohibited: bool)
     )
 
 
-def _pq_dh_finding(asset: Asset, records: list[Evidence]) -> Finding | None:
+def _pq_dh_finding(asset: Asset, matches: list[tuple[Evidence, str]]) -> Finding | None:
     """Inventory reported ML-KEM identifiers without upgrading readiness."""
-    if not records:
+    if not matches:
         return None
-    labels = sorted(
-        {
-            label
-            for record in records
-            if record.ike_group_id is not None
-            for label in (_ML_KEM_GROUPS[record.ike_group_id],)
-        }
-    )
+    labels = sorted({label for _, label in matches})
     return _finding(
         asset,
-        records,
+        [record for record, _ in matches],
         rule_id="ike.pq.transform_reported",
         finding_type="ike.pq.tool_reported",
         title=f"ML-KEM transform identifier reported ({', '.join(labels)})",
@@ -344,12 +336,12 @@ def _sorted_group_identifiers(records: list[Evidence]) -> list[str]:
 
 def _partition_groups(
     groups: list[Evidence],
-) -> tuple[list[Evidence], list[Evidence], list[Evidence], list[Evidence]]:
+) -> tuple[list[Evidence], list[Evidence], list[Evidence], list[tuple[Evidence, str]]]:
     """Partition group evidence across independent policy axes."""
     prohibited: list[Evidence] = []
     discouraged: list[Evidence] = []
     classical: list[Evidence] = []
-    post_quantum: list[Evidence] = []
+    post_quantum: list[tuple[Evidence, str]] = []
     for record in groups:
         identifier = record.ike_group_id
         if identifier in PROHIBITED_DH_GROUPS:
@@ -358,8 +350,8 @@ def _partition_groups(
             discouraged.append(record)
         if identifier in _CLASSICAL_DH_GROUPS:
             classical.append(record)
-        if identifier in _ML_KEM_GROUPS:
-            post_quantum.append(record)
+        if name := reported_ml_kem(record):
+            post_quantum.append((record, name))
     return prohibited, discouraged, classical, post_quantum
 
 

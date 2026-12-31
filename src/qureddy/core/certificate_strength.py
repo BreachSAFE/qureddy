@@ -35,14 +35,27 @@ _RSA_KEYS = {
 }
 
 
+_SUBJECT_FULL_BITS = {
+    **dict.fromkeys(_RSA_KEYS, _FULL_RSA_BITS),
+    PublicKeyAlgorithmOID.EC_PUBLIC_KEY.dotted_string: _FULL_EC_BITS,
+}
+
+
 def weak_certificate_key(algorithm: str, bits: int | None) -> bool:
     """Use the same classical floors for TLS and offline certificates."""
     if bits is None or classify_pqc_signature(algorithm):
         return False
-    name = algorithm.casefold()
+    minimum = _key_floor(algorithm.casefold())
+    return minimum is not None and bits < minimum
+
+
+def _key_floor(name: str) -> int | None:
+    """ECDSA shares the EC minimum despite the DSA suffix."""
     if "ec" in name:
-        return bits < _MIN_EC_BITS
-    return any(token in name for token in ("rsa", "dsa", "dh")) and bits < _MIN_RSA_BITS
+        return _MIN_EC_BITS
+    if any(token in name for token in ("rsa", "dsa", "dh")):
+        return _MIN_RSA_BITS
+    return None
 
 
 def weak_signature_digest(algorithm: str, digest: str | None = None) -> bool:
@@ -72,11 +85,21 @@ def _sized_subject(cert: CertificateDetails, oid: str) -> tuple[str, int | None]
     label = f"{name} · {bits} bits"
     if weak_certificate_key(name, bits):
         return label, 0
-    if oid == PublicKeyAlgorithmOID.EC_PUBLIC_KEY.dotted_string:
-        return label, 110 if bits >= _FULL_EC_BITS else 85
-    if oid in _RSA_KEYS:
-        return label, 110 if bits >= _FULL_RSA_BITS else 85
-    return label, None
+    threshold = _SUBJECT_FULL_BITS.get(oid)
+    if threshold is None:
+        return label, None
+    return label, 110 if bits >= threshold else 85
+
+
+_ISSUER_HASHES = {
+    "sha224",
+    "sha256",
+    "sha384",
+    "sha512",
+    "sha3-256",
+    "sha3-384",
+    "sha3-512",
+}
 
 
 def issuer_credit(cert: CertificateDetails) -> tuple[str, int | None, bool]:
@@ -86,20 +109,20 @@ def issuer_credit(cert: CertificateDetails) -> tuple[str, int | None, bool]:
         return pq[0], _ISSUER_POINTS[pq[1]], False
     if weak_signature_digest(name, cert.signature_hash):
         return f"{name} · obsolete digest", 0, False
+    return _classical_issuer(cert)
+
+
+def _classical_issuer(cert: CertificateDetails) -> tuple[str, int | None, bool]:
+    """EdDSA carries the digest choice in its signature method."""
+    name = cert.signature_algorithm
     profile = classify_signature_algorithm(name)
-    if profile and profile.family == "EdDSA":
-        return name, 80, False
-    if not profile or profile.family not in {"RSA", "ECDSA"} or not cert.signature_hash:
+    if profile is None:
         return name, None, False
-    if cert.signature_hash not in {
-        "sha224",
-        "sha256",
-        "sha384",
-        "sha512",
-        "sha3-256",
-        "sha3-384",
-        "sha3-512",
-    }:
+    if profile.family == "EdDSA":
+        return name, 80, False
+    if profile.family not in {"RSA", "ECDSA"}:
+        return name, None, False
+    if cert.signature_hash not in _ISSUER_HASHES:
         return name, None, False
     return _sized_issuer(name, profile.family, cert.verified_signer_bits)
 

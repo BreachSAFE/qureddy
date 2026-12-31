@@ -88,7 +88,7 @@ def test_input_alias(tmp_path: Path, method: str) -> None:
 @pytest.mark.parametrize(
     ("where", "error"),
     [
-        ("qureddy.cli.email._render", CbomError("render failed")),
+        ("qureddy.cli._render._render", CbomError("render failed")),
         ("tempfile.mkstemp", OSError(errno.ENOSPC, "no space")),
         ("pathlib.Path.replace", PermissionError(errno.EACCES, "permission denied")),
     ],

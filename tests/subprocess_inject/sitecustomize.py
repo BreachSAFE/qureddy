@@ -16,7 +16,8 @@ if os.environ.get("QUREDDY_TEST_FORCE_TYPED_ERROR") == "1":
     TLSScanner.scan = _raise_typed_error  # type: ignore[method-assign]
 
 if os.environ.get("QUREDDY_TEST_FORCE_CLASSICAL_RESULT") == "1":
-    from qureddy.core.models import ScanResult, ScanTarget
+    from qureddy.core.models import Evidence, ScanResult, ScanTarget
+    from qureddy.scanners.common.posture import build_scan_summary
     from qureddy.scanners.tls.scanner import TLSScanner
 
     def _classical_result(
@@ -28,6 +29,39 @@ if os.environ.get("QUREDDY_TEST_FORCE_CLASSICAL_RESULT") == "1":
         """Return a deterministic successful scan at the installed CLI boundary."""
         del timeout_seconds
         locator = target.locator
+        rows = [
+            Evidence.model_validate(row)
+            for row in [
+                {
+                    "id": "evidence-classical",
+                    "asset_id": "asset-classical",
+                    "evidence_type": "tls.negotiation",
+                    "observation_type": "negotiated",
+                    "source": "installed-contract-fixture",
+                    "protocol_version": "TLSv1.3",
+                    "cipher_suite": "TLS_AES_256_GCM_SHA384",
+                    "negotiated_group": "X25519",
+                },
+                {
+                    "id": "evidence-certificate",
+                    "asset_id": "asset-classical",
+                    "evidence_type": "tls.cert.signature",
+                    "observation_type": "observed",
+                    "source": "installed-contract-fixture",
+                    "algorithm": "ecdsa-with-SHA256",
+                    "certificate": {
+                        "subject": "CN=classical.example.invalid",
+                        "issuer": "CN=Fixture CA",
+                        "not_valid_before": "2026-07-17T07:18:11+00:00",
+                        "not_valid_after": "2027-07-17T07:18:11+00:00",
+                        "serial_number": "0123456789ABCDEF",
+                        "signature_algorithm": "ecdsa-with-SHA256",
+                        "is_self_signed": False,
+                        "is_post_quantum_signature": False,
+                    },
+                },
+            ]
+        ]
         return ScanResult.model_validate(
             {
                 "scan": {
@@ -53,42 +87,9 @@ if os.environ.get("QUREDDY_TEST_FORCE_CLASSICAL_RESULT") == "1":
                         "display_name": f"{target.host}:{target.port}",
                     }
                 ],
-                "evidence": [
-                    {
-                        "id": "evidence-classical",
-                        "asset_id": "asset-classical",
-                        "evidence_type": "tls.negotiation",
-                        "observation_type": "negotiated",
-                        "source": "installed-contract-fixture",
-                        "protocol_version": "TLSv1.3",
-                        "cipher_suite": "TLS_AES_256_GCM_SHA384",
-                        "negotiated_group": "X25519",
-                    },
-                    {
-                        "id": "evidence-certificate",
-                        "asset_id": "asset-classical",
-                        "evidence_type": "tls.cert.signature",
-                        "observation_type": "observed",
-                        "source": "installed-contract-fixture",
-                        "algorithm": "ecdsa-with-SHA256",
-                        "certificate": {
-                            "subject": "CN=classical.example.invalid",
-                            "issuer": "CN=Fixture CA",
-                            "not_valid_before": "2026-07-17T07:18:11+00:00",
-                            "not_valid_after": "2027-07-17T07:18:11+00:00",
-                            "serial_number": "0123456789ABCDEF",
-                            "signature_algorithm": "ecdsa-with-SHA256",
-                            "is_self_signed": False,
-                            "is_post_quantum_signature": False,
-                        },
-                    },
-                ],
+                "evidence": rows,
                 "findings": [],
-                "summary": {
-                    "target": locator,
-                    "finding_count": 0,
-                    "readiness": "quantum_vulnerable",
-                },
+                "summary": build_scan_summary(target, [], rows, None, protocol="tls"),
             }
         )
 

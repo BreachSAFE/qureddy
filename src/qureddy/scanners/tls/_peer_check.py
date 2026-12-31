@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from qureddy.core.models import Evidence, ScanTarget
+    from qureddy.scanners.tls.openssl_probe.executor import OpenSSLOutcome
 
 
 _VERIFY_FAILED = 2
@@ -38,6 +39,11 @@ def _verify_chain(
             result = run_openssl(args, timeout_seconds=timeout, stdin_input=leaf + "\n")
     except OSError, UnicodeError:
         return None
+    return _verification_error(result)
+
+
+def _verification_error(result: OpenSSLOutcome) -> int | None:
+    """Accept an X.509 error code only from a completed verification failure."""
     if result.returncode == 0 and result.stdout.strip() == "stdin: OK":
         return 0
     if result.returncode == _VERIFY_FAILED:
@@ -45,6 +51,12 @@ def _verify_chain(
         if match:
             return int(match[1])
     return None
+
+
+def _issuer_pems(rows: list[Evidence]) -> list[str] | None:
+    """A missing issuer would change the path passed to OpenSSL."""
+    issuers = [r.certificate.pem for r in rows[1:] if r.certificate and r.certificate.pem]
+    return issuers if len(issuers) == len(rows) - 1 else None
 
 
 def checked_leaf(
@@ -56,10 +68,10 @@ def checked_leaf(
     if leaf is None or not leaf.pem or not leaf.is_presented_leaf:
         return first
     reference = target.sni or target.host
-    issuers = [r.certificate.pem for r in rows[1:] if r.certificate and r.certificate.pem]
-    error = None
-    if len(issuers) == len(rows) - 1:
-        error = _verify_chain(executable, leaf.pem, issuers, timeout, at)
+    issuers = _issuer_pems(rows)
+    error = (
+        _verify_chain(executable, leaf.pem, issuers, timeout, at) if issuers is not None else None
+    )
     return first.model_copy(
         update={
             "tls_reference_name": reference,

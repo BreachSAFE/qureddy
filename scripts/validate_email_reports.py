@@ -54,8 +54,10 @@ _BUNDLE = {
 }
 _COMPONENTS = {
     "AES-256-GCM",
+    "ML-KEM-768",
     "SHA-384",
     "TLSv1.3",
+    "X25519",
     "X25519MLKEM768",
     "rsa-sha256",
     "RSA-2048 DKIM delivery._domainkey.qureddy.test",

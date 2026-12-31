@@ -36,14 +36,16 @@ def test_report_is_derived_from_exact_bundled_cbom(
     tmp_path: Path, fmt: OutputFormat, data: bytes, flag: str
 ) -> None:
     """The converter receives the selected serialization, including reproducible mode."""
-    name = f"report.{fmt.value}"
+    scan = _build_result()
+    stamp = scan.scan.completed_at.strftime("%Y-%m-%dT%H%M%SZ")
+    name = f"qureddy-example.com-443-{stamp}.{fmt.value}"
     if fmt is OutputFormat.PDF:
-        (tmp_path / name).write_bytes(b"previous")
+        _seed_pdf(tmp_path, name, b"previous")
     with (
         patch("shutil.which", return_value="breachsafe-pdf"),
         patch("subprocess.run", return_value=_converted(data)) as convert,
     ):
-        _render(_build_result(), fmt, 0, output_dir=tmp_path, reproducible=True)
+        _render(scan, fmt, 0, output_dir=tmp_path, reproducible=True)
     convert.assert_called_once()
     assert convert.call_args.args[0][1:] == ["-", flag]
     assert convert.call_args.kwargs["input"] == (tmp_path / "scan.cdx.json").read_bytes()
@@ -55,10 +57,10 @@ def test_report_is_derived_from_exact_bundled_cbom(
     ]
 
 
-def _seed_pdf(folder: Path) -> None:
+def _seed_pdf(folder: Path, name: str = "report.pdf", data: bytes = _PDF) -> None:
     """Restore a previously published report without relying on the current renderer."""
-    (folder / "report.pdf").write_bytes(_PDF)
-    entry = {"name": "report.pdf", "size": len(_PDF), "sha256": hashlib.sha256(_PDF).hexdigest()}
+    (folder / name).write_bytes(data)
+    entry = {"name": name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
     manifest = {
         "schema_version": "qureddy.output_bundle.v1",
         "status": "complete",
