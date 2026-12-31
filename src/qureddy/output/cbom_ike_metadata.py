@@ -4,11 +4,14 @@
 
 from __future__ import annotations
 
+from enum import Enum
 from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from cyclonedx.model.bom import Bom
 
     from qureddy.core.models import Evidence, Finding, ScanResult
@@ -21,40 +24,92 @@ def ike_references(finding: Finding) -> str:
     return "".join(f"\nReference: {url}" for url in finding.references if url.isprintable())
 
 
-def add_ike_probe_properties(bom: Bom, result: ScanResult, *, reproducible: bool) -> None:
+def add_ike_probe_properties(
+    bom: Bom, result: ScanResult, evidence_keys: dict[str, str], *, reproducible: bool
+) -> None:
     """Keep IKE mode/failure rows when no crypto component exists to own them."""
-    for mode, evidence in _mode_records(result).items():
-        prefix = f"qureddy:ike.{mode}."
-        for field, value in _probe_values(evidence):
+    installed = 0
+    for evidence in result.evidence:
+        if evidence.ike_installed:
+            installed += 1
+            _installed_properties(bom, evidence, evidence_keys[evidence.id], installed)
+            continue
+        mode = evidence.ike_exchange_mode
+        if mode is None or evidence.protocol != "ike":
+            continue
+        transport = _text(evidence.transport)
+        prefix = f"qureddy:ike.{mode.value}.{transport}.{_text(evidence.attempt_number)}."
+        for field, value in _probe_values(
+            evidence, evidence_keys[evidence.id], reproducible=reproducible
+        ):
             bom.metadata.properties.add(Property(name=prefix + field, value=value))
+
+
+def _installed_properties(bom: Bom, row: Evidence, ref: str, index: int) -> None:
+    """Key each installed child separately from numbered discovery attempts."""
+    if not row.ike_installed or not row.protocol_version:
+        return
+    prefix = f"qureddy:ike.{row.protocol_version.lower()}.udp.installed-{index}."
+    detail = row.ike_installed.model_dump()
+    detail.update(outcome="installed", evidence_id=ref)
+    for field, value in detail.items():
+        bom.metadata.properties.add(Property(name=prefix + field, value=str(value)))
+
+
+def _probe_values(evidence: Evidence, ref: str, *, reproducible: bool) -> Iterator[tuple[str, str]]:
+    """Use the same report references for the exchange table, findings and score."""
+    if evidence.evidence_type == "ike.notify":
+        yield from _notification_values(evidence, ref)
+    elif evidence.evidence_type.startswith("ike.mode."):
+        yield "evidence_id", ref
+        yield "outcome", evidence.evidence_type.removeprefix("ike.mode.")
+        yield "transport", _text(evidence.transport)
+        yield "probe_state", _text(evidence.probe_state)
+        yield "attempt_number", _text(evidence.attempt_number)
+        if evidence.ike_session:
+            session = evidence.ike_session
+            yield "log_sha256", session.log_sha256
+            yield "ike_proposal", session.ike_proposal
+            yield "esp_proposal", session.esp_proposal
+            yield "peer_authentication", session.peer_authentication
+        else:
+            yield "return_code", _text(evidence.return_code)
+        yield "probe_identity", evidence.probe_identity or "unknown"
         if not reproducible and evidence.duration_ms is not None:
-            bom.metadata.properties.add(
-                Property(name=prefix + "duration_ms", value=str(evidence.duration_ms))
-            )
+            yield "duration_ms", str(evidence.duration_ms)
 
 
-def _mode_records(result: ScanResult) -> dict[str, Evidence]:
-    """Select one canonical mode row for each IKE exchange mode."""
-    return {
-        evidence.ike_exchange_mode.value: evidence
-        for evidence in result.evidence
-        if evidence.protocol == "ike"
-        and evidence.evidence_type.startswith("ike.mode.")
-        and evidence.ike_exchange_mode is not None
-    }
-
-
-def _probe_values(evidence: Evidence) -> tuple[tuple[str, str], ...]:
-    """Return stable, path-free IKE metadata values."""
-    return (
-        ("transport", evidence.transport.value if evidence.transport else "unknown"),
-        ("probe_state", evidence.probe_state.value if evidence.probe_state else "unknown"),
-        ("attempt_number", _text(evidence.attempt_number)),
-        ("return_code", _text(evidence.return_code)),
-        ("probe_identity", evidence.probe_identity or "unknown"),
-    )
+def _notification_values(evidence: Evidence, ref: str) -> Iterator[tuple[str, str]]:
+    """Carry the reported identifier and the exact evidence cited by the finding."""
+    yield "notification_id", ref
+    yield "notification", _text(evidence.algorithm)
+    if evidence.ike_notify_code is not None:
+        yield "notify_code", str(evidence.ike_notify_code)
 
 
 def _text(value: object) -> str:
     """Render an optional scalar without leaking Python's ``None`` spelling."""
+    if isinstance(value, Enum):
+        return str(value.value)
     return "unknown" if value is None else str(value)
+
+
+def ike_context_fields(evidence: Evidence, *, reproducible: bool) -> list[tuple[str, str]]:
+    """Expose typed IKE context in CBOM occurrence provenance."""
+    if evidence.ike_exchange_mode is None:
+        return []
+    fields = [
+        ("ike_exchange_mode", evidence.ike_exchange_mode.value),
+        ("transport", _text(evidence.transport)),
+        ("probe_state", _text(evidence.probe_state)),
+        ("probe_identity", evidence.probe_identity or "unknown"),
+    ]
+    if evidence.attempt_number is not None:
+        fields.append(("attempt_number", str(evidence.attempt_number)))
+    if evidence.probe_result is not None:
+        return fields  # The shared probe projection adds exit code and timing once.
+    if evidence.return_code is not None:
+        fields.append(("return_code", str(evidence.return_code)))
+    if not reproducible and evidence.duration_ms is not None:
+        fields.append(("duration_ms", str(evidence.duration_ms)))
+    return fields

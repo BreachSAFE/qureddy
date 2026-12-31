@@ -41,25 +41,33 @@ The [shared options](../cli.md#shared-scan-options) apply.
 
 | Option | Default | Effect |
 | --- | --- | --- |
+| `--no-local-sessions` | Off | Skip the read-only check for [installed strongSwan sessions](../../scans/ike.md#21-read-an-installed-session) on this client. Discovery runs either way. |
+| `--strongswan-log FILE` | Off | [Review one completed strongSwan session](../../scans/ike.md#81-review-strongswan-sessions-offline) per file. Repeat for the same target IP and initial port. Offline input excludes live probe settings. |
 | `--ike-scan PATH` | `ike-scan` | Select the stock executable by name or path |
 | `--timeout SECONDS` | `8` | Allow 1 to 300 seconds per probe |
 | `--source-port PORT` | `0` | Pass a value from 0 to 65535 to `ike-scan --sport`. Zero requests an ephemeral port. |
 | `--nat-t` | Off | Try NAT traversal on UDP 4500 first |
+| `--verify-main` | Off | [Verify the Main Mode selection](../../scans/ike.md#5-interpret-the-result) on `127.0.0.1`. Requires a distinct nonzero source port, `dumpcap` and `tshark`. |
 
 ## Destination port selection
+
+Specifying `:4500` sets the destination port. Add `--nat-t` to send NAT
+traversal framing. [Compare the same listener with both formats](../../scans/ike.md#7-verify-against-a-local-responder).
 
 With `--nat-t`, each mode that gets no reply on 4500 tries the target port
 if it differs from 4500. The source port is a separate option.
 
 ```sh
-qureddy scan ike vpn.example.org --nat-t --format json
+qureddy scan ike vpn.example.org:4500 --nat-t --format json
 ```
 
 ## Discovery outcomes
 
-Check each reply's confidence. [Silence or rejection](../failure-categories.md#1-category-table)
-can exit `0` with `unknown` readiness. Only confirmed IKEv1 support earns
-[300 (F)](../../scans/ike.md#5-interpret-the-result). A discovery reply
-leaves authenticated tunnel and Child SA protection unassessed.
+[IKE exposure](../../reports/quscore-methods.md#7-ike-exposure) scores a
+valid reply **600 C**, a weak IKEv2 transform **450 D** and confirmed
+IKEv1 support **300 F**. Silence alone leaves the score absent.
+[Silence or rejection](../failure-categories.md#1-category-table) can exit
+`0` with `unknown` readiness. Exit status records whether the scan completed.
+Readiness describes the cryptography that the evidence establishes.
 
 [Shared options](../cli.md#shared-scan-options) · [IKE walkthrough](../../scans/ike.md) · [Output formats](output.md)

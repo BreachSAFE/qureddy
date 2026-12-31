@@ -83,6 +83,10 @@ def test_ikev2_request_flag_cannot_prove_a_response() -> None:
     response = parse_ike_scan_output(IKEMode.IKEV2, text=output)
 
     assert response.status is IKEParseStatus.UNBOUND
+    request = output.replace(
+        "IKEv2 SA_INIT Handshake returned", "Notify message 14 (NO_PROPOSAL_CHOSEN)"
+    )
+    assert parse_ike_scan_output(IKEMode.IKEV2, text=request).status is IKEParseStatus.UNBOUND
     bound = output.replace("flags=0x08", "flags=0x20")
     assert parse_ike_scan_output(IKEMode.IKEV2, text=bound).status is IKEParseStatus.RESPONDED
 
@@ -116,3 +120,22 @@ def test_zero_responder_identity_cannot_prove_a_handshake(mode: IKEMode, fixture
     assert response.integrity == ()
     assert response.dh_groups == ()
     assert not response.identity_exposed
+
+
+@pytest.mark.parametrize(
+    ("mode", "banner"),
+    [
+        (IKEMode.IKEV1_MAIN, "IKEv2 SA_INIT"),
+        (IKEMode.IKEV1_MAIN, "Aggressive Mode"),
+        (IKEMode.IKEV2, "IKEv2 SA_INIT Handshake returned\nlab\tIKEv2 SA_INIT"),
+    ],
+)
+def test_conflicting_or_repeated_reply_cannot_prove_protocol_support(
+    mode: IKEMode, banner: str
+) -> None:
+    """Prevent a reply from another mode from triggering an erroneous IKEv1 grade."""
+    text = f"lab\t{banner} Handshake returned\n\tSA=(Enc=AES Group=14:modp2048)"
+    reply = parse_ike_scan_output(mode, text=text)
+    assert reply.status is IKEParseStatus.UNBOUND
+    assert not reply.encryption
+    assert not reply.dh_groups

@@ -4,9 +4,16 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import TYPE_CHECKING
 
-from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE, Readiness
+from qureddy.core.ike import REJECTION, observed_ike, recorded_notification
+from qureddy.core.vocabulary import (
+    WALLET_SIGNATURE_EVIDENCE,
+    IkeExchangeMode,
+    IkeProbeState,
+    Readiness,
+)
 from qureddy.scanners.common.evaluation.facts import (
     derive_signals,
     negotiated_group,
@@ -16,6 +23,33 @@ from qureddy.scanners.common.evaluation.facts import (
 if TYPE_CHECKING:
     from qureddy.core.models import Evidence, FailureCategory, Finding
     from qureddy.scanners.common.evaluation.facts import PostureSignals
+
+
+def _all_ike_proposals_rejected(evidence: list[Evidence]) -> bool:
+    """Pair each rejected mode with its own notification, including fallback attempts."""
+    rows = [r for r in evidence if r.evidence_type.startswith(("ike.mode.", "ike.notify"))]
+    if len({r.asset_id for r in rows}) != 1 or not all(_is_ike_rejection(r) for r in rows):
+        return False
+    if {r.ike_exchange_mode for r in rows} != set(IkeExchangeMode):
+        return False
+    return _matching_attempts(rows)
+
+
+def _matching_attempts(rows: list[Evidence]) -> bool:
+    modes = Counter(_attempt(r) for r in rows if r.evidence_type == "ike.mode.rejected")
+    replies = Counter(_attempt(r) for r in rows if r.evidence_type == "ike.notify")
+    return modes == replies and all(count == 1 for count in modes.values())
+
+
+def _attempt(row: Evidence) -> tuple[str | None, str | None, int | None]:
+    """A response on a different transport cannot explain a silent attempt."""
+    return row.ike_exchange_mode, row.transport, row.attempt_number
+
+
+def _is_ike_rejection(row: Evidence) -> bool:
+    if not observed_ike(row) or row.probe_state is not IkeProbeState.FAILED or row.return_code != 0:
+        return False
+    return row.evidence_type == "ike.mode.rejected" or recorded_notification(row) == REJECTION
 
 
 def reason_codes(
@@ -56,6 +90,10 @@ def reason_codes(
     codes = [code for present, code in candidates if present]
     if failure_category is not None:
         codes.append(failure_category.value)
+    elif any(
+        f.rule_id == "ike.proposal.rejected" for f in findings
+    ) and _all_ike_proposals_rejected(evidence):
+        codes.append("ike_all_proposals_rejected")
     # Informational rows (such as wallet address encoding) cannot negate a verdict.
     if not codes and _only_informational(findings):
         codes.append("not_applicable_observation")

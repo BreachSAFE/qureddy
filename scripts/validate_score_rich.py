@@ -19,7 +19,7 @@ _SCOPES = {
     "dns": "DNS policy",
     "certificate": "Certificate",
     "offered": "SSH offers",
-    "ikev1": "IKEv1 exposure",
+    "ike_exposure": "IKE exposure",
     "delivery": "Email delivery",
     "message": "Email message",
     "transport": "SMTP transport",
@@ -87,7 +87,11 @@ def _score_rows(rich: str, title: str, *, extra: tuple[str, ...] = ()) -> dict[s
 def _match_rows(rows: dict[str, list[str]], expected: dict[str, str]) -> None:
     """Match visible values within their own rows, independent of table order."""
     if rows.keys() != expected.keys():
-        raise ValueError("Rich missing or unexpected QuScore row")
+        raise ValueError(
+            "Rich missing or unexpected QuScore row"
+            if "QuScore" in expected
+            else "Rich missing or unexpected assessment row"
+        )
     for label, value in expected.items():
         remaining = value
         # Rich folds long words as well as wrapping at spaces. Permit only line breaks
@@ -126,10 +130,26 @@ def _dns_rows(score: dict[str, Any]) -> dict[str, str]:
     return rows
 
 
+def _ike_rows(summary: dict[str, Any]) -> dict[str, str]:
+    """Match the IKE grade, scope, outcome and next step to one scan."""
+    view = summary["interpretation"]
+    return {
+        "QuScore": _grade(summary["quscore"]),
+        "IKE result": view["headline"],
+        "Scope": summary["quscore_reason"],
+        "Response": view["display"]["evaluation"]["summary"],
+        "Recommendation": view["recommended_action"],
+    }
+
+
 def validate_rich_scores(rich: str, summary: dict[str, Any]) -> None:
     """Require every primary, companion and delivery value exactly once, including no-grade rows."""
     score = summary.get("quscore")
-    expected = {"QuScore": _grade(score, summary.get("quscore_reason"))}
+    expected = (
+        _ike_rows(summary)
+        if score and score.get("scope") == "ike_exposure"
+        else {"QuScore": _grade(score, summary.get("quscore_reason"))}
+    )
     if score and score.get("scope") == "certificate":
         expected["Purpose"] = score["purpose"]
     if (policy := summary.get("policy_score")) is not None:

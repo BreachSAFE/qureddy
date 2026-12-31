@@ -1,0 +1,731 @@
+{
+  "components": [
+    {
+      "bom-ref": "crypto/algorithm/aes_256",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 256,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "block-cipher",
+          "algorithmFamily": "AES"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "AES_256",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "offered"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "ike://127.0.0.1:1500",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0001; observation=offered; evidence_type=ike.cipher; confidence=low; source=ike-scan/1.9.5; protocol_identifiers=ike:IKEv1; ike_exchange_mode=ikev1_main; transport=nat_t; probe_state=offered; probe_identity=ike-scan/1.9.5:ikev1_main:nat_t; attempt_number=1; return_code=0; duration_ms=33"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/protocol/ike-ikev1",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1.0",
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/aes_256"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/sha2-256"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/modp2048"
+            }
+          ]
+        }
+      },
+      "name": "IKEv1",
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "ike://127.0.0.1:1500",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0000; observation=observed; evidence_type=ike.mode.responded; confidence=high; source=ike-scan/1.9.5; protocol_identifiers=ike:IKEv1; ike_exchange_mode=ikev1_main; transport=nat_t; probe_state=offered; probe_identity=ike-scan/1.9.5:ikev1_main:nat_t; attempt_number=1; return_code=0; command_sha256=6b4e3a7b28a0a33bca82954f22a9987f2a301dd0992f0dcc46e6792b277c3bd5; duration_ms=33"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qureddy:finding.17927aa093c8e850fd7bcc3f9b905bc8306627fa862a88ef8969c09cf8c6b57b.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.17927aa093c8e850fd7bcc3f9b905bc8306627fa862a88ef8969c09cf8c6b57b.severity",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.17927aa093c8e850fd7bcc3f9b905bc8306627fa862a88ef8969c09cf8c6b57b.rule_id",
+          "value": "ike.v1.present"
+        },
+        {
+          "name": "qureddy:finding.17927aa093c8e850fd7bcc3f9b905bc8306627fa862a88ef8969c09cf8c6b57b.finding_type",
+          "value": "ike.protocol.historic"
+        },
+        {
+          "name": "qureddy:finding.17927aa093c8e850fd7bcc3f9b905bc8306627fa862a88ef8969c09cf8c6b57b.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.17927aa093c8e850fd7bcc3f9b905bc8306627fa862a88ef8969c09cf8c6b57b.runtime",
+          "value": "ike-scan/1.9.5"
+        },
+        {
+          "name": "qureddy:finding.17927aa093c8e850fd7bcc3f9b905bc8306627fa862a88ef8969c09cf8c6b57b.evidence_id",
+          "value": "evidence/0000"
+        }
+      ]
+    },
+    {
+      "bom-ref": "crypto/algorithm/sha2-256",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "tag"
+          ],
+          "primitive": "mac",
+          "nistQuantumSecurityLevel": 0
+        },
+        "assetType": "algorithm"
+      },
+      "name": "SHA2-256",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "offered"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "ike://127.0.0.1:1500",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0002; observation=offered; evidence_type=ike.prf; confidence=low; source=ike-scan/1.9.5; protocol_identifiers=ike:IKEv1; ike_exchange_mode=ikev1_main; transport=nat_t; probe_state=offered; probe_identity=ike-scan/1.9.5:ikev1_main:nat_t; attempt_number=1; return_code=0; duration_ms=33"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/algorithm/modp2048",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 112,
+          "cryptoFunctions": [
+            "keygen"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "key-agree"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "modp2048",
+      "properties": [
+        {
+          "name": "qureddy:nist.ir8547.family",
+          "value": "DH-MQV"
+        },
+        {
+          "name": "qureddy:nist.ir8547.minimum_classical_security",
+          "value": "112"
+        },
+        {
+          "name": "qureddy:nist.ir8547.scope",
+          "value": "NIST standards and guidelines; quantum-vulnerable public-key algorithms"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source",
+          "value": "https://doi.org/10.6028/NIST.IR.8547"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source_locator",
+          "value": "Table 4"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source_release",
+          "value": "NIST IR 8547 Final (2026-10-27)"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source_status",
+          "value": "final"
+        },
+        {
+          "name": "qureddy:nist.ir8547.transition",
+          "value": "deprecated-after-2030;disallowed-after-2035"
+        },
+        {
+          "name": "qureddy:observation",
+          "value": "offered"
+        },
+        {
+          "name": "qureddy:finding.d59373b041a48c044e1af241d65a8499fb4dae264ac184b99f285781482930f8.readiness",
+          "value": "quantum_vulnerable"
+        },
+        {
+          "name": "qureddy:finding.d59373b041a48c044e1af241d65a8499fb4dae264ac184b99f285781482930f8.severity",
+          "value": "low"
+        },
+        {
+          "name": "qureddy:finding.d59373b041a48c044e1af241d65a8499fb4dae264ac184b99f285781482930f8.rule_id",
+          "value": "ike.kex.classical"
+        },
+        {
+          "name": "qureddy:finding.d59373b041a48c044e1af241d65a8499fb4dae264ac184b99f285781482930f8.finding_type",
+          "value": "ike.kex.classical"
+        },
+        {
+          "name": "qureddy:finding.d59373b041a48c044e1af241d65a8499fb4dae264ac184b99f285781482930f8.confidence",
+          "value": "low"
+        },
+        {
+          "name": "qureddy:finding.d59373b041a48c044e1af241d65a8499fb4dae264ac184b99f285781482930f8.runtime",
+          "value": "ike-scan/1.9.5"
+        },
+        {
+          "name": "qureddy:finding.d59373b041a48c044e1af241d65a8499fb4dae264ac184b99f285781482930f8.evidence_id",
+          "value": "evidence/0003"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "ike://127.0.0.1:1500",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0003; observation=offered; evidence_type=ike.dh_group; confidence=low; source=ike-scan/1.9.5; protocol_identifiers=ike:IKEv1|ike-transform:14; ike_exchange_mode=ikev1_main; transport=nat_t; probe_state=offered; probe_identity=ike-scan/1.9.5:ikev1_main:nat_t; attempt_number=1; return_code=0; duration_ms=33"
+          }
+        ]
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "crypto/algorithm/aes_256"
+    },
+    {
+      "ref": "crypto/algorithm/modp2048"
+    },
+    {
+      "ref": "crypto/algorithm/sha2-256"
+    },
+    {
+      "ref": "crypto/protocol/ike-ikev1"
+    },
+    {
+      "ref": "endpoint",
+      "provides": [
+        "crypto/algorithm/aes_256",
+        "crypto/algorithm/modp2048",
+        "crypto/algorithm/sha2-256",
+        "crypto/protocol/ike-ikev1"
+      ]
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "endpoint",
+      "name": "127.0.0.1:1500",
+      "type": "application",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "ike://127.0.0.1:1500",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0004; observation=observed; evidence_type=ike.mode.rejected; confidence=high; source=ike-scan/1.9.5; ike_exchange_mode=ikev1_aggressive; transport=nat_t; probe_state=failed; probe_identity=ike-scan/1.9.5:ikev1_aggressive:nat_t; attempt_number=1; return_code=0; command_sha256=76937cbf628e87bed337e1cb013a8c0b19e17266f5d31b18a74644f2ec387065; duration_ms=31"
+          },
+          {
+            "location": "ike://127.0.0.1:1500",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0005; observation=observed; evidence_type=ike.notify; confidence=high; source=ike-scan/1.9.5; notify=NO-PROPOSAL-CHOSEN; notify_code=14; ike_exchange_mode=ikev1_aggressive; transport=nat_t; probe_state=failed; probe_identity=ike-scan/1.9.5:ikev1_aggressive:nat_t; attempt_number=1; return_code=0; duration_ms=31"
+          },
+          {
+            "location": "ike://127.0.0.1:1500",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0006; observation=observed; evidence_type=ike.mode.notified; confidence=high; source=ike-scan/1.9.5; ike_exchange_mode=ikev2; transport=nat_t; probe_state=failed; probe_identity=ike-scan/1.9.5:ikev2:nat_t; attempt_number=1; return_code=0; command_sha256=5315928af19e682f4888eac1172be8f5016700bc3f6091e2c62361ed6cf9aa51; duration_ms=29"
+          },
+          {
+            "location": "ike://127.0.0.1:1500",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0007; observation=observed; evidence_type=ike.notify; confidence=high; source=ike-scan/1.9.5; notify=COOKIE; notify_code=16390; ike_exchange_mode=ikev2; transport=nat_t; probe_state=failed; probe_identity=ike-scan/1.9.5:ikev2:nat_t; attempt_number=1; return_code=0; duration_ms=29"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qureddy:finding.bf1f37631178ea7783b0502acc28c948920c675d6a439689b04e0a68cb653e1b.readiness",
+          "value": "unknown"
+        },
+        {
+          "name": "qureddy:finding.bf1f37631178ea7783b0502acc28c948920c675d6a439689b04e0a68cb653e1b.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.bf1f37631178ea7783b0502acc28c948920c675d6a439689b04e0a68cb653e1b.rule_id",
+          "value": "ike.proposal.rejected"
+        },
+        {
+          "name": "qureddy:finding.bf1f37631178ea7783b0502acc28c948920c675d6a439689b04e0a68cb653e1b.finding_type",
+          "value": "ike.proposal.rejected"
+        },
+        {
+          "name": "qureddy:finding.bf1f37631178ea7783b0502acc28c948920c675d6a439689b04e0a68cb653e1b.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.bf1f37631178ea7783b0502acc28c948920c675d6a439689b04e0a68cb653e1b.runtime",
+          "value": "ike-scan/1.9.5"
+        },
+        {
+          "name": "qureddy:finding.bf1f37631178ea7783b0502acc28c948920c675d6a439689b04e0a68cb653e1b.evidence_id",
+          "value": "evidence/0005"
+        },
+        {
+          "name": "qureddy:finding.b908a6becefddabdc6186bbe6c5ea94e3b612d230376028a472d9e452ea2ba3b.readiness",
+          "value": "unknown"
+        },
+        {
+          "name": "qureddy:finding.b908a6becefddabdc6186bbe6c5ea94e3b612d230376028a472d9e452ea2ba3b.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.b908a6becefddabdc6186bbe6c5ea94e3b612d230376028a472d9e452ea2ba3b.rule_id",
+          "value": "ike.cookie.challenge"
+        },
+        {
+          "name": "qureddy:finding.b908a6becefddabdc6186bbe6c5ea94e3b612d230376028a472d9e452ea2ba3b.finding_type",
+          "value": "ike.cookie.challenge"
+        },
+        {
+          "name": "qureddy:finding.b908a6becefddabdc6186bbe6c5ea94e3b612d230376028a472d9e452ea2ba3b.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.b908a6becefddabdc6186bbe6c5ea94e3b612d230376028a472d9e452ea2ba3b.runtime",
+          "value": "ike-scan/1.9.5"
+        },
+        {
+          "name": "qureddy:finding.b908a6becefddabdc6186bbe6c5ea94e3b612d230376028a472d9e452ea2ba3b.evidence_id",
+          "value": "evidence/0007"
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "qureddy:ike.ikev1_aggressive.nat_t.1.attempt_number",
+        "value": "1"
+      },
+      {
+        "name": "qureddy:ike.ikev1_aggressive.nat_t.1.duration_ms",
+        "value": "31"
+      },
+      {
+        "name": "qureddy:ike.ikev1_aggressive.nat_t.1.evidence_id",
+        "value": "evidence/0004"
+      },
+      {
+        "name": "qureddy:ike.ikev1_aggressive.nat_t.1.notification",
+        "value": "NO-PROPOSAL-CHOSEN"
+      },
+      {
+        "name": "qureddy:ike.ikev1_aggressive.nat_t.1.notification_id",
+        "value": "evidence/0005"
+      },
+      {
+        "name": "qureddy:ike.ikev1_aggressive.nat_t.1.notify_code",
+        "value": "14"
+      },
+      {
+        "name": "qureddy:ike.ikev1_aggressive.nat_t.1.outcome",
+        "value": "rejected"
+      },
+      {
+        "name": "qureddy:ike.ikev1_aggressive.nat_t.1.probe_identity",
+        "value": "ike-scan/1.9.5:ikev1_aggressive:nat_t"
+      },
+      {
+        "name": "qureddy:ike.ikev1_aggressive.nat_t.1.probe_state",
+        "value": "failed"
+      },
+      {
+        "name": "qureddy:ike.ikev1_aggressive.nat_t.1.return_code",
+        "value": "0"
+      },
+      {
+        "name": "qureddy:ike.ikev1_aggressive.nat_t.1.transport",
+        "value": "nat_t"
+      },
+      {
+        "name": "qureddy:ike.ikev1_main.nat_t.1.attempt_number",
+        "value": "1"
+      },
+      {
+        "name": "qureddy:ike.ikev1_main.nat_t.1.duration_ms",
+        "value": "33"
+      },
+      {
+        "name": "qureddy:ike.ikev1_main.nat_t.1.evidence_id",
+        "value": "evidence/0000"
+      },
+      {
+        "name": "qureddy:ike.ikev1_main.nat_t.1.outcome",
+        "value": "responded"
+      },
+      {
+        "name": "qureddy:ike.ikev1_main.nat_t.1.probe_identity",
+        "value": "ike-scan/1.9.5:ikev1_main:nat_t"
+      },
+      {
+        "name": "qureddy:ike.ikev1_main.nat_t.1.probe_state",
+        "value": "offered"
+      },
+      {
+        "name": "qureddy:ike.ikev1_main.nat_t.1.return_code",
+        "value": "0"
+      },
+      {
+        "name": "qureddy:ike.ikev1_main.nat_t.1.transport",
+        "value": "nat_t"
+      },
+      {
+        "name": "qureddy:ike.ikev2.nat_t.1.attempt_number",
+        "value": "1"
+      },
+      {
+        "name": "qureddy:ike.ikev2.nat_t.1.duration_ms",
+        "value": "29"
+      },
+      {
+        "name": "qureddy:ike.ikev2.nat_t.1.evidence_id",
+        "value": "evidence/0006"
+      },
+      {
+        "name": "qureddy:ike.ikev2.nat_t.1.notification",
+        "value": "COOKIE"
+      },
+      {
+        "name": "qureddy:ike.ikev2.nat_t.1.notification_id",
+        "value": "evidence/0007"
+      },
+      {
+        "name": "qureddy:ike.ikev2.nat_t.1.notify_code",
+        "value": "16390"
+      },
+      {
+        "name": "qureddy:ike.ikev2.nat_t.1.outcome",
+        "value": "notified"
+      },
+      {
+        "name": "qureddy:ike.ikev2.nat_t.1.probe_identity",
+        "value": "ike-scan/1.9.5:ikev2:nat_t"
+      },
+      {
+        "name": "qureddy:ike.ikev2.nat_t.1.probe_state",
+        "value": "failed"
+      },
+      {
+        "name": "qureddy:ike.ikev2.nat_t.1.return_code",
+        "value": "0"
+      },
+      {
+        "name": "qureddy:ike.ikev2.nat_t.1.transport",
+        "value": "nat_t"
+      },
+      {
+        "name": "qureddy:provenance.distribution",
+        "value": "unknown"
+      },
+      {
+        "name": "qureddy:scan.axis.authentication",
+        "value": "not_applicable"
+      },
+      {
+        "name": "qureddy:scan.axis.downgrade_resistance",
+        "value": "acceptable"
+      },
+      {
+        "name": "qureddy:scan.axis.key_exchange",
+        "value": "classical"
+      },
+      {
+        "name": "qureddy:scan.axis.protocol_hygiene",
+        "value": "acceptable"
+      },
+      {
+        "name": "qureddy:scan.completed_at",
+        "value": "2026-12-30T16:16:16.815855+00:00"
+      },
+      {
+        "name": "qureddy:scan.display.current_hygiene",
+        "value": "No immediate protocol hardening issue identified"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation",
+        "value": "The responder reported classical IKE key exchange. Overall IPsec HNDL exposure could not be determined because the scan ends before authentication and tunnel establishment."
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.hardening",
+        "value": "No immediate protocol hardening issue identified"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.hndl_risk",
+        "value": "IKE key establishment is exposed; IPsec tunnel exposure could not be determined"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.protection",
+        "value": "Only classical protection observed"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.recommended_action",
+        "value": "Migrate clients and peers to IKEv2, verify connectivity, then disable IKEv1."
+      },
+      {
+        "name": "qureddy:scan.display.future_quantum_risk",
+        "value": "IKE key establishment is exposed; IPsec tunnel exposure is unknown"
+      },
+      {
+        "name": "qureddy:scan.display.overall_status",
+        "value": "Classical-only protection observed"
+      },
+      {
+        "name": "qureddy:scan.display.quantum_protection",
+        "value": "Only classical key exchange observed"
+      },
+      {
+        "name": "qureddy:scan.effective_readiness",
+        "value": "classically_weak"
+      },
+      {
+        "name": "qureddy:scan.finding_count",
+        "value": "4"
+      },
+      {
+        "name": "qureddy:scan.headline",
+        "value": "The gateway supports deprecated IKEv1."
+      },
+      {
+        "name": "qureddy:scan.highest_severity",
+        "value": "high"
+      },
+      {
+        "name": "qureddy:scan.hndl_exposure",
+        "value": "unknown"
+      },
+      {
+        "name": "qureddy:scan.hygiene_status",
+        "value": "action_needed"
+      },
+      {
+        "name": "qureddy:scan.id",
+        "value": "qr-scan-ike-127-0-0-1-1500-20261230T161616Z-6adf39747aacea499e69"
+      },
+      {
+        "name": "qureddy:scan.policy_id",
+        "value": "qureddy-readiness"
+      },
+      {
+        "name": "qureddy:scan.policy_version",
+        "value": "1"
+      },
+      {
+        "name": "qureddy:scan.pqc_support",
+        "value": "classical_only_observed"
+      },
+      {
+        "name": "qureddy:scan.protocol_identifiers",
+        "value": "ike:IKEv1|ike-transform:14"
+      },
+      {
+        "name": "qureddy:scan.quscore",
+        "value": "300"
+      },
+      {
+        "name": "qureddy:scan.quscore_direction",
+        "value": "higher_is_better"
+      },
+      {
+        "name": "qureddy:scan.quscore_factors",
+        "value": "{\"factors\":[{\"category\":\"protocol\",\"factor\":\"Protocol \\u00b7 IKEv1 deprecated (RFC 9395 \\u00a73)\",\"points\":0,\"source\":\"evidence/0000\"}]}"
+      },
+      {
+        "name": "qureddy:scan.quscore_max",
+        "value": "850"
+      },
+      {
+        "name": "qureddy:scan.quscore_method",
+        "value": "ike-exposure-v1"
+      },
+      {
+        "name": "qureddy:scan.quscore_min",
+        "value": "300"
+      },
+      {
+        "name": "qureddy:scan.quscore_rating",
+        "value": "F"
+      },
+      {
+        "name": "qureddy:scan.quscore_reason",
+        "value": "IKEv1 support sets the score to the minimum. Tunnel authentication was not assessed."
+      },
+      {
+        "name": "qureddy:scan.quscore_scope",
+        "value": "ikev1"
+      },
+      {
+        "name": "qureddy:scan.quscore_status",
+        "value": "limited"
+      },
+      {
+        "name": "qureddy:scan.readiness",
+        "value": "classically_weak"
+      },
+      {
+        "name": "qureddy:scan.reason_codes",
+        "value": "ike_classical_kex_offered"
+      },
+      {
+        "name": "qureddy:scan.recommended_action",
+        "value": "Migrate clients and peers to IKEv2, verify connectivity, then disable IKEv1."
+      },
+      {
+        "name": "qureddy:scan.scanner_name",
+        "value": "ike"
+      },
+      {
+        "name": "qureddy:scan.started_at",
+        "value": "2026-12-30T16:16:16.711789+00:00"
+      },
+      {
+        "name": "qureddy:scan.status",
+        "value": "completed"
+      },
+      {
+        "name": "qureddy:scan.total_attempts",
+        "value": "3"
+      },
+      {
+        "name": "qureddy:target.host",
+        "value": "127.0.0.1"
+      },
+      {
+        "name": "qureddy:target.locator",
+        "value": "ike://127.0.0.1:1500"
+      },
+      {
+        "name": "qureddy:target.original_input",
+        "value": "127.0.0.1:1500"
+      },
+      {
+        "name": "qureddy:target.port",
+        "value": "1500"
+      },
+      {
+        "name": "qureddy:target.scheme",
+        "value": "ike"
+      }
+    ],
+    "timestamp": "2026-12-30T16:22:29.983501+00:00",
+    "tools": {
+      "components": [
+        {
+          "bom-ref": "tool/ike-scan",
+          "name": "ike-scan",
+          "properties": [
+            {
+              "name": "qureddy:collector.role",
+              "value": "local-probe-runtime"
+            },
+            {
+              "name": "qureddy:openssl.path",
+              "value": "loopback-only"
+            }
+          ],
+          "type": "application",
+          "version": "1.9.5"
+        },
+        {
+          "bom-ref": "tool/qureddy",
+          "name": "qureddy",
+          "type": "application",
+          "version": "0.15.14"
+        }
+      ]
+    }
+  },
+  "serialNumber": "urn:uuid:8a55cc3c-5490-4050-a38a-719c6dedd069",
+  "version": 1,
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "annotations": [
+    {
+      "bom-ref": "annotation/finding/17927aa093c8e850fd7bcc3f9b905bc8306627fa862a88ef8969c09cf8c6b57b",
+      "subjects": [
+        "crypto/protocol/ike-ikev1"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-30T16:16:16.815855+00:00",
+      "text": "Deprecated IKEv1 supported\nThe gateway responded using IKEv1 before peer authentication. RFC 9395 \u00a73 deprecates IKEv1. NIST SP 800-77 Rev. 1 \u00a73.11 advises against new IKEv1 deployments and recommends migrating existing deployments to IKEv2 where possible.\nFinding reference: 17927aa093c8e850fd7bcc3f9b905bc8306627fa862a88ef8969c09cf8c6b57b\nFinding hash: 17927aa093c8e850fd7bcc3f9b905bc8306627fa862a88ef8969c09cf8c6b57b\nRule ID: ike.v1.present\nFinding type: ike.protocol.historic\nReadiness: classically_weak\nSeverity: high\nRuntime: ike-scan/1.9.5\nEvidence IDs: evidence/0000\nConfidence: high\nCWE: CWE-327\nReference: https://www.rfc-editor.org/rfc/rfc9395.html#section-3\nReference: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf#page=52\nReference: https://cwe.mitre.org/data/definitions/327.html\nReference: https://breachsafe.io/pqc-migration\nReference: https://breachsafe.io/cryptographic-inventory"
+    },
+    {
+      "bom-ref": "annotation/finding/d59373b041a48c044e1af241d65a8499fb4dae264ac184b99f285781482930f8",
+      "subjects": [
+        "crypto/algorithm/modp2048"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-30T16:16:16.815855+00:00",
+      "text": "Classical IKE key exchange reported (14)\nThe responder transform reported a classical Diffie-Hellman group. A quantum computer could break recorded classical key establishment; authenticated tunnel posture remains outside this unauthenticated probe. The gateway reported classical Diffie-Hellman key exchange. Recorded VPN traffic may become vulnerable to future quantum decryption if the tunnel relies exclusively on classical key establishment. The response leaves any additional exchanges and the final tunnel configuration unresolved. Site-to-site tunnels can concentrate years of business communications on one path. NIST IR 8547 \u00a73.1.3 addresses how that exposure affects migration timing.\nFinding reference: d59373b041a48c044e1af241d65a8499fb4dae264ac184b99f285781482930f8\nFinding hash: d59373b041a48c044e1af241d65a8499fb4dae264ac184b99f285781482930f8\nRule ID: ike.kex.classical\nFinding type: ike.kex.classical\nReadiness: quantum_vulnerable\nSeverity: low\nRuntime: ike-scan/1.9.5\nEvidence IDs: evidence/0003\nConfidence: low"
+    },
+    {
+      "bom-ref": "annotation/finding/bf1f37631178ea7783b0502acc28c948920c675d6a439689b04e0a68cb653e1b",
+      "subjects": [
+        "endpoint"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-30T16:16:16.815855+00:00",
+      "text": "IKE responder rejected a proposal\nThe responder rejected the submitted proposal.\nFinding reference: bf1f37631178ea7783b0502acc28c948920c675d6a439689b04e0a68cb653e1b\nFinding hash: bf1f37631178ea7783b0502acc28c948920c675d6a439689b04e0a68cb653e1b\nRule ID: ike.proposal.rejected\nFinding type: ike.proposal.rejected\nReadiness: unknown\nSeverity: info\nRuntime: ike-scan/1.9.5\nEvidence IDs: evidence/0005\nConfidence: high"
+    },
+    {
+      "bom-ref": "annotation/finding/b908a6becefddabdc6186bbe6c5ea94e3b612d230376028a472d9e452ea2ba3b",
+      "subjects": [
+        "endpoint"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-30T16:16:16.815855+00:00",
+      "text": "IKEv2 responder requested a cookie\nThe responder returned a COOKIE challenge during IKE_SA_INIT.\nFinding reference: b908a6becefddabdc6186bbe6c5ea94e3b612d230376028a472d9e452ea2ba3b\nFinding hash: b908a6becefddabdc6186bbe6c5ea94e3b612d230376028a472d9e452ea2ba3b\nRule ID: ike.cookie.challenge\nFinding type: ike.cookie.challenge\nReadiness: unknown\nSeverity: info\nRuntime: ike-scan/1.9.5\nEvidence IDs: evidence/0007\nConfidence: high"
+    }
+  ]
+}

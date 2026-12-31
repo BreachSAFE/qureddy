@@ -191,6 +191,7 @@ type ReportData struct {
 	Findings              []Finding
 	CertificateByEvidence map[string]*Component
 	DNSObservations       []DNSObservation
+	IKEExchanges          []ikeExchange
 
 	// Coverage entries (multiple values allowed)
 	Coverage   []CoverageNote
@@ -219,6 +220,9 @@ func ParseCBOM(data []byte) (*ReportData, error) {
 		return nil, err
 	}
 	rd.Scan = scanProperties(props)
+	if rd.Scan.ScannerName == "ike" {
+		rd.IKEExchanges = ikeExchanges(props)
+	}
 	if err := rd.Scan.checkGrade(); err != nil {
 		return nil, err
 	}

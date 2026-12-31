@@ -115,6 +115,28 @@ class Asset(BaseModel):
     )
 
 
+class IkeInstalledSession(BaseModel):
+    """An established local IKE SA paired with one installed ESP Child SA."""
+
+    model_config = FROZEN
+
+    ike_proposal: str = Field(pattern=r"^[A-Z0-9_/]+$", max_length=256)
+    esp_proposal: str = Field(pattern=r"^[A-Z0-9_/]+$", max_length=256)
+    packets_in: int | None = _optional_metadata_field(ge=0)
+    packets_out: int | None = _optional_metadata_field(ge=0)
+
+
+class IkeSession(BaseModel):
+    """Non-identifying facts from one completed strongSwan client log."""
+
+    model_config = FROZEN
+
+    log_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    ike_proposal: str = Field(pattern=r"^[A-Z0-9_/]+$", max_length=256)
+    esp_proposal: str = Field(pattern=r"^[A-Z0-9_/]+$", max_length=256)
+    peer_authentication: str = Field(pattern=r"^[A-Z0-9_]+$", max_length=64)
+
+
 class Evidence(BaseModel):
     """Observation supporting a finding, including optional typed protocol details."""
 
@@ -159,6 +181,11 @@ class Evidence(BaseModel):
     probe_identity: str | None = Field(default=None, exclude_if=lambda value: value is None)
     protocol_identifiers: tuple[RegistryIdentifier, ...] = Field(
         default_factory=tuple, exclude_if=operator.not_
+    )
+    ike_session: IkeSession | None = _optional_metadata_field()
+    ike_installed: IkeInstalledSession | None = _optional_metadata_field()
+    ike_notify_code: int | None = Field(
+        default=None, ge=0, le=65535, exclude_if=lambda value: value is None
     )
     ike_group_id: int | None = Field(
         default=None,
@@ -387,8 +414,11 @@ class ScanResult(BaseModel):
             return None
         if (
             isinstance(score, ProtocolScore)
-            and score.scope == "ikev1"
-            and finding.rule_id != "ike.v1.present"
+            and score.scope == "ike_exposure"
+            and (
+                finding.rule_id != score.rule_id
+                or score.factors[0].source not in finding.evidence_ids
+            )
         ):
             return None
         if isinstance(score, EmailScore):

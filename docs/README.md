@@ -34,7 +34,7 @@ Start with the target. A service scan shows what a client can negotiate
 or what the server offers. A file inventory shows what ships on disk or
 inside an image. [QuScore](reports/quscore.md) explains which results earn a grade.
 
-[![QuReddy checks TLS, SSH, IKE, DNS, email, certificates and public wallets. TLS, SSH, confirmed IKEv1 exposure, DNS, email and individual certificates can earn a QuScore. Directory and image scans return CycloneDX inventories.](diagrams/guides/choose-a-scan.svg)](diagrams/guides/choose-a-scan.svg)
+[![QuReddy checks TLS, SSH, IKE, DNS, email, certificates and public wallets. TLS, SSH, IKE exposure, DNS, email and individual certificates can earn a QuScore. Directory and image scans return CycloneDX inventories.](diagrams/guides/choose-a-scan.svg)](diagrams/guides/choose-a-scan.svg)
 
 [Browse the illustrated guides](diagrams/guides.md) · [All diagrams](diagrams/README.md) · [Compare reports](reference/cli/output.md)
 
@@ -42,7 +42,7 @@ inside an image. [QuScore](reports/quscore.md) explains which results earn a gra
 | --- | --- | --- |
 | [TLS and STARTTLS](scans/tls.md) | [`scan tls`](reference/cli/tls.md) | Negotiated group, accepted cipher suites, certificate chain and [server name](scans/tls-sni.md). [Trace a request through a gateway](masterclasses/tls-policy-lab.md) |
 | [SSH and SFTP](scans/ssh.md) | [`scan ssh`](reference/cli/ssh.md) | Key exchange, host keys, ciphers and MACs offered before login |
-| [IKE gateway](scans/ike.md) | [`scan ike`](reference/cli/ike.md) | [Confirmed IKEv1 exposure](reports/quscore-methods.md#7-ikev1-exposure), replies and rejected proposals |
+| [IKE gateway](scans/ike.md) | [`scan ike`](reference/cli/ike.md) | [IKE exposure](reports/quscore-methods.md#7-ike-exposure), rejected proposals and weak transforms |
 | [Mail domain](scans/dns.md) | [`scan dns`](reference/cli/dns.md) | [Published controls](concepts/dns-evidence.md), [DNSSEC](concepts/dnssec.md) and [SMTP DANE](concepts/smtp-dane.md) |
 | [Email](scans/email.md) | [`scan email`](reference/cli/email.md) | [Domain policy](concepts/email-policy.md), [SMTP transport](reference/cli/smtp.md), signatures or [saved receipts](reference/cli/saved-email.md) |
 | [X.509 certificates](scans/certificates.md) | [`scan cert`](reference/cli/cert.md) | Public keys, signatures, validity and permitted use |

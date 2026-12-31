@@ -1,0 +1,481 @@
+{
+  "components": [
+    {
+      "bom-ref": "crypto/algorithm/aes_gcm_16_256",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 256,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "ae",
+          "algorithmFamily": "AES"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "AES_GCM_16_256",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "negotiated"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "ike://192.0.2.20:1501",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0001; observation=negotiated; evidence_type=ike.cipher; confidence=medium; source=strongSwan/swanctl; protocol_identifiers=ike:IKEv2; ike_exchange_mode=ikev2; transport=udp; probe_state=negotiated; probe_identity=swanctl:04c68c236b030a9a48cabc81160989d7781c86c7a81e6b96c31b78cebf3f36ad; attempt_number=1"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/protocol/ike-ikev2",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2.0",
+          "ikev2TransformTypes": {
+            "encr": [
+              {
+                "algorithm": "crypto/algorithm/aes_gcm_16_256",
+                "name": "AES_GCM_16_256"
+              }
+            ],
+            "prf": [
+              {
+                "algorithm": "crypto/algorithm/prf_hmac_sha2_384",
+                "name": "PRF_HMAC_SHA2_384"
+              }
+            ],
+            "ke": [
+              {
+                "algorithm": "crypto/algorithm/ecp384",
+                "group": 20
+              }
+            ]
+          },
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/aes_gcm_16_256"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/prf_hmac_sha2_384"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/ecp384"
+            }
+          ]
+        }
+      },
+      "name": "IKEv2",
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "ike://192.0.2.20:1501",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0000; observation=observed; evidence_type=ike.mode.responded; confidence=medium; source=strongSwan/swanctl; protocol_identifiers=ike:IKEv2; ike_exchange_mode=ikev2; transport=udp; probe_state=negotiated; probe_identity=swanctl:04c68c236b030a9a48cabc81160989d7781c86c7a81e6b96c31b78cebf3f36ad; attempt_number=1"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qureddy:finding.d29c946717477a08d8b2c82541260c7e0ce04c8125c64d731a111f53c067553f.readiness",
+          "value": "unknown"
+        },
+        {
+          "name": "qureddy:finding.d29c946717477a08d8b2c82541260c7e0ce04c8125c64d731a111f53c067553f.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.d29c946717477a08d8b2c82541260c7e0ce04c8125c64d731a111f53c067553f.rule_id",
+          "value": "ike.v2.session"
+        },
+        {
+          "name": "qureddy:finding.d29c946717477a08d8b2c82541260c7e0ce04c8125c64d731a111f53c067553f.finding_type",
+          "value": "ike.session"
+        },
+        {
+          "name": "qureddy:finding.d29c946717477a08d8b2c82541260c7e0ce04c8125c64d731a111f53c067553f.confidence",
+          "value": "medium"
+        },
+        {
+          "name": "qureddy:finding.d29c946717477a08d8b2c82541260c7e0ce04c8125c64d731a111f53c067553f.runtime",
+          "value": "strongSwan/swanctl"
+        },
+        {
+          "name": "qureddy:finding.d29c946717477a08d8b2c82541260c7e0ce04c8125c64d731a111f53c067553f.evidence_id",
+          "value": "evidence/0000"
+        }
+      ]
+    },
+    {
+      "bom-ref": "crypto/algorithm/prf_hmac_sha2_384",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "tag"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "mac"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "PRF_HMAC_SHA2_384",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "negotiated"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "ike://192.0.2.20:1501",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0002; observation=negotiated; evidence_type=ike.prf; confidence=medium; source=strongSwan/swanctl; protocol_identifiers=ike:IKEv2; ike_exchange_mode=ikev2; transport=udp; probe_state=negotiated; probe_identity=swanctl:04c68c236b030a9a48cabc81160989d7781c86c7a81e6b96c31b78cebf3f36ad; attempt_number=1"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/algorithm/ecp384",
+      "cryptoProperties": {
+        "assetType": "algorithm"
+      },
+      "name": "ecp384",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "negotiated"
+        },
+        {
+          "name": "qureddy:finding.e29c8a44988257dc4191a070c96a77da82f9308b6dd7a70b375d2c3178519bac.readiness",
+          "value": "quantum_vulnerable"
+        },
+        {
+          "name": "qureddy:finding.e29c8a44988257dc4191a070c96a77da82f9308b6dd7a70b375d2c3178519bac.severity",
+          "value": "low"
+        },
+        {
+          "name": "qureddy:finding.e29c8a44988257dc4191a070c96a77da82f9308b6dd7a70b375d2c3178519bac.rule_id",
+          "value": "ike.kex.classical"
+        },
+        {
+          "name": "qureddy:finding.e29c8a44988257dc4191a070c96a77da82f9308b6dd7a70b375d2c3178519bac.finding_type",
+          "value": "ike.kex.classical"
+        },
+        {
+          "name": "qureddy:finding.e29c8a44988257dc4191a070c96a77da82f9308b6dd7a70b375d2c3178519bac.confidence",
+          "value": "medium"
+        },
+        {
+          "name": "qureddy:finding.e29c8a44988257dc4191a070c96a77da82f9308b6dd7a70b375d2c3178519bac.runtime",
+          "value": "strongSwan/swanctl"
+        },
+        {
+          "name": "qureddy:finding.e29c8a44988257dc4191a070c96a77da82f9308b6dd7a70b375d2c3178519bac.evidence_id",
+          "value": "evidence/0003"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "ike://192.0.2.20:1501",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0003; observation=negotiated; evidence_type=ike.dh_group; confidence=medium; source=strongSwan/swanctl; protocol_identifiers=ike:IKEv2|ike-transform:20; ike_exchange_mode=ikev2; transport=udp; probe_state=negotiated; probe_identity=swanctl:04c68c236b030a9a48cabc81160989d7781c86c7a81e6b96c31b78cebf3f36ad; attempt_number=1"
+          }
+        ]
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "crypto/algorithm/aes_gcm_16_256"
+    },
+    {
+      "ref": "crypto/algorithm/ecp384"
+    },
+    {
+      "ref": "crypto/algorithm/prf_hmac_sha2_384"
+    },
+    {
+      "ref": "crypto/protocol/ike-ikev2"
+    },
+    {
+      "ref": "endpoint",
+      "provides": [
+        "crypto/algorithm/aes_gcm_16_256",
+        "crypto/algorithm/ecp384",
+        "crypto/algorithm/prf_hmac_sha2_384",
+        "crypto/protocol/ike-ikev2"
+      ]
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "endpoint",
+      "name": "192.0.2.20:1501",
+      "type": "application"
+    },
+    "properties": [
+      {
+        "name": "qureddy:ike.ikev2.udp.1.attempt_number",
+        "value": "1"
+      },
+      {
+        "name": "qureddy:ike.ikev2.udp.1.esp_proposal",
+        "value": "AES_GCM_16_256/NO_EXT_SEQ"
+      },
+      {
+        "name": "qureddy:ike.ikev2.udp.1.evidence_id",
+        "value": "evidence/0000"
+      },
+      {
+        "name": "qureddy:ike.ikev2.udp.1.ike_proposal",
+        "value": "AES_GCM_16_256/PRF_HMAC_SHA2_384/ECP_384"
+      },
+      {
+        "name": "qureddy:ike.ikev2.udp.1.log_sha256",
+        "value": "04c68c236b030a9a48cabc81160989d7781c86c7a81e6b96c31b78cebf3f36ad"
+      },
+      {
+        "name": "qureddy:ike.ikev2.udp.1.outcome",
+        "value": "responded"
+      },
+      {
+        "name": "qureddy:ike.ikev2.udp.1.peer_authentication",
+        "value": "PSK"
+      },
+      {
+        "name": "qureddy:ike.ikev2.udp.1.probe_identity",
+        "value": "swanctl:04c68c236b030a9a48cabc81160989d7781c86c7a81e6b96c31b78cebf3f36ad"
+      },
+      {
+        "name": "qureddy:ike.ikev2.udp.1.probe_state",
+        "value": "negotiated"
+      },
+      {
+        "name": "qureddy:ike.ikev2.udp.1.transport",
+        "value": "udp"
+      },
+      {
+        "name": "qureddy:provenance.distribution",
+        "value": "unknown"
+      },
+      {
+        "name": "qureddy:scan.axis.authentication",
+        "value": "not_applicable"
+      },
+      {
+        "name": "qureddy:scan.axis.downgrade_resistance",
+        "value": "acceptable"
+      },
+      {
+        "name": "qureddy:scan.axis.key_exchange",
+        "value": "classical"
+      },
+      {
+        "name": "qureddy:scan.axis.protocol_hygiene",
+        "value": "acceptable"
+      },
+      {
+        "name": "qureddy:scan.completed_at",
+        "value": "2026-12-30T18:38:38.096036+00:00"
+      },
+      {
+        "name": "qureddy:scan.display.current_hygiene",
+        "value": "No immediate protocol hardening issue identified"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation",
+        "value": "The strongSwan logs record peer authentication and ESP Child SA establishment. Check IPsec counters on both peers to confirm traffic."
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.hardening",
+        "value": "No immediate protocol hardening issue identified"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.hndl_risk",
+        "value": "IKE key establishment is exposed; IPsec tunnel exposure could not be determined"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.observed_facts",
+        "value": "Established sessions in strongSwan logs: 1"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.protection",
+        "value": "Only classical protection observed"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.recommended_action",
+        "value": "Compare the IKE and ESP selections with the approved policy. Check inbound and outbound traffic counters and verify rekeying on both peers."
+      },
+      {
+        "name": "qureddy:scan.display.future_quantum_risk",
+        "value": "IKE key establishment is exposed; IPsec tunnel exposure is unknown"
+      },
+      {
+        "name": "qureddy:scan.display.overall_status",
+        "value": "Classical-only protection observed"
+      },
+      {
+        "name": "qureddy:scan.display.quantum_protection",
+        "value": "Only classical key exchange observed"
+      },
+      {
+        "name": "qureddy:scan.effective_readiness",
+        "value": "quantum_vulnerable"
+      },
+      {
+        "name": "qureddy:scan.finding_count",
+        "value": "2"
+      },
+      {
+        "name": "qureddy:scan.headline",
+        "value": "strongSwan recorded an IKEv2 session."
+      },
+      {
+        "name": "qureddy:scan.highest_severity",
+        "value": "low"
+      },
+      {
+        "name": "qureddy:scan.hndl_exposure",
+        "value": "unknown"
+      },
+      {
+        "name": "qureddy:scan.hygiene_status",
+        "value": "action_needed"
+      },
+      {
+        "name": "qureddy:scan.id",
+        "value": "qr-scan-ike-192-0-2-20-1501-20261230T183838Z-9cb475bce6a0e81c5db8"
+      },
+      {
+        "name": "qureddy:scan.policy_id",
+        "value": "qureddy-readiness"
+      },
+      {
+        "name": "qureddy:scan.policy_version",
+        "value": "1"
+      },
+      {
+        "name": "qureddy:scan.pqc_support",
+        "value": "classical_only_observed"
+      },
+      {
+        "name": "qureddy:scan.protocol_identifiers",
+        "value": "ike:IKEv2|ike-transform:20"
+      },
+      {
+        "name": "qureddy:scan.quscore_reason",
+        "value": "The IKEv1 exposure score applies only to confirmed IKEv1 sessions."
+      },
+      {
+        "name": "qureddy:scan.quscore_status",
+        "value": "insufficient"
+      },
+      {
+        "name": "qureddy:scan.readiness",
+        "value": "quantum_vulnerable"
+      },
+      {
+        "name": "qureddy:scan.reason_codes",
+        "value": "ike_classical_kex_selected"
+      },
+      {
+        "name": "qureddy:scan.recommended_action",
+        "value": "Compare the IKE and ESP selections with the approved policy. Check inbound and outbound traffic counters and verify rekeying on both peers."
+      },
+      {
+        "name": "qureddy:scan.scanner_name",
+        "value": "ike"
+      },
+      {
+        "name": "qureddy:scan.started_at",
+        "value": "2026-12-30T18:38:38.095352+00:00"
+      },
+      {
+        "name": "qureddy:scan.status",
+        "value": "completed"
+      },
+      {
+        "name": "qureddy:scan.total_attempts",
+        "value": "1"
+      },
+      {
+        "name": "qureddy:target.host",
+        "value": "192.0.2.20"
+      },
+      {
+        "name": "qureddy:target.locator",
+        "value": "ike://192.0.2.20:1501"
+      },
+      {
+        "name": "qureddy:target.original_input",
+        "value": "192.0.2.20:1501"
+      },
+      {
+        "name": "qureddy:target.port",
+        "value": "1501"
+      },
+      {
+        "name": "qureddy:target.scheme",
+        "value": "ike"
+      }
+    ],
+    "timestamp": "2026-12-30T18:38:38.121268+00:00",
+    "tools": {
+      "components": [
+        {
+          "bom-ref": "tool/qureddy",
+          "name": "qureddy",
+          "type": "application",
+          "version": "0.15.14"
+        }
+      ]
+    }
+  },
+  "serialNumber": "urn:uuid:37fd8dee-e738-4442-831e-de0884d81079",
+  "version": 1,
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "annotations": [
+    {
+      "bom-ref": "annotation/finding/d29c946717477a08d8b2c82541260c7e0ce04c8125c64d731a111f53c067553f",
+      "subjects": [
+        "crypto/protocol/ike-ikev2"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-30T18:38:38.096036+00:00",
+      "text": "IKEv2 Child SA established\nThe strongSwan client log records IKEv2 peer authentication and an established ESP Child SA. Separate traffic counters are needed to confirm data transfer.\nFinding reference: d29c946717477a08d8b2c82541260c7e0ce04c8125c64d731a111f53c067553f\nFinding hash: d29c946717477a08d8b2c82541260c7e0ce04c8125c64d731a111f53c067553f\nRule ID: ike.v2.session\nFinding type: ike.session\nReadiness: unknown\nSeverity: info\nRuntime: strongSwan/swanctl\nEvidence IDs: evidence/0000\nConfidence: medium"
+    },
+    {
+      "bom-ref": "annotation/finding/e29c8a44988257dc4191a070c96a77da82f9308b6dd7a70b375d2c3178519bac",
+      "subjects": [
+        "crypto/algorithm/ecp384"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-30T18:38:38.096036+00:00",
+      "text": "Classical IKE key exchange reported (20)\nThe recorded IKE policy includes a classical Diffie-Hellman group. Review additional key exchanges and rekeying before assessing traffic protection. The gateway reported classical Diffie-Hellman key exchange. Recorded VPN traffic may become vulnerable to future quantum decryption if the tunnel relies exclusively on classical key establishment. Check additional exchanges and rekeying for each tunnel. Site-to-site tunnels can concentrate years of business communications on one path. NIST IR 8547 \u00a73.1.3 addresses how that exposure affects migration timing.\nFinding reference: e29c8a44988257dc4191a070c96a77da82f9308b6dd7a70b375d2c3178519bac\nFinding hash: e29c8a44988257dc4191a070c96a77da82f9308b6dd7a70b375d2c3178519bac\nRule ID: ike.kex.classical\nFinding type: ike.kex.classical\nReadiness: quantum_vulnerable\nSeverity: low\nRuntime: strongSwan/swanctl\nEvidence IDs: evidence/0003\nConfidence: medium"
+    }
+  ]
+}

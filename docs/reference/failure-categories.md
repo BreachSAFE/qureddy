@@ -57,9 +57,10 @@ An [SMTP server check](cli/smtp.md#smtp-server-targets) makes one attempt. A
 failed leaf inventory can appear in coverage after a successful connection
 without changing the scan's exit code.
 
-For [IKE](../scans/ike.md#5-interpret-the-result), silence alone yields
-`scan.status = no_response`. A rejection notification without an accepted
-exchange or scan failure yields `rejected`. Both exit `0` with
+For [IKE](../scans/ike.md#5-interpret-the-result), silence yields
+`no_response`. When the only replies are notifications, QuReddy reports
+`rejected` if every notification conveys `NO_PROPOSAL_CHOSEN` and
+`notified` otherwise. All three outcomes exit `0` with
 `summary.failure_category = null` and `unknown` readiness. A subprocess
 deadline that ends the scan as `ike_probe_timeout` exits `2`. A local
 dependency failure takes precedence and exits `3`.

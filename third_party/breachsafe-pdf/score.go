@@ -100,9 +100,10 @@ func (rd *ReportData) readScore(props map[string]string) error {
 			return fmt.Errorf("SSH factors disagree with offer score")
 		}
 	case "ike":
-		if s.QuScoreScope != "ikev1" || s.QuScoreRating != "F" || s.QuScoreStatus != "limited" ||
-			len(rd.Factors) != 1 || rd.Factors[0].Category != "protocol" || sum != rd.Total || rd.Total != rd.Minimum {
-			return fmt.Errorf("inconsistent IKEv1 exposure assessment")
+		if s.QuScoreScope != "ike_exposure" || props[prefix+"method"] != "ike-exposure-v2" ||
+			s.QuScoreRating == "" || s.QuScoreStatus != "limited" || len(rd.Factors) != 1 ||
+			rd.Factors[0].Category != "protocol" || sum != rd.Total {
+			return fmt.Errorf("inconsistent IKE exposure assessment")
 		}
 	}
 	return nil

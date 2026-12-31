@@ -80,6 +80,28 @@ def rule_text(rule_id: str, field: str, *, outcome: str | None = None, **values:
     return re.sub(slot, lambda match: values[match[1]], text)
 
 
+def rule_band(policy: str, rule_id: str) -> tuple[str, int]:
+    """Each contributing rule belongs to one band. Array order resolves ties."""
+    outcomes = _entry("rules", policy).get("outcomes", {})
+    matches = [
+        (band, index)
+        for band, outcome in outcomes.items()
+        for index, rule in enumerate(outcome["rules"])
+        if rule_id == rule
+    ]
+    if len(matches) != 1:
+        raise ValueError(f"Expected one registry band for {policy}.{rule_id}")
+    return matches[0]
+
+
+def rule_points(rule_id: str, outcome: str) -> int:
+    """Require a nonnegative integer contribution, including an explicit zero."""
+    points = _entry("rules", rule_id).get("outcomes", {}).get(outcome, {}).get("points")
+    if type(points) is not int or points < 0:
+        raise ValueError(f"Invalid registry points for {rule_id}.{outcome}")
+    return points
+
+
 def _merge_text(observed: str | None, guidance: str) -> str:
     """Keep scanner detail intact and append only distinct registry sentences."""
     if not observed:

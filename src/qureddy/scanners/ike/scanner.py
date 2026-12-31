@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from qureddy.core.contracts import (
     Capability,
@@ -15,6 +16,7 @@ from qureddy.core.contracts import (
     SourceKind,
 )
 from qureddy.core.ids import canonicalize_scan_result, scan_id
+from qureddy.core.ike import REJECTION, recorded_notification
 from qureddy.core.models import (
     Evidence,
     ExternalToolDependency,
@@ -28,26 +30,40 @@ from qureddy.scanners.common.assets import build_endpoint_asset
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.common.process import shutdown_requested
+from qureddy.scanners.ike.active import local_session_evidence
 from qureddy.scanners.ike.adapter import IkeScanAdapter
 from qureddy.scanners.ike.classify import classify_ike, responding_modes
+from qureddy.scanners.ike.evidence import session_evidence
 from qureddy.scanners.ike.types import IKEMode
+
+if TYPE_CHECKING:
+    from qureddy.scanners.ike.strongswan import Session
 
 _MODES = (IKEMode.IKEV1_MAIN, IKEMode.IKEV1_AGGRESSIVE, IKEMode.IKEV2)
 _NAT_T_PORT = 4500
 
 
 class IKEScanner:
-    """Collect lower-trust IKE observations through one external-tool adapter."""
+    """Collect live probes and matching client state, or replay logs offline."""
 
     scanner_name = "ike"
     collector_name = "ike-scan"
     collector_version = "1"
     capabilities = frozenset({Capability.IKE_ENDPOINT})
 
-    def __init__(self, adapter: IkeScanAdapter | None = None, *, nat_t: bool = False) -> None:
+    def __init__(
+        self,
+        adapter: IkeScanAdapter | None = None,
+        *,
+        nat_t: bool = False,
+        sessions: tuple[Session, ...] = (),
+        local_sessions: bool = True,
+    ) -> None:
         """Configure the tool adapter and optional NAT-T pass."""
         self._adapter = adapter or IkeScanAdapter()
         self._nat_t = nat_t
+        self._sessions = sessions
+        self._local_sessions = local_sessions
 
     def collect(self, source: ScanSource, *, timeout_seconds: int) -> CollectionResult:
         """Collect a complete endpoint result through the canonical collector seam."""
@@ -71,12 +87,31 @@ class IKEScanner:
         """Scan one IKE endpoint and assemble the shared result contract."""
         started = datetime.now(UTC)
         asset = build_endpoint_asset(subject, asset_type="ike.endpoint", protocol="ike")
-        evidence, categories, attempts = self._collect(
-            subject, asset_id=asset.id, timeout_seconds=timeout_seconds
-        )
-        findings = classify_ike(asset, evidence)
-        failure = _summary_failure(evidence, categories, dependency=self._adapter.dependency())
+        if self._sessions:
+            if any(item.endpoint != subject.locator for item in self._sessions):
+                raise ValueError("Recorded session endpoint differs from scan target")
+            evidence = [
+                row
+                for n, session in enumerate(self._sessions, 1)
+                for row in session_evidence(session, asset.id, n)
+            ]
+            attempts = len(self._sessions)
+            failure = None
+            dependencies: tuple[ExternalToolDependency, ...] = ()
+        else:
+            evidence, categories, attempts = self._collect(
+                subject, asset_id=asset.id, timeout_seconds=timeout_seconds
+            )
+            dependency = self._adapter.dependency()
+            failure = _summary_failure(evidence, categories, dependency=dependency)
+            dependencies = (dependency,)
+        # A tunnel on this client cannot change the outcome of this run's proposals.
         status = _scan_status(evidence, failure)
+        installed = self._installed(subject, asset.id, timeout_seconds)
+        if installed:
+            evidence.extend(installed)
+            dependencies += (ExternalToolDependency(name="swanctl"),)
+        findings = classify_ike(asset, evidence)
         return canonicalize_scan_result(
             ScanResult(
                 scan=build_scan_metadata(
@@ -87,13 +122,19 @@ class IKEScanner:
                     total_attempts=attempts,
                 ),
                 target=subject,
-                dependencies=(self._adapter.dependency(),),
+                dependencies=dependencies,
                 assets=(asset,),
                 evidence=tuple(evidence),
                 findings=tuple(findings),
                 summary=build_scan_summary(subject, findings, evidence, failure, protocol="ike"),
             )
         )
+
+    def _installed(self, target: ScanTarget, asset_id: str, timeout: int) -> list[Evidence]:
+        """A transcript replay must never consult the local daemon."""
+        if self._sessions or not self._local_sessions or shutdown_requested():
+            return []
+        return local_session_evidence(target, asset_id, timeout)
 
     def _collect(
         self, target: ScanTarget, *, asset_id: str, timeout_seconds: int
@@ -191,11 +232,11 @@ def _scan_status(evidence: list[Evidence], failure: FailureCategory | None) -> s
     """Derive canonical scan status from failures and responder evidence."""
     if failure is not None:
         return failure.value
-    # A NOTIFY only rejects its own exchange. Other modes keep their evidence.
     if responding_modes(evidence):
         return "completed"
-    if any(record.evidence_type == "ike.notify" for record in evidence):
-        return "rejected"
+    rules = {rule for row in evidence if (rule := recorded_notification(row))}
+    if rules:
+        return "rejected" if rules == {REJECTION} else "notified"
     return "no_response"
 
 
@@ -206,7 +247,10 @@ def scan_ike(
     nat_t: bool = False,
     binary_name: str = "ike-scan",
     source_port: int = 0,
+    local_sessions: bool = True,
 ) -> ScanResult:
     """Convenience entry point for one IKE endpoint scan."""
     adapter = IkeScanAdapter(binary_name, source_port=source_port)
-    return IKEScanner(adapter, nat_t=nat_t).scan(target, timeout_seconds=timeout_seconds)
+    return IKEScanner(adapter, nat_t=nat_t, local_sessions=local_sessions).scan(
+        target, timeout_seconds=timeout_seconds
+    )

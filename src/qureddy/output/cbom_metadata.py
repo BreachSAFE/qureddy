@@ -29,7 +29,7 @@ from qureddy.output.cbom_assets import (
 from qureddy.output.cbom_components import certificate_component_ref, certificate_signature_ref
 from qureddy.output.cbom_dns import dns_refs
 from qureddy.output.cbom_findings import _stable_evidence_keys, emitted_subject_ref
-from qureddy.output.cbom_ike_metadata import add_ike_probe_properties
+from qureddy.output.cbom_ike_metadata import add_ike_probe_properties, ike_context_fields
 from qureddy.output.cbom_interpretation import add_interpretation_properties
 from qureddy.output.cbom_protocol import is_protocol_observation, protocol_cipher_name
 from qureddy.output.cbom_provenance import encode_provenance_context
@@ -128,7 +128,7 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
     _add_provenance_properties(bom, result)
     _add_rollup_properties(bom, result.summary)
     _add_coverage_properties(bom, result, reproducible=reproducible)
-    add_ike_probe_properties(bom, result, reproducible=reproducible)
+    add_ike_probe_properties(bom, result, evidence_keys, reproducible=reproducible)
 
 
 def _add_tls_details(
@@ -385,7 +385,7 @@ def _provenance_fields(
     if suite and suite != name:
         fields.append(("cipher_suite", suite))
     fields.extend(_probe_context_fields(evidence))
-    fields.extend(_ike_context_fields(evidence, reproducible=reproducible))
+    fields.extend(ike_context_fields(evidence, reproducible=reproducible))
     probe = evidence.probe_result
     if probe is not None:
         executable = (
@@ -421,30 +421,8 @@ def _probe_context_fields(evidence: Evidence) -> list[tuple[str, str]]:
         fields.append(("protocol_identifiers", _identifier_context(evidence)))
     if evidence.evidence_type == "ike.notify" and evidence.algorithm:
         fields.append(("notify", evidence.algorithm))
-    return fields
-
-
-def _ike_context_fields(evidence: Evidence, *, reproducible: bool) -> list[tuple[str, str]]:
-    """Expose typed IKE context in CBOM occurrence provenance."""
-    if evidence.ike_exchange_mode is None:
-        return []
-    fields = [
-        ("ike_exchange_mode", evidence.ike_exchange_mode.value),
-        ("transport", evidence.transport.value if evidence.transport is not None else "unknown"),
-        (
-            "probe_state",
-            evidence.probe_state.value if evidence.probe_state is not None else "unknown",
-        ),
-        ("probe_identity", evidence.probe_identity or "unknown"),
-    ]
-    if evidence.attempt_number is not None:
-        fields.append(("attempt_number", str(evidence.attempt_number)))
-    if evidence.probe_result is not None:
-        return fields  # The shared probe projection adds exit code and timing once.
-    if evidence.return_code is not None:
-        fields.append(("return_code", str(evidence.return_code)))
-    if not reproducible and evidence.duration_ms is not None:
-        fields.append(("duration_ms", str(evidence.duration_ms)))
+        if evidence.ike_notify_code is not None:
+            fields.append(("notify_code", str(evidence.ike_notify_code)))
     return fields
 
 

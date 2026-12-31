@@ -50,7 +50,7 @@ example, a reported `"not_testable"` maps to `AxisStatus.NOT_TESTABLE`.
 | `HndlExposure` | `core.vocabulary` | `PROTECTED = "protected"`, `PROTECTED_DEFEASIBLE = "protected_defeasible"`, `AT_RISK = "at_risk"`, `UNKNOWN = "unknown"` |
 | `HygieneStatus` | `core.vocabulary` | `OK = "ok"`, `ACTION_NEEDED = "action_needed"`, `WEAK = "weak"`, `UNKNOWN = "unknown"` |
 | `IKEMode` | `scanners.ike.types` | `IKEV1_MAIN = "ikev1_main"`, `IKEV1_AGGRESSIVE = "ikev1_aggressive"`, `IKEV2 = "ikev2"` |
-| `IKEParseStatus` | `scanners.ike.types` | `RESPONDED = "responded"`, `REJECTED = "rejected"`, `UNBOUND = "unbound"`, `NO_RESPONSE = "no_response"` |
+| `IKEParseStatus` | `scanners.ike.types` | `RESPONDED = "responded"`, `REJECTED = "rejected"`, `NOTIFIED = "notified"`, `UNBOUND = "unbound"`, `NO_RESPONSE = "no_response"` |
 | `IkeExchangeMode` | `core.vocabulary` | `IKEV1_MAIN = "ikev1_main"`, `IKEV1_AGGRESSIVE = "ikev1_aggressive"`, `IKEV2 = "ikev2"` |
 | `IkeProbeState` | `core.vocabulary` | `NEGOTIATED = "negotiated"`, `OFFERED = "offered"`, `NOT_OFFERED = "not_offered"`, `NOT_TESTABLE = "not_testable"`, `FAILED = "failed"` |
 | `IkeTransport` | `core.vocabulary` | `UDP = "udp"`, `NAT_T = "nat_t"` |
@@ -172,7 +172,7 @@ base class to find all three record types.
 | [`EmailReceipt`](../../src/qureddy/core/email.py) | `DNSRecord[]`, `MailDelivery`, `MailDelivery[]`, `PostmasterReport` | — |
 | [`EmailScore`](../../src/qureddy/core/email_score.py) | `ScoreFactor[]` | — |
 | [`EntryKind`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
-| [`Evidence`](../../src/qureddy/core/models.py) | `CertificateDetails`, `DNSObservation`, `ProbeResult`, `RegistryIdentifier[]` | `Confidence`, `CryptoClassificationStatus`, `FailureCategory`, `IkeExchangeMode`, `IkeProbeState`, `IkeTransport`, `ObservationType`, `ProbeRole` |
+| [`Evidence`](../../src/qureddy/core/models.py) | `CertificateDetails`, `DNSObservation`, `IkeInstalledSession`, `IkeSession`, `ProbeResult`, `RegistryIdentifier[]` | `Confidence`, `CryptoClassificationStatus`, `FailureCategory`, `IkeExchangeMode`, `IkeProbeState`, `IkeTransport`, `ObservationType`, `ProbeRole` |
 | [`ExternalToolDependency`](../../src/qureddy/core/probe_models.py) | — | `FailureCategory` |
 | [`FailureCategory`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
 | [`Finding`](../../src/qureddy/core/models.py) | `DKIMAssessment`, `PostmasterAssessment`, `RegistryIdentifier[]` | `Confidence`, `CryptoClassificationStatus`, `IkeExchangeMode`, `IkeExchangeMode[]`, `IkeProbeState`, `IkeTransport`, `Readiness`, `Severity` |
@@ -184,9 +184,11 @@ base class to find all three record types.
 | [`IKEScanner`](../../src/qureddy/scanners/ike/scanner.py) | — | — |
 | [`Identifier`](../../src/qureddy/core/crypto_catalog/models.py) | — | — |
 | [`IkeExchangeMode`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`IkeInstalledSession`](../../src/qureddy/core/models.py) | — | — |
 | [`IkeProbeResult`](../../src/qureddy/scanners/ike/adapter.py) | `CollectionFailure`, `Evidence[]` | — |
 | [`IkeProbeState`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
 | [`IkeScanAdapter`](../../src/qureddy/scanners/ike/adapter.py) | — | — |
+| [`IkeSession`](../../src/qureddy/core/models.py) | — | — |
 | [`IkeTransport`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
 | [`InterpretationDisplay`](../../src/qureddy/core/evaluation.py) | `PostureEvaluation` | — |
 | [`InvalidEsploraResponse`](../../src/qureddy/scanners/wallet/esplora.py) | — | — |
@@ -284,6 +286,7 @@ base class to find all three record types.
 | [`ScoreFactor`](../../src/qureddy/core/quscore_factors.py) | — | `ScoreCategory` |
 | [`SelectedFiles`](../../src/qureddy/cli/_options.py) | — | `OutputFormat[]` |
 | [`SemanticSignal`](../../src/qureddy/core/signals.py) (enum) | — | — |
+| [`Session`](../../src/qureddy/scanners/ike/strongswan.py) | `IkeSession`, `ParsedIKEResponse` | — |
 | [`Severity`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
 | [`Signature`](../../src/qureddy/scanners/wallet/indexer.py) | — | — |
 | [`SignatureExposure`](../../src/qureddy/core/signature_exposure.py) | `_Status` | — |

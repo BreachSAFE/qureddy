@@ -82,7 +82,12 @@ Exit code `3` indicates a local dependency issue.
 
 For a native installation, install stock `ike-scan` separately to collect live IKE evidence.
 The [container](../../Dockerfile) includes the executable. QuReddy invokes it as a subprocess.
-Use `just test-ike-live` with `QUREDDY_IKE_LIVE_TARGET` set to an authorized compatible responder.
+Set `QUREDDY_IKE_LIVE_TARGET` to the host or `host:port` of a gateway you are
+authorized to test. The [live IKE suite](../../tests/ike_lab/test_live_ike.py)
+defaults to loopback. The [scan](../../scripts/smoke_all_scans.sh),
+[CBOM](../../scripts/smoke_cbom_live.sh) and [Docker](../../scripts/docker_all_scans.sh)
+smoke scripts print `SKIP` for IKE when the variable is empty or unset.
+For container runs, use an address reachable from the container.
 
 ## 4. Workflow
 

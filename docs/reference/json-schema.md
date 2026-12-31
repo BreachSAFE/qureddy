@@ -84,7 +84,7 @@ same evidence ID appears in `summary.quscore.factors[].source` for
 | `completed_at` | RFC 3339 date-time string | UTC completion time |
 | `scanner_name` | string | Scanner name, including `tls`, `ssh`, `ike`, `dns` and `email` |
 | `scanner_version` | string | Installed QuReddy version |
-| `status` | string | `completed`, the top-level failure category or an [IKE outcome](failure-categories.md#1-category-table) of `no_response` or `rejected` |
+| `status` | string | `completed`, the top-level failure category or an [IKE outcome](failure-categories.md#1-category-table) of `no_response`, `rejected` or `notified` |
 | `transport_mode` | optional string | For TLS and explicit SMTP endpoints, `direct` or the selected upgrade mode, such as `smtp` |
 | `starttls_mode` | optional string | Selected STARTTLS mode, omitted for direct TLS |
 | `total_attempts` | integer | Number of scanner probe attempts represented |
@@ -151,7 +151,7 @@ are null. The endpoint defaults below apply only to connection targets.
 
 TLS records the primary OpenSSL runtime and the legacy helper when applicable.
 Certificate imports record the local executable without inspecting TLS groups.
-IKE records `ike-scan`. SSH emits an empty array.
+Live IKE discovery records `ike-scan`. Offline strongSwan review and SSH emit an empty array.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -265,6 +265,7 @@ It is not a favorable or unfavorable result.
 | `return_code` | integer or absent | Local probe process return code |
 | `duration_ms` | non-negative integer or absent | Local probe duration |
 | `probe_identity` | string or absent | Path-free collector/mode/transport identity |
+| `ike_notify_code` | integer `0..65535` or absent | Numeric notification type on an `ike.notify` row when reported |
 | `ike_group_id` | integer `0..65535` or absent | Exact IKE transform identifier when reported by the tool |
 | `probe_result` | object or null | Local probe invocation record |
 | `failure_category` | string or null | Failure that prevented or qualified observation |
@@ -289,6 +290,20 @@ introducing an IKE-only output model. It is absent from TLS, SSH, and IKE
 records where the tool did not report an identifier. Stock
 `ike-scan` observations are lower-trust discovery evidence: they do not prove
 peer authentication, IKE_AUTH completion, Child-SA creation, or an installed SA.
+
+For a [matching installed session](../scans/ike.md#21-read-an-installed-session),
+an `ike.session.installed` record holds `ike_installed` with `ike_proposal`,
+`esp_proposal` and optional `packets_in` and `packets_out`. The JSONL summary
+lists these records in `ike_installed` alongside `ike_probes`.
+Discovery alone determines the live scan's `status` and `total_attempts`.
+
+With [`--strongswan-log`](../scans/ike.md#81-review-strongswan-sessions-offline),
+each mode record includes `ike_session`. Its `ike_proposal`, `esp_proposal` and
+`peer_authentication` fields preserve the selected values. The `log_sha256`
+field identifies the supplied bytes. Input order sets `attempt_number`.
+`probe_result`, process timing and exit code are null. JSONL includes the
+same session in `ike_probes`. CBOM metadata uses the exchange prefix to
+keep each session’s two policies together.
 
 The JSONL bundle summary preserves the same failed-collection context in
 `ike_probes` and reports each dependency as `available` or `failed` in
@@ -348,6 +363,7 @@ stock `ike-scan` probes.
 | `return_code` | integer | Local process exit code |
 | `stdout_sha256` | string | Digest of complete standard output |
 | `stderr_sha256` | string | Digest of complete standard error |
+| `ike_main_offers` | array of strings or absent | Complete sender proposals for an independently verified IKEv1 Main Mode exchange, one alternative per entry |
 | `stdout_excerpt` | string | Bounded diagnostic excerpt |
 | `stderr_excerpt` | string | Bounded diagnostic excerpt |
 | `duration_ms` | integer | Observed process duration |
@@ -541,11 +557,13 @@ and scope `offered` describe the algorithms advertised by one server.
 Use each factor’s `source`, when present, to find its `evidence[].id`.
 A hybrid offer can earn points while readiness stays `unknown`.
 
-Confirmed IKEv1 support uses method `ike-exposure-v1` and scope `ikev1`.
-The single protocol factor cites an observed `ike.mode.responded` record
-and adds zero points to the base of 300 (F). Only `ike.v1.present` carries
-the grade in finding exports. Other IKE reports and wallet reports omit
-`quscore`. Their `quscore_reason` explains the limits of the observations.
+[IKE exposure](../reports/quscore-methods.md#7-ike-exposure) uses method
+`ike-exposure-v2` and scope `ike_exposure`. The single factor cites the
+decisive reply, transform or session in `source`. Finding exports include
+the grade only when both `rule_id` and the evidence ID match.
+A rejection can produce **600 C** while `readiness` stays `unknown`.
+Silence or failed collection alone leaves `quscore` absent.
+Wallet inventory also omits `quscore`.
 
 For DNS, `summary.quscore` has method `dns-policy-v2` and scope `dns`.
 The `outcome` selects a [registry message](../../src/qureddy/data/registry.json).

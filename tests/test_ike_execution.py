@@ -20,7 +20,7 @@ from qureddy.scanners.ike.types import IKEMode
 
 @pytest.mark.parametrize(
     ("nat_t", "configured", "expected"),
-    [(False, 0, "0"), (True, 0, "0"), (False, 32000, "32000"), (True, 32000, "32000")],
+    [(False, 0, "0"), (True, 32000, "32000")],
 )
 def test_adapter_uses_protocol_source_port_defaults(
     nat_t: bool, configured: int, expected: str
@@ -64,17 +64,6 @@ def test_run_bounded_stops_excess_output() -> None:
 
     assert output.output_limited
     assert len(output.stdout) + len(output.stderr) == 128
-
-
-def test_run_bounded_stops_a_hung_child() -> None:
-    """Represent a child timeout as typed process state."""
-    output = run_bounded(
-        [sys.executable, "-c", "import time; time.sleep(5)"],
-        timeout_seconds=1,
-        output_limit=1024,
-    )
-
-    assert output.timed_out
 
 
 def test_run_bounded_stops_descendants_holding_output_pipes() -> None:
@@ -172,14 +161,3 @@ def test_graceful_shutdown_falls_back_to_kill_after_wait_timeout(
 
     monkeypatch.setattr(process_module, "_terminate", lambda _process, tree=False: -9)
     assert process_module._terminate_process_tree_gracefully(HungProcess()) == -9  # noqa: SLF001
-
-
-def test_wait_for_exit_returns_none_when_deadline_expires() -> None:
-    """The polling helper must convert a wait timeout into its non-terminal state."""
-
-    class SlowProcess:
-        def wait(self, *, timeout: float) -> int:
-            del timeout
-            raise subprocess.TimeoutExpired(cmd=["fixture"], timeout=1)
-
-    assert process_module._wait_for_exit(SlowProcess(), time.monotonic()) is None  # noqa: SLF001

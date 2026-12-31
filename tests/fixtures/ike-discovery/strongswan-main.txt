@@ -1,0 +1,31 @@
+[IKE] initiating Main Mode IKE_SA main[10] to 192.0.2.20
+[ENC] generating ID_PROT request 0 [ SA V V V V V ]
+[NET] sending packet: from 192.0.2.10[500] to 192.0.2.20[500] (180 bytes)
+[NET] received packet: from 192.0.2.20[500] to 192.0.2.10[500] (160 bytes)
+[ENC] parsed ID_PROT response 0 [ SA V V V V ]
+[IKE] received XAuth vendor ID
+[IKE] received DPD vendor ID
+[IKE] received FRAGMENTATION vendor ID
+[IKE] received NAT-T (RFC 3947) vendor ID
+[CFG] selected proposal: IKE:AES_CBC_256/HMAC_SHA2_256_128/PRF_HMAC_SHA2_256/MODP_2048
+[ENC] generating ID_PROT request 0 [ KE No NAT-D NAT-D ]
+[NET] sending packet: from 192.0.2.10[500] to 192.0.2.20[500] (396 bytes)
+[NET] received packet: from 192.0.2.20[500] to 192.0.2.10[500] (396 bytes)
+[ENC] parsed ID_PROT response 0 [ KE No NAT-D NAT-D ]
+[IKE] authentication of 'client.invalid' (myself) successful
+[ENC] generating ID_PROT request 0 [ ID SIG N(INITIAL_CONTACT) ]
+[NET] sending packet: from 192.0.2.10[500] to 192.0.2.20[500] (476 bytes)
+[NET] received packet: from 192.0.2.20[500] to 192.0.2.10[500] (444 bytes)
+[ENC] parsed ID_PROT response 0 [ ID SIG ]
+[CFG]   using trusted certificate "CN=responder.invalid"
+[IKE] authentication of 'responder.invalid' with RSA_EMSA_PKCS1_NULL successful
+[IKE] IKE_SA main[10] established between 192.0.2.10[client.invalid]...192.0.2.20[responder.invalid]
+[ENC] generating QUICK_MODE request 1 [ HASH SA No ID ID ]
+[NET] sending packet: from 192.0.2.10[500] to 192.0.2.20[500] (188 bytes)
+[NET] received packet: from 192.0.2.20[500] to 192.0.2.10[500] (188 bytes)
+[ENC] parsed QUICK_MODE response 1 [ HASH SA No ID ID ]
+[CFG] selected proposal: ESP:AES_GCM_16_256/NO_EXT_SEQ
+[IKE] CHILD_SA lab{10} established with SPIs 00000001_i 00000002_o and TS 192.0.2.1/32 === 192.0.2.2/32
+[ENC] generating QUICK_MODE request 1 [ HASH ]
+[NET] sending packet: from 192.0.2.10[500] to 192.0.2.20[500] (76 bytes)
+initiate completed successfully

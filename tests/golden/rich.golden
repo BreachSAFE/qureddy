@@ -1,5 +1,38 @@
-QuReddy 0.15.14 by BreachSAFE · https://github.com/breachsafe/qureddy
-───────────────────── QuReddy Rich4: tls://example.com:443 ─────────────────────
+QuReddy 0.15.15 by BreachSAFE · https://github.com/breachsafe/qureddy
+╭─ Assessment ─────────────────────────────────────────────────────────────────╮
+│  example.com:443                                                    TLS 1.3  │
+│                                                                              │
+│  ● 645 (provisional) · Alternate TLS probe     QuScore™                      │
+│    ██████████████████░░░░░░░░░░                300 to 850                    │
+│                                                                              │
+│  ● Low · 2 findings                            Highest severity              │
+│  ● Hybrid                                      Path protection               │
+│  ● X25519 accepted                             Fallback exposure             │
+│  ● Not determined                              Leaf issuer                   │
+│  ● Provisional                                 Evidence status               │
+│  No unambiguous endpoint leaf. Transport subtotal only.                      │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+ Score breakdown                                                         Points
+ ──────────────────────────────────────────────────────────────────────────────
+ Base                                                                       300
+ Key exchange      X25519MLKEM768                                          +125
+ Protocol          TLSv1.3                                                 +140
+ Cipher            AES-256-GCM                                             +110
+ Exposure          Standalone X25519 accepted                               -30
+
+ Subtotal                                                                   645
+
+        Endpoint context
+
+ Field               Value
+ ──────────────────────────────
+ Readiness           Hybrid: OK
+ CWE exposure        —
+ NIST negotiated     —
+ NIST best offered   —
+ NIST floor          —
+
              Scan identity
 
  Field            Value
@@ -13,18 +46,6 @@ QuReddy 0.15.14 by BreachSAFE · https://github.com/breachsafe/qureddy
  scheme           tls
  transport_mode   direct
  asset_ids        asset-1
-
-            Assessment
-
- Field               Value
- ─────────────────────────────────
- QuScore             —
- Readiness           Hybrid: OK
- Highest severity    Low · 2 total
- CWE exposure        —
- NIST negotiated     —
- NIST best offered   —
- NIST floor          —
 
 Observed cryptography
 Negotiated
@@ -71,7 +92,7 @@ Findings (showing 2 of 2)
  ────────────────────────────────────────────
  schema             qureddy.scan.v2
  status             completed
- scanner            tls 0.15.14
+ scanner            tls 0.15.15
  started            2026-04-26 00:00:00+00:00
  completed          2026-04-26 00:00:00+00:00
  duration           0.000s

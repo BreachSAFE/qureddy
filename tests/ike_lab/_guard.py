@@ -20,10 +20,10 @@ if TYPE_CHECKING:
 
 _MODE_PREFIX = "ike.mode."
 _RESPONDED = "ike.mode.responded"
-# A responder that explicitly rejects the proposal still proves the lab is up.
+# Both a rejected proposal and a challenge prove the lab is reachable.
 # ``unbound`` is the loopback self-reflection an unbound UDP/500 produces, and
 # ``no_response`` is silence; neither proves a responder exists (#740).
-_ANSWERED = frozenset({_RESPONDED, "ike.mode.rejected"})
+_ANSWERED = frozenset({"ike.mode.rejected", "ike.mode.notified"})
 
 
 class LabOutcome(StrEnum):
@@ -45,9 +45,8 @@ class LabVerdict:
 def evaluate_lab(evidence: Iterable[Evidence], *, status: str, target: str) -> LabVerdict:
     """Decide whether the authorized responder is present, absent, or broken.
 
-    A completed handshake runs the suite. An explicit rejection means the lab is
-    reachable but misconfigured, which is a failure the operator must see rather
-    than a skipped suite. Anything else is an absent lab and skips.
+    A completed handshake runs the suite. A notification proves reachability
+    and requires the operator to check the lab profile. Silence skips the suite.
     """
     types = {
         record.evidence_type for record in evidence if record.evidence_type.startswith(_MODE_PREFIX)
@@ -58,7 +57,7 @@ def evaluate_lab(evidence: Iterable[Evidence], *, status: str, target: str) -> L
         return LabVerdict(
             LabOutcome.FAIL,
             f"IKE responder at {target} answered but no mode completed a handshake "
-            f"(scan status {status}); the lab is reachable and misconfigured",
+            f"(scan status {status}). The lab is reachable. Check the test profile.",
         )
     return LabVerdict(
         LabOutcome.SKIP,

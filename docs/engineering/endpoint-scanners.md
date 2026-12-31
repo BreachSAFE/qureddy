@@ -130,9 +130,11 @@ shows how the best exchange and the weakest fallback affect the grade.
 [`IKEScanner`](../../src/qureddy/scanners/ike/scanner.py) calls
 [`IkeScanAdapter`](../../src/qureddy/scanners/ike/adapter.py) for IKEv1 Main,
 IKEv1 Aggressive and IKEv2. With `--nat-t`, each mode tries UDP 4500 first.
-A response skips that mode's fallback to a different target port. Responder
-observations alone cannot establish an authenticated tunnel. Confirmed
-IKEv1 support scores 300 (F) for protocol exposure.
+A reply skips that mode's fallback to a different target port.
+The [IKE scorer](../../src/qureddy/core/protocol_score.py) uses the
+`ike.exposure` bands in the [registry](../../src/qureddy/data/registry.json).
+One factor cites the observation behind the lowest applicable
+[exposure grade](../reports/quscore-methods.md#7-ike-exposure).
 Compare [SSH offers with IKE replies](../masterclasses/architecture.md#ssh-offers-and-ike-replies)
 or [trace three rejections to one finding](../masterclasses/ike.md#2-reconstruct-a-rejection).
 

@@ -74,6 +74,8 @@ class ProbeResult(BaseModel):
     return_code: int
     stdout_sha256: str
     stderr_sha256: str
+    # Sender alternatives from this Main Mode attempt, when independently recorded.
+    ike_main_offers: tuple[str, ...] = Field(default=(), exclude_if=lambda offers: not offers)
     parser_input: str = Field(default="", exclude=True, repr=False)
     stdout_excerpt: str = ""
     stderr_excerpt: str = ""
