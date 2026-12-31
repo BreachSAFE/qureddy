@@ -1,0 +1,418 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1024" viewBox="0 0 1200 1024" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Why DNSSEC can stay unresolved</title>
+<desc id="desc">Unbound validates DNS answers. QuReddy records a trust decision per question and passes the results to the HTML and PDF renderer. In this example, the mail route and four other replies are secure. The DMARC TXT answer says p=reject but its origin remains indeterminate. The policy earns full publication credit while the DNSSEC control stays unresolved.</desc>
+<defs>
+<linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
+<stop stop-color="#3e5060"/>
+<stop offset=".52" stop-color="#31404f"/>
+<stop offset="1" stop-color="#25313d"/>
+</linearGradient>
+<linearGradient id="l" x2="0" y2="1">
+<stop stop-color="#24313e"/>
+<stop offset="1" stop-color="#17202a"/>
+</linearGradient>
+<linearGradient id="r" x2="0" y2="1">
+<stop stop-color="#1c2631"/>
+<stop offset="1" stop-color="#10161e"/>
+</linearGradient>
+<radialGradient id="glow">
+<stop stop-color="#78dacc" stop-opacity="0.26"/>
+<stop offset="1" stop-color="#78dacc" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="vign">
+<stop stop-color="#162531" stop-opacity="0.64"/>
+<stop offset="1" stop-color="#162531" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="shade">
+<stop stop-color="#000000" stop-opacity="0.92"/>
+<stop offset="1" stop-color="#000000" stop-opacity="0"/>
+</radialGradient>
+<pattern id="grid" width="104" height="60" patternUnits="userSpaceOnUse">
+<path d="M0 0 104 60M0 60 104 0" stroke="#647787" stroke-opacity=".115" stroke-width="1"/>
+<circle cx="52" cy="30" r="1.45" fill="#546b79" fill-opacity=".24"/>
+</pattern>
+<radialGradient id="fade">
+<stop stop-color="#fff"/>
+<stop offset=".7" stop-color="#fff" stop-opacity=".72"/>
+<stop offset="1" stop-color="#fff" stop-opacity="0"/>
+</radialGradient>
+<mask id="gridMask">
+<rect width="1200" height="1024" fill="url(#fade)"/>
+</mask>
+<g id="dns">
+<ellipse cx="0" cy="10" rx="163.84" ry="87.04" fill="url(#shade)" stroke="none" stroke-width="1"/>
+<g transform="translate(6 9)">
+<path d="M0,-66.5L115.18,0L0,66.5L-115.18,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<path d="M-103.92,-8L0,52L0,60L-103.92,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,52L103.92,-8L103.92,0L0,60Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-68L103.92,-8L0,52L-103.92,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-110.85,-17L0,47L0,56L-110.85,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,47L110.85,-17L110.85,-8L0,56Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-81L110.85,-17L0,47L-110.85,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-105.66,-20L0,41L0,44L-105.66,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,41L105.66,-20L105.66,-17L0,44Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,-81L105.66,-20L0,41L-105.66,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16"/>
+<path d="M-110.85,-29L0,35L0,44L-110.85,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,35L110.85,-29L110.85,-20L0,44Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-93L110.85,-29L0,35L-110.85,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M0,-88L102.19,-29L0,30L-102.19,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -29)">
+<ellipse cx="-54" cy="54" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-54" cy="54" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-55,54L-53,54" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="54" cy="54" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="54" cy="54" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M53,54L55,54" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="-54" cy="-54" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-54" cy="-54" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-55,-54L-53,-54" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="54" cy="-54" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="54" cy="-54" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M53,-54L55,-54" fill="none" stroke="#111b22" stroke-width="1.2"/>
+</g>
+<ellipse cx="0" cy="-105" rx="135" ry="124" fill="url(#glow)" stroke="none" stroke-width="1"/>
+<g transform="translate(0 -113)">
+<g transform="rotate(13)">
+<ellipse cx="0" cy="0" rx="62" ry="62" fill="#10252b" stroke="#78dacc" stroke-width="2.2"/>
+<ellipse cx="0" cy="0" rx="37" ry="62" fill="none" stroke="#78dacc" stroke-width="1.6"/>
+<ellipse cx="0" cy="0" rx="12" ry="62" fill="none" stroke="#78dacc" stroke-width="1.3"/>
+<ellipse cx="0" cy="-29" rx="54" ry="10" fill="none" stroke="#78dacc" stroke-width="1.45"/>
+<ellipse cx="0" cy="0" rx="62" ry="12" fill="none" stroke="#78dacc" stroke-width="1.45"/>
+<ellipse cx="0" cy="29" rx="54" ry="10" fill="none" stroke="#78dacc" stroke-width="1.45"/>
+<g transform="rotate(-22)">
+<ellipse cx="0" cy="0" rx="95" ry="21" fill="none" stroke="#638a94" stroke-width="2"/>
+<ellipse cx="90" cy="-7" rx="4" ry="4" fill="#78dacc" stroke="none" stroke-width="0"/>
+<ellipse cx="-72" cy="13" rx="4" ry="4" fill="#78dacc" stroke="none" stroke-width="0"/>
+</g>
+</g>
+</g>
+<ellipse cx="0" cy="-39" rx="41" ry="19" fill="none" stroke="#78dacc" stroke-width="2" opacity="0.65"/>
+</g>
+<!-- The resolver and collector share the server chassis from dns-evidence-flow.svg. -->
+<g id="server">
+<ellipse cx="0" cy="10" rx="235.52" ry="125.12" fill="url(#shade)" stroke="none" stroke-width="1"/>
+<g transform="translate(6 9)">
+<path d="M0,-94.5L163.68,0L0,94.5L-163.68,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<ellipse cx="0" cy="-48" rx="222" ry="141" fill="url(#glow)" stroke="none" stroke-width="1"/>
+<path d="M-156.75,-8L0,82.5L0,90.5L-156.75,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,82.5L156.75,-8L156.75,0L0,90.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-98.5L156.75,-8L0,82.5L-156.75,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-163.68,-17L0,77.5L0,86.5L-163.68,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,77.5L163.68,-17L163.68,-8L0,86.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-111.5L163.68,-17L0,77.5L-163.68,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-158.48,-20L0,71.5L0,74.5L-158.48,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,71.5L158.48,-20L158.48,-17L0,74.5Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,-111.5L158.48,-20L0,71.5L-158.48,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16"/>
+<path d="M-163.68,-29L0,65.5L0,74.5L-163.68,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,65.5L163.68,-29L163.68,-20L0,74.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-123.5L163.68,-29L0,65.5L-163.68,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M0,-118.5L155.02,-29L0,60.5L-155.02,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -29)">
+<ellipse cx="-84.5" cy="84.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-84.5" cy="84.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-85.5,84.5L-83.5,84.5" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="84.5" cy="84.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="84.5" cy="84.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M83.5,84.5L85.5,84.5" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="-84.5" cy="-84.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-84.5" cy="-84.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-85.5,-84.5L-83.5,-84.5" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="84.5" cy="-84.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="84.5" cy="-84.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M83.5,-84.5L85.5,-84.5" fill="none" stroke="#111b22" stroke-width="1.2"/>
+</g>
+<path d="M-152.42,-36L0,52L0,58L-152.42,-30Z" fill="#0d141d" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,52L152.42,-36L152.42,-30L0,58Z" fill="#0c141c" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-124L152.42,-36L0,52L-152.42,-36Z" fill="#1f2b33" stroke="#435565" stroke-width="1.16"/>
+<path d="M-159.35,-66L0,26L0,56L-159.35,-36Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,26L159.35,-66L159.35,-36L0,56Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-158L159.35,-66L0,26L-159.35,-66Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<g transform="matrix(.866 .5 0 1 -159.35,-66)">
+<rect x="8" y="9" width="53" height="10.8" rx="6" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.1"/>
+<rect x="10.4" y="11.3" width="48.2" height="6.2" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
+<rect x="12" y="13" width="45" height="2.8" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="85" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7"/>
+<rect x="99" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7"/>
+<rect x="113" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7"/>
+<rect x="127" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7"/>
+<rect x="141" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7"/>
+<rect x="155" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7"/>
+</g>
+<g transform="matrix(.866 -.5 0 1 0,26)">
+<rect x="12" y="7" width="150" height="2.35" rx="0.9" fill="#0b1219" stroke="none" stroke-width="1"/>
+<rect x="12" y="13" width="150" height="2.35" rx="0.9" fill="#0b1219" stroke="none" stroke-width="1"/>
+<rect x="12" y="19" width="150" height="2.35" rx="0.9" fill="#0b1219" stroke="none" stroke-width="1"/>
+</g>
+<path d="M-152.42,-72L0,16L0,22L-152.42,-66Z" fill="#0d141d" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,16L152.42,-72L152.42,-66L0,22Z" fill="#0c141c" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-160L152.42,-72L0,16L-152.42,-72Z" fill="#1f2b33" stroke="#435565" stroke-width="1.16"/>
+<path d="M-159.35,-102L0,-10L0,20L-159.35,-72Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-10L159.35,-102L159.35,-72L0,20Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-194L159.35,-102L0,-10L-159.35,-102Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<g transform="matrix(.866 .5 0 1 -159.35,-102)">
+<rect x="8" y="9" width="53" height="10.8" rx="6" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.1"/>
+<rect x="10.4" y="11.3" width="48.2" height="6.2" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
+<rect x="12" y="13" width="45" height="2.8" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="85" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7"/>
+<rect x="99" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7"/>
+<rect x="113" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7"/>
+<rect x="127" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7"/>
+<rect x="141" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7"/>
+<rect x="155" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7"/>
+</g>
+<g transform="matrix(.866 -.5 0 1 0,-10)">
+<rect x="12" y="7" width="150" height="2.35" rx="0.9" fill="#0b1219" stroke="none" stroke-width="1"/>
+<rect x="12" y="13" width="150" height="2.35" rx="0.9" fill="#0b1219" stroke="none" stroke-width="1"/>
+<rect x="12" y="19" width="150" height="2.35" rx="0.9" fill="#0b1219" stroke="none" stroke-width="1"/>
+</g>
+<path d="M-154.15,-106L0,-17L0,-13L-154.15,-102Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,-17L154.15,-106L154.15,-102L0,-13Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,-195L154.15,-106L0,-17L-154.15,-106Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16"/>
+<path d="M-164.54,-117L0,-22L0,-11L-164.54,-106Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-22L164.54,-117L164.54,-106L0,-11Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-212L164.54,-117L0,-22L-164.54,-117Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M0,-206L154.15,-117L0,-28L-154.15,-117Z" fill="#202f3a" stroke="#536675" stroke-width="1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -117)">
+<g transform="rotate(0)">
+<ellipse cx="-79" cy="-79" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-79" cy="-79" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-80,-79L-78,-79" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<path d="M-48 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M-37 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M-26 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M-15 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M-4 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M7 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M18 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M29 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M40 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M51 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+</g>
+<g transform="rotate(90)">
+<ellipse cx="-79" cy="-79" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-79" cy="-79" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-80,-79L-78,-79" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<path d="M-48 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M-37 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M-26 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M-15 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M-4 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M7 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M18 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M29 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M40 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M51 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+</g>
+<g transform="rotate(180)">
+<ellipse cx="-79" cy="-79" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-79" cy="-79" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-80,-79L-78,-79" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<path d="M-48 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M-37 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M-26 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M-15 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M-4 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M7 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M18 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M29 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M40 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M51 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+</g>
+<g transform="rotate(270)">
+<ellipse cx="-79" cy="-79" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-79" cy="-79" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-80,-79L-78,-79" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<path d="M-48 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M-37 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M-26 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M-15 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M-4 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M7 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M18 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M29 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M40 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+<path d="M51 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5"/>
+</g>
+</g>
+<path d="M-104.79,-125L0,-64.5L0,-56.5L-104.79,-117Z" fill="#283641" stroke="#45616c" stroke-width="1.08"/>
+<path d="M0,-64.5L104.79,-125L104.79,-117L0,-56.5Z" fill="#0e161c" stroke="#45616c" stroke-width="1.08"/>
+<path d="M0,-185.5L104.79,-125L0,-64.5L-104.79,-125Z" fill="#13232b" stroke="#45616c" stroke-width="1.16"/>
+<path d="M0,-181.5L97.86,-125L0,-68.5L-97.86,-125Z" fill="#10242b" stroke="#78dacc" stroke-width="2.2"/>
+<path d="M0,-174.5L85.74,-125L0,-75.5L-85.74,-125Z" fill="#163439" stroke="#316765" stroke-width="1.4"/>
+<ellipse cx="0" cy="-125" rx="134" ry="81" fill="url(#glow)" stroke="none" stroke-width="1"/>
+</g><g id="core"><use href="#server"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -125)">
+<g transform="rotate(-45) scale(.85)">
+<path d="M-37,-17L-26,-27L-13,-33L-9,-54L3,-60L12,-54L10,-33L27,-25L38,-9L33,7L34,16L13,45L12,13L23,5L26,-4L7,6L3,15L-1,14L-6,5L-26,-4L-24,4L-14,12L-13,45L-33,19L-32,10L-39,-4Z" fill="#78dacc" stroke="none" stroke-width="1"/>
+<path d="M-36 -10L0 -27L35 -10L0 -17Z" fill="#122d35" stroke="none" stroke-width="1"/>
+<path d="M-35 -14L-13 -34L-8 -54L0 -58V-29Z" fill="#c1fff1" stroke="none" stroke-width="1"/>
+<path d="M0 -14V12L6 5L24 -4Z" fill="#43988b" stroke="none" stroke-width="1"/>
+</g>
+</g>
+</g>
+<g id="resolver"><use href="#server"/>
+<g transform="matrix(1 0 0 .6 0 -125)" fill="none" stroke="#78dacc" stroke-width="6"><circle r="31" cx="-6" cy="-6"/><path d="M16 16L42 42" stroke-width="11"/></g></g>
+<g id="report">
+<ellipse cx="0" cy="10" rx="161.28" ry="85.68" fill="url(#shade)" stroke="none" stroke-width="1"/>
+<g transform="translate(6 9)">
+<path d="M0,-65.5L113.45,0L0,65.5L-113.45,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<path d="M-102.19,-8L0,51L0,59L-102.19,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,51L102.19,-8L102.19,0L0,59Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-67L102.19,-8L0,51L-102.19,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-109.12,-17L0,46L0,55L-109.12,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,46L109.12,-17L109.12,-8L0,55Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-80L109.12,-17L0,46L-109.12,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-103.92,-20L0,40L0,43L-103.92,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,40L103.92,-20L103.92,-17L0,43Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,-80L103.92,-20L0,40L-103.92,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16"/>
+<path d="M-109.12,-29L0,34L0,43L-109.12,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,34L109.12,-29L109.12,-20L0,43Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-92L109.12,-29L0,34L-109.12,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M0,-87L100.46,-29L0,29L-100.46,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -29)">
+<ellipse cx="-53" cy="53" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-53" cy="53" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-54,53L-52,53" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="53" cy="53" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="53" cy="53" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M52,53L54,53" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="-53" cy="-53" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-53" cy="-53" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-54,-53L-52,-53" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="53" cy="-53" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="53" cy="-53" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M52,-53L54,-53" fill="none" stroke="#111b22" stroke-width="1.2"/>
+</g>
+<g transform="matrix(.94 .37 0 1 -62 -224)">
+<path d="M0 0H96L132 36V166H0Z" fill="#263747" stroke="#8193a5" stroke-width="2"/>
+<path d="M96 0V36H132" fill="#405769" stroke="#99aaba" stroke-width="1.7"/>
+<rect x="12" y="13" width="59" height="5" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
+<path d="M15 40H72M15 55H55" stroke="#9fb6c6" stroke-width="5"/>
+<path d="M15 80H115M15 119H115" stroke="#607b90" stroke-width="2"/>
+<path d="M15 99H57M15 139H57" stroke="#c4d2df" stroke-width="5"/>
+<path d="M84 99H114" stroke="#78dacc" stroke-width="7"/>
+<path d="M84 139H114" stroke="#ffbc60" stroke-width="7"/>
+</g>
+</g>
+<g id="link" fill="none">
+  <path d="M0 0H290" stroke="#04070a" stroke-width="19"/>
+  <path d="M0 0H290" stroke="#2f414d" stroke-width="14"/>
+  <path d="M0 0H290" stroke="#0a131a" stroke-width="11"/>
+  <path d="M0 0H290" stroke="#23333d" stroke-width="6"/>
+  <path d="M0 0H290" stroke="currentColor" stroke-width="9" stroke-dasharray="23 173" opacity=".2" class="packet"/>
+  <path d="M0 0H290" stroke="currentColor" stroke-width="3.5" stroke-dasharray="23 173" class="packet"/>
+  <path d="M135 -8l8 8-8 8m11-16 8 8-8 8" stroke="#0b1016" stroke-width="10"/>
+  <path d="M135 -8l8 8-8 8m11-16 8 8-8 8" stroke="currentColor" stroke-width="3.6"/>
+</g>
+<g id="secure" stroke="#78dacc">
+  <circle r="24" fill="#78dacc" opacity=".09" stroke="none"/>
+  <circle r="16" fill="#122d2f" stroke-width="2.5"/>
+  <path d="M-7 0l5 5L8-5" fill="none" stroke-width="3.5"/>
+</g>
+<g id="open" stroke="#ffbc60">
+  <circle r="26" fill="#ffbc60" opacity=".1" stroke="none"/>
+  <circle r="16" fill="#34291c" stroke-width="2.5"/>
+  <path d="M0-8V0L6 4" fill="none" stroke-width="3"/>
+</g>
+<g id="bar">
+  <path d="M0 -9V9" stroke="#19383d" stroke-width="13"/>
+  <path d="M0 -9V9" stroke="#78dacc" stroke-width="5"/>
+</g>
+</defs>
+<style>
+  text {font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill:#edf4fb}
+  .mono {font-family:"JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace; font-size:20px; font-weight:700}
+  .heading {font-size:28px; font-weight:700}
+  .copy {font-size:23px; fill:#c4d2df}
+  .rule {fill:none; stroke:#354654; stroke-width:1.6}
+  .muted {fill:#9baec0}
+  .verified {fill:#78dacc}
+  .pending {fill:#ffbc60}
+  @media (prefers-reduced-motion: no-preference) {
+    .packet {animation: flow 3.2s linear infinite}
+  }
+  @keyframes flow {to {stroke-dashoffset:-196}}
+</style>
+<rect width="1200" height="1024" rx="20" fill="#0b1016"/>
+<ellipse cx="600" cy="456" rx="835" ry="688" fill="url(#vign)"/>
+<rect width="1200" height="1024" rx="20" fill="url(#grid)" mask="url(#gridMask)"/>
+<text x="40" y="43" class="mono verified">BREACHSAFE / QUREDDY / DNS</text>
+<text x="1160" y="43" class="mono muted" text-anchor="end">REPORT ARCHITECTURE</text>
+<text x="38" y="97" font-size="42" font-weight="700">Why DNSSEC can stay unresolved</text>
+<path d="M38 123H1162M38 193H1162M38 515H1162M38 585H1162M38 753H1162M38 944H1162" class="rule"/>
+<use href="#bar" x="42" y="158"/>
+<text x="64" y="166" class="mono verified">Follow a DNS answer</text>
+<text x="1159" y="166" text-anchor="end" class="mono muted">RECURSIVE MODE</text>
+<g text-anchor="middle">
+  <text x="166" y="236" class="mono verified">01 / REPLY</text>
+  <text x="456" y="236" class="mono verified">02 / VALIDATE</text>
+  <text x="746" y="236" class="mono verified">03 / ASSESS</text>
+  <text x="1036" y="236" class="mono verified">04 / RENDER</text>
+  <g font-size="19" font-weight="700">
+    <text x="311" y="306" style="fill:#acd3fa">UDP / TCP</text>
+    <text x="601" y="306" class="verified">DNS over TLS</text>
+    <text x="891" y="306" style="fill:#bcabff">CBOM</text>
+  </g>
+  <use href="#link" x="166" y="342" color="#acd3fa"/>
+  <use href="#link" x="456" y="342" color="#78dacc"/>
+  <use href="#link" x="746" y="342" color="#bcabff"/>
+  <use href="#dns" transform="translate(166 363) scale(.63)"/>
+  <use href="#resolver" transform="translate(456 351) scale(.44)"/>
+  <use href="#core" transform="translate(746 351) scale(.44)"/>
+  <use href="#report" transform="translate(1036 368) scale(.54)"/>
+  <text x="166" y="441" class="heading">DNS servers</text>
+  <text x="456" y="441" class="heading">Unbound</text>
+  <text x="746" y="441" class="heading">QuReddy</text>
+  <text x="1036" y="441" class="heading">HTML and PDF</text>
+  <text x="166" y="478" class="copy">Return DNS records</text>
+  <text x="456" y="478" class="copy">Checks the chain</text>
+  <text x="746" y="478" class="copy">Scores the controls</text>
+  <text x="1036" y="478" class="copy">Show the evidence</text>
+</g>
+<use href="#bar" x="42" y="550"/>
+<text x="64" y="558" class="mono verified">Six questions feed the DNSSEC control</text>
+<text x="1159" y="558" text-anchor="end" class="mono muted">ILLUSTRATIVE SCAN</text>
+<g text-anchor="middle">
+  <path d="M132 627H1068" stroke="#344e59" stroke-width="3"/>
+  <use href="#secure" x="132" y="627"/>
+  <use href="#secure" x="319" y="627"/>
+  <use href="#open" x="506" y="627"/>
+  <use href="#secure" x="693" y="627"/>
+  <use href="#secure" x="880" y="627"/>
+  <use href="#secure" x="1068" y="627"/>
+  <g font-weight="700" font-size="25">
+    <text x="132" y="683">MX</text>
+    <text x="319" y="683">SPF</text>
+    <text x="506" y="683">DMARC</text>
+    <text x="693" y="683">MTA-STS</text>
+    <text x="880" y="683">TLS-RPT</text>
+    <text x="1068" y="683">CAA</text>
+  </g>
+  <g font-size="22" font-weight="600">
+    <text x="132" y="719" class="verified">Secure</text>
+    <text x="319" y="719" class="verified">Secure</text>
+    <text x="506" y="719" class="pending">Indeterminate</text>
+    <text x="693" y="719" class="verified">Secure</text>
+    <text x="880" y="719" class="verified">Secure</text>
+    <text x="1068" y="719" class="verified">Secure</text>
+  </g>
+</g>
+<path d="M600 782V915" class="rule"/>
+<text x="42" y="800" class="mono verified">DMARC POLICY</text>
+<text x="42" y="845" class="heading">Full credit</text>
+<text x="42" y="882" class="copy">The TXT record specifies p=reject.</text>
+<text x="42" y="913" class="copy">That policy earns 150 publication units.</text>
+<text x="638" y="800" class="mono pending">DNSSEC CONTROL</text>
+<text x="638" y="845" class="heading">Unresolved</text>
+<text x="638" y="882" class="copy">Five replies are secure. The resolver</text>
+<text x="638" y="913" class="copy">could not verify the DMARC reply.</text>
+<text x="42" y="992" class="mono verified">NEXT CHECK</text>
+<text x="222" y="992" class="copy">Verify the DMARC record and any alias target with the same resolver.</text>
+</svg>

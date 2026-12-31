@@ -59,10 +59,12 @@ def test_provisional_reason_and_advice_stay_separate(tmp_path: Path, state: str)
     assert scan.summary.interpretation
     action = scan.summary.interpretation.recommended_action
     assert props["qureddy:scan.recommended_action"] == action
-    header = (
-        f"QuReddy Report v{scan.scan.scanner_version} TARGET {scan.target.locator} "
-        f"QUSCORE™ 525 Policy · Provisional {reason} READINESS unknown NIST INVENTORY Unreported"
-    )
+    html = StringIO()
+    render_html(scan, html)
+    header = " ".join(visible_html_text(html.getvalue()).split())
+    assert "QUSCORE™ 525 Policy · Provisional" in header
+    assert reason in header
+    assert action in header
     validate_report_header(scan, header)
     for replacement in ("Ungraded", "526", "525 D", ""):
         with pytest.raises(RuntimeError):

@@ -228,7 +228,6 @@ class TestOccurrenceProvenanceGrammar:
         assert len(occurrences) == 1
 
     def test_certificate_evidence_reaches_certificate_and_related_algorithms(self) -> None:
-        base = _build_result()
         certificate = CertificateDetails(
             subject="CN=example.com",
             issuer="CN=issuer",
@@ -250,7 +249,7 @@ class TestOccurrenceProvenanceGrammar:
             algorithm=certificate.signature_algorithm,
             certificate=certificate,
         )
-        payload = _render(base.model_copy(update={"evidence": (evidence,)}))
+        payload = _render(_build_result(evidence))
         components = {item["bom-ref"]: item for item in payload["components"]}
         for ref in (
             "crypto/certificate/leaf",

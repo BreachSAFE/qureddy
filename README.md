@@ -416,7 +416,7 @@ The [delivery assessment](docs/reports/quscore-methods.md#4-email) covers one SM
 using `X25519MLKEM768`. The saved receipt lacks a peer certificate check,
 so QuReddy marks the result `limited`.
 
-[Email security masterclass](docs/masterclasses/email-security.md) · [DNS evidence](docs/concepts/dns-evidence.md)
+[DNS security masterclass](docs/masterclasses/dns-security.md) · [Email security masterclass](docs/masterclasses/email-security.md) · [DNS evidence](docs/concepts/dns-evidence.md)
 
 ### 3.5 Directories and container images
 

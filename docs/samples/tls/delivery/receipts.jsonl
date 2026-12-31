@@ -1,0 +1,10 @@
+{"request": "full", "role": "origin", "source": 35132, "destination": 35477, "protocol": "TLSv1.3", "group": "MLKEM1024", "cipher": "TLS_AES_256_GCM_SHA384", "resumed": false, "status": 204}
+{"request": "full", "role": "gateway-out", "source": 35132, "destination": 35477, "protocol": "TLSv1.3", "group": "MLKEM1024", "cipher": "TLS_AES_256_GCM_SHA384", "resumed": false, "status": 204}
+{"request": "full", "role": "gateway-in", "source": 34858, "destination": 38545, "protocol": "TLSv1.3", "group": "X25519MLKEM768", "cipher": "TLS_AES_256_GCM_SHA384", "resumed": false, "status": 204}
+{"request": "full", "role": "client", "source": 34858, "destination": 38545, "protocol": "TLSv1.3", "group": "X25519MLKEM768", "cipher": "TLS_AES_256_GCM_SHA384", "resumed": false, "status": 204}
+{"request": "resume", "role": "origin", "source": 35142, "destination": 35477, "protocol": "TLSv1.3", "group": "MLKEM1024", "cipher": "TLS_AES_256_GCM_SHA384", "resumed": false, "status": 204}
+{"request": "resume", "role": "gateway-out", "source": 35142, "destination": 35477, "protocol": "TLSv1.3", "group": "MLKEM1024", "cipher": "TLS_AES_256_GCM_SHA384", "resumed": false, "status": 204}
+{"request": "resume", "role": "gateway-in", "source": 34868, "destination": 38545, "protocol": "TLSv1.3", "group": "X25519MLKEM768", "cipher": "TLS_AES_256_GCM_SHA384", "resumed": true, "status": 204}
+{"request": "resume", "role": "client", "source": 34868, "destination": 38545, "protocol": "TLSv1.3", "group": "X25519MLKEM768", "cipher": "TLS_AES_256_GCM_SHA384", "resumed": true, "status": 204}
+{"request": "upstream-name", "role": "gateway-in", "source": 34894, "destination": 38545, "protocol": "TLSv1.3", "group": "X25519MLKEM768", "cipher": "TLS_AES_256_GCM_SHA384", "resumed": false, "status": 502}
+{"request": "upstream-name", "role": "client", "source": 34894, "destination": 38545, "protocol": "TLSv1.3", "group": "X25519MLKEM768", "cipher": "TLS_AES_256_GCM_SHA384", "resumed": false, "status": 502}

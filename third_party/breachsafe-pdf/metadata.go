@@ -13,13 +13,14 @@ import (
 
 // DNSObservation is the public subset of a redacted DNS evidence property.
 type DNSObservation struct {
-	Name   string `json:"name"`
-	RRType string `json:"rrtype"`
-	Status string `json:"status"`
-	DNSSEC string `json:"dnssec"`
+	Reference string `json:"-"`
+	Name      string `json:"name"`
+	RRType    string `json:"rrtype"`
+	Status    string `json:"status"`
+	DNSSEC    string `json:"dnssec"`
 }
 
-func (rd *ReportData) addDNSObservation(value string) error {
+func (rd *ReportData) addDNSObservation(name, value string) error {
 	var row DNSObservation
 	if err := json.Unmarshal([]byte(value), &row); err != nil {
 		return fmt.Errorf("invalid DNS observation: %w", err)
@@ -27,6 +28,7 @@ func (rd *ReportData) addDNSObservation(value string) error {
 	if row.Name == "" || row.RRType == "" || row.Status == "" || row.DNSSEC == "" {
 		return fmt.Errorf("incomplete DNS observation")
 	}
+	row.Reference = strings.TrimSuffix(strings.TrimPrefix(name, "qureddy:dns."), ".dns")
 	rd.DNSObservations = append(rd.DNSObservations, row)
 	return nil
 }
@@ -101,7 +103,7 @@ func (rd *ReportData) readMetadata(meta CBOMMetadata) (map[string]string, error)
 	for _, p := range meta.Properties {
 		switch {
 		case strings.HasPrefix(p.Name, "qureddy:dns.evidence/") && strings.HasSuffix(p.Name, ".dns"):
-			if err := rd.addDNSObservation(p.Value); err != nil {
+			if err := rd.addDNSObservation(p.Name, p.Value); err != nil {
 				return nil, err
 			}
 		case p.Name == "qureddy:scan.coverage":
@@ -125,7 +127,7 @@ func (rd *ReportData) readMetadata(meta CBOMMetadata) (map[string]string, error)
 }
 
 func duplicateDetail(p Property, prev string) bool {
-	if p.Name == dnsPolicyKey || p.Name == signatureKey || p.Name == "qureddy:scan.tls_groups" {
+	if p.Name == dnsPolicyKey || p.Name == dnsReportKey || p.Name == signatureKey || p.Name == "qureddy:scan.tls_groups" {
 		return true
 	}
 	return prev != p.Value && singleton(p.Name)

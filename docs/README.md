@@ -40,7 +40,7 @@ inside an image. [QuScore](reports/quscore.md) explains which results earn a gra
 
 | Target | Command | What to check |
 | --- | --- | --- |
-| [TLS and STARTTLS](scans/tls.md) | [`scan tls`](reference/cli/tls.md) | Negotiated group, accepted cipher suites, certificate chain and [server name](scans/tls-sni.md) |
+| [TLS and STARTTLS](scans/tls.md) | [`scan tls`](reference/cli/tls.md) | Negotiated group, accepted cipher suites, certificate chain and [server name](scans/tls-sni.md). [Trace a request through a gateway](masterclasses/tls-policy-lab.md) |
 | [SSH and SFTP](scans/ssh.md) | [`scan ssh`](reference/cli/ssh.md) | Key exchange, host keys, ciphers and MACs offered before login |
 | [IKE gateway](scans/ike.md) | [`scan ike`](reference/cli/ike.md) | [IKE exposure](reports/quscore-methods.md#7-ike-exposure), rejected proposals and weak transforms |
 | [Mail domain](scans/dns.md) | [`scan dns`](reference/cli/dns.md) | [Published controls](concepts/dns-evidence.md), [DNSSEC](concepts/dnssec.md) and [SMTP DANE](concepts/smtp-dane.md) |

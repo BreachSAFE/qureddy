@@ -286,7 +286,7 @@ Expect exit `0` and two files under `delivery-check`. Open `scan.rich.txt`
 and look for **725 (B) · Email delivery** and **TLS peer check · unknown**.
 In `scan.json`, `scan.status` is `completed` and `summary.quscore.status`
 is `limited`. The receipt records an encrypted connection but lacks the
-peer certificate check. [Compare the saved reports](../reports/html-and-pdf.md#1-open-a-saved-report)
+peer certificate check. [Trace the delivery evidence](../reports/trace-a-finding.md#resolve-a-delivery-observation)
 or [verify the original message](../masterclasses/email-security.md#2-verify-a-message-and-change-one-line).
 
 If the import fails, check that you saved the JSON file itself, then

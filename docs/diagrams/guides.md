@@ -58,12 +58,16 @@ follows a connection from the carrier network to the origin.
 | TLS security | Diagram | Analysis |
 | --- | --- | --- |
 | Passive collection | [Harvest now, decrypt later](../images/harvest-now-decrypt-later.svg) | [Nation-state collection](../masterclasses/tls-security.md#1-nation-state-collection-and-the-exposure-window) |
-| Quantum exposure | [From years to months](masterclasses/tls-exposure-window.svg) | [The December 2026 migration decisions](../masterclasses/tls-security.md#why-the-migration-moved-from-years-to-months) |
+| Quantum exposure | [From years to months](masterclasses/tls-exposure-window.svg) | [The December 2026 migration decisions](../masterclasses/tls-security.md#why-two-ai-labs-moved-their-migration-targets-forward) |
 | Security history | [SSL, TLS and trust · 1995–2026](masterclasses/tls-failure-history.svg) | [Chronology](../masterclasses/tls-security.md#22-a-chronology-of-ssl-tls-and-trust-failures) · [Client behavior](../masterclasses/tls-security.md#24-shared-keys-and-client-behavior) · [Certificates](../masterclasses/tls-security.md#25-certificate-trust-and-https-interception) · [Signed updates](../masterclasses/tls-security.md#26-signed-software-and-build-integrity) |
 | TLS termination | [Client, gateway and origin](masterclasses/tls-trust-boundaries.svg) | [Where TLS terminates](../masterclasses/tls-security.md#28-where-tls-terminates) |
 | Key establishment | [A. Hybrid handshake](masterclasses/tls-handshake.svg) | [How the two secrets protect a recording](../masterclasses/tls-security.md#a-hybrid-key-exchange-protects-the-recording) |
 | Threat model | [B. X25519 fallback under passive surveillance](masterclasses/tls-handshake-exposure.svg) | [The risk to recorded TLS traffic](../masterclasses/tls-security.md#4-when-tls-13-and-aes-256-are-insufficient-for-long-term-confidentiality) · [Companion analysis](../concepts/why-hybrid-pq.md#b-when-the-server-accepts-x25519-alone) |
+| Downgrade review | [Was the client downgraded?](masterclasses/tls-downgrade-review.svg) | [Match the client offer to approved policy](../masterclasses/tls-security.md#did-a-downgrade-occur) |
 | Classical fallback | [Hybrid and classical probes](reporting/tls-control-probes.svg) | [Cloudflare Research measurements](../masterclasses/tls-security.md#cloudflare-research-and-classical-fallback) |
+| Service identity | [Two signature roles in a saved session](masterclasses/tls-signature-evidence.svg) | [Client validation and server authentication](../masterclasses/tls-security.md#how-the-server-proved-its-identity) |
+| QuScore evidence | [Three scores behind AES-256-GCM](masterclasses/tls-report-scores.svg) | [Score basis and deductions](../masterclasses/tls-security.md#why-three-reports-show-the-same-cipher) |
+| Origin evidence | [Cache hit or missing origin group](masterclasses/tls-origin-evidence.svg) | [Request log interpretation](../masterclasses/tls-security.md#73-interpret-missing-origin-evidence) |
 | Group policy | [Three clients and two Azure Front Door policies](masterclasses/tls-group-policy.svg) | [Testing beyond X25519](../masterclasses/tls-security.md#a-rejected-x25519-connection-still-leaves-a-question) |
 | Migration | [Seven steps to verify a TLS migration](masterclasses/tls-migration-lifecycle.svg) | [Establishing assurance across the infrastructure](../masterclasses/tls-security.md#7-establishing-assurance-across-the-infrastructure) |
 
@@ -85,8 +89,10 @@ or open a specific piece of evidence.
 | Cloudflare | [Captured query and reply](masterclasses/dnssec-message.svg) | [Decode the wire bytes](../masterclasses/dns-security.md#decode-the-dns-messages) |
 | Cloudflare | [DS, DNSKEY and MX signatures](masterclasses/dnssec-signatures.svg) | [Match the keys](../masterclasses/dns-security.md#match-each-signature-to-a-key) |
 | DANE | [Published and live keys](masterclasses/dane-key-match.svg) | [Investigate a stale association](../masterclasses/dns-security.md#when-an-a-mail-route-fails-authentication) |
+| DANE | [Two keys during a TLSA rollover](masterclasses/tlsa-rollover.svg) | [Rotate a gateway key](../masterclasses/dns-security.md#rotate-a-gateway-key-without-delaying-mail) |
 | BadSSL | [Exact denial, Opt-Out and missing proof](masterclasses/dnssec-denial.svg) | [Follow the delegation](../masterclasses/dns-security.md#8-find-the-gap-in-the-badssl-mail-route) |
 | Quantum exposure | [Route signatures, gateway identity and session keys](masterclasses/dns-quantum-evidence.svg) | [What does an A+ mean for quantum security?](../masterclasses/dns-security.md#what-does-an-a-mean-for-quantum-security) |
+| DNSSEC | [One MX observation, two weaknesses](masterclasses/dnssec-findings.svg) | [Trace a weak signature to a CWE](../masterclasses/dns-security.md#trace-a-weak-signature-to-a-cwe) |
 | Incident review | [Which gateway took the message?](masterclasses/dns-gateway-cutover.svg) | [Resolve the bank’s Monday incident](../masterclasses/dns-security.md#resolve-the-banks-monday-incident) |
 
 | Illustration | Guide |
@@ -122,7 +128,7 @@ or open a specific piece of evidence.
 | [ServerHello byte comparison](explanation/tls-adversary-exposure.svg) | [Frames 7 and 31](../concepts/why-hybrid-pq.md#read-the-serverhello-bytes) |
 | [Protected record header](explanation/tls-record-boundary.svg) | [Where the visible handshake ends](../concepts/why-hybrid-pq.md#where-the-visible-handshake-ends) |
 | [Historical HTTPS interception measurements](explanation/tls-interception-cohorts.svg) | [How to establish the scope of exposure](../concepts/why-hybrid-pq.md#4-how-to-establish-the-scope-of-exposure) |
-| [Four handshakes and two listener policies](explanation/tls-policy-frames.svg) | [Inspect the capture with Wireshark](../concepts/why-hybrid-pq.md#5-measuring-hybrid-enforcement-with-qureddy) |
+| [Three completed handshakes and one refusal](explanation/tls-policy-frames.svg) | [QuReddy App Wire Trace](../masterclasses/tls-security.md#qureddy-app-wire-trace) · [Compare listener policies](../concepts/why-hybrid-pq.md#5-measuring-hybrid-enforcement-with-qureddy) |
 | [Origin preferences and handshake retries](explanation/tls-origin-rollout.svg) | [Continuous verification](../concepts/why-hybrid-pq.md#8-continuous-verification) |
 
 ## Reference

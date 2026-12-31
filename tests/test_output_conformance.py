@@ -55,8 +55,11 @@ def test_bundle_validator_accepts_canonical_projection_bundle(tmp_path: Path) ->
 
 def _write_suite_bundle(directory: Path) -> None:
     result = _build_result()
-    suite = result.evidence[0].model_copy(update={"evidence_type": "tls.ciphersuite"})
-    _write_bundle(directory, result.model_copy(update={"evidence": (suite,)}))
+    # Keep the negotiation cited by QuScore. The suite probe has its own evidence ID.
+    suite = result.evidence[0].model_copy(
+        update={"id": "suite-1", "evidence_type": "tls.ciphersuite"}
+    )
+    _write_bundle(directory, _build_result(*result.evidence, suite))
 
 
 def test_suite_row_is_counted_separately_from_findings(tmp_path: Path) -> None:
@@ -80,7 +83,8 @@ def test_suite_parity_is_checked_before_manifest(tmp_path: Path, mutation: str) 
         records.insert(1, records[1])
     else:
         canonical = json.loads((tmp_path / "scan.json").read_text())
-        assert records[1]["evidence_id"] == canonical["evidence"][0]["id"]
+        (suite,) = [e for e in canonical["evidence"] if e["evidence_type"] == "tls.ciphersuite"]
+        assert records[1]["evidence_id"] == suite["id"]
         records[1]["evidence_id"] = "orphan"
     path.write_text("".join(json.dumps(row) + "\n" for row in records))
     with pytest.raises(ValueError, match=r"TLS 1\.3 suite"):
@@ -103,7 +107,7 @@ def test_bundle_with_certificate_publishes_each_artifact_once(tmp_path: Path) ->
     (leaf,) = _rsa_certificates(self_signed=True)
     evidence = evidence_from_certificate(result.assets[0], leaf)
 
-    _write_bundle(tmp_path, result.model_copy(update={"evidence": (*result.evidence, evidence)}))
+    _write_bundle(tmp_path, _build_result(*result.evidence, evidence))
 
     manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
     names = [artifact["name"] for artifact in manifest["artifacts"]]

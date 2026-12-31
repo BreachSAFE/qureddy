@@ -1,0 +1,48 @@
+{
+  "domain": "qureddy.test",
+  "dns": [
+    {
+      "name": "qureddy.test",
+      "rrtype": "TXT",
+      "source": "fixture",
+      "observed_at": "2026-12-24T12:00:00Z",
+      "values": [
+        "v=spf1 ~all"
+      ]
+    },
+    {
+      "name": "_dmarc.qureddy.test",
+      "rrtype": "TXT",
+      "source": "fixture",
+      "observed_at": "2026-12-24T12:00:00Z",
+      "values": [
+        "v=DMARC1; p=reject"
+      ]
+    },
+    {
+      "name": "_mta-sts.qureddy.test",
+      "rrtype": "TXT",
+      "source": "fixture",
+      "observed_at": "2026-12-24T12:00:00Z",
+      "values": [
+        "v=STSv1; id=20261224"
+      ]
+    },
+    {
+      "name": "_smtp._tls.qureddy.test",
+      "rrtype": "TXT",
+      "source": "fixture",
+      "observed_at": "2026-12-24T12:00:00Z",
+      "values": [
+        "v=TLSRPTv1; rua=mailto:reports@qureddy.test"
+      ]
+    },
+    {
+      "name": "qureddy.test",
+      "rrtype": "CAA",
+      "source": "fixture",
+      "observed_at": "2026-12-24T12:00:00Z",
+      "status": "nodata"
+    }
+  ]
+}

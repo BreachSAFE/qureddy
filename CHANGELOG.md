@@ -161,6 +161,9 @@ flowchart TD
 
 ### Fixed
 
+- DNS reports separate controls assessed from credit earned and identify
+  unresolved checks and inapplicable DANE checks. The [DNSSEC guide](docs/concepts/dnssec.md#from-dns-query-to-pdf)
+  traces the report back to individual answers (#2102).
 - TLS JSON reloads directly into `ScanResult`. The renderer no longer adds
   the undeclared `tls13_ciphersuites` array. Rich and JSONL still report
   each suite from its recorded evidence (#2055).
