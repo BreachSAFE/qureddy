@@ -128,25 +128,15 @@ def test_rich4_full_projection_covers_optional_sections() -> None:
 
 
 def test_cli_dispatches_rich4_projection() -> None:
-    output = io.StringIO()
-    _render(_rich4_result(), OutputFormat.RICH4, 3, stream=output)
-    assert "QuReddy Rich4" in output.getvalue()
-
-
-@pytest.mark.parametrize(
-    ("output_format", "marker"),
-    [
-        (OutputFormat.RICH, "QuReddy Rich4"),
-        (OutputFormat.RICH4, "QuReddy Rich4"),
-    ],
-)
-def test_public_rich_names_select_the_intended_renderer(
-    output_format: OutputFormat, marker: str
-) -> None:
-    """The new Rich name and explicit previous-renderer escape hatch stay unambiguous."""
-    output = io.StringIO()
-    _render(_rich4_result(), output_format, 0, stream=output)
-    assert marker in output.getvalue()
+    result = _rich4_result()
+    for verbosity in (0, 3):
+        expected = io.StringIO()
+        render_rich4(result, expected, verbosity=verbosity)
+        assert "Assessment" in expected.getvalue()
+        for fmt in (OutputFormat.RICH, OutputFormat.RICH4):
+            output = io.StringIO()
+            _render(result, fmt, verbosity, stream=output)
+            assert output.getvalue() == expected.getvalue()
 
 
 def test_rich_compatibility_alias_warns_once(capsys: pytest.CaptureFixture[str]) -> None:

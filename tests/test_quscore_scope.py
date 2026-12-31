@@ -113,11 +113,12 @@ def test_unsupported_or_unavailable_observations_keep_score_absent(
 
 
 def test_observed_tls_connection_remains_scored() -> None:
-    """The existing negotiated TLS fixture still earns an endpoint score."""
+    """The existing negotiated TLS fixture identifies the measured TLS probe."""
     result = _build_result()
     assert isinstance(result.target, ScanTarget)
     summary = build_scan_summary(result.target, [], list(result.evidence), None, protocol="tls")
     assert isinstance(summary.quscore, QuScoreResult)
-    assert summary.quscore_metadata()["quscore_scope"] == "endpoint"
-    assert summary.quscore.model_dump()["scope"] == "endpoint"
-    assert summary.quscore.clean_legacy_bonus == 30
+    assert summary.quscore_metadata()["quscore_scope"] == "tls_probe"
+    assert summary.quscore.model_dump()["scope"] == "tls_probe"
+    assert summary.quscore.status == "provisional"
+    assert summary.quscore.rating is None

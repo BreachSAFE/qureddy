@@ -279,7 +279,7 @@ def test_cbom_emits_each_offline_certificate_with_role_and_serial() -> None:
         )
         for cert in (first, second)
     )
-    result = base.model_copy(update={"evidence": evidence, "findings": ()})
+    result = _build_result(*evidence).model_copy(update={"findings": ()})
 
     stream = io.StringIO()
     render_cbom(result, stream, reproducible=True)

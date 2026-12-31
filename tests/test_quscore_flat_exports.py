@@ -29,9 +29,9 @@ _FIXTURES = Path(__file__).parent / "fixtures/email"
 _SCORE_TAGS = ("quscore_method", "quscore_scope", "quscore_status")
 
 
-def _tls_control() -> ScanResult:
-    """Give the existing 850 control a real finding for the row-based importer."""
-    scan = _tls_scan()
+def _tls_control(signature: str = "ML-DSA-87") -> ScanResult:
+    """Classify the selected handshake for the row-based importer."""
+    scan = _tls_scan(signature=signature)
     assert isinstance(scan.target, ScanTarget)
     evidence = list(scan.evidence)
     findings = classify_evidence(scan.assets[0], evidence)
@@ -119,7 +119,7 @@ def _check_csv(scan: ScanResult, score: dict[str, str]) -> None:
 @pytest.mark.parametrize(
     ("protocol", "number", "rating", "method", "scope"),
     [
-        ("tls", "850", "A+", "quscore-v1", "endpoint"),
+        ("tls", "820", "A+", "quscore-tls-v2", "tls_probe"),
         ("ssh", "475", "D", "ssh-offers-v1", "offered"),
     ],
 )
@@ -129,7 +129,7 @@ def test_controls_retain_their_own_basis(
     scan = _tls_control() if protocol == "tls" else _run((CLASSICAL,), ("ssh-ed25519",))
     assert scan.findings
     score = _score_properties(scan)
-    assert score == {
+    expected = {
         "quscore": number,
         "quscore_rating": rating,
         "quscore_method": method,
@@ -139,18 +139,26 @@ def test_controls_retain_their_own_basis(
         "quscore_min": "300",
         "quscore_max": "850",
     }
+    if protocol == "tls":
+        expected.update(
+            quscore_raw="820",
+            quscore_fallback="Not determined",
+            quscore_fallback_status="unknown",
+            quscore_highlights="pq_kex,protocol,cipher",
+            quscore_issuer="ML-DSA-87",
+            quscore_protection="Post-quantum",
+            quscore_protocol="TLS 1.3",
+        )
+    assert score == expected
     _check_csv(scan, score)
 
 
 def test_limited_score_preserves_number_and_reason() -> None:
-    scan = _tls_control()
-    reason = "Only the saved measurements were available."
-    summary = scan.summary.model_copy(update={"quscore_reason": reason})
-    limited = scan.model_copy(update={"summary": summary})
+    limited = _tls_control(signature="ML-DSA-65")
     score = _score_properties(limited)
     assert score["quscore_status"] == "limited"
-    assert score["quscore_reason"] == reason
-    assert score["quscore"] == "850"
+    assert "ML-DSA-87" in score["quscore_reason"]
+    assert (score["quscore_raw"], score["quscore"], score["quscore_rating"]) == ("795", "749", "B+")
     _check_csv(limited, score)
 
 

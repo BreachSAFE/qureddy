@@ -127,8 +127,8 @@ class TestScanResultSerialization:
         reloaded = ScanResult.model_validate(json.loads(as_text))
         assert reloaded == result
 
-    def test_schema_version_is_v1(self) -> None:
-        assert _make_scan_result().schema_version == "qureddy.scan.v1"
+    def test_schema_version_is_v2(self) -> None:
+        assert _make_scan_result().schema_version == "qureddy.scan.v2"
 
 
 class TestEnumSerialization:
