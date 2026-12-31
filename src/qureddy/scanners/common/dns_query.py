@@ -23,7 +23,7 @@ from qureddy.core.dns import (
     ValidatorRecord,
 )
 from qureddy.core.dns_inventory import INVENTORY_QUESTIONS, InventoryQuestion
-from qureddy.scanners.common.dns_delegation import delegation_proof
+from qureddy.scanners.common.dns_delegation import delegation_proof, saved_parent_ds_proof
 from qureddy.scanners.common.dns_inventory import answer_inventory
 from qureddy.scanners.common.dns_validator import validator_answer, validator_reply
 
@@ -166,6 +166,13 @@ def _validator_record(name: str, kind: Question, local: LoopbackResolver) -> DNS
     prior_keys = len(local.dnskey_queries)
     verdict, delegation, span = _trust(response, local)
     status = _answer_status(response, rows)
+    if (
+        kind == "DS"
+        and status == "nodata"
+        and name == local.inventory_owner
+        and (proof := saved_parent_ds_proof(name, local)) is not None
+    ):
+        inventory["parent_ds_proof"] = proof
     return record_type(
         name=name,
         rrtype=kind,

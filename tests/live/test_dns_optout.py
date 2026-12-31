@@ -131,7 +131,7 @@ def _signed_parent(case: str) -> tuple[dns.rrset.RRset, list[dns.rrset.RRset]]:
     return dns.rrset.from_rdata(_PARENT, 60, key), authority
 
 
-async def _lookup(folder: Path, case: str) -> tuple[DNSRecord, DNSRecord, list[str]]:
+async def _lookup(folder: Path, case: str) -> tuple[DNSRecord, DNSRecord, DNSRecord, list[str]]:
     """Serve one DNS frame per connection and count the actual wire exchanges."""
     dnskey, authority = _signed_parent(case)
     questions: list[str] = []
@@ -168,7 +168,11 @@ async def _lookup(folder: Path, case: str) -> tuple[DNSRecord, DNSRecord, list[s
         resolver = LoopbackResolver(None, {"port": port, "validator_name": _VALIDATOR})
         first = await asyncio.to_thread(resolve_record, _CHILD, "TXT", resolver)
         again = await asyncio.to_thread(resolve_record, _CHILD, "TXT", resolver)
-        return first, again, questions
+        policy_questions = questions.copy()
+        resolver.inventory_owner = _CHILD
+        delegation = await asyncio.to_thread(resolve_record, _CHILD, "DS", resolver)
+        assert questions[len(policy_questions) :] == ["mail.example. IN DS"]
+        return first, again, delegation, policy_questions
 
 
 def _check_attempts(case: str, record: DNSRecord, questions: list[str]) -> None:
@@ -211,7 +215,7 @@ def test_optout_requires_signed_coverage(
 ) -> None:
     """The signed span denies a secure path without proving the child exists."""
     monkeypatch.setenv("SSL_CERT_FILE", str(tmp_path / "ca.pem"))
-    record, again, questions = asyncio.run(_lookup(tmp_path, case))
+    record, again, delegation, questions = asyncio.run(_lookup(tmp_path, case))
     assert record.status == "answer"
     assert questions[:2] == ["mail.example. IN TXT", "mail.example. IN DS"]
     assert record.ds_queries == (_CHILD,)
@@ -224,3 +228,13 @@ def test_optout_requires_signed_coverage(
     assert dns_attempts([record, again]) == len(questions)
     _check_attempts(case, record, questions)
     _check_report(record, case == "valid")
+    public = DNSObservation.model_validate_json(delegation.observation().model_dump_json())
+    assert public.status == "nodata"
+    if case == "valid":
+        proof = public.parent_ds_proof
+        assert proof is not None
+        assert (proof.parent_zone, proof.ds_owner, proof.kind) == ("example", _CHILD, "optout")
+        assert {signer.covers for signer in proof.signers} == {"SOA", "NSEC3"}
+        assert {signer.algorithm for signer in proof.signers} == {13}
+    else:
+        assert public.parent_ds_proof is None

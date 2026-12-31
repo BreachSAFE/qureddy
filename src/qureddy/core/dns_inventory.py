@@ -11,11 +11,12 @@ from __future__ import annotations
 import operator
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from qureddy.core.dnssec import RRSIGDetail, dnssec_algorithm
 
 type InventoryQuestion = Literal["DNSKEY", "DS", "CDS", "CDNSKEY"]
+type DenialKind = Literal["exact", "optout"]
 INVENTORY_QUESTIONS: tuple[InventoryQuestion, ...] = ("DNSKEY", "DS", "CDS", "CDNSKEY")
 _SHA256 = Annotated[str, Field(strict=True, pattern=r"^[0-9a-f]{64}$")]
 # https://www.iana.org/assignments/ds-rr-types/
@@ -60,6 +61,29 @@ class DelegationDetail(_KeyReference):
         return self
 
 
+class ProofSigner(BaseModel):
+    """One signature that verified a particular denial proof RRset."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+
+    covers: Literal["SOA", "NSEC3"]
+    algorithm: int = Field(strict=True, ge=1, le=255)
+    key_tag: int = Field(strict=True, ge=0, le=65535)
+
+
+class ParentDSProof(BaseModel):
+    """Source metadata for a validated denial of a parent DS question."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+
+    version: Literal[1] = 1
+    parent_zone: str
+    ds_owner: str
+    kind: DenialKind
+    observed_at: AwareDatetime
+    signers: tuple[ProofSigner, ...] = Field(default=(), exclude_if=operator.not_)
+
+
 class DNSInventory(BaseModel):
     """Bind redacted metadata to its question on collection and replay."""
 
@@ -70,6 +94,7 @@ class DNSInventory(BaseModel):
     )
     delete_signal: bool = Field(default=False, strict=True, exclude_if=operator.not_)
     details: tuple[RRSIGDetail, ...] = Field(default=(), max_length=256, exclude_if=operator.not_)
+    parent_ds_proof: ParentDSProof | None = Field(default=None, exclude_if=operator.is_none)
 
     def check_inventory(self, answer_type: str | None) -> None:
         """RFC 8078 §4 deletion signals contain neither a public key nor a DS digest."""

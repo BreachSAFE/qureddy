@@ -188,7 +188,26 @@ class DNSObservation(DNSResponse, DNSInventory):
                 raise ValueError("publication requires a usable response")
             self.publication.check_response(self.name, self.rrtype, self.status)
         self._check_answer_details()
+        self._check_parent_ds_proof()
         return self
+
+    def _check_parent_ds_proof(self) -> None:
+        """A saved proof must describe the same absent DS and enclosing authority."""
+        proof = self.parent_ds_proof
+        if proof is None:
+            return
+        parent = proof.parent_zone
+        if (
+            self.source != VALIDATOR_SOURCE
+            or self.rrtype != "DS"
+            or self.status != "nodata"
+            or self.dnssec not in {"secure", "insecure"}
+            or self.name != proof.ds_owner
+            or self._owner(parent) != parent
+            or "_" in parent
+            or not self.name.endswith(f".{parent}")
+        ):
+            raise ValueError("parent DS proof does not match its observation")
 
     def _check_answer_details(self) -> None:
         """Each projection belongs to one RR type and requires a positive answer."""

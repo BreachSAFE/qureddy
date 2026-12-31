@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 import ssl
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING
 
 import dns.flags
 import dns.resolver
@@ -20,7 +20,9 @@ from qureddy.core.errors import TargetParseError
 from qureddy.core.target_models import HOSTNAME_PATTERN, MAX_PORT, MIN_PORT, is_ip_literal
 from qureddy.scanners.common.receipts import decode_receipt
 
-type DenialKind = Literal["exact", "optout"]
+if TYPE_CHECKING:
+    from qureddy.core.dns_inventory import ParentDSProof
+
 _MAX_CONFIG = 16384
 
 
@@ -84,7 +86,7 @@ class LoopbackResolver(dns.resolver.Resolver):
         # Only the standalone DNS transaction can opt in to attached signature collection.
         self.inventory_owner: str | None = None
         # Per transaction only. Each candidate gets one attempt, even if the proof fails.
-        self.delegation_expiry: dict[str, tuple[float, DenialKind | None]] = {}
+        self.delegation_expiry: dict[str, tuple[float, ParentDSProof | None]] = {}
         self.dnskey_queries: list[str] = []
         self.validator_name: str | None = None
         self.validator_context: ssl.SSLContext | None = None

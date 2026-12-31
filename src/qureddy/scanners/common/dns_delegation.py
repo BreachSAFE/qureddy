@@ -8,6 +8,7 @@ timeout nor absence of AD establishes a denial. All lookups share one budget.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from time import monotonic
 from typing import TYPE_CHECKING
 
@@ -20,7 +21,8 @@ from dns.rdtypes.ANY.SOA import SOA
 from dns.rdtypes.util import Bitmap
 
 from qureddy.core.dns import MAX_DS_QUERIES
-from qureddy.scanners.common.dns_optout import optout_parent, optout_ttl
+from qureddy.core.dns_inventory import ParentDSProof
+from qureddy.scanners.common.dns_optout import optout_parent, verified_optout_proof
 from qureddy.scanners.common.dns_validator import negative_authority, validator_reply
 from qureddy.scanners.common.dns_verify import dnssec_imports
 
@@ -29,7 +31,8 @@ if TYPE_CHECKING:
     from dns.name import Name
     from dns.rrset import RRset
 
-    from qureddy.scanners.common.dns_resolver import DenialKind, LoopbackResolver
+    from qureddy.core.dns_inventory import DenialKind
+    from qureddy.scanners.common.dns_resolver import LoopbackResolver
 
 
 def _exact_nsec3(child: Name, parent: Name, owner: Name, row: NSEC3) -> bool:
@@ -83,13 +86,20 @@ def _matching_proof(reply: QueryMessage, parent: Name) -> RRset | None:
     return proofs[0] if len(proofs) == 1 else None
 
 
-def _denial_ttl(reply: QueryMessage) -> int | None:
+def _exact_denial(reply: QueryMessage) -> tuple[int, ParentDSProof] | None:
     """RFC 9077 §3 limits the lifetime of authenticated denial records."""
     soa = _parent_soa(reply)
     if soa is None or not isinstance(soa[0], SOA):
         return None
     proof = _matching_proof(reply, soa.name)
-    return min(soa.ttl, soa[0].minimum, proof.ttl) if proof is not None else None
+    if proof is None:
+        return None
+    return min(soa.ttl, soa[0].minimum, proof.ttl), ParentDSProof(
+        parent_zone=soa.name.to_text(omit_final_dot=True).lower(),
+        ds_owner=reply.question[0].name.to_text(omit_final_dot=True).lower(),
+        kind="exact",
+        observed_at=datetime.now(UTC),
+    )
 
 
 def _has_budget(local: LoopbackResolver) -> bool:
@@ -97,11 +107,11 @@ def _has_budget(local: LoopbackResolver) -> bool:
     return len(local.delegation_expiry) + len(local.dnskey_queries) < MAX_DS_QUERIES
 
 
-def _proof(child: str, local: LoopbackResolver) -> tuple[int, DenialKind] | None:
+def _proof(child: str, local: LoopbackResolver) -> tuple[int, ParentDSProof] | None:
     """Authenticate an exact denial first. A covering span needs separate verification."""
     reply = validator_reply(child, "DS", local)
-    if (ttl := _denial_ttl(reply)) is not None:
-        return ttl, "exact"
+    if (denial := _exact_denial(reply)) is not None:
+        return denial
     parent = optout_parent(reply)
     if parent is None or not _has_budget(local):
         return None
@@ -110,8 +120,7 @@ def _proof(child: str, local: LoopbackResolver) -> tuple[int, DenialKind] | None
         return None
     local.dnskey_queries.append(name)
     keys = validator_reply(name, "DNSKEY", local)
-    ttl = optout_ttl(reply, keys)
-    return (ttl, "optout") if ttl is not None else None
+    return verified_optout_proof(reply, keys)
 
 
 def _insecure(child: str, local: LoopbackResolver) -> DenialKind | None:
@@ -119,8 +128,8 @@ def _insecure(child: str, local: LoopbackResolver) -> DenialKind | None:
     now = monotonic()
     cache = local.delegation_expiry
     if child in cache:
-        expiry, kind = cache[child]
-        return kind if expiry > now else None
+        expiry, evidence = cache[child]
+        return evidence.kind if evidence is not None and expiry > now else None
     if not _has_budget(local):
         return None
     cache[child] = now, None
@@ -130,9 +139,15 @@ def _insecure(child: str, local: LoopbackResolver) -> DenialKind | None:
         return None
     if proof is None:
         return None
-    ttl, kind = proof
-    cache[child] = now + ttl, kind
-    return kind
+    ttl, evidence = proof
+    cache[child] = now + ttl, evidence
+    return evidence.kind
+
+
+def saved_parent_ds_proof(owner: str, local: LoopbackResolver) -> ParentDSProof | None:
+    """Export only a still-valid proof collected for the target's DS question."""
+    expiry, proof = local.delegation_expiry.get(owner, (0.0, None))
+    return proof if expiry > monotonic() else None
 
 
 def delegation_proof(name: str, local: LoopbackResolver) -> tuple[str | None, str | None]:

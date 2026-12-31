@@ -24,6 +24,7 @@ from dns.rdtypes.ANY.RRSIG import RRSIG
 from dns.rdtypes.ANY.SOA import SOA
 from dns.rdtypes.util import Bitmap
 
+from qureddy.core.dns_inventory import ParentDSProof, ProofSigner
 from qureddy.scanners.common.dns_validator import negative_authority
 from qureddy.scanners.common.dns_verify import dnssec_imports, verify_signature
 
@@ -185,18 +186,27 @@ def _verified(row: RRset, sig: RRSIG, keys: RRset, now: datetime) -> bool:
         return False
 
 
-def _signed_ttl(row: RRset, signatures: RRset, keys: RRset, now: datetime) -> int | None:
+def _signed_proof(
+    row: RRset, signatures: RRset, keys: RRset, now: datetime
+) -> tuple[int, ProofSigner] | None:
     """Use only a verified signature's remaining lifetime (RFC 4035 §5.3.3)."""
     for sig in signatures:
         if not isinstance(sig, RRSIG) or sig.signer != keys.name:
             continue
         if _verified(row, sig, keys, now):
             remaining = sig.expiration - int(now.timestamp())
-            return min(row.ttl, signatures.ttl, sig.original_ttl, remaining)
+            ttl = min(row.ttl, signatures.ttl, sig.original_ttl, remaining)
+            return ttl, ProofSigner(
+                covers="SOA" if row.rdtype == rr.SOA else "NSEC3",
+                algorithm=int(sig.algorithm),
+                key_tag=sig.key_tag,
+            )
     return None
 
 
-def optout_ttl(reply: QueryMessage, keys: QueryMessage) -> int | None:
+def verified_optout_proof(
+    reply: QueryMessage, keys: QueryMessage
+) -> tuple[int, ParentDSProof] | None:
     """Check every proof RRset using one instant and cap reuse by the shortest TTL."""
     try:
         proof = _proof(reply)
@@ -207,11 +217,20 @@ def optout_ttl(reply: QueryMessage, keys: QueryMessage) -> int | None:
             return None
         now = datetime.now(UTC)
         ttl = min(parent_keys.ttl, proof[0][0].minimum)
+        signers = []
         for row in proof:
-            limit = _signed_ttl(row, _signatures(reply, row), parent_keys, now)
-            if limit is None:
+            signed = _signed_proof(row, _signatures(reply, row), parent_keys, now)
+            if signed is None:
                 return None
+            limit, signer = signed
             ttl = min(ttl, limit)
+            signers.append(signer)
     except ImportError, ValueError, dns.exception.DNSException:
         return None
-    return ttl
+    return ttl, ParentDSProof(
+        parent_zone=parent_keys.name.to_text(omit_final_dot=True).lower(),
+        ds_owner=reply.question[0].name.to_text(omit_final_dot=True).lower(),
+        kind="optout",
+        observed_at=now,
+        signers=tuple(signers),
+    )
