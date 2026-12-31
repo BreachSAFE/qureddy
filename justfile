@@ -16,6 +16,11 @@ default:
 setup:
     uv sync --locked --extra dev
 
+# Verify and import a signed catalog for a maintainer refresh, then build the package.
+catalog-build bundle trusted_key approved_commit:
+    uv run --locked python scripts/import_crypto_catalog.py -- {{quote(bundle)}} {{quote(trusted_key)}} {{quote(approved_commit)}}
+    uv build
+
 # Build the checkout's embedded template in the locked CLI environment.
 report-tools:
     #!/usr/bin/env bash

@@ -1,0 +1,61 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Verify a signed refresh against temporary files and an ephemeral signing key."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from importlib.resources import files
+from pathlib import Path
+
+import pytest
+from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA87PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+from scripts.import_crypto_catalog import import_catalog
+
+from qureddy.core.crypto_catalog import CatalogCompileError
+
+
+def test_refresh_installs_only_the_signed_compilable_bytes(tmp_path: Path) -> None:
+    commit = "a" * 40
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    key = MLDSA87PrivateKey.generate()
+    trusted = tmp_path / "trusted.pem"
+    trusted.write_bytes(
+        key.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo)
+    )
+    archive = bundle / f"breachsafe-catalog-{commit}.tar.gz"
+    archive.write_bytes(b"opaque archive")
+    registry = bundle / "crypto-registry.json"
+    target = tmp_path / "installed.json"
+    raw = files("qureddy.data").joinpath(registry.name).read_bytes() + b"\n"
+
+    def sign(data: bytes, context: bytes = b"breachsafe-catalog-snapshot-v1") -> None:
+        registry.write_bytes(data)
+        manifest = b"".join(
+            f"{hashlib.sha512(p.read_bytes()).hexdigest()}  {p.name}\n".encode()
+            for p in (archive, registry)
+        )
+        (bundle / "SHA512SUMS").write_bytes(manifest)
+        (bundle / "SHA512SUMS.mldsa87.sig").write_bytes(key.sign(manifest, context))
+
+    sign(raw)
+    receipt = import_catalog(bundle, trusted, commit, target)
+    assert receipt.sha256 == hashlib.sha256(raw).hexdigest()
+    assert target.read_bytes() == raw
+
+    target.write_bytes(b"previous")
+    archive.write_bytes(b"replaced")
+    with pytest.raises(ValueError, match="manifest"):
+        import_catalog(bundle, trusted, commit, target)
+    sign(raw, b"wrong-context")
+    with pytest.raises(ValueError, match="signature"):
+        import_catalog(bundle, trusted, commit, target)
+    broken = json.loads(raw)
+    broken["algorithms"].append(broken["algorithms"][0])
+    sign(json.dumps(broken).encode())
+    with pytest.raises(CatalogCompileError, match="duplicate"):
+        import_catalog(bundle, trusted, commit, target)
+    assert target.read_bytes() == b"previous"

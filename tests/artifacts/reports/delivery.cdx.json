@@ -26,6 +26,26 @@
       "type": "cryptographic-asset"
     },
     {
+      "bom-ref": "crypto/algorithm/ml-kem-768",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "decapsulate",
+            "encapsulate",
+            "keygen"
+          ],
+          "nistQuantumSecurityLevel": 3,
+          "parameterSetIdentifier": "ML-KEM-768",
+          "primitive": "kem",
+          "algorithmFamily": "ML-KEM"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.4.2"
+      },
+      "name": "ML-KEM-768",
+      "type": "cryptographic-asset"
+    },
+    {
       "bom-ref": "crypto/key/dkim-4eb44fc5c9cdd43fc5af77eb446009c64c4d77ff0c9521b21e720d0502e1c788",
       "cryptoProperties": {
         "assetType": "related-crypto-material",
@@ -104,6 +124,60 @@
       "type": "cryptographic-asset"
     },
     {
+      "bom-ref": "crypto/algorithm/x25519",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "keygen"
+          ],
+          "curve": "curve25519",
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "key-agree",
+          "ellipticCurve": "other/Curve25519",
+          "algorithmFamily": "ECDH"
+        },
+        "assetType": "algorithm",
+        "oid": "1.3.101.110"
+      },
+      "name": "X25519",
+      "properties": [
+        {
+          "name": "qureddy:nist.ir8547.family",
+          "value": "ECDH-MQV"
+        },
+        {
+          "name": "qureddy:nist.ir8547.minimum_classical_security",
+          "value": "112"
+        },
+        {
+          "name": "qureddy:nist.ir8547.scope",
+          "value": "NIST standards and guidelines; quantum-vulnerable public-key algorithms"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source",
+          "value": "https://doi.org/10.6028/NIST.IR.8547"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source_locator",
+          "value": "Table 4"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source_release",
+          "value": "NIST IR 8547 Final (2026-10-27)"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source_status",
+          "value": "final"
+        },
+        {
+          "name": "qureddy:nist.ir8547.transition",
+          "value": "deprecated-after-2030;disallowed-after-2035"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
       "bom-ref": "crypto/algorithm/x25519mlkem768",
       "cryptoProperties": {
         "algorithmProperties": {
@@ -122,6 +196,14 @@
       },
       "name": "X25519MLKEM768",
       "properties": [
+        {
+          "name": "qureddy:component.post_quantum_component",
+          "value": "crypto/algorithm/ml-kem-768"
+        },
+        {
+          "name": "qureddy:component.traditional_component",
+          "value": "crypto/algorithm/x25519"
+        },
         {
           "name": "qureddy:observation",
           "value": "negotiated"
@@ -279,6 +361,14 @@
           "value": "deprecated-after-2030;disallowed-after-2035"
         },
         {
+          "name": "qureddy:signature.authentication",
+          "value": "RSA-PKCS1-1.5"
+        },
+        {
+          "name": "qureddy:signature.digest",
+          "value": "SHA-256"
+        },
+        {
           "name": "qureddy:finding.544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c.readiness",
           "value": "unknown"
         },
@@ -395,12 +485,22 @@
       "ref": "crypto/algorithm/aes-256-gcm"
     },
     {
+      "ref": "crypto/algorithm/ml-kem-768"
+    },
+    {
       "ref": "crypto/algorithm/rsa-sha256"
     },
     {
       "ref": "crypto/algorithm/sha-384"
     },
     {
+      "ref": "crypto/algorithm/x25519"
+    },
+    {
+      "dependsOn": [
+        "crypto/algorithm/ml-kem-768",
+        "crypto/algorithm/x25519"
+      ],
       "ref": "crypto/algorithm/x25519mlkem768"
     },
     {
@@ -428,6 +528,18 @@
       "type": "application"
     },
     "properties": [
+      {
+        "name": "qureddy:catalog.id",
+        "value": "qureddy.crypto"
+      },
+      {
+        "name": "qureddy:catalog.sha256",
+        "value": "0b659a944d0944e9dc2f6e5affc7ffc33860fe36b6da57be576b0b11c0fb81c5"
+      },
+      {
+        "name": "qureddy:catalog.version",
+        "value": "2026.12.31.5"
+      },
       {
         "name": "qureddy:email.evidence/0000.dkim",
         "value": "{\"verified\":true,\"domain\":\"qureddy.test\",\"selector\":\"delivery\",\"from_domain\":\"qureddy.test\",\"from_domain_match\":true,\"signature_algorithm\":\"rsa-sha256\",\"signed_headers\":[\"from\",\"to\",\"date\",\"subject\",\"message-id\"],\"canonicalization\":\"relaxed/simple\",\"signed_at\":\"2026-12-24T21:53:53Z\",\"signature_sha256\":\"48bfeae773454d52520e630c19d8452ac22b8371b884c4a73493686743868fdb\",\"message_sha256\":\"18ec565bfaafc2addd3a84a92ae222f5e2ccb0f79391db5a8a76f345f5bafde2\",\"public_key\":{\"owner\":\"delivery._domainkey.qureddy.test\",\"algorithm\":\"RSA\",\"bits\":2048,\"spki_sha256\":\"4eb44fc5c9cdd43fc5af77eb446009c64c4d77ff0c9521b21e720d0502e1c788\"}}"
@@ -725,7 +837,7 @@
         "value": "email"
       }
     ],
-    "timestamp": "2026-12-29T22:23:44.313757+00:00",
+    "timestamp": "2026-12-31T20:11:25.164794+00:00",
     "tools": {
       "components": [
         {
@@ -737,7 +849,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:a2b7dc4a-96e1-4dc1-bb21-118cbd6ec2e9",
+  "serialNumber": "urn:uuid:74b7bee1-dfb8-43a2-80f6-06d75433f755",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",

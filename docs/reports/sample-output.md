@@ -151,7 +151,7 @@ another tool sorts the rows differently.
 | SARIF | Match `runs[].results[].fingerprints.finding_hash`. Use `ruleId` to group results by check. |
 | Nuclei | Match `matcher-name`. Import only `scan.nuclei.jsonl` as a Nuclei Scan. |
 | OCSF | Match `finding_info.uid` to the JSON finding’s `id`. |
-| CycloneDX | The six components describe assets. The two finding annotations use `annotation/finding/` followed by each hash as the `bom-ref`. |
+| CycloneDX | The eight components include X25519 and ML-KEM-768. The two finding annotations use `annotation/finding/` followed by each hash as the `bom-ref`. |
 | Rich, Markdown, HTML and PDF | Check the scan ID, delivery grade and the DKIM and SMTP observations. This delivery scored **725 (B)**. |
 
 One scan can produce many assets and few findings. Use the manifest to
@@ -223,7 +223,7 @@ and two CWE identifiers. Follow the 182 links or select **CWE paths** to
 
 For a worked email example, [compare nine exports of one delivery](../../tests/artifacts/README.md#2-compare-the-reports).
 Match the two CSV finding hashes to the CBOM annotation references. Then
-[follow the six-component CBOM into CRYPT and KRYPTONITE](../masterclasses/email-security.md#8-follow-the-cbom-into-crypt-and-kryptonite).
+[follow the delivery CBOM into CRYPT and KRYPTONITE](../masterclasses/email-security.md#8-follow-the-cbom-into-crypt-and-kryptonite).
 
 Your CRYSP deployment and permissions determine whether you can explore
 the graph or send findings directly to DefectDojo.

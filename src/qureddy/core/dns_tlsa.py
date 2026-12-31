@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import re
 from typing import Annotated, Literal
 
@@ -12,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from qureddy.core.crypto_catalog import Protocol
 from qureddy.core.crypto_catalog.builtin import digest_name
+from qureddy.core.dns_inventory import digest_size_bytes
 
 # RFC 6698 §§2.1 and 2.2. The first three fields are unsigned octets. Whitespace
 # may split the hexadecimal association data. Matching type 0 contains raw data.
@@ -35,10 +35,7 @@ class TLSAAssociation(BaseModel):
 
     @model_validator(mode="after")
     def _check_length(self) -> TLSAAssociation:
-        if (
-            len(self.association_digest)
-            != 2 * hashlib.new(self.hash_algorithm.lower().replace("-", "")).digest_size
-        ):
+        if len(self.association_digest) != 2 * digest_size_bytes(self.hash_algorithm):
             raise ValueError("TLSA digest length contradicts the matching type")
         return self
 

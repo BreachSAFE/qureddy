@@ -9,14 +9,14 @@ from qureddy.core.crypto_catalog.builtin import builtin_catalog
 
 
 def pqc_signature(algorithm: str) -> AlgorithmSpec | None:
-    """Accept a standalone NIST name, OID or registered TLS spelling."""
+    """Accept a standalone NIST name, OID or registered TLS or SSH spelling."""
     catalog = builtin_catalog()
     namespace = "oid" if algorithm[:1].isdigit() else "standard-name"
     entry = catalog.resolve_algorithm(namespace, algorithm)
     if entry is None:
         parts = catalog.resolve_components(
             Protocol.TLS, "iana-tls.signature-name", algorithm.casefold()
-        )
+        ) or catalog.resolve_components(Protocol.SSH, "iana-ssh.host-key", algorithm)
         entry = next((a for role, a in parts if role is ComponentRole.AUTHENTICATION), None)
     if (
         entry is None

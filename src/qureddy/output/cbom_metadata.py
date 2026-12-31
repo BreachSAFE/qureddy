@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
 
+from qureddy.core.crypto_catalog.builtin import builtin_catalog
 from qureddy.core.pqc import pq_kem_category
 from qureddy.core.probe_models import OPENSSL_SUPPORT_FIELDS
 from qureddy.core.quscore import QuScoreResult, negotiated_pq_groups, path_protection
@@ -191,18 +192,24 @@ def _scan_identifier_context(result: ScanResult) -> str:
 
 
 def _add_provenance_properties(bom: Bom, result: ScanResult) -> None:
-    """Add advisory build provenance, preserving unavailable values as absent."""
+    """Identify the rendering catalog separately from the scanner build."""
+    receipt = builtin_catalog().receipt
+    pairs = [
+        ("qureddy:catalog.id", receipt.registry_id),
+        ("qureddy:catalog.version", receipt.registry_version),
+        ("qureddy:catalog.sha256", receipt.sha256),
+    ]
     if result.scan.provenance is not None:
         provenance = result.scan.provenance
-        pairs = [("qureddy:provenance.distribution", provenance.distribution)]
+        pairs.append(("qureddy:provenance.distribution", provenance.distribution))
         if provenance.source_revision is not None:
             pairs.append(("qureddy:provenance.source_revision", provenance.source_revision))
         if provenance.source_dirty is not None:
             pairs.append(("qureddy:provenance.source_dirty", str(provenance.source_dirty).lower()))
         if provenance.container_digest is not None:
             pairs.append(("qureddy:provenance.container_digest", provenance.container_digest))
-        for name, value in pairs:
-            bom.metadata.properties.add(Property(name=name, value=value))
+    for name, value in pairs:
+        bom.metadata.properties.add(Property(name=name, value=value))
 
 
 def _add_rollup_properties(bom: Bom, summary: ScanSummary) -> None:

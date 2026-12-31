@@ -25,6 +25,7 @@ collectors, resolves algorithm names and calculates scores.
 2. [Read a protocol identifier](#2-read-a-protocol-identifier)
 3. [Interpret classification status](#3-interpret-classification-status)
 4. [Check a catalog or probe plan offline](#4-check-a-catalog-or-probe-plan-offline)
+5. [Refresh the signed catalog](#5-refresh-the-signed-catalog)
 
 ## 1. Trace a report field
 
@@ -91,6 +92,10 @@ on first use. It resolves IKE ECP names, reported IKEv2 ML-KEM identifiers,
 registered SSH and TLS hybrids, TLS signature schemes, JOSE and COSE
 identifiers, DNSSEC signatures, DS and DANE digests and DKIM methods. The [loader](../../src/qureddy/core/crypto_catalog/builtin.py)
 binds the receipt to the SHA-256 digest of the installed JSON.
+Each QuReddy-generated CBOM records the rendering catalog in `metadata.properties`
+under `qureddy:catalog.id`, `qureddy:catalog.version` and `qureddy:catalog.sha256`.
+When you replay evidence, compare this digest with the original CBOM to see
+whether the renderer used the same catalog bytes.
 
 ```python
 from qureddy.core.crypto_catalog import ComponentRole, Protocol
@@ -165,3 +170,40 @@ uses the same key exchange pair with the hash determined separately by the ciphe
 
 These checks make no connections. For a CLI run, use the
 [coverage receipts](json-schema.md#51-coverage-receipts) in `scan.json`.
+
+## 5. Refresh the signed catalog
+
+Maintainers can import a reviewed snapshot before building a new package.
+Ordinary builds and scans use the [checked-in JSON](../../src/qureddy/data/crypto-registry.json)
+offline. Only a refresh needs the bundle, trusted key and approved commit.
+
+From an authenticated channel independent of the bundle, obtain the signer’s
+ML-DSA-87 public key in PEM format and the approved 40-character lowercase
+Git commit ID for the catalog. Keep the key outside the bundle. Set
+`TRUSTED_KEY` to its path, `APPROVED_COMMIT` to the full ID and `BUNDLE`
+to the directory containing these four files.
+
+```text
+SHA512SUMS
+SHA512SUMS.mldsa87.sig
+breachsafe-catalog-<approved-commit>.tar.gz
+crypto-registry.json
+```
+
+Run from the QuReddy checkout with `just` and `uv` installed.
+
+```sh
+just catalog-build "$BUNDLE" "$TRUSTED_KEY" "$APPROVED_COMMIT"
+```
+
+The [importer](../../scripts/import_crypto_catalog.py) verifies the signature
+over the exact `SHA512SUMS` bytes with context `breachsafe-catalog-snapshot-v1`.
+It hashes the archive without extracting it and compares the two manifest lines
+in order. Each line contains a lowercase SHA-512 digest, two spaces, the
+filename and a newline. The archive comes first and the registry second.
+
+The importer requires `registry_id` to be `qureddy.crypto` and compiles the
+typed catalog before it atomically replaces the JSON. An import failure
+leaves the previous file in place and stops the build. On success, record
+the printed version, approved commit and SHA-256 of the installed bytes.
+The recipe then runs `uv build`. Review the JSON diff before committing.

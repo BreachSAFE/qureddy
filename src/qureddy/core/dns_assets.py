@@ -7,8 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
-from qureddy.core.crypto_catalog import Protocol
-from qureddy.core.crypto_catalog.builtin import digest_name, dnssec_name
+from qureddy.core.crypto_catalog.builtin import dnssec_name
 from qureddy.core.dnssec import dnssec_algorithm
 
 if TYPE_CHECKING:
@@ -68,7 +67,7 @@ def dns_materials(row: DNSObservation) -> Iterator[DNSMaterial]:
             "digest",
             f"DS {ds.key_tag} {ds.algorithm} {ds.digest_type}",
             ds.digest,
-            digest_name(Protocol.DNSSEC, "iana-dnssec.ds-digest", ds.digest_type),
+            ds.hash_algorithm,
         )
     for sig in row.details:
         if sig.fingerprint_sha256:

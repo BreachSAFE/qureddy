@@ -24,7 +24,11 @@ from qureddy.core.models import (
     OutputFormat,
     ScanProvenance,
 )
-from qureddy.core.protocol_identifiers import _tls_cipher_identifiers, _unknown
+from qureddy.core.protocol_identifiers import (
+    _tls_cipher_identifiers,
+    _tls_group_identifier,
+    _unknown,
+)
 from qureddy.core.registry_identifiers import RegistryIdentifier
 from qureddy.core.vocabulary import (
     AxisStatus,
@@ -199,6 +203,19 @@ def test_canonical_identity_rejects_conflicting_child_hashes() -> None:
             )
         )
     assert _asset_fingerprint(result.assets[0]) == "1"
+
+
+def test_tls_group_identifiers_preserve_observed_names_and_registry_scope() -> None:
+    """Only complete group names and documented aliases belong to the TLS name registry."""
+    assert _tls_group_identifier("MLKEM768") == RegistryIdentifier(
+        namespace="iana", value="mlkem768"
+    )
+    assert _tls_group_identifier("secp224r1").namespace == "iana"
+    assert _tls_group_identifier("X25519MLKEM768").value == "x25519mlkem768"
+    assert _tls_group_identifier("prime256v1").value == "secp256r1"
+    assert _tls_group_identifier("FFDHE2048").value == "ffdhe2048"
+    assert _tls_group_identifier("MLKEM768-extra") == _unknown("MLKEM768-extra")
+    assert _tls_group_identifier("513") == _unknown("513")
 
 
 def test_crypto_and_registry_unknown_paths_are_explicit() -> None:
