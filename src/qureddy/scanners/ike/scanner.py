@@ -34,6 +34,8 @@ from qureddy.scanners.ike.active import local_session_evidence
 from qureddy.scanners.ike.adapter import IkeScanAdapter
 from qureddy.scanners.ike.classify import classify_ike, responding_modes
 from qureddy.scanners.ike.evidence import session_evidence
+from qureddy.scanners.ike.native_adapter import NativeIkeAdapter, configured_native
+from qureddy.scanners.ike.native_pass import native_dependencies, run_native_pass
 from qureddy.scanners.ike.types import IKEMode
 
 if TYPE_CHECKING:
@@ -58,9 +60,16 @@ class IKEScanner:
         nat_t: bool = False,
         sessions: tuple[Session, ...] = (),
         local_sessions: bool = True,
+        native: NativeIkeAdapter | None = None,
     ) -> None:
-        """Configure the tool adapter and optional NAT-T pass."""
+        """Configure the tool adapter, the optional NAT-T pass and the native IKEv2 pass.
+
+        ``native`` is supplied by the caller that composes a live scan. A
+        scanner built without it issues only what its adapter issues, so a test
+        injecting an adapter double never sends a datagram it did not ask for.
+        """
         self._adapter = adapter or IkeScanAdapter()
+        self._native = native
         self._nat_t = nat_t
         self._sessions = sessions
         self._local_sessions = local_sessions
@@ -102,9 +111,11 @@ class IKEScanner:
             evidence, categories, attempts = self._collect(
                 subject, asset_id=asset.id, timeout_seconds=timeout_seconds
             )
+            plan = (subject, asset.id, evidence, timeout_seconds, self._nat_t)
+            attempts += run_native_pass(self._native, *plan)
             dependency = self._adapter.dependency()
             failure = _summary_failure(evidence, categories, dependency=dependency)
-            dependencies = (dependency,)
+            dependencies = (dependency, *native_dependencies(self._native))
         # A tunnel on this client cannot change the outcome of this run's proposals.
         status = _scan_status(evidence, failure)
         installed = self._installed(subject, asset.id, timeout_seconds)
@@ -205,10 +216,12 @@ def _summary_failure(
     dependency: ExternalToolDependency,
 ) -> FailureCategory | None:
     """Select the summary failure unless positive evidence supersedes it."""
-    if dependency.failure_category is not None:
-        return dependency.failure_category
+    # Checked first: with ike-scan absent the native pass can still observe the
+    # responder, and an observation outranks a missing tool.
     if any(record.observation_type is ObservationType.OBSERVED for record in evidence):
         return None
+    if dependency.failure_category is not None:
+        return dependency.failure_category
     meaningful = [
         category
         for category in categories
@@ -252,6 +265,6 @@ def scan_ike(
 ) -> ScanResult:
     """Convenience entry point for one IKE endpoint scan."""
     adapter = IkeScanAdapter(binary_name, source_port=source_port)
-    return IKEScanner(adapter, nat_t=nat_t, local_sessions=local_sessions).scan(
-        target, timeout_seconds=timeout_seconds
-    )
+    return IKEScanner(
+        adapter, nat_t=nat_t, local_sessions=local_sessions, native=configured_native()
+    ).scan(target, timeout_seconds=timeout_seconds)
