@@ -47,7 +47,9 @@ from cyclonedx.model.crypto import (
     CryptoProperties,
 )
 
-from qureddy.core.algorithm_profile import classify_key_exchange, classify_signature_algorithm
+from qureddy.core.algorithm_profile import classify_named_kex, classify_signature_algorithm
+from qureddy.core.crypto_catalog import Protocol
+from qureddy.core.crypto_catalog.builtin import TLS_GROUP_NAME
 from qureddy.core.crypto_strength import classical_security_level_for_kex
 from qureddy.core.errors import CbomError
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
@@ -64,6 +66,7 @@ from qureddy.output.cbom_cipher import (
     hash_algorithm_properties,
     select_suite_role,
 )
+from qureddy.output.cbom_composition import add_kex_assets
 from qureddy.output.cbom_protocol import _bare_protocol_version  # noqa: F401
 from qureddy.output.cbom_public_key import add_public_key_component, classify_public_key
 from qureddy.output.tls13_suites import is_accepted_tls13_suite, is_tls13_suite_probe
@@ -96,6 +99,7 @@ _SPECIALIZED_EVIDENCE_TYPES = frozenset(
         "tls.legacy.cipher",
         "ike.cipher",
         "ike.dh_group",
+        "ike.addke.selected",
         "ike.prf",
         "ike.integrity",
     }
@@ -112,10 +116,12 @@ def add_algorithm_components(
     so this shared TLS-oriented emitter skips SSH evidence types — nothing is emitted
     twice under the same bom-ref.
     """
-    return add_algorithm_assets(
+    return add_kex_assets(
         bom,
         result,
         provides_edges,
+        protocol=Protocol.TLS,
+        namespace=TLS_GROUP_NAME,
         select=lambda e: (
             e.negotiated_group if e.evidence_type not in _SPECIALIZED_EVIDENCE_TYPES else None
         ),
@@ -212,7 +218,7 @@ def key_exchange_algorithm_properties(group: str) -> AlgorithmProperties | None:
 
     A fresh instance per call keeps CycloneDX's mutable model out of shared module state.
     """
-    spec = classify_key_exchange(group)
+    spec = classify_named_kex(Protocol.TLS, TLS_GROUP_NAME, group)
     if spec is None:
         return None
     return project_kex_algorithm_properties(spec)

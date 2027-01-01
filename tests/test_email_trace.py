@@ -29,9 +29,9 @@ def test_trace_counts_do_not_create_transport_evidence() -> None:
     )
     result = import_email(None, BytesIO(trace + _FROM + _END))
     item = next(f for f in result.findings if f.rule_id == "email.received")
-    assert "2 declare TLS" in item.description
-    assert "2 omit a TLS marker" in item.description
-    assert "1 other" in item.description
+    assert "TLS declared: 2." in item.description
+    assert "TLS marker absent: 2." in item.description
+    assert "Other: 1." in item.description
     assert "private" not in result.model_dump_json()
     assert all(row.protocol != "tls" for row in result.evidence)
     assert result.summary.quscore.transport == "unreported"
@@ -51,8 +51,8 @@ def test_ambiguous_received_has_no_tls_claim(value: bytes) -> None:
     msg = b"Received: " + value + b"; date\r\n" + _FROM + _END
     report = import_email(None, BytesIO(msg))
     item = next(f for f in report.findings if f.rule_id == "email.received")
-    assert "0 declare TLS" in item.description
-    assert "1 other" in item.description
+    assert "TLS declared: 0." in item.description
+    assert "Other: 1." in item.description
 
 
 @pytest.mark.parametrize(
@@ -108,7 +108,7 @@ def test_tls_only_trace_has_no_plaintext_caveat() -> None:
     trace = b"Received: from sender.test by mx.test with ESMTPS; date\r\n"
     result = import_email(None, BytesIO(trace + trace + _FROM + _END))
     item = next(f for f in result.findings if f.rule_id == "email.received")
-    assert "2 declare TLS" in item.description
+    assert "TLS declared: 2." in item.description
     assert "plaintext" not in item.description.lower()
-    assert "Unverified" in item.description
+    assert "relay claims" in item.description
     assert result.summary.quscore.transport == "unreported"

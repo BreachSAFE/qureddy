@@ -257,9 +257,11 @@ def _has_observations(canonical: dict[str, Any]) -> bool:
 
 def _validate_rich4_text(rich4: str, scanner: str, canonical: dict[str, Any]) -> None:
     """Validate populated sections and the visible assessment even for ungraded scans."""
-    required_sections = ["Scan identity", "Assessment", "Run"]
+    required_sections = ["Scan identity", "Run"]
     if scanner == "dns":
         required_sections.append("DNS observations")
+    else:
+        required_sections.append("Assessment")
     if scanner != "dns" or canonical["findings"]:
         required_sections.append("Findings")
     if _has_observations(canonical):

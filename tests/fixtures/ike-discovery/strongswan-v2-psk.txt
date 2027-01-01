@@ -1,0 +1,17 @@
+[IKE] initiating IKE_SA compare[1] to 192.0.2.20
+[ENC] generating IKE_SA_INIT request 0 [ SA KE No N(NATD_S_IP) N(NATD_D_IP) N(FRAG_SUP) N(HASH_ALG) N(REDIR_SUP) ]
+[NET] sending packet: from 192.0.2.10[500] to 192.0.2.20[1501] (296 bytes)
+[NET] received packet: from 192.0.2.20[1501] to 192.0.2.10[500] (304 bytes)
+[ENC] parsed IKE_SA_INIT response 0 [ SA KE No N(NATD_S_IP) N(NATD_D_IP) N(FRAG_SUP) N(HASH_ALG) N(CHDLESS_SUP) N(MULT_AUTH) ]
+[CFG] selected proposal: IKE:AES_GCM_16_256/PRF_HMAC_SHA2_384/ECP_384
+[IKE] authentication of 'client.invalid' (myself) with pre-shared key
+[IKE] establishing CHILD_SA lab{1}
+[ENC] generating IKE_AUTH request 1 [ IDi N(INIT_CONTACT) IDr AUTH SA TSi TSr N(MULT_AUTH) N(EAP_ONLY) N(MSG_ID_SYN_SUP) ]
+[NET] sending packet: from 192.0.2.10[500] to 192.0.2.20[1501] (274 bytes)
+[NET] received packet: from 192.0.2.20[1501] to 192.0.2.10[500] (220 bytes)
+[ENC] parsed IKE_AUTH response 1 [ IDr AUTH SA TSi TSr ]
+[IKE] authentication of 'gateway.invalid' with pre-shared key successful
+[IKE] IKE_SA compare[1] established between 192.0.2.10[client.invalid]...192.0.2.20[gateway.invalid]
+[CFG] selected proposal: ESP:AES_GCM_16_256/NO_EXT_SEQ
+[IKE] CHILD_SA lab{1} established with SPIs 00000001_i 00000002_o and TS 192.0.2.10/32 === 192.0.2.20/32
+initiate completed successfully

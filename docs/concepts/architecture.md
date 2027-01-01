@@ -157,7 +157,7 @@ For the human-readable reports, check the input to each writer.
 | Report | Source and limits |
 | --- | --- |
 | [Rich4](posture-status-model.md#7-rich4-translation-guide) | Sections depend on evidence and verbosity. The bundle saves full detail in `scan.rich.txt`. |
-| [Markdown](markdown-output-architecture.md) | `scan.md` follows native field paths. `cbom.md` presents the inventory. For DNS policy findings, check annotations on `endpoint`. |
+| [Markdown](../reference/cli/output.md) | `scan.md` follows native field paths. `cbom.md` presents the inventory. For DNS policy findings, check annotations on `endpoint`. |
 | [HTML and PDF](../../src/qureddy/output/document.py) | The converter reads the exact bytes of `scan.cdx.json`. Both executive formats share an HTML template and omit raw certificate text. Endpoint filenames include the host, port and UTC completion time. |
 
 ### Trace a missing field
@@ -172,7 +172,7 @@ use the same [bundle](../reference/cli/output.md) throughout.
    If the component is missing here, inspect the [CBOM builder](../../src/qureddy/output/cbom.py).
    Schema validation alone cannot tell whether the inventory is complete.
 3. **Check presentation.** If the component is present in the CBOM and
-   [`cbom.md`](markdown-output-architecture.md#3-cbom-document), compare
+   [`cbom.md`](../reports/cbom.md), compare
    the requested HTML or PDF with that component. For email reports the
    [document checks](../../src/qureddy/output/email_document.py) also compare
    identity and assessment fields.

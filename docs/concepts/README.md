@@ -34,7 +34,7 @@ check that client’s connection record.
 | When can a compromised client expose AES-encrypted traffic? | [TLS paths, trust boundaries and packet evidence](tls-threat-modern-and-future.md#12-where-confidentiality-fails) |
 | Can a recorded TLS session be opened later? | [What a recording keeps](tls-threat-modern-and-future.md), with the lab that opened one |
 | How does evidence become an assessment? | [Posture and status](posture-status-model.md) and [scoring methods](../reports/quscore-methods.md) |
-| How does a report preserve evidence? | [CBOM design](cbom-design.md) and [Markdown report design](markdown-output-architecture.md) |
+| How does a report preserve evidence? | [CBOM design](cbom-design.md) and [report publication](../architecture/report-publication.md) |
 
 ## From observation to decision
 

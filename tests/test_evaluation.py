@@ -33,7 +33,10 @@ def test_hybrid_evaluation_reports_observed_fallback() -> None:
             certificate_chain_signature="ecdsa_secp256r1_sha256",
         )
     )
-    assert result.summary.startswith("TLS hybrid post-quantum protection")
+    assert (
+        result.summary
+        == "The server accepted X25519MLKEM768 and X25519 in separate TLS connections."
+    )
     assert any("X25519MLKEM768" in fact for fact in result.observed_facts)
     assert any("Classical alternative accepted: X25519" in fact for fact in result.observed_facts)
 

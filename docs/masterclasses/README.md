@@ -30,6 +30,7 @@ For a walkthrough with no installation, start with the
 | --- | --- | --- |
 | [Product architecture](architecture.md) | Where did a finding's six references come from? | BadSSL screenshots, a certificate bundle and field-level comparisons |
 | [Understanding TLS security in an era of accelerating cryptographic threats](tls-security.md) | Which TLS connections protect sensitive data against future quantum threats? | Interception cases, TLS trust boundaries, PQC lab, Cloudflare and BadSSL reports, hybrid enforcement test |
+| [TLS gateway lab](tls-policy-lab.md) | Did a request reach the origin over a second protected connection? | Run two TLS listeners in Docker, match four HTTP observations and diagnose a gateway 502 |
 | [DNS security](dns-security.md) | Can the team retire a gateway that still receives mail? | DNS answers, signed routes, a certificate mismatch and a delivery investigation |
 | [Email security](email-security.md) | Can a message have a classical signature and hybrid transport? | Message, DKIM key, delivery evidence and [saved exports](../../tests/artifacts/reports/) |
 | [IKE and IPsec](ike.md) | How do three replies become one finding and no tunnel grade? | A strongSwan capture explained by mode, notification and confidence |

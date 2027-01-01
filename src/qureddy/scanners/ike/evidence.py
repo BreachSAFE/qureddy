@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, NamedTuple
 
-from qureddy.core.algorithm_profile import modp_group_bits
+from qureddy.core.algorithm_profile import classify_key_exchange, modp_group_bits
 from qureddy.core.ciphers import transport_nist_level
 from qureddy.core.ids import new_id
 from qureddy.core.models import (
@@ -19,10 +19,12 @@ from qureddy.core.models import (
     ObservationType,
     ProbeResult,
 )
+from qureddy.scanners.ike.selection import matches_offer
 from qureddy.scanners.ike.types import IKEParseStatus
 
 if TYPE_CHECKING:
     from qureddy.scanners.ike.parser import ParsedIKEResponse
+    from qureddy.scanners.ike.strongswan import Session
 
 
 def _transport(nat_t: bool) -> IkeTransport:
@@ -38,11 +40,17 @@ def _probe_state(response: ParsedIKEResponse, probe_result: ProbeResult) -> IkeP
     }:
         # A parser-level failure is a failed probe, not a local inability to test.
         return IkeProbeState.FAILED
-    if probe_result.failure_category is not None:
+    if probe_result.failure_category is not None or probe_result.return_code != 0:
         return IkeProbeState.NOT_TESTABLE
     if response.status is IKEParseStatus.RESPONDED:
-        # Only the Phase 1 policy was selected. Peer authentication is unobserved.
-        return IkeProbeState.NEGOTIATED if response.has_main_selection else IkeProbeState.OFFERED
+        # A selected proposal precedes authentication in both versions.
+        if response.protocol_version == "IKEv2" and response.selected_ikev2_group is not None:
+            return IkeProbeState.NEGOTIATED
+        return (
+            IkeProbeState.NEGOTIATED
+            if matches_offer(response.main_sa, probe_result)
+            else IkeProbeState.OFFERED
+        )
     return IkeProbeState.FAILED
 
 
@@ -93,7 +101,7 @@ def _mode_evidence(
     nat_t: bool,
 ) -> Evidence:
     """Build the one mode-level record for a parsed responder state."""
-    if probe_result.failure_category is not None:
+    if probe_result.failure_category is not None or probe_result.return_code != 0:
         observation = ObservationType.NOT_TESTABLE
     elif response.status is IKEParseStatus.NO_RESPONSE:
         observation = ObservationType.NO_RESPONSE
@@ -143,55 +151,62 @@ def _reported_transforms(
     )
 
 
-def _algorithm_evidence(
-    response: ParsedIKEResponse,
-    *,
-    asset_id: str,
-    source: str,
-    probe_result: ProbeResult,
-    nat_t: bool,
+def _selection_note(mode: Evidence) -> str:
+    if mode.ike_installed:
+        return "Selected policy from the installed IKE security association"
+    if mode.ike_session:
+        return "IKE proposal selected in the recorded strongSwan session"
+    if mode.probe_state is IkeProbeState.NEGOTIATED:
+        if mode.protocol_version == "IKEv2":
+            return "IKE_SA_INIT proposal selected before authentication"
+        return "Main Mode policy selection before authentication"
+    return "tool-reported transform identifier"
+
+
+def _algorithm_evidence(response: ParsedIKEResponse, mode: Evidence) -> list[Evidence]:
+    """Bind transforms to the mode record that supplied them."""
+    return algorithm_evidence(mode, _reported_transforms(response))
+
+
+def _group_primitive(name: str) -> str | None:
+    """Use the same named group profile as the CBOM, even for an offered transform."""
+    profile = classify_key_exchange(name)
+    return profile.primitive if profile else None
+
+
+def algorithm_evidence(
+    mode: Evidence, transforms: tuple[tuple[str, int | None, str], ...]
 ) -> list[Evidence]:
-    """Distinguish the selected Phase 1 tuple from generic proposal inventory."""
-    probe = _probe_fields(
-        response,
-        source=source,
-        probe_result=probe_result,
-        nat_t=nat_t,
-        state=_probe_state(response, probe_result),
-    )
-    selected = probe.probe_state is IkeProbeState.NEGOTIATED
+    """Carry the provenance of a discovery reply, transcript or installed association."""
+    selected = mode.probe_state is IkeProbeState.NEGOTIATED
     return [
         Evidence(
             id=new_id("ev"),
-            asset_id=asset_id,
+            asset_id=mode.asset_id,
             evidence_type=evidence_type,
             observation_type=ObservationType.NEGOTIATED if selected else ObservationType.OFFERED,
-            source=source,
+            source=mode.source,
             protocol="ike",
-            protocol_version=response.protocol_version,
+            protocol_version=mode.protocol_version,
             algorithm=name,
             negotiated_group=name if selected and group_id is not None else None,
             confidence=Confidence.MEDIUM if selected else Confidence.LOW,
             ike_group_id=group_id,
+            primitive=_group_primitive(name) if group_id is not None else None,
             nist_quantum_security_level=transport_nist_level(
                 name, evidence_type.removeprefix("ike.")
             ),
             key_bits=modp_group_bits(name) if group_id is not None else None,
-            ike_exchange_mode=probe.ike_exchange_mode,
-            transport=probe.transport,
-            probe_state=probe.probe_state,
-            attempt_number=probe.attempt_number,
-            return_code=probe.return_code,
-            duration_ms=probe.duration_ms,
-            probe_identity=probe.probe_identity,
-            notes=(
-                "Main Mode policy selection before authentication"
-                if selected
-                else "tool-reported transform identifier",
-                *probe.context_notes,
-            ),
+            ike_exchange_mode=mode.ike_exchange_mode,
+            transport=mode.transport,
+            probe_state=mode.probe_state,
+            attempt_number=mode.attempt_number,
+            return_code=mode.return_code,
+            duration_ms=mode.duration_ms,
+            probe_identity=mode.probe_identity,
+            notes=(_selection_note(mode), *mode.notes),
         )
-        for evidence_type, group_id, name in _reported_transforms(response)
+        for evidence_type, group_id, name in transforms
     ]
 
 
@@ -203,7 +218,7 @@ def _notify_evidence(
     probe_result: ProbeResult,
     nat_t: bool,
 ) -> Evidence:
-    """Build an explicit rejection record whose name survives serialization."""
+    """Keep the notification separate from the protocol and algorithm inventory."""
     probe = _probe_fields(
         response,
         source=source,
@@ -218,8 +233,8 @@ def _notify_evidence(
         observation_type=ObservationType.OBSERVED,
         source=source,
         protocol="ike",
-        # A NOTIFY rejects the probe proposal; the attempted mode is not a
-        # negotiated protocol version and must not be projected as one.
+        # A notification identifies the attempted exchange only.
+        ike_notify_code=response.notify_code,
         protocol_version=None,
         algorithm=response.responder_notify,
         confidence=Confidence.HIGH,
@@ -309,6 +324,30 @@ def _exposure_evidence(
     return records
 
 
+def session_evidence(session: Session, asset_id: str, number: int) -> list[Evidence]:
+    """Represent one recorded session, keeping the ESP selection outside IKE transforms."""
+    response = session.response
+    transport = _transport(session.uses_4500)
+    mode = Evidence(
+        id=new_id("ev"),
+        asset_id=asset_id,
+        protocol="ike",
+        source="strongSwan/swanctl",
+        evidence_type="ike.mode.responded",
+        observation_type=ObservationType.OBSERVED,
+        protocol_version=response.protocol_version,
+        confidence=Confidence.MEDIUM,
+        ike_exchange_mode=IkeExchangeMode(response.mode.value),
+        transport=transport,
+        probe_state=IkeProbeState.NEGOTIATED,
+        attempt_number=number,
+        probe_identity=f"swanctl:{session.facts.log_sha256}",
+        ike_session=session.facts,
+        notes=(f"exchange_mode={response.mode.value}", f"transport={transport.value}"),
+    )
+    return [mode, *_algorithm_evidence(response, mode)]
+
+
 def response_evidence(
     response: ParsedIKEResponse,
     *,
@@ -319,36 +358,24 @@ def response_evidence(
     psk_hash_exposed: bool = False,
 ) -> list[Evidence]:
     """Project one parsed response onto the canonical Evidence model."""
-    records = [
-        _mode_evidence(
-            response,
-            asset_id=asset_id,
-            source=source,
-            probe_result=probe_result,
-            nat_t=nat_t,
-        )
-    ]
-    if response.status is IKEParseStatus.REJECTED and response.responder_notify:
+    mode = _mode_evidence(
+        response, asset_id=asset_id, source=source, probe_result=probe_result, nat_t=nat_t
+    )
+    records = [mode]
+    if probe_result.failure_category is not None or probe_result.return_code != 0:
+        return records
+    if response.responder_notify and response.status in (
+        IKEParseStatus.REJECTED,
+        IKEParseStatus.NOTIFIED,
+    ):
         records.append(
             _notify_evidence(
-                response,
-                asset_id=asset_id,
-                source=source,
-                probe_result=probe_result,
-                nat_t=nat_t,
+                response, asset_id=asset_id, source=source, probe_result=probe_result, nat_t=nat_t
             )
         )
     if response.status is not IKEParseStatus.RESPONDED:
         return records
-    records.extend(
-        _algorithm_evidence(
-            response,
-            asset_id=asset_id,
-            source=source,
-            probe_result=probe_result,
-            nat_t=nat_t,
-        )
-    )
+    records.extend(_algorithm_evidence(response, mode))
     records.extend(
         _exposure_evidence(
             response,

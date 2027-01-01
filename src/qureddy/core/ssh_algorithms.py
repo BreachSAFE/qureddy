@@ -34,16 +34,14 @@ from __future__ import annotations
 
 from types import MappingProxyType
 
-from qureddy.core import pqc
 from qureddy.core.algorithm_profile import (
     AlgorithmProfile,
-    classify_key_exchange,
+    classify_named_kex,
     classify_signature_algorithm,
 )
 from qureddy.core.ciphers import cipher_primitive, transport_nist_level
-
-# PQ KEM token/category tables live in the shared qureddy.core.pqc classifier (#330), so
-# TLS and SSH classify post-quantum groups through one structural source instead of copies.
+from qureddy.core.crypto_catalog import Protocol
+from qureddy.core.crypto_catalog.builtin import SSH_KEX
 
 # Weak/deprecated host-key algorithms, keyed to a justification note. Matched
 # by exact name (not prefix) so the SHA-2 families rsa-sha2-256 / rsa-sha2-512
@@ -59,10 +57,6 @@ _WEAK_HOST_KEY_NOTES = MappingProxyType(
         "ssh-rsa-cert-v01@openssh.com": "RSA certificate host key with SHA-1 signature (RFC 8332)",
     }
 )
-_WEAK_HOST_KEYS = frozenset(_WEAK_HOST_KEY_NOTES)
-# All current SSH host-key signature families are classical (no ML-DSA/SLH-DSA
-# host-key type exists in OpenSSH as of this writing).
-_CLASSICAL_HOST_KEY_PREFIXES = ("ssh-ed25519", "ecdsa-sha2-", "ssh-rsa", "rsa-sha2-", "ssh-dss")
 
 # Weak/deprecated key-exchange algorithms, keyed to a justification note. Matched
 # by exact name (the scanner already collects the offered KEX name-list, so this
@@ -85,7 +79,6 @@ _WEAK_KEX_NOTES = MappingProxyType(
         "rsa1024-sha1": "1024-bit RSA transport key with SHA-1 (RFC 4432)",
     }
 )
-_WEAK_KEX = frozenset(_WEAK_KEX_NOTES)
 
 # Weak/deprecated SSH transport ciphers, keyed to a justification note. Names are the
 # SSH cipher identifiers (RFC 4253/4344, OpenSSH). Matched by exact name. Keep ``none``
@@ -151,7 +144,8 @@ def weak_mac_note(name: str) -> str | None:
 
 def is_pq_hybrid_kex(name: str) -> bool:
     """True if a KEX name carries any post-quantum KEM (structural; shared classifier, #330)."""
-    return pqc.is_pq_kem(name)
+    profile = classify_kex(name)
+    return profile is not None and profile.primitive == "kem"
 
 
 def pq_hybrid_kex(offer_kex: tuple[str, ...]) -> tuple[str, ...]:
@@ -161,13 +155,13 @@ def pq_hybrid_kex(offer_kex: tuple[str, ...]) -> tuple[str, ...]:
 
 def classify_kex(name: str) -> KexClass | None:
     """Preserve the SSH classifier API through the protocol-neutral owner."""
-    return classify_key_exchange(name)
+    return classify_named_kex(Protocol.SSH, SSH_KEX, name)
 
 
 def classify_offered_algorithm(evidence_type: str, name: str) -> AlgorithmProfile | None:
     """Classify one named SSH offer for the canonical evidence model."""
     if evidence_type in {"ssh.kex", "ssh.kex.weak"}:
-        return classify_key_exchange(name)
+        return classify_kex(name)
     if evidence_type == "ssh.hostkey":
         return classify_signature_algorithm(name)
     if evidence_type == "ssh.cipher":
@@ -200,9 +194,10 @@ def is_recognized_classical_kex(name: str) -> bool:
     recognized classical KEX. Unknown algorithm names like ``some-future-kex@vendor``
     should not produce a confident classical finding.
     """
-    if is_pq_hybrid_kex(name) or name.lower().startswith(_PSEUDO_KEX_MARKERS):
+    if name.lower().startswith(_PSEUDO_KEX_MARKERS):
         return False
-    return classify_kex(name) is not None
+    profile = classify_kex(name)
+    return profile is not None and profile.primitive != "kem"
 
 
 def has_recognized_classical_kex(algorithms: tuple[str, ...]) -> bool:
@@ -212,7 +207,7 @@ def has_recognized_classical_kex(algorithms: tuple[str, ...]) -> bool:
 
 def weak_host_keys(offer_host_keys: tuple[str, ...]) -> tuple[str, ...]:
     """Deprecated/weak host-key algorithms offered (e.g. ssh-dss, ssh-rsa)."""
-    return tuple(a for a in offer_host_keys if a in _WEAK_HOST_KEYS)
+    return tuple(a for a in offer_host_keys if a in _WEAK_HOST_KEY_NOTES)
 
 
 def weak_host_key_note(algorithm: str) -> str | None:
@@ -222,9 +217,9 @@ def weak_host_key_note(algorithm: str) -> str | None:
 
 def weak_kex(offer_kex: tuple[str, ...]) -> tuple[str, ...]:
     """Deprecated/weak key-exchange algorithms offered (e.g. diffie-hellman-group1-sha1)."""
-    return tuple(a for a in offer_kex if a in _WEAK_KEX)
+    return tuple(a for a in offer_kex if a in _WEAK_KEX_NOTES)
 
 
 def weak_kex_reasons(offer_kex: tuple[str, ...]) -> tuple[str, ...]:
     """One 'name: reason' note per weak key-exchange algorithm offered, for reporting."""
-    return tuple(f"{a}: {_WEAK_KEX_NOTES[a]}" for a in offer_kex if a in _WEAK_KEX)
+    return tuple(f"{a}: {_WEAK_KEX_NOTES[a]}" for a in weak_kex(offer_kex))

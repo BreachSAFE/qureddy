@@ -1,0 +1,336 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="877" viewBox="0 0 1200 877" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">When can the mail gateway change keys?</title>
+<desc id="desc">A planned SMTP DANE rollover with a fixed one-hour TTL. At 09:00 all authoritative servers publish digests A and B. A sender caching only A could reject B at 09:10. Wait at least two TTLs to deploy B. Remove A only after checking all servers.</desc>
+<defs>
+<linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
+<stop stop-color="#3e5060"/>
+<stop offset=".52" stop-color="#3877f"/>
+<stop offset="1" stop-color="#25313d"/>
+</linearGradient>
+<linearGradient id="l" x2="0" y2="1">
+<stop stop-color="#24313e"/>
+<stop offset="1" stop-color="#17202a"/>
+</linearGradient>
+<linearGradient id="r" x2="0" y2="1">
+<stop stop-color="#1c2631"/>
+<stop offset="1" stop-color="#10161e"/>
+</linearGradient>
+<radialGradient id="glow">
+<stop stop-color="#78dacc" stop-opacity="0.26"/>
+<stop offset="1" stop-color="#78dacc" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="gold">
+<stop stop-color="#f0ba69" stop-opacity="0.26"/>
+<stop offset="1" stop-color="#f0ba69" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="vign">
+<stop stop-color="#162531" stop-opacity="0.64"/>
+<stop offset="1" stop-color="#162531" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="shade">
+<stop stop-color="#000000" stop-opacity="0.92"/>
+<stop offset="1" stop-color="#000000" stop-opacity="0"/>
+</radialGradient>
+<pattern id="grid" width="104" height="60" patternUnits="userSpaceOnUse">
+<path d="M0 0 104 60M0 60 104 0" stroke="#647787" stroke-opacity=".115" stroke-width="1"/>
+<circle cx="52" cy="30" r="1.45" fill="#546b79" fill-opacity=".24"/>
+</pattern>
+<radialGradient id="fade">
+<stop stop-color="#fff"/>
+<stop offset=".7" stop-color="#fff" stop-opacity=".72"/>
+<stop offset="1" stop-color="#fff" stop-opacity="0"/>
+</radialGradient>
+<mask id="gridMask">
+<rect width="1200" height="877" fill="url(#fade)"/>
+</mask>
+<g id="dns">
+<ellipse cx="0" cy="10" rx="163.84" ry="87.04" fill="url(#shade)" stroke="none" stroke-width="1"/>
+<g transform="translate(6 9)">
+<path d="M0,-66.5L115.18,0L0,66.5L-115.18,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<path d="M-103.92,-8L0,52L0,60L-103.92,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,52L103.92,-8L103.92,0L0,60Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-68L103.92,-8L0,52L-103.92,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-110.85,-17L0,47L0,56L-110.85,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,47L110.85,-17L110.85,-8L0,56Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-81L110.85,-17L0,47L-110.85,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-105.66,-20L0,41L0,44L-105.66,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,41L105.66,-20L105.66,-17L0,44Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,-81L105.66,-20L0,41L-105.66,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16"/>
+<path d="M-110.85,-29L0,35L0,44L-110.85,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,35L110.85,-29L110.85,-20L0,44Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-93L110.85,-29L0,35L-110.85,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M0,-88L102.19,-29L0,30L-102.19,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -29)">
+<ellipse cx="-54" cy="54" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-54" cy="54" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-55,54L-53,54" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="54" cy="54" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="54" cy="54" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M53,54L55,54" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="-54" cy="-54" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-54" cy="-54" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-55,-54L-53,-54" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="54" cy="-54" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="54" cy="-54" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M53,-54L55,-54" fill="none" stroke="#111b22" stroke-width="1.2"/>
+</g>
+<ellipse cx="0" cy="-105" rx="135" ry="124" fill="url(#glow)" stroke="none" stroke-width="1"/>
+<g transform="translate(0 -113)">
+<g transform="rotate(13)">
+<ellipse cx="0" cy="0" rx="62" ry="62" fill="#10252b" stroke="#78dacc" stroke-width="2.2"/>
+<ellipse cx="0" cy="0" rx="37" ry="62" fill="none" stroke="#78dacc" stroke-width="1.6"/>
+<ellipse cx="0" cy="0" rx="12" ry="62" fill="none" stroke="#78dacc" stroke-width="1.3"/>
+<ellipse cx="0" cy="-29" rx="54" ry="10" fill="none" stroke="#78dacc" stroke-width="1.45"/>
+<ellipse cx="0" cy="0" rx="62" ry="12" fill="none" stroke="#78dacc" stroke-width="1.45"/>
+<ellipse cx="0" cy="29" rx="54" ry="10" fill="none" stroke="#78dacc" stroke-width="1.45"/>
+<g transform="rotate(-22)">
+<ellipse cx="0" cy="0" rx="95" ry="21" fill="none" stroke="#638a94" stroke-width="2"/>
+<ellipse cx="90" cy="-7" rx="4" ry="4" fill="#78dacc" stroke="none" stroke-width="0"/>
+<ellipse cx="-72" cy="13" rx="4" ry="4" fill="#78dacc" stroke="none" stroke-width="0"/>
+</g>
+</g>
+</g>
+<ellipse cx="0" cy="-39" rx="41" ry="19" fill="none" stroke="#78dacc" stroke-width="2" opacity="0.65"/>
+</g>
+<g id="clock">
+<ellipse cx="0" cy="10" rx="161.28" ry="85.68" fill="url(#shade)" stroke="none" stroke-width="1"/>
+<g transform="translate(6 9)">
+<path d="M0,-65.5L113.45,0L0,65.5L-113.45,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<path d="M-102.19,-8L0,51L0,59L-102.19,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,51L102.19,-8L102.19,0L0,59Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-67L102.19,-8L0,51L-102.19,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-109.12,-17L0,46L0,55L-109.12,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,46L109.12,-17L109.12,-8L0,55Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-80L109.12,-17L0,46L-109.12,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-103.92,-20L0,40L0,43L-103.92,-17Z" fill="#ffbc60" stroke="#ffbc60" stroke-width="1.08"/>
+<path d="M0,40L103.92,-20L103.92,-17L0,43Z" fill="#ffbc60" stroke="#ffbc60" stroke-width="1.08"/>
+<path d="M0,-80L103.92,-20L0,40L-103.92,-20Z" fill="#ffbc60" stroke="#ffbc60" stroke-width="1.16"/>
+<path d="M-109.12,-29L0,34L0,43L-109.12,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,34L109.12,-29L109.12,-20L0,43Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-92L109.12,-29L0,34L-109.12,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M0,-87L100.46,-29L0,29L-100.46,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1"/>
+<ellipse cx="0" cy="-124" rx="135" ry="137" fill="url(#gold)"/>
+<circle cx="6" cy="-129" r="80" fill="#152632" stroke="#445a6c" stroke-width="4"/>
+<circle cy="-132" r="80" fill="#273440" stroke="#ffe3aa" stroke-width="3"/>
+<circle cy="-132" r="70" fill="#0b1823" stroke="#a0824e" stroke-width="2"/>
+<g transform="translate(0 -132)">
+<path d="M-60 0A60 60 0 0 1 -30-52" fill="none" stroke="#ffc367" stroke-width="8"/>
+<path d="M0 -64V-48" transform="rotate(0)" stroke="#ffca7b" stroke-width="5"/>
+<path d="M0 -64V-55" transform="rotate(30)" stroke="#ffca7b" stroke-width="3"/>
+<path d="M0 -64V-55" transform="rotate(60)" stroke="#ffca7b" stroke-width="3"/>
+<path d="M0 -64V-48" transform="rotate(90)" stroke="#ffca7b" stroke-width="5"/>
+<path d="M0 -64V-55" transform="rotate(120)" stroke="#ffca7b" stroke-width="3"/>
+<path d="M0 -64V-55" transform="rotate(150)" stroke="#ffca7b" stroke-width="3"/>
+<path d="M0 -64V-48" transform="rotate(180)" stroke="#ffca7b" stroke-width="5"/>
+<path d="M0 -64V-55" transform="rotate(210)" stroke="#ffca7b" stroke-width="3"/>
+<path d="M0 -64V-55" transform="rotate(240)" stroke="#ffca7b" stroke-width="3"/>
+<path d="M0 -64V-48" transform="rotate(270)" stroke="#ffca7b" stroke-width="5"/>
+<path d="M0 -64V-55" transform="rotate(300)" stroke="#ffca7b" stroke-width="3"/>
+<path d="M0 -64V-55" transform="rotate(330)" stroke="#ffca7b" stroke-width="3"/>
+<path d="M-18 -31L0 0V-47" stroke="#f7f1dc" fill="none" stroke-width="7"/>
+<circle r="7" fill="#ffbc60" stroke="#825d31" stroke-width="2"/>
+</g>
+</g>
+<g id="cert">
+<ellipse cx="0" cy="10" rx="142.08" ry="75.48" fill="url(#shade)" stroke="none" stroke-width="1"/>
+<g transform="translate(6 9)">
+<path d="M0,-58L100.46,0L0,58L-100.46,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<path d="M-89.2,-8L0,43.5L0,51.5L-89.2,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,43.5L89.2,-8L89.2,0L0,51.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-59.5L89.2,-8L0,43.5L-89.2,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-96.13,-17L0,38.5L0,47.5L-96.13,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,38.5L96.13,-17L96.13,-8L0,47.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-72.5L96.13,-17L0,38.5L-96.13,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-90.93,-20L0,32.5L0,35.5L-90.93,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,32.5L90.93,-20L90.93,-17L0,35.5Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,-72.5L90.93,-20L0,32.5L-90.93,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16"/>
+<path d="M-96.13,-29L0,26.5L0,35.5L-96.13,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,26.5L96.13,-29L96.13,-20L0,35.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-84.5L96.13,-29L0,26.5L-96.13,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M0,-79.5L87.47,-29L0,21.5L-87.47,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -29)">
+<ellipse cx="-45.5" cy="45.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-45.5" cy="45.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-46.5,45.5L-44.5,45.5" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="45.5" cy="45.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="45.5" cy="45.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M44.5,45.5L46.5,45.5" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="-45.5" cy="-45.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-45.5" cy="-45.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-46.5,-45.5L-44.5,-45.5" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="45.5" cy="-45.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="45.5" cy="-45.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M44.5,-45.5L46.5,-45.5" fill="none" stroke="#111b22" stroke-width="1.2"/>
+</g>
+<g transform="matrix(.92 .42 0 1 -54 -207)">
+<path d="M0 0H86L115 29V145H0Z" fill="#31404f" stroke="#718899" stroke-width="2"/>
+<path d="M86 0V29H115" fill="#243340" stroke="#7a98a9" stroke-width="1.9"/>
+<rect x="14" y="25" width="47" height="4" rx="1.5" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="14" y="39" width="81" height="4" rx="1.5" fill="#7891a4" stroke="none" stroke-width="1"/>
+<rect x="14" y="53" width="81" height="4" rx="1.5" fill="#7891a4" stroke="none" stroke-width="1"/>
+<rect x="14" y="67" width="81" height="4" rx="1.5" fill="#7891a4" stroke="none" stroke-width="1"/>
+<rect x="14" y="81" width="54" height="4" rx="1.5" fill="#7891a4" stroke="none" stroke-width="1"/>
+<path d="M62 112L59 151L77 137L93 148L90 111" fill="#1d595a" stroke="#78dacc" stroke-width="1.5"/>
+<ellipse cx="76" cy="108" rx="24" ry="24" fill="#1c353e" stroke="none" stroke-width="0"/>
+<ellipse cx="76" cy="108" rx="20" ry="20" fill="none" stroke="#78dacc" stroke-width="2.5"/>
+<path d="M65 108l8 7l14 -16" fill="none" stroke="#78dacc" stroke-width="4"/>
+</g>
+</g>
+<g id="email">
+<ellipse cx="0" cy="10" rx="166.4" ry="88.4" fill="url(#shade)" stroke="none" stroke-width="1"/>
+<g transform="translate(6 9)">
+<path d="M0,-67.5L116.91,0L0,67.5L-116.91,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<path d="M-105.66,-8L0,53L0,61L-105.66,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,53L105.66,-8L105.66,0L0,61Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-69L105.66,-8L0,53L-105.66,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-112.58,-17L0,48L0,57L-112.58,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,48L112.58,-17L112.58,-8L0,57Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-82L112.58,-17L0,48L-112.58,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-107.39,-20L0,42L0,45L-107.39,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,42L107.39,-20L107.39,-17L0,45Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,-82L107.39,-20L0,42L-107.39,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16"/>
+<path d="M-112.58,-29L0,36L0,45L-112.58,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,36L112.58,-29L112.58,-20L0,45Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-94L112.58,-29L0,36L-112.58,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M0,-89L103.92,-29L0,31L-103.92,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -29)">
+<ellipse cx="-55" cy="55" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-55" cy="55" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-56,55L-54,55" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="55" cy="55" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="55" cy="55" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M54,55L56,55" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="-55" cy="-55" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-55" cy="-55" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-56,-55L-54,-55" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="55" cy="-55" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="55" cy="-55" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M54,-55L56,-55" fill="none" stroke="#111b22" stroke-width="1.2"/>
+</g>
+<g transform="translate(0 0)">
+<path d="M-84.87,-67.5L9.53,-13L9.53,21L-84.87,-33.5Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M9.53,-13L84.87,-56.5L84.87,-22.5L9.53,21Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M-9.53,-111L84.87,-56.5L9.53,-13L-84.87,-67.5Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+</g>
+<g transform="matrix(.91 -.42 0 1 -60 -121)">
+<path d="M0 0L70 -52 140 0V90H0Z" fill="#16212c" stroke="#6a8596" stroke-width="2"/>
+<rect x="14" y="-27" width="112" height="85" rx="4" fill="#3a5261" stroke="#6b8b97" stroke-width="1.6"/>
+<rect x="31" y="-12" width="42" height="3" rx="1.5" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="31" y="1" width="76" height="3" rx="1.5" fill="#8ba2b0" stroke="none" stroke-width="1"/>
+<rect x="31" y="14" width="76" height="3" rx="1.5" fill="#8ba2b0" stroke="none" stroke-width="1"/>
+<path d="M0 0L70 52L140 0V93H0Z" fill="#263442" stroke="#78dacc" stroke-width="2.4"/>
+<path d="M1 91L48 39M139 91L92 39" fill="none" stroke="#72909c" stroke-width="1.8"/>
+</g>
+</g>
+<g id="keymark" fill="none" stroke="currentColor">
+<circle cx="-15" r="10" stroke-width="4"/>
+<path d="M-5 0H22V8M12 0V6" stroke-width="4"/>
+</g>
+<g id="secure" stroke="#78dacc">
+  <circle r="24" fill="#78dacc" opacity=".09" stroke="none"/>
+  <circle r="16" fill="#122d2f" stroke-width="2.5"/>
+  <path d="M-7 0l5 5L8-5" fill="none" stroke-width="3.5"/>
+</g>
+<g id="stop">
+<circle r="25" fill="#ff958d" opacity=".12"/>
+<circle r="16" fill="#311e23" stroke="#ff958d" stroke-width="2.5"/>
+<path d="M-6 -6L6 6M6 -6L-6 6" stroke="#ff958d" stroke-width="3.5"/>
+</g>
+<g id="link" fill="none">
+  <path d="M0 0H290" stroke="#04070a" stroke-width="19"/>
+  <path d="M0 0H290" stroke="#2f414d" stroke-width="14"/>
+  <path d="M0 0H290" stroke="#0a131a" stroke-width="11"/>
+  <path d="M0 0H290" stroke="#23333d" stroke-width="6"/>
+  <path d="M0 0H290" stroke="currentColor" stroke-width="9" stroke-dasharray="23 173" opacity=".2" class="packet"/>
+  <path d="M0 0H290" stroke="currentColor" stroke-width="3.5" stroke-dasharray="23 173" class="packet"/>
+  <path d="M135 -8l8 8-8 8m11-16 8 8-8 8" stroke="#0b1016" stroke-width="10"/>
+  <path d="M135 -8l8 8-8 8m11-16 8 8-8 8" stroke="currentColor" stroke-width="3.6"/>
+</g>
+<g id="bar">
+  <path d="M0 -9V9" stroke="#19383d" stroke-width="13"/>
+  <path d="M0 -9V9" stroke="#78dacc" stroke-width="5"/>
+</g>
+</defs>
+<style>
+  text {font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill:#edf4fb}
+  .mono {font-family:"JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace; font-size:20px; font-weight:700}
+  .heading {font-size:28px; font-weight:700}
+  .copy {font-size:23px; fill:#c4d2df}
+  .rule {fill:none; stroke:#354654; stroke-width:1.6}
+  .muted {fill:#9baec0}
+  .verified {fill:#78dacc}
+  .pending {fill:#ffbc60}
+  .sky {fill:#a3d1ff}
+  .lilac {fill:#c1adff}
+  .coral {fill:#ff958d}
+  .hero {font-size:43px; font-weight:700}
+  .strong {font-size:25px; font-weight:700}
+  .number {font-family:"JetBrains Mono",Menlo,monospace; font-size:27px; font-weight:700}
+  @media (prefers-reduced-motion: no-preference) {
+    .packet {animation: flow 3.2s linear infinite}
+  }
+  @keyframes flow {to {stroke-dashoffset:-196}}
+</style>
+<rect width="1200" height="877" rx="20" fill="#0b1016"/>
+<ellipse cx="600" cy="456" rx="835" ry="688" fill="url(#vign)"/>
+<rect width="1200" height="877" rx="20" fill="url(#grid)" mask="url(#gridMask)"/>
+<text x="40" y="43" class="mono verified" text-anchor="start">BREACHSAFE / QUREDDY / DNS</text>
+<text x="1160" y="43" class="mono muted" text-anchor="end">SMTP DANE  /  KEY ROLLOVER</text>
+<text x="38" y="97" class="hero" text-anchor="start">When can the mail gateway change keys?</text>
+<path d="M38 123H1162M38 191H1162M38 550H1162M38 619H1162M38 791H1162" class="rule"/>
+<use href="#bar" transform="translate(42 157) scale(1)"/>
+<text x="65" y="165" class="mono verified" text-anchor="start">One gateway  /  TLSA 3 1 1</text>
+<text x="1160" y="165" class="mono muted" text-anchor="end">ILLUSTRATION  /  TTL 3,600 s</text>
+<use href="#link" transform="translate(165 355) scale(1.00000 1)" color="#ffbc60"/>
+<use href="#link" transform="translate(455 355) scale(1.00000 1)" color="#a3d1ff"/>
+<use href="#link" transform="translate(745 355) scale(1.00000 1)" color="#78dacc"/>
+<text x="165" y="232" class="mono verified" text-anchor="middle">09:00</text>
+<use href="#dns" transform="translate(165 372) scale(0.64)"/>
+<text x="165" y="459" class="heading" text-anchor="middle">Publish A and B</text>
+<text x="165" y="497" class="copy" text-anchor="middle">Every authority</text>
+<text x="165" y="526" class="copy" text-anchor="middle">serves both digests.</text>
+<text x="455" y="232" class="mono pending" text-anchor="middle">+2 TTLs</text>
+<use href="#clock" transform="translate(455 379) scale(0.6)"/>
+<text x="455" y="459" class="heading" text-anchor="middle">Keep key A</text>
+<text x="455" y="497" class="copy" text-anchor="middle">Let old answers</text>
+<text x="455" y="526" class="copy" text-anchor="middle">expire from caches.</text>
+<text x="745" y="232" class="mono sky" text-anchor="middle">11:00</text>
+<use href="#cert" transform="translate(745 383) scale(0.62)"/>
+<text x="745" y="459" class="heading" text-anchor="middle">Switch to B</text>
+<text x="745" y="497" class="copy" text-anchor="middle">Keep both digests</text>
+<text x="745" y="526" class="copy" text-anchor="middle">during the rollout.</text>
+<text x="1035" y="232" class="mono lilac" text-anchor="middle">AFTER CHECKS</text>
+<use href="#email" transform="translate(1035 374) scale(0.58)"/>
+<text x="1035" y="459" class="heading" text-anchor="middle">Retire A</text>
+<text x="1035" y="497" class="copy" text-anchor="middle">Remove A once all</text>
+<text x="1035" y="526" class="copy" text-anchor="middle">servers present B.</text>
+<use href="#bar" transform="translate(42 586) scale(1)"/>
+<text x="65" y="594" class="mono verified" text-anchor="start">What if the gateway switches early?</text>
+<text x="1160" y="594" class="mono muted" text-anchor="end">09:10  /  KEY B</text>
+<text x="42" y="676" class="strong" text-anchor="start">Earlier lookup</text>
+<text x="265" y="676" class="number coral" text-anchor="start">A only</text>
+<use href="#link" transform="translate(422 668) scale(0.72069 1)" color="#ff958d"/>
+<use href="#keymark" x="672" y="668" color="#a3d1ff"/>
+<text x="711" y="677" class="number sky" text-anchor="start">B</text>
+<use href="#stop" transform="translate(788 668) scale(1)"/>
+<text x="828" y="665" class="strong coral" text-anchor="start">No match</text>
+<text x="828" y="693" class="copy" text-anchor="start">Skip this gateway.</text>
+<text x="42" y="757" class="strong" text-anchor="start">Fresh lookup</text>
+<text x="265" y="757" class="number verified" text-anchor="start">A and B</text>
+<use href="#link" transform="translate(422 749) scale(0.72069 1)" color="#78dacc"/>
+<use href="#keymark" x="672" y="749" color="#a3d1ff"/>
+<text x="711" y="758" class="number sky" text-anchor="start">B</text>
+<use href="#secure" transform="translate(788 749) scale(1)"/>
+<text x="828" y="746" class="strong verified" text-anchor="start">B matches</text>
+<text x="828" y="774" class="copy" text-anchor="start">Key check passes.</text>
+<text x="42" y="842" class="mono verified" text-anchor="start">A / B</text>
+<text x="146" y="842" class="copy" text-anchor="start">Each letter represents a SHA-256 digest of the gateway’s public key information.</text>
+</svg>

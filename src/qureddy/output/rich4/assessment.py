@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Render each ScanResult grade with its subject, limitations and evidence sources."""
+"""ScanResult → scoped grades, limitations, observed facts and factor sources."""
 
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 
     from rich.console import Console
 
+    from qureddy.core.evaluation import PostureEvaluation
     from qureddy.core.models import Finding, ScanResult, ScanScore, ScanSummary, Severity
 
 _SCOPE_LABELS = {
@@ -36,7 +37,7 @@ _SCOPE_LABELS = {
     "certificate": "Certificate",
     "dns": rule_text(DNS_POLICY, "title"),
     "offered": "SSH offers",
-    "ikev1": "IKEv1 exposure",
+    "ike_exposure": "IKE exposure",
     "message": "Email message",
     "delivery": "Email delivery",
     "transport": "SMTP transport",
@@ -78,31 +79,35 @@ def _print_assessment(console: Console, result: ScanResult, *, verbosity: int) -
         console.print(methods)
 
 
+def _dns_details(score: DNSScore) -> Iterator[tuple[str, object | None]]:
+    yield _SCOPE_LABELS["dns"], score.headline
+    if score.delegation:
+        yield (
+            rule_text(DNS_POLICY, "delegation_label"),
+            rule_text(DNS_POLICY, f"delegation_{score.delegation}"),
+        )
+    yield "Direct publication", score.publication
+    yield "Coverage", score.coverage
+    if score.progress:
+        yield rule_text(DNS_POLICY, "progress_label"), score.progress
+    yield "Details", score.detail
+    if score.remediation:
+        yield "Action", score.remediation
+
+
 def _score_details(result: ScanResult, *, minimal: bool) -> Iterator[tuple[str, object | None]]:
     """Preserve the separate purpose, limitations and policy subtotal of each grade."""
     summary = result.summary
     score = summary.quscore
     if isinstance(score, DNSScore):
-        yield _SCOPE_LABELS["dns"], score.headline
-        if score.delegation:
-            yield (
-                rule_text(DNS_POLICY, "delegation_label"),
-                rule_text(DNS_POLICY, f"delegation_{score.delegation}"),
-            )
-        yield "Direct publication", score.publication
-        yield "Coverage", score.coverage
-        if score.progress:
-            yield rule_text(DNS_POLICY, "progress_label"), score.progress
-    elif minimal:
-        yield from _delivery_gaps(result)
-    if isinstance(score, CertificateScore):
-        yield "Purpose", score.purpose
-    if isinstance(score, DNSScore):
-        yield "Details", score.detail
-        if score.remediation:
-            yield "Action", score.remediation
-    elif score is not None and summary.quscore_reason:
-        yield "Limitation", styled(summary.quscore_reason, "yellow")
+        yield from _dns_details(score)
+    else:
+        if minimal:
+            yield from _delivery_gaps(result)
+        if isinstance(score, CertificateScore):
+            yield "Purpose", score.purpose
+        if score is not None and summary.quscore_reason:
+            yield "Limitation", styled(summary.quscore_reason, "yellow")
     if (policy := summary.policy_score) is not None:
         yield "Policy QuScore", _quscore_value(policy)
         yield "Policy limitation", styled(policy.limitation, "yellow")
@@ -182,12 +187,7 @@ def _factor_basis(score: ScanScore) -> str:
     return basis
 
 
-def _print_factors(
-    console: Console, score: ScanScore | None, *, show_sources: bool = False
-) -> None:
-    """Keep evidence attribution on its factor, including penalties and zero points."""
-    if score is None or not score.factors:
-        return
+def _factor_rows(score: ScanScore, *, show_sources: bool) -> list[tuple[Text, Text]]:
     rows = []
     for factor in score.factors:
         points = factor.points
@@ -196,6 +196,16 @@ def _print_factors(
         if show_sources and factor.source:
             detail.append(f"\n{factor.source}", style="dim")
         rows.append((styled(f"{points:+d}", style), detail))
+    return rows
+
+
+def _print_factors(
+    console: Console, score: ScanScore | None, *, show_sources: bool = False
+) -> None:
+    """Keep evidence attribution on its factor, including penalties and zero points."""
+    if score is None or not score.factors:
+        return
+    rows = _factor_rows(score, show_sources=show_sources)
     label = _SCOPE_LABELS[score.scope]
     title = f"{label} · {_factor_basis(score)}"
     table = field_table(title, rows)
@@ -206,8 +216,24 @@ def _print_factors(
 
 def print_outcome(console: Console, result: ScanResult, *, verbosity: int = 0) -> None:
     """Use the reported facts for subjects without a TLS endpoint assessment."""
-    _print_assessment(console, result, verbosity=verbosity)
     summary = result.summary
+    assessment = summary.interpretation
+    if assessment and result.scan.scanner_name == "ike" and summary.quscore is not None:
+        console.print(
+            field_table(
+                "Assessment",
+                [
+                    ("QuScore", _quscore_value(summary.quscore)),
+                    ("IKE result", assessment.headline),
+                    ("Response", assessment.display.evaluation.summary),
+                    ("Scope", summary.quscore_reason),
+                    ("Recommendation", styled(assessment.recommended_action, "yellow")),
+                ],
+            )
+        )
+        _print_factors(console, summary.quscore, show_sources=verbosity > 0)
+        return
+    _print_assessment(console, result, verbosity=verbosity)
     if result.target.scheme in {"cert", "dns", "email"} | SIGNATURE_ONLY_PROTOCOLS:
         _print_observations(console, summary)
         for score in (summary.quscore, summary.policy_score):
@@ -216,6 +242,13 @@ def print_outcome(console: Console, result: ScanResult, *, verbosity: int = 0) -
     if not isinstance(summary.quscore, QuScoreResult):
         _print_factors(console, summary.quscore, show_sources=verbosity > 0)
     _print_endpoint_observations(console, summary)
+
+
+def _additional_facts(evaluation: PostureEvaluation) -> list[str]:
+    # The assessment already displays the headline, including unmeasured SMTP transport.
+    return [
+        fact for fact in evaluation.observed_facts if not evaluation.protection.endswith(f"{fact}.")
+    ]
 
 
 def _print_observations(console: Console, summary: ScanSummary) -> None:
@@ -231,10 +264,7 @@ def _print_observations(console: Console, summary: ScanSummary) -> None:
         rows.append(("Harvest-now exposure", exposure))
     elif evaluation.hndl_risk and evaluation.hndl_risk not in interpretation.headline:
         rows.append(("Scope", Text(evaluation.hndl_risk)))
-    # The assessment already displays the headline, including unmeasured SMTP transport.
-    facts = [
-        fact for fact in evaluation.observed_facts if not evaluation.protection.endswith(f"{fact}.")
-    ]
+    facts = _additional_facts(evaluation)
     if facts:
         rows.append(("Evidence", Text("\n".join(facts))))
     if rows:

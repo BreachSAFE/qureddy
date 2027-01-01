@@ -13,13 +13,14 @@ import (
 
 // DNSObservation is the public subset of a redacted DNS evidence property.
 type DNSObservation struct {
-	Name   string `json:"name"`
-	RRType string `json:"rrtype"`
-	Status string `json:"status"`
-	DNSSEC string `json:"dnssec"`
+	Reference string `json:"-"`
+	Name      string `json:"name"`
+	RRType    string `json:"rrtype"`
+	Status    string `json:"status"`
+	DNSSEC    string `json:"dnssec"`
 }
 
-func (rd *ReportData) addDNSObservation(value string) error {
+func (rd *ReportData) addDNSObservation(name, value string) error {
 	var row DNSObservation
 	if err := json.Unmarshal([]byte(value), &row); err != nil {
 		return fmt.Errorf("invalid DNS observation: %w", err)
@@ -27,8 +28,62 @@ func (rd *ReportData) addDNSObservation(value string) error {
 	if row.Name == "" || row.RRType == "" || row.Status == "" || row.DNSSEC == "" {
 		return fmt.Errorf("incomplete DNS observation")
 	}
+	row.Reference = strings.TrimSuffix(strings.TrimPrefix(name, "qureddy:dns."), ".dns")
 	rd.DNSObservations = append(rd.DNSObservations, row)
 	return nil
+}
+
+// Each exchange cites the notification when available, otherwise its mode record.
+type ikeExchange struct {
+	Mode, Transport, Response, Evidence string
+	PacketsIn, PacketsOut               string
+	Installed                           bool
+	IKE, ESP, Authentication            string
+}
+
+func ikeExchanges(props map[string]string) []ikeExchange {
+	modes := map[string]string{"ikev1": "IKEv1", "ikev1_main": "IKEv1 Main Mode", "ikev1_aggressive": "IKEv1 Aggressive Mode", "ikev2": "IKEv2"}
+	transports := map[string]string{"udp": "UDP", "nat_t": "NAT-T"}
+	outcomes := map[string]string{"responded": "Handshake returned", "rejected": "Rejected", "no_response": "No response", "notified": "Notification", "unbound": "Unbound reply"}
+	var rows []ikeExchange
+	for name, outcome := range props {
+		if !strings.HasPrefix(name, "qureddy:ike.") || !strings.HasSuffix(name, ".outcome") {
+			continue
+		}
+		parts := strings.Split(name, ".")
+		if len(parts) != 5 || modes[parts[1]] == "" || transports[parts[2]] == "" {
+			continue
+		}
+		key := strings.TrimSuffix(name, "outcome")
+		row := ikeExchange{Mode: modes[parts[1]], Transport: transports[parts[2]], Response: outcomes[outcome], Evidence: props[key+"evidence_id"]}
+		if outcome == "installed" && props[key+"esp_proposal"] != "" {
+			row.Installed = true
+			row.Response = "ESP Child SA installed on this client"
+			row.IKE = strings.ReplaceAll(props[key+"ike_proposal"], "/", " / ")
+			row.ESP = strings.ReplaceAll(props[key+"esp_proposal"], "/", " / ")
+			row.PacketsIn, row.PacketsOut = props[key+"packets_in"], props[key+"packets_out"]
+		} else if props[key+"esp_proposal"] != "" && props[key+"peer_authentication"] != "" && outcome == "responded" {
+			row.Response = "ESP Child SA established"
+			row.IKE = strings.ReplaceAll(props[key+"ike_proposal"], "/", " / ")
+			row.ESP = strings.ReplaceAll(props[key+"esp_proposal"], "/", " / ")
+			row.Authentication = props[key+"peer_authentication"]
+			if parts[2] == "nat_t" {
+				row.Transport = "UDP 4500"
+			}
+		} else if parts[1] == "ikev1_main" && outcome == "responded" && props[key+"probe_state"] == "negotiated" {
+			row.Response = "Phase 1 policy selected"
+		}
+		if notification := props[key+"notification"]; notification != "" && (outcome == "rejected" || outcome == "notified") {
+			row.Response = notification
+			row.Evidence = props[key+"notification_id"]
+			if code := props[key+"notify_code"]; code != "" {
+				row.Response += " (" + code + ")"
+			}
+		}
+		rows = append(rows, row)
+	}
+	slices.SortFunc(rows, func(a, b ikeExchange) int { return strings.Compare(a.Evidence, b.Evidence) })
+	return rows
 }
 
 // Preserve repeated inventory values without deriving any verdict from them.
@@ -48,7 +103,7 @@ func (rd *ReportData) readMetadata(meta CBOMMetadata) (map[string]string, error)
 	for _, p := range meta.Properties {
 		switch {
 		case strings.HasPrefix(p.Name, "qureddy:dns.evidence/") && strings.HasSuffix(p.Name, ".dns"):
-			if err := rd.addDNSObservation(p.Value); err != nil {
+			if err := rd.addDNSObservation(p.Name, p.Value); err != nil {
 				return nil, err
 			}
 		case p.Name == "qureddy:scan.coverage":
@@ -72,13 +127,16 @@ func (rd *ReportData) readMetadata(meta CBOMMetadata) (map[string]string, error)
 }
 
 func duplicateDetail(p Property, prev string) bool {
-	if p.Name == dnsPolicyKey || p.Name == signatureKey || p.Name == "qureddy:scan.tls_groups" {
+	if p.Name == dnsPolicyKey || p.Name == dnsReportKey || p.Name == signatureKey || p.Name == "qureddy:scan.tls_groups" {
 		return true
 	}
 	return prev != p.Value && singleton(p.Name)
 }
 
 func singleton(name string) bool {
+	if strings.HasPrefix(name, "qureddy:ike.") {
+		return true
+	}
 	if strings.HasPrefix(name, "qureddy:scan.quscore_") || strings.HasPrefix(name, "qureddy:scan.tls_") {
 		return true
 	}

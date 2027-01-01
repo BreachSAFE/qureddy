@@ -57,17 +57,23 @@ def select_output(
         _fail("--theme black requires --format pdf or --format html", EXIT_USAGE)
     if len(requested) == 1 and (output is None or not output.is_dir()):
         return requested[0], output
+    return _select_files(requested, output, output_dir), None
+
+
+def _select_files(
+    requested: list[OutputFormat], output: Path | None, output_dir: Path | None
+) -> SelectedFiles:
     # Repetition selects file mode even if every flag maps to the same artifact.
     canonical = (OutputFormat.RICH4 if fmt is OutputFormat.RICH else fmt for fmt in requested)
     selected = tuple(dict.fromkeys(canonical))
     if output_dir is not None:
-        return SelectedFiles(selected, None), None
+        return SelectedFiles(selected, None)
     directory = output or Path()
     try:
         directory.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
         _fail(f"--output (-o) requires a directory for multiple formats: {exc}", EXIT_USAGE)
-    return SelectedFiles(selected, directory), None
+    return SelectedFiles(selected, directory)
 
 
 def is_human_output(output_dir: Path | None, output_format: FormatSelection) -> bool:
@@ -303,13 +309,35 @@ NatTOpt = Annotated[
         ),
     ),
 ]
+NoLocalSessionsOpt = Annotated[
+    bool,
+    typer.Option(
+        "--no-local-sessions",
+        help="Skip the read-only lookup of installed ESP sessions on this client.",
+    ),
+]
+StrongSwanLogsOpt = Annotated[
+    list[Path] | None,
+    typer.Option(
+        "--strongswan-log",
+        metavar="FILE",
+        help="Read a completed swanctl --initiate transcript offline. Repeat for separate sessions on the same peer IP.",
+    ),
+]
+VerifyMainOpt = Annotated[
+    bool,
+    typer.Option(
+        "--verify-main",
+        help="Verify the local Main Mode selection using dumpcap and tshark. Requires 127.0.0.1 and a distinct --source-port.",
+    ),
+]
 SourcePortOpt = Annotated[
     int,
     typer.Option(
         "--source-port",
         help=(
-            "UDP source port override. Default 0 selects 500 direct or 4500 with NAT-T; "
-            "binding 500 may require privilege."
+            "UDP source port override. Default 0 requests an ephemeral port. "
+            "Binding 500 may require privilege."
         ),
         min=0,
         max=65535,

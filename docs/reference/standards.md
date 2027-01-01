@@ -48,6 +48,7 @@ the grade of an entire service.
 | Question | Specification | QuReddy evidence |
 | --- | --- | --- |
 | Did the mail domain pass the applicable DMARC checks? | [RFC 9989](https://www.rfc-editor.org/rfc/rfc9989.html) supersedes RFCs 7489 and 9091. | [Published policy and message evidence](../masterclasses/email-security.md) answer different questions. |
+| Can the zone still sign with this algorithm? | [IANA signing rules](https://www.iana.org/assignments/dns-sec-alg-numbers/dns-sec-alg-numbers.xhtml), [DS digests](https://www.iana.org/assignments/ds-rr-types/ds-rr-types.xhtml) and [RFC 9905 §2](https://www.rfc-editor.org/rfc/rfc9905.html#section-2) | Check the signing and validation columns separately. [Trace the RRSIG or delegation digest](../masterclasses/dns-security.md#trace-a-weak-signature-to-a-cwe). |
 | Is a mail route authenticated? | [SMTP DANE](https://www.rfc-editor.org/rfc/rfc7672.html) and [MTA-STS](https://www.rfc-editor.org/rfc/rfc8461.html) | [DNS trust and route selection](../concepts/dns-evidence.md) precede a claim about a TLSA record. A policy indicator alone leaves the HTTPS policy contents unknown. |
 | Did a gateway establish an authenticated tunnel? | [IKEv2](https://www.rfc-editor.org/rfc/rfc7296.html), [multiple key exchanges](https://www.rfc-editor.org/rfc/rfc9370.html) and [IKEv1 deprecation](https://www.rfc-editor.org/rfc/rfc9395.html) | [IKE discovery](../masterclasses/ike.md) can identify a rejection or transform. Authenticated session evidence is separate. |
 

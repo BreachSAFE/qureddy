@@ -78,6 +78,18 @@ def _artifact(path: Path) -> dict[str, str | int]:
     return {"name": path.name, "size": path.stat().st_size, "sha256": digest}
 
 
+def _completed_artifacts(prior: object) -> list[dict[str, str | int]]:
+    """Only a completed bundle in the supported schema can claim previous files."""
+    if (
+        isinstance(prior, dict)
+        and prior.get("schema_version") == _SCHEMA
+        and prior.get("status") == "complete"
+        and isinstance(prior.get("artifacts"), list)
+    ):
+        return [entry for entry in prior["artifacts"] if isinstance(entry, dict)]
+    return []
+
+
 def _prior_artifacts(directory: Path) -> list[dict[str, str | int]]:
     """Read only completed manifests. Treat artifact names as untrusted input."""
     manifest = directory / _MANIFEST
@@ -87,14 +99,7 @@ def _prior_artifacts(directory: Path) -> list[dict[str, str | int]]:
         prior = json.loads(manifest.read_bytes())
     except ValueError, RecursionError:
         return []
-    if (
-        isinstance(prior, dict)
-        and prior.get("schema_version") == _SCHEMA
-        and prior.get("status") == "complete"
-        and isinstance(prior.get("artifacts"), list)
-    ):
-        return [entry for entry in prior["artifacts"] if isinstance(entry, dict)]
-    return []
+    return _completed_artifacts(prior)
 
 
 def managed_names(directory: Path, files: Iterable[str]) -> tuple[str, ...]:
@@ -112,6 +117,17 @@ def managed_names(directory: Path, files: Iterable[str]) -> tuple[str, ...]:
     return tuple(dict.fromkeys((_MANIFEST, *files, *_OPTIONAL, *documents)))
 
 
+def _check_replacement(path: Path, *, owned: bool, manifest: bool, document: bool) -> None:
+    """Protect bundle files from standalone writes and edited documents from refresh."""
+    if not manifest and owned:
+        _fail("reports belong to a bundle. Use --output-dir or another directory", EXIT_USAGE)
+    if not owned and (manifest or document):
+        _fail(
+            f"move unrelated or edited artifact before reusing output directory: {path}",
+            EXIT_USAGE,
+        )
+
+
 def _check_ownership(
     directory: Path, files: dict[str, bytes], names: tuple[str, ...], *, manifest: bool
 ) -> None:
@@ -125,13 +141,7 @@ def _check_ownership(
         if manifest and name in files and not document:
             continue
         owned = _artifact(path) in prior
-        if not manifest and owned:
-            _fail("reports belong to a bundle. Use --output-dir or another directory", EXIT_USAGE)
-        if not owned and (manifest or document):
-            _fail(
-                f"move unrelated or edited artifact before reusing output directory: {path}",
-                EXIT_USAGE,
-            )
+        _check_replacement(path, owned=owned, manifest=manifest, document=bool(document))
 
 
 def publish_bundle(

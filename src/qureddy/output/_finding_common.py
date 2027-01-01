@@ -77,6 +77,16 @@ def event_index(result: ScanResult, index: RenderIndex | None) -> RenderIndex:
     return index or build_index(result)
 
 
+def _certificate_pems(index: RenderIndex, finding: Finding) -> dict[str, str]:
+    # A shared certificate can occur at more than one file or chain position.
+    # Bind each public block to the referenced occurrence, never to its digest.
+    return {
+        ref: cert.pem
+        for ref in finding.evidence_ids
+        if (cert := index.evidence[ref].certificate) is not None and cert.pem is not None
+    }
+
+
 def finding_meta(
     index: RenderIndex, finding: Finding, *, omit_nested_nulls: bool = False
 ) -> dict[str, Any]:
@@ -93,13 +103,7 @@ def finding_meta(
     meta["finding_hash"] = finding_hash(result.target, finding)
     meta["scan_id"] = result.scan.scan_id
 
-    # A shared certificate can occur at more than one file or chain position.
-    # Bind each public block to the referenced occurrence, never to its digest.
-    pems = {
-        ref: cert.pem
-        for ref in finding.evidence_ids
-        if (cert := index.evidence[ref].certificate) is not None and cert.pem is not None
-    }
+    pems = _certificate_pems(index, finding)
     if pems:
         meta["certificate_pem_by_evidence"] = pems
 

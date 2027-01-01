@@ -28,6 +28,10 @@ Accepts a domain, HTTP(S) origin or saved snapshot. The default report is
 3. [Resolver configuration](#resolver-configuration)
 4. [Local mail DNS](#local-mail-dns)
 5. [Offline input](#offline-input)
+   - [Saved DNS snapshots](#saved-dns-snapshots)
+   - [Snapshot envelope](#snapshot-envelope)
+   - [Snapshot record fields](#snapshot-record-fields)
+   - [Snapshot diagnostics](#snapshot-diagnostics)
 6. [DNS report and exits](#dns-report-and-exits)
 
 ## Mail domain DNS
@@ -63,7 +67,8 @@ Omit credentials, ports, other paths, query strings and fragments.
 
 Docker uses Unbound for public DNS. For private zones, set
 `QUREDDY_DNS_MODE=forward` when starting the container. Native scans
-use Unbound with the network's DNS servers when installed. An explicit
+in `auto` mode use Unbound with the network’s DNS servers when installed.
+Without Unbound, `auto` uses system DNS and leaves trust indeterminate. An explicit
 `dns-validator.json` overrides the [resolver mode](../email-profiles.md#use-a-trusted-dns-validator)
 for ordinary domains. Look for `loopback-validating-resolver` in
 `evidence[].dns.source` and `Validating resolver` in `coverage[]`.
@@ -87,7 +92,59 @@ See the [signed lab checks](../../engineering/dns-verification.md#live-mail-dns-
 
 ## Offline input
 
-Use [a saved snapshot](dns-snapshots.md#saved-dns-snapshots) with `--offline` to assess recorded answers. A live domain requires network access.
+Use `qureddy scan dns FILE --offline` to assess saved answers. Each file
+represents one domain. Save one response per question. Use a live domain
+with a validating resolver to assess DNSSEC and DANE.
+
+### Saved DNS snapshots
+
+From the repository root, use the [sample input](../../../tests/fixtures/dns/snapshot.json)
+and `jq`. Choose a fresh output file.
+
+```sh
+qureddy scan dns tests/fixtures/dns/snapshot.json --offline --format json -o dns-report.json
+jq '.summary.quscore | {coverage, units, gaps, status, score, rating, completion_max}' dns-report.json
+```
+
+Expect exit `0` and `1/7 controls assessed`. The
+[missing SPF policy](../../scans/dns.md#trace-a-score-factor)
+earns zero units. With six gaps, `status` is `provisional`, `score` is
+`300` and `rating` is null. The `completion_max` of `758` shows what
+full credit on those six controls would yield. A report with no measured
+controls has an [insufficient assessment](../json-schema.md#10-summary)
+and a null score. Compare the [five-control replay](../../masterclasses/dns-security.md#why-506-can-be-provisional)
+and the [signature-only replay](../../masterclasses/dns-security.md#trace-a-weak-signature-to-a-cwe).
+
+### Snapshot envelope
+
+A UTF-8 JSON file up to 4 MiB contains exactly two fields, `domain` (an
+ASCII domain) and `dns` (an array of 1 to 256 records). Use each normalized
+owner and type pair once. Duplicate JSON keys are invalid.
+
+Each owner must equal the domain or one of its descendants. For `example.org`,
+`mx.example.org` qualifies. The importer rejects `otherexample.org`. This
+rule also applies to TLSA owners for hosted mail.
+
+### Snapshot record fields
+
+| Field | Accepted input |
+| --- | --- |
+| `name`, `rrtype` | Owner and one of `TXT`, `CAA`, `MX`, `TLSA` or `RRSIG` |
+| `source` | 1 to 128 ASCII letters, digits, dots, underscores or hyphens |
+| `observed_at` | Timestamp with a UTC offset |
+| `status` | `answer` (default), `nodata`, `nxdomain` or `error` |
+| `values` | For `answer`, 1 to 256 strings. For all other states, omit or use `[]`. |
+| `ttl` | Optional integer seconds from 0 to 2147483647 |
+| `dnssec` | `secure`, `insecure`, `bogus` or `indeterminate` (default). An error permits only the last two. |
+
+### Snapshot diagnostics
+
+| Optional field | Constraint |
+| --- | --- |
+| `alias_target_missing` | True only for NXDOMAIN at an alias destination |
+| `ede_codes` | Up to 32 integers from 0 to 65535 on a failed lookup. Omit resolver text. |
+| `unsigned_delegation` or `optout_span` | One enclosing normalized name for an insecure path. An Opt-Out interval leaves child existence unknown. |
+| `ds_queries`, `dnskey_queries` | Up to eight combined attempts per row. Each DNSKEY query requires its own listed DS question for a direct child. |
 
 ## DNS report and exits
 
@@ -103,8 +160,8 @@ RRSIG `details[].time_state` records timing at capture.
 | `2` | Live collection returned zero usable responses. Inspect the report. |
 | `4` | Invalid source, malformed file or output that would replace the input |
 
-A snapshot leaves local chain validation `not_run`. The
-[seven-control assessment](../../concepts/dns-score.md#standalone-dns-scoring-budget)
-requires live evidence for DNSSEC and DANE.
+A snapshot leaves local chain validation `not_run`. Up to five of the
+[seven controls](../../concepts/dns-score.md#standalone-dns-scoring-budget)
+can earn publication credit from a file.
 
 [Read a DNS report](../../scans/dns.md) · [DNS evidence](../../concepts/dns-evidence.md) · [Choose a mail check](email.md#choose-the-mail-check)

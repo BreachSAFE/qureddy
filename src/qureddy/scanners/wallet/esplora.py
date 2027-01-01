@@ -45,10 +45,8 @@ def _statistic(section: str, stats: object, name: str) -> int:
     return value
 
 
-def address_statistics(summary: dict[str, object], chain: str) -> tuple[dict[str, int], int, int]:
-    """Return confirmed statistics, total transaction count and confirmed balance."""
-    confirmed = summary.get("chain_stats")
-    stats = {name: _statistic("chain_stats", confirmed, name) for name in _STAT_FIELDS}
+def _confirmed_balance(stats: dict[str, int], chain: str) -> int:
+    """Apply the chain limit to the confirmed balance, excluding pending transactions."""
     balance = stats["funded_txo_sum"] - stats["spent_txo_sum"]
     if balance < 0:
         raise InvalidEsploraResponse("chain_stats.spent_txo_sum exceeds funded_txo_sum")
@@ -57,6 +55,14 @@ def address_statistics(summary: dict[str, object], chain: str) -> tuple[dict[str
         raise InvalidEsploraResponse("no monetary limit for this chain")
     if balance > limit * UNITS_PER_COIN:
         raise InvalidEsploraResponse(f"chain_stats balance exceeds the {chain} monetary limit")
+    return balance
+
+
+def address_statistics(summary: dict[str, object], chain: str) -> tuple[dict[str, int], int, int]:
+    """Return confirmed statistics, total transaction count and confirmed balance."""
+    confirmed = summary.get("chain_stats")
+    stats = {name: _statistic("chain_stats", confirmed, name) for name in _STAT_FIELDS}
+    balance = _confirmed_balance(stats, chain)
     if stats["spent_txo_count"] > stats["funded_txo_count"]:
         raise InvalidEsploraResponse("chain_stats.spent_txo_count exceeds funded_txo_count")
     if stats["tx_count"] > stats["funded_txo_count"] + stats["spent_txo_count"]:

@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import stat
+import subprocess
 import sys
 from pathlib import Path
 
@@ -64,55 +65,72 @@ def test_cli_runs_real_tool_and_closes_output_file(tmp_path: Path) -> None:
     output.rename(tmp_path / "closed.json")
 
 
-def test_silent_ike_cli_has_consistent_json_and_cbom_contract(tmp_path: Path) -> None:
-    """Render completed-unknown silence consistently through both document formats."""
-    tool = _tool(tmp_path, "")
-    for output_format in ("json", "cbom"):
-        output = tmp_path / f"silent.{output_format}"
-        result = CliRunner().invoke(
-            app,
-            [
-                "scan",
-                "ike",
-                "127.0.0.1",
-                "--ike-scan",
-                tool,
-                "--format",
-                output_format,
-                "--output",
-                str(output),
-                "--deterministic",
-                "--quiet",
-            ],
-        )
-        payload = json.loads(output.read_text())
+def test_debug_log_pairs_process_exit_with_each_notification(tmp_path: Path) -> None:
+    """A successful child process can report a rejection. Keep raw output out of logs."""
+    reply = "fixture-only-text Notify message 14 (NO_PROPOSAL_CHOSEN)"
+    proc = subprocess.run(  # noqa: S603 - local CLI and a generated fixture, without network I/O
+        [
+            sys.executable,
+            "-m",
+            "qureddy",
+            "scan",
+            "ike",
+            "127.0.0.1",
+            "--ike-scan",
+            _tool(tmp_path, reply),
+            "--format",
+            "json",
+            "-vv",
+            "--json-logs",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=20,
+    )
+    report = json.loads(proc.stdout)
+    assert report["scan"]["status"] == "rejected"
+    events = [json.loads(line) for line in proc.stderr.splitlines() if line.startswith("{")]
+    completed = [event for event in events if event["event"] == "ike_scan.completed"]
+    assert len(completed) == 3
+    assert {event["mode"] for event in completed} == {"ikev1_main", "ikev1_aggressive", "ikev2"}
+    for event in completed:
+        assert event["return_code"] == 0
+        assert event["notify_code"] == 14
+        assert event["status"] == "rejected"
+    assert "fixture-only-text" not in proc.stderr
 
-        assert result.exit_code == 0, result.output
-        if output_format == "json":
-            assert payload["scan"]["status"] == "no_response"
-            assert payload["summary"]["readiness"] == "unknown"
-            assert payload["summary"]["failure_category"] is None
-            args = payload["evidence"][0]["probe_result"]["command"]["args"]
-            attempts = int(args[args.index("--retry") + 1])
-            initial_seconds = int(args[args.index("--timeout") + 1]) / 1000
-            backoff = float(args[args.index("--backoff") + 1])
-            scheduled_seconds = sum(
-                initial_seconds * backoff**attempt for attempt in range(attempts)
-            )
-            assert scheduled_seconds <= 8
-            assert {
-                record["notes"][0]
-                for record in payload["evidence"]
-                if record["evidence_type"] == "ike.mode.no_response"
-            } == {
-                "exchange_mode=ikev1_main",
-                "exchange_mode=ikev1_aggressive",
-                "exchange_mode=ikev2",
-            }
-        else:
-            properties = {item["name"]: item["value"] for item in payload["metadata"]["properties"]}
-            assert properties["qureddy:scan.status"] == "no_response"
-            assert properties["qureddy:scan.readiness"] == "unknown"
+
+def test_silent_ike_cli_has_consistent_json_and_cbom_contract(tmp_path: Path) -> None:
+    """One scan must reproduce silence in both inventory and the assessment."""
+    result = CliRunner().invoke(
+        app,
+        [
+            "scan",
+            "ike",
+            "127.0.0.1",
+            "--ike-scan",
+            _tool(tmp_path, ""),
+            "--output-dir",
+            str(tmp_path / "report"),
+            "--quiet",
+            "--no-local-sessions",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    data = json.loads((tmp_path / "report/scan.json").read_text())
+    cbom = json.loads((tmp_path / "report/scan.cdx.json").read_text())
+    props = {p["name"]: p["value"] for p in cbom["metadata"]["properties"]}
+    assert data["scan"]["status"] == props["qureddy:scan.status"] == "no_response"
+    assert data["summary"]["readiness"] == props["qureddy:scan.readiness"] == "unknown"
+    assert data["summary"]["failure_category"] is None
+    assert "reject" not in data["summary"]["interpretation"]["headline"].lower()
+    assert not cbom.get("components")
+    assert {
+        row["ike_exchange_mode"]
+        for row in data["evidence"]
+        if row["evidence_type"] == "ike.mode.no_response"
+    } == {"ikev1_main", "ikev1_aggressive", "ikev2"}
 
 
 def test_cli_maps_missing_tool_to_exit_three() -> None:

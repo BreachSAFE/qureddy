@@ -43,7 +43,7 @@ from qureddy.scanners.common.evaluation import (
 from qureddy.scanners.common.evaluation import reason_codes as build_reason_codes
 from qureddy.scanners.common.evaluation.display import build_display
 from qureddy.scanners.common.evaluation.headline import assessment_headline as _ciso_text
-from qureddy.scanners.common.evaluation.headline import tls_priority
+from qureddy.scanners.common.evaluation.headline import ike_priority, tls_priority
 from qureddy.scanners.common.rollup import (
     highest_severity,
     scan_nist_quantum_security_levels,
@@ -187,7 +187,7 @@ def _protocol_axis(
         AxisStatus.NOT_TESTABLE
         if not_testable
         else AxisStatus.ACTION_NEEDED
-        if signals.protocol_action_needed or signals.legacy_protocol or signals.weak_algorithm
+        if any((signals.protocol_action_needed, signals.legacy_protocol, signals.weak_algorithm))
         else AxisStatus.UNKNOWN
         if _has_unresolved_probe_failure(signals)
         else AxisStatus.ACCEPTABLE
@@ -208,9 +208,7 @@ def _hndl_exposure(
     by_protocol = protocol_hndl_exposure(protocol=protocol, not_testable=not_testable)
     if by_protocol is not None:
         return by_protocol
-    if hybrid:
-        return HndlExposure.PROTECTED_DEFEASIBLE if classical else HndlExposure.PROTECTED
-    if pure_pq:
+    if hybrid or pure_pq:
         return HndlExposure.PROTECTED_DEFEASIBLE if classical else HndlExposure.PROTECTED
     if classical:
         return HndlExposure.AT_RISK
@@ -228,12 +226,14 @@ def _hygiene_status(
         return HygieneStatus.UNKNOWN
     if signals.hygiene_weak:
         return HygieneStatus.WEAK
-    if (
-        signals.legacy_protocol
-        or signals.classical_kex
-        or signals.authentication_classical
-        or signals.downgrade_action_needed
-        or signals.protocol_action_needed
+    if any(
+        (
+            signals.legacy_protocol,
+            signals.classical_kex,
+            signals.authentication_classical,
+            signals.downgrade_action_needed,
+            signals.protocol_action_needed,
+        )
     ):
         return HygieneStatus.ACTION_NEEDED
     if _has_unresolved_probe_failure(signals):
@@ -315,12 +315,11 @@ def _axis_display(
     tls = (
         tls_priority(signals, evidence, findings, codes) if protocol == "tls" and positive else None
     )
-    ikev1 = protocol == "ike" and any(f.rule_id == "ike.v1.present" for f in findings)
+    ike = ike_priority(protocol, evidence, codes, eligible=failure is None)
     if tls:
         headline, priority, impact = tls
-    elif ikev1:
-        headline = "The gateway supports deprecated IKEv1."
-        priority = "Migrate clients and peers to IKEv2, verify connectivity, then disable IKEv1."
+    elif ike:
+        headline, priority, _ = ike
     else:
         headline, priority = _ciso_text(
             axes, codes, positive, protocol, signals.account_without_key
@@ -339,6 +338,8 @@ def _axis_display(
     )
     if tls:
         evaluation = evaluation.model_copy(update={"hardening": impact})
+    elif ike:
+        evaluation = evaluation.model_copy(update={"summary": ike[2] or evaluation.summary})
     return headline, build_display(
         axes,
         hndl_exposure=exposure,

@@ -13,6 +13,7 @@ import hashlib
 import io
 import json
 import ssl
+from importlib.resources import files
 from typing import Any
 
 import pytest
@@ -50,6 +51,12 @@ class TestCycloneDx17Contract:
 
         assert payload["specVersion"] == "1.7"
         assert payload["$schema"] == "http://cyclonedx.org/schema/bom-1.7.schema.json"
+        raw = files("qureddy.data").joinpath("breachsafe-crypto-registry.json").read_bytes()
+        registry = json.loads(raw)
+        props = {p["name"]: p["value"] for p in payload["metadata"]["properties"]}
+        assert props["breachsafe:catalog.id"] == registry["registry_id"]
+        assert props["breachsafe:catalog.version"] == registry["registry_version"]
+        assert props["breachsafe:catalog.sha256"] == hashlib.sha256(raw).hexdigest()
 
     def test_finding_annotation_carries_cwe_classification(self) -> None:
         result = _build_result()
@@ -428,12 +435,19 @@ class TestCycloneDx17Contract:
 
     def test_inventory_comes_from_positive_evidence_not_findings(self) -> None:
         result = _build_result()
-        finding_only = result.model_copy(update={"evidence": ()})
+        unscored = result.summary.model_copy(update={"quscore": None, "quscore_reason": None})
+        finding_only = result.model_copy(update={"evidence": (), "summary": unscored})
         evidence_only = result.model_copy(update={"findings": ()})
 
         assert _render(finding_only).get("components", []) == []
-        refs = {component["bom-ref"] for component in _render(evidence_only)["components"]}
+        payload = _render(evidence_only)
+        graph = {node["ref"]: node for node in payload["dependencies"]}
+        parts = {"crypto/algorithm/x25519", "crypto/algorithm/ml-kem-768"}
+        assert set(graph["crypto/algorithm/x25519mlkem768"]["dependsOn"]) == parts
+        assert parts.isdisjoint(graph["endpoint"]["provides"])
+        refs = {component["bom-ref"] for component in payload["components"]}
         assert refs == {
+            *parts,
             "crypto/algorithm/x25519mlkem768",
             "crypto/algorithm/aes-256-gcm",
             "crypto/algorithm/sha-384",

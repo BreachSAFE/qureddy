@@ -101,8 +101,9 @@ RSA below 1024 bits from a 1024–2047-bit key below the
 
 ## Use a trusted DNS validator
 
-For live DNS and email policy checks, QuReddy starts one local Unbound
-process per scan. It authenticates the loopback connection with a
+When the [selected mode](../concepts/dnssec.md#resolver-selection) uses
+managed Unbound, QuReddy starts one process per live scan. It
+authenticates the loopback connection with a
 temporary certificate and stops the process after collecting the records.
 No system DNS settings change.
 

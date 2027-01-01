@@ -25,6 +25,7 @@ from qureddy.output.cbom_cipher import (
     cipher_primitive,
     decompose_cipher_suite,
 )
+from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.tls._legacy_findings import cipher_evidence_from_legacy_result
 from qureddy.scanners.tls.legacy_probe import LegacyProtocolResult
 from tests.test_output import _build_result
@@ -452,6 +453,13 @@ def test_conflicting_findings_are_scoped_on_one_deduplicated_asset() -> None:
         update={
             "evidence": (first_evidence, second_evidence),
             "findings": (first_finding, second_finding),
+            "summary": build_scan_summary(
+                base.target,
+                [first_finding, second_finding],
+                [first_evidence, second_evidence],
+                None,
+                protocol="tls",
+            ),
         }
     )
 

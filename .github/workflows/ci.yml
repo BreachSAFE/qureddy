@@ -2,7 +2,7 @@
 #
 # QuReddy CI — 7-phase pipeline per docs/engineering/coding-rules.md §21.
 #
-# Matrix: ubuntu × macos on Python 3.15.3. OpenSSL 3.5.8 LTS installed
+# Matrix: ubuntu × macos on Python 3.15.3. OpenSSL 3.5.10 LTS installed
 # per OS. Every test runs every time. pytest-rerunfailures absorbs
 # transient hiccups (3 attempts, 1s delay) globally via pyproject.toml.
 
@@ -205,6 +205,9 @@ jobs:
       - name: Install project (dev extras)
         run: uv sync --locked --extra dev --extra mcp
 
+      - name: Build the report converter in the test environment
+        run: uv run --locked bash scripts/build-report-tools.sh
+
       - name: pytest (unit only, with coverage)
         run: uv run --locked pytest --ignore=tests/live --ignore=tests/ike_lab --cov=qureddy --cov-report=term-missing --cov-report=xml:coverage.xml --cov-fail-under=90 --junitxml=pytest-results.xml
 
@@ -277,8 +280,8 @@ jobs:
             runner: macos-15
 
         openssl:
-          - version: "3.5.8"
-            sha256: "a8f84a39918ec6415ce765d9b429d313ba97b8143169c172e734b9514464f5b2"
+          - version: "3.5.10"
+            sha256: "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

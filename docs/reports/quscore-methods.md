@@ -12,7 +12,7 @@ Start with `summary.quscore.scope` and `summary.quscore.method` in the JSON repo
 4. [Email](#4-email)
 5. [Offline certificates](#5-offline-certificates)
 6. [Standalone DNS](#6-standalone-dns)
-7. [IKEv1 exposure](#7-ikev1-exposure)
+7. [IKE exposure](#7-ike-exposure)
 8. [Archived scoring](#8-archived-scoring)
 
 ## 1. Assessment scope and NIST categories
@@ -32,7 +32,7 @@ traveled over a quantum-resistant connection.
 | [Email evidence](#4-email) | One message, SMTP hop, delivery or provider report | `email-v2` |
 | [Certificate](#5-offline-certificates) | One certificate and its permitted uses | `certificate-v2` |
 | [DNS](#6-standalone-dns) | Seven publication and authentication controls | `dns-policy-v2` |
-| [IKE](#7-ikev1-exposure) | Confirmed IKEv1 support | `ike-exposure-v1` |
+| [IKE](#7-ike-exposure) | Gateway reply or established session | `ike-exposure-v2` |
 
 Compare runs with the same **target, method, scope and coverage**.
 A score can change because a different probe completed. Check the
@@ -44,7 +44,8 @@ observations before attributing a change to the server.
 | --- | --- | --- |
 | **689 B · Limited** | A TLS ceiling reduced the published score. | Compare `raw_score` and `ceiling`. |
 | **610 · Provisional** | The [Caddy scan](../samples/tls/caddy-local.cdx.json) measured transport but could not identify a unique endpoint leaf. | Check certificate evidence. The rating is `null`. |
-| **Ungraded · DNS** | At least one required control remains unresolved. | Read `coverage` and `gaps`. |
+| **506 · Provisional DNS** | [Five measured controls](../masterclasses/dns-security.md#why-506-can-be-provisional) earned 225 units. DNSSEC and DANE remain open. | Check `gaps` and `completion_max`. |
+| **Insufficient · DNS** | No control could be assessed. | Check `coverage`. Both `score` and `rating` are `null`. |
 | **Inventory only** | Wallet, directory and image scans report evidence without a numeric grade. | Review signing evidence, components and asset locations. |
 
 A **measured zero** and a **missing observation** have different meanings.
@@ -509,7 +510,7 @@ One has a measured zero. The other has an unresolved control.
 | DANE | 125 |
 | **Total** | **600** |
 
-[Saved snapshots](../reference/cli/dns-snapshots.md#saved-dns-snapshots) can establish
+[Saved snapshots](../reference/cli/dns.md#saved-dns-snapshots) can establish
 up to **375 publication units**. The remaining 225 require live evidence.
 A proven unsigned delegation can establish a zero. A missing authenticated
 data flag alone leaves trust unresolved.
@@ -529,23 +530,32 @@ letter grade. Check `coverage` and `gaps` before comparing results.
 
 [Diagnose an ungraded DNS report](../diagrams/reference/ungraded-dns.svg) · [Configure a validating resolver](../reference/email-profiles.md#use-a-trusted-dns-validator) · [Check an SMTP peer](../reference/cli/smtp.md#smtp-server-targets)
 
-## 7. IKEv1 exposure
+## 7. IKE exposure
 
-**Confirmed IKEv1 support earns 300 F**, even when the gateway also
-supports IKEv2. [RFC 9395 §3](https://www.rfc-editor.org/rfc/rfc9395.html#section-3)
-deprecates IKEv1. BreachSAFE sets the grade for this exposure.
+**Did the gateway reply, and what did it disclose?** QuReddy adds one
+contribution to the 300-point base. The lowest applicable score wins across
+attempts, transports and installed sessions. Repeated replies earn the same
+score as one reply.
 
-| Gateway response | Result |
-| --- | --- |
-| [Matching IKEv1 proposal](../samples/ike/strongswan-confirmed.pdf) | **300 F** · CWE-327 |
-| [NO_PROPOSAL_CHOSEN](../samples/ike/strongswan-rejected.pdf) | Ungraded. The gateway rejected the tested proposals. |
-| Only IKEv2 responded, or the gateway remained silent | Ungraded. IKEv1 support remains unresolved. |
+| Evidence | Points | Limited QuScore | Scored rule |
+| --- | ---: | ---: | --- |
+| [Libreswan rejected the IKEv2 proposal](../samples/ike/libreswan-reply.pdf) | +300 | **600 C** | `ike.proposal.rejected` |
+| [OpenIKED reported MODP 1024, group 2](../samples/ike/openiked-weak.pdf) | +150 | **450 D** | `ike.dh.weak` |
+| [strongSwan accepted IKEv1 Main Mode](../samples/ike/strongswan-main-replay.pdf) | +0 | **300 F** | `ike.v1.present` |
+| Silence or collection failure alone | | Unscored | |
 
-The [scorer](../../src/qureddy/core/protocol_score.py) requires an observed
-IKEv1 Main or Aggressive Mode response with state `offered` or `negotiated`
-and no probe failure. The check stops before authentication and tunnel
-setup. [Interpret the gateway response](../scans/ike.md#5-interpret-the-result)
-or [compare both strongSwan runs](../scans/ike.md#7-verify-against-a-local-responder).
+The [registry](../../src/qureddy/data/registry.json) assigns **600 C** to a
+valid notification, an IKEv2 handshake reply or an established IKEv2 session.
+A weak group, prohibited transform or 3DES lowers the score to **450 D**.
+Confirmed IKEv1 support sets **300 F** even when the gateway also supports IKEv2.
+The [scorer](../../src/qureddy/core/protocol_score.py) keeps one evidence ID
+on the factor. The first matching rule in each band resolves ties.
+
+BreachSAFE sets the points. [RFC 7296 §2.7](https://www.rfc-editor.org/rfc/rfc7296.html#section-2.7)
+defines proposal selection, [RFC 8247 §2.4](https://www.rfc-editor.org/rfc/rfc8247.html#section-2.4)
+discourages group 2, and [RFC 9395 §3](https://www.rfc-editor.org/rfc/rfc9395.html#section-3)
+deprecates IKEv1. A rejection establishes reachability from this client.
+Check peer authentication and ESP protection in the [session records](../scans/ike.md#81-review-strongswan-sessions-offline).
 
 ## 8. Archived scoring
 

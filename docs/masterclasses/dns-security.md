@@ -32,6 +32,7 @@ single gateway through DNSSEC and TLS before investigating a domain with four.
 | Learn the protocols without installing anything | [Read the IETF and Null MX answers](#1-follow-a-dns-lookup) |
 | Reproduce the DNS assessments | [Run QuReddy and compare the reports](#6-compare-three-dns-reports) |
 | Inspect the bytes or challenge a grade | [Decode the Cloudflare reply](#decode-the-dns-messages) · [Investigate a failed key match](#when-an-a-mail-route-fails-authentication) |
+| Investigate a DNSSEC warning | [Trace one signature to a finding and a CWE](#trace-a-weak-signature-to-a-cwe) |
 | Decide whether to retire the old gateway | [Review the bank’s evidence](#resolve-the-banks-monday-incident) |
 
 The bank and its `bank.example` hosts form a fictional exercise.
@@ -67,17 +68,19 @@ uses a separate test gateway. [Open the illustrated guide](../diagrams/guides.md
    - [Match each signature to a key](#match-each-signature-to-a-key)
    - [Read the TLSA record](#read-the-tlsa-record)
    - [When an A+ mail route fails authentication](#when-an-a-mail-route-fails-authentication)
+   - [Rotate a gateway key without delaying mail](#rotate-a-gateway-key-without-delaying-mail)
 8. [Find the gap in the BadSSL mail route](#8-find-the-gap-in-the-badssl-mail-route)
    - [What would the sending server do?](#what-would-the-sending-server-do)
 9. [Explain the QuScore to a security review board](#9-explain-the-quscore-to-a-security-review-board)
    - [How can an A-rated domain authorize every sender?](#how-can-an-a-rated-domain-authorize-every-sender)
-   - [Why two domains can both show 644](#why-two-domains-can-both-show-644)
+   - [Why 506 can be provisional](#why-506-can-be-provisional)
    - [What does an A+ mean for quantum security?](#what-does-an-a-mean-for-quantum-security)
 10. [Trace a finding through KRYPTONITE](#10-trace-a-finding-through-kryptonite)
     - [Identify the signing keys](#identify-the-signing-keys)
     - [Count TLSA associations and distinct digests](#count-tlsa-associations-and-distinct-digests)
     - [Follow a route in the saved graph](#follow-a-route-in-the-saved-graph)
     - [Verify both findings from the command line](#verify-both-findings-from-the-command-line)
+    - [Trace a weak signature to a CWE](#trace-a-weak-signature-to-a-cwe)
 11. [Close the gap and prove the fix](#11-close-the-gap-and-prove-the-fix)
     - [Resolve the bank’s Monday incident](#resolve-the-banks-monday-incident)
     - [Assign each change](#assign-each-change)
@@ -314,6 +317,12 @@ Rely on the AD bit only from a trusted resolver
 over a protected path. A clear AD bit alone leaves several possibilities,
 including a resolver that never attempted validation.
 
+**Which algorithm signed the answer?** Read the algorithm field on the
+RRSIG covering the MX records. A DNSKEY lists a key the zone publishes.
+The signature tells you which method the signer declared for that answer.
+A resolver can still support verification of an old method after operators
+must stop signing with it. [Follow one example through the report](#trace-a-weak-signature-to-a-cwe).
+
 ### Diagnose a failed key rotation
 
 The bank’s DNS operator replaces its signing key. Some senders get
@@ -430,6 +439,10 @@ For DANE end-entity usage `3`, the authenticated association supplies
 the identity check. The sender matches the presented certificate or
 key according to the TLSA fields. [RFC 7672 §3.2.1](https://www.rfc-editor.org/rfc/rfc7672.html#section-3.2.1)
 excludes the separate certificate name check in this case.
+
+[Calculate both TLSA selectors](../concepts/smtp-dane.md#calculate-the-association-data)
+with a local certificate to see why a certificate fingerprint can differ
+from the expected key digest.
 
 **Predict the failure.** The bank deploys a new key on `mx3` on Friday. The only
 authenticated TLSA record still identifies the old key. Both DNS answers
@@ -564,6 +577,10 @@ earned zero.
 The bank’s mail team needs two decisions. **Where can each partner deliver?**
 Look at the MX and TLSA evidence. **Which policies need attention?**
 [Read the seven score factors](#9-explain-the-quscore-to-a-security-review-board).
+
+**Another report shows 506 with no letter.** The [offline PDF](../samples/dns/five-controls.pdf)
+has the same number of units as the IETF capture. Check which controls
+earned them, then [compare the decisions](#why-506-can-be-provisional).
 
 ### Read a report in Docker
 
@@ -824,10 +841,30 @@ requires a sender enforcing DANE to withhold delivery through that gateway.
 We measured the certificates and DNS answers. The delivery decision follows
 from the standard.
 
-**When rotating a key with the same TLSA parameters**, publish the new
-association alongside the current one at least two DNS time-to-live (TTL)
-intervals before deployment. Check every gateway against the published
-set before retiring the old association. See [RFC 7671 §8.1](https://www.rfc-editor.org/rfc/rfc7671.html#section-8.1).
+### Rotate a gateway key without delaying mail
+
+One partner cached yesterday’s signed TLSA answer. Another asks after
+the change. **When can both accept the new key?** In this example the
+TLSA time to live (TTL) stays at 3,600 seconds. A and B stand for the
+SHA-256 digests of the old and new public key information. Both records
+use `3 1 1` at the same gateway name.
+
+[![At 09:00 all authorities publish both digests. The gateway keeps A for two one-hour TTLs. From 11:00 deploy B, verify every server, then remove A. A sender still caching only A would reject an early switch to B.](../diagrams/masterclasses/tlsa-rollover.svg)](../diagrams/masterclasses/tlsa-rollover.svg)
+
+At **09:10**, an old cache may allow only A. A fresh lookup allows either
+key. Keeping A on the gateway serves both senders. Count at least **two
+TTLs** from the time every authoritative server publishes both digests.
+Here that puts the earliest planned switch at **11:00**.
+
+Leave both records in place during the rollout. Check the certificate
+presented by **each server behind the MX name**, including backup instances.
+Retire A only after every active server presents B and a DANE sender
+authenticates the route. Repeat for each MX name. A single successful
+delivery may have used a different gateway.
+
+See [RFC 7671 §8.1](https://www.rfc-editor.org/rfc/rfc7671.html#section-8.1)
+for a planned key change with fixed TLSA fields. Changing a selector,
+usage or digest algorithm requires [a separate transition](https://www.rfc-editor.org/rfc/rfc7671.html#section-8.4).
 
 ## 8. Find the gap in the BadSSL mail route
 
@@ -883,9 +920,16 @@ changed, obtain the historical answer or a delivery log.
 | --- | --- |
 | Secure MX, usable secure TLSA, matching server key | A DANE sender can deliver over authenticated TLS. |
 | Secure MX, usable secure TLSA, no matching server key | The DANE sender must reject that connection. It can try another eligible server or queue the message. |
+| Secure MX, secure TLSA records, sender can use none of their formats | DANE still requires encryption. It cannot authenticate the gateway with those records. |
+| Secure MX, authenticated proof that TLSA is absent | DANE imposes no TLS requirement on that route. Check other transport policies. |
 | Insecure MX, valid cached MTA-STS policy in `enforce` mode | An MTA-STS sender checks the MX name against policy and requires a trusted certificate for that name. |
 | Insecure MX, no enforced transport policy | The sender may use opportunistic TLS. Its own policy determines whether it can deliver without encryption. |
 | Temporary DNS failure during DANE discovery | A DANE sender defers the affected route. A failed lookup cannot establish that no policy exists. |
+
+**An unusable record and a mismatch have different consequences.** A sender
+that understands `3 1 1` and computes a different digest has a mismatch.
+It must skip that gateway if no usable association matches. It cannot
+treat the record as an unsupported format and continue with encryption alone.
 
 The MTA-STS rows describe sender behavior under different policies.
 To establish which policy a sender used, check its cached copy and its
@@ -956,20 +1000,44 @@ high.** Inventory the services that send mail for the domain, replace the
 catch-all with their authorized sources and check receiver results for each
 service. [Replay the finding offline](../scans/dns.md#reproduce-a-catch-all-spf-finding).
 
-### Why two domains can both show 644
+### Why 506 can be provisional
 
-Imagine two domains that earned all **375 publication units**. The remaining
-225 depend on DNSSEC and DANE.
+**Coverage counts decisions, including zeroes.** Compare the
+[recorded IETF report](../images/dns/ietf-report.png) with a
+[synthetic report for `qureddy.test`](../samples/dns/five-controls.pdf).
+Both earned 225 units. Only the IETF capture established trust in the mail route.
 
-| Result | What happened | Next action |
-| --- | --- | --- |
-| **644 provisional** | The resolver could not establish either trust decision. Five controls were assessed. | Check the resolver and repeat the scan. The final score could reach 850. |
-| **644 C** | The resolver established an insecure mail route. All seven controls were assessed. | Review the delegation with the DNS operator and registrar. |
+| Report | Full credit | Zero credit | Unresolved |
+| --- | --- | --- | --- |
+| **506 D · 7/7** | DNSSEC 100, DANE 125 | SPF, DMARC, MTA-STS, TLS-RPT, CAA | None |
+| **506 provisional · 5/7** | DMARC 150, MTA-STS indicator 25, TLS-RPT 50 | SPF, CAA | DANE, DNSSEC |
 
-The number tells you how much credit the evidence supports. **Coverage tells
-you where to start work.** If no control can be measured, QuReddy leaves
-the score empty. [Replay a partial report](../scans/dns.md) to
-inspect the score and the open controls.
+Which rows in the second report call for a policy review, and which
+need a live lookup?
+
+[![QuReddy reports 5/7 assessed. Three controls earn full credit and two earn zero. DANE and DNSSEC have dashes. Completing them could raise the provisional score from 506 to 713.](../images/dns/provisional-controls.png)](../samples/dns/five-controls.pdf)
+
+In the PDF, `evidence/0004` identifies the TXT answer for `qureddy.test`.
+The [saved input](../samples/dns/five-controls.json) ends the SPF policy
+with `~all`, a soft fail. The hard-fail control earns zero. The dashes on the DANE and
+DNSSEC rows mean the offline replay could establish neither trust decision.
+
+From the repository root, reproduce the second result in a fresh directory.
+
+```sh
+qureddy scan dns docs/samples/dns/five-controls.json --offline \
+  --format pdf --format json -o dns-five
+jq '.summary.quscore | {coverage, units, score, rating, gaps, completion_max}' dns-five/scan.json
+```
+
+The PDF shows **225/375** for the five direct publication checks and
+**225/600** for [all seven controls](../concepts/dns-score.md#a-zero-and-a-gap).
+The rating stays `null`. With the five measured results held fixed, full
+credit on the two open controls would bring the total to 450 units and
+the score to **713**. That is the upper bound for completing this report.
+For a real domain, [verify the route live](#repeat-with-a-validating-resolver)
+before changing DNS. Review authorized senders before tightening SPF and
+check inherited CAA restrictions before changing certificate policy.
 
 ### What does an A+ mean for quantum security?
 
@@ -1168,6 +1236,71 @@ The two rows call for different owners.
   changing issuance restrictions. `nodata` means the domain returned no
   direct CAA record. A parent policy can still apply under
   [RFC 8659 §3](https://www.rfc-editor.org/rfc/rfc8659.html#section-3).
+
+### Trace a weak signature to a CWE
+
+**Which signing methods need replacing?** An operator sees three signature methods
+and two Medium findings in [this PDF](../samples/dns/mx-signatures.pdf).
+All three methods appear as classical. Only two trigger a Common Weakness
+Enumeration (CWE) classification. Each CWE names the type of weakness.
+
+The [synthetic snapshot](../samples/dns/mx-signatures.json) contains one
+RRSIG answer with three entries covering MX. The signer name and
+signature bytes are placeholders. Replay reads the declared algorithms.
+It cannot verify a signature or establish the state of a live domain.
+
+[![Three MX signature entries share evidence/0000. DSA-SHA1 triggers CWE-327 and RSA-SHA1 triggers CWE-328. Ed25519 stays in the inventory. Two CBOM finding annotations cite the corresponding weaknesses in KRYPTONITE.](../diagrams/masterclasses/dnssec-findings.svg)](../diagrams/masterclasses/dnssec-findings.svg)
+
+Start with the [IANA signing rules](https://www.iana.org/assignments/dns-sec-alg-numbers/dns-sec-alg-numbers.xhtml).
+For algorithm **5**, the [scanner](../../src/qureddy/scanners/common/dns_crypto_findings.py)
+recognizes RSA with SHA-1. The [rule registry](../../src/qureddy/data/registry.json)
+maps `dns.dnssec.weak_signature_hash` to [CWE-328](https://cwe.mitre.org/data/definitions/328.html).
+For algorithm **3**, the obsolete DSA signing method itself triggers
+[CWE-327](https://cwe.mitre.org/data/definitions/327.html). Algorithm **15**
+(Ed25519) triggers neither rule. The report has two actionable findings
+even though **0/7** policy controls could be assessed.
+
+**Verify the path.** From the repository root, replay the snapshot into
+a fresh output directory. The first query reads the signature metadata.
+The second lists the rules, evidence and CWEs in the CycloneDX cryptographic
+bill of materials (CBOM).
+
+```sh
+qureddy scan dns docs/samples/dns/mx-signatures.json --offline \
+  --format json --format cbom --format pdf -o dns-signatures
+jq -r '.evidence[].dns.details[] |
+  [.type_covered, .algorithm, .algorithm_name] | @tsv' dns-signatures/scan.json
+jq -r '.annotations[] | .text | split("\n")[] |
+  select(test("^(Rule ID|Evidence IDs|CWE): "))' dns-signatures/scan.cdx.json
+```
+
+```text
+MX    15    ED25519
+MX    3     DSA
+MX    5     RSASHA1
+Rule ID: dns.dnssec.obsolete_signature
+Evidence IDs: evidence/0000
+CWE: CWE-327
+Rule ID: dns.dnssec.weak_signature_hash
+Evidence IDs: evidence/0000
+CWE: CWE-328
+```
+
+In the [saved CBOM](../samples/dns/mx-signatures.cdx.json), find each
+annotation’s `bom-ref`. We matched both references to `cites` relationships
+in the saved KRYPTONITE graph. The finding hash starting with `01fe82e0`
+links to `CWE-327` and `07f68512` links to `CWE-328`. Both findings refer to
+`evidence/0000`.
+The [registry](../reference/json-schema.md#finding-registry) leaves the
+CVSS score unset. A timeout or a `bogus` verdict alone identifies no
+signing method. A [SHA-1 delegation digest](../concepts/dnssec.md#which-algorithm-needs-replacing)
+can also trigger CWE-328. Check the rule ID to identify which record to change.
+
+**On a live zone**, ask the DNS operator to identify the active signer
+and coordinate the [rollover](#diagnose-a-failed-key-rotation) with the
+registrar. Confirm that the new chain validates and that fresh MX
+answers have stopped carrying the old signatures. A standby DNSKEY
+alone cannot tell you which key signed the MX records.
 
 ## 11. Close the gap and prove the fix
 

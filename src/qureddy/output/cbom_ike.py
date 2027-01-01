@@ -7,14 +7,15 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from qureddy.core.ike import ikev2_transform_field
 from qureddy.output.cbom_assets import (
-    POSITIVE_OBSERVATIONS,
     add_algorithm_assets,
     algorithm_ref,
     select_algorithm_by_evidence_type,
 )
 from qureddy.output.cbom_cipher import cipher_algorithm_properties, mac_algorithm_properties
 from qureddy.output.cbom_components import key_exchange_algorithm_properties
+from qureddy.output.cbom_protocol import _ike_version
 
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
@@ -46,7 +47,7 @@ def add_ike_transport_components(
         bom,
         result,
         provides_edges,
-        select=_select_ike_algorithm("ike.dh_group"),
+        select=_select_ike_algorithm("ike.dh_group", "ike.addke.selected"),
         algorithm_properties=key_exchange_algorithm_properties,
     )
 
@@ -74,17 +75,11 @@ def patch_ike_transform_types(payload: dict[str, Any], result: ScanResult) -> No
         for component in payload.get("components", [])
         if isinstance(component, dict)
     }
-    fields = {
-        "ike.cipher": "encr",
-        "ike.prf": "prf",
-        "ike.integrity": "integ",
-        "ike.dh_group": "ke",
-    }
     for component in payload.get("components", []):
         protocol = _ike_v2_protocol_properties(component)
         if protocol is None:
             continue
-        native = _native_ike_transform_types(result, fields, declared)
+        native = _native_ike_transform_types(result, declared)
         if native:
             protocol["ikev2TransformTypes"] = native
 
@@ -104,11 +99,11 @@ def _ike_v2_protocol_properties(component: Any) -> dict[str, Any] | None:
 
 
 def _native_ike_transform_types(
-    result: ScanResult, fields: dict[str, str], declared: set[Any]
+    result: ScanResult, declared: set[Any]
 ) -> dict[str, list[dict[str, Any]]]:
-    transforms: dict[str, list[dict[str, Any]]] = {field: [] for field in fields.values()}
+    transforms: dict[str, list[dict[str, Any]]] = {}
     for evidence in result.evidence:
-        item = _ike_transform_entry(evidence, fields, declared)
+        item = _ike_transform_entry(evidence, declared)
         if item is not None:
             _append_unique_transform(transforms, *item)
     return {
@@ -121,22 +116,16 @@ def _native_ike_transform_types(
 def _append_unique_transform(
     transforms: dict[str, list[dict[str, Any]]], field: str, entry: dict[str, Any]
 ) -> None:
-    if entry not in transforms[field]:
-        transforms[field].append(entry)
+    entries = transforms.setdefault(field, [])
+    if entry not in entries:
+        entries.append(entry)
 
 
 def _ike_transform_entry(
-    evidence: Evidence, fields: dict[str, str], declared: set[Any]
+    evidence: Evidence, declared: set[Any]
 ) -> tuple[str, dict[str, Any]] | None:
-    field = fields.get(evidence.evidence_type)
-    if (
-        field is None
-        or evidence.observation_type not in POSITIVE_OBSERVATIONS
-        or evidence.protocol != "ike"
-        or evidence.protocol_version is None
-        or _ike_version(evidence.protocol_version) != "2.0"
-        or evidence.algorithm is None
-    ):
+    field = ikev2_transform_field(evidence)
+    if field is None or field == "addke" or evidence.algorithm is None:
         return None
     ref = algorithm_ref(evidence.algorithm)
     if ref not in declared:
@@ -157,10 +146,3 @@ def _ike_transform_sort_key(entry: dict[str, Any]) -> tuple[str, int, str]:
         int(entry.get("group", -1)),
         str(entry["algorithm"]),
     )
-
-
-def _ike_version(protocol_version: str) -> str:
-    """Convert the evidence spelling (``IKEv2``) to CycloneDX's bare version."""
-    if protocol_version.startswith("IKEv"):
-        return f"{protocol_version.removeprefix('IKEv')}.0"
-    return protocol_version

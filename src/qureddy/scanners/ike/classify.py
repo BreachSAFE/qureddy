@@ -5,32 +5,26 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from types import MappingProxyType
+from datetime import date
 from typing import Any
 
+from qureddy.core.crypto_catalog import ComponentRole, Protocol
+from qureddy.core.crypto_catalog.builtin import IKEV2_KE, builtin_catalog
 from qureddy.core.ids import new_id
+from qureddy.core.ike import (
+    DISCOURAGED_DH_GROUPS,
+    NOTIFICATION_RULES,
+    PROHIBITED_DH_GROUPS,
+    observed_ike,
+    recorded_notification,
+    reported_ml_kem,
+    split_classical_groups,
+    weak_ike_transform,
+)
 from qureddy.core.models import Asset, Evidence, Finding, Readiness, Severity
-from qureddy.core.vocabulary import ObservationType
+from qureddy.core.rules import rule_text
 from qureddy.scanners.common.metadata import finding_evidence_fields
 
-_PROHIBITED_ALGORITHMS = frozenset(
-    {
-        "DES",
-        "ENCR_DES",
-        "MD5",
-        "NULL",
-        "ENCR_NULL",
-        "HMAC_MD5",
-        "HMAC_MD5_96",
-        "PRF_HMAC_MD5",
-        "AUTH_HMAC_MD5_96",
-        "AUTH_DES_MAC",
-        "AUTH_KPDK_MD5",
-    }
-)
-_LEGACY_ALGORITHMS = frozenset({"3DES", "ENCR_3DES"})
-_PROHIBITED_DH_GROUPS = frozenset({1, 22})
-_DISCOURAGED_DH_GROUPS = frozenset({2, 5, 23, 24})
 _RFC8247_DH_REQUIREMENTS = {
     1: ("MUST NOT", "RFC 8247 section 2.4"),
     2: ("SHOULD NOT", "RFC 8247 section 2.4, rfc8247:517"),
@@ -39,11 +33,8 @@ _RFC8247_DH_REQUIREMENTS = {
     23: ("SHOULD NOT", "RFC 8247 section 2.4"),
     24: ("SHOULD NOT", "RFC 8247 section 2.4"),
 }
-# Current named classical IKEv2 groups in the pinned IANA registry. Reserved and
-# unassigned identifiers are excluded; the separately scheduled registry will own
-# this vocabulary when it lands.
+# The pinned IANA groups exclude reserved and unassigned identifiers.
 _CLASSICAL_DH_GROUPS = frozenset({1, 2, 5, *range(14, 35)})
-_ML_KEM_GROUPS = MappingProxyType({35: "ML-KEM-512", 36: "ML-KEM-768", 37: "ML-KEM-1024"})
 
 
 def _finding(
@@ -80,11 +71,7 @@ def _finding(
         readiness=readiness,
         protocol="ike",
         protocol_version=_unanimous_value(records, "protocol_version"),
-        # A named rejection is an endpoint fact. Keep its label on the NOTIFY
-        # evidence so reports never link the finding to a fictitious algorithm.
-        algorithm=None
-        if rule_id == "ike.proposal.rejected"
-        else _unanimous_value(records, "algorithm"),
+        algorithm=None if rule_id in NOTIFICATION_RULES else _unanimous_value(records, "algorithm"),
         runtime=(runtimes.pop() if len(runtimes) == 1 else None),
         key_size=_unanimous_value(records, "key_bits"),
         nist_quantum_security_level=_unanimous_value(records, "nist_quantum_security_level"),
@@ -130,26 +117,20 @@ def responding_modes(evidence: list[Evidence]) -> list[Evidence]:
     return [
         record
         for record in evidence
-        if record.evidence_type == "ike.mode.responded"
-        and record.observation_type is ObservationType.OBSERVED
-        and record.failure_category is None
+        if record.evidence_type == "ike.mode.responded" and observed_ike(record)
     ]
 
 
-def _algorithm_name(record: Evidence) -> str:
-    """Normalize cipher key lengths while preserving integrity name suffixes."""
-    name = record.algorithm or ""
-    if record.evidence_type != "ike.cipher":
-        return name
-    stem, separator, suffix = name.rpartition("_")
-    return stem if separator and suffix.isdigit() else name
+def _installed_sessions(evidence: list[Evidence]) -> list[Evidence]:
+    """Only a successfully read local session can corroborate a protocol version."""
+    return [row for row in evidence if row.ike_installed and observed_ike(row)]
 
 
 def _protocol_findings(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
     """Build protocol-version findings from observed responder modes."""
     modes = responding_modes(evidence)
-    ikev1 = [record for record in modes if record.protocol_version == "IKEv1"]
-    ikev2 = [record for record in modes if record.protocol_version == "IKEv2"]
+    installed = _installed_sessions(evidence)
+    ikev1 = [row for row in modes + installed if row.protocol_version == "IKEv1"]
     findings: list[Finding] = []
     if ikev1:
         findings.append(
@@ -159,28 +140,33 @@ def _protocol_findings(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
                 rule_id="ike.v1.present",
                 finding_type="ike.protocol.historic",
                 title="Deprecated IKEv1 supported",
-                description="The gateway responded using IKEv1 before peer authentication.",
+                description="The recorded exchange confirms IKEv1 support.",
                 severity=Severity.HIGH,
                 readiness=Readiness.CLASSICALLY_WEAK,
             )
         )
-    if ikev2 and not ikev1:
-        findings.append(
-            _finding(
-                asset,
-                ikev2,
-                rule_id="ike.v2.tool_reported",
-                finding_type="ike.responder.tool_reported",
-                title="IKEv2 responder detected by ike-scan",
-                description=(
-                    "Stock ike-scan reported an IKEv2 response. Its IKEv2 sender is experimental "
-                    "and sends only its default proposal, so this finding makes no readiness claim."
-                ),
-                severity=Severity.INFO,
-                readiness=Readiness.UNKNOWN,
-            )
-        )
+    # A response and an installed Child SA prove different facts, even for one peer.
+    for source in (modes, installed):
+        ikev2 = [row for row in source if row.protocol_version == "IKEv2"]
+        if ikev2:
+            findings.append(_v2_finding(asset, ikev2))
     return findings
+
+
+def _v2_finding(asset: Asset, rows: list[Evidence]) -> Finding:
+    """Preserve IKEv2 alongside IKEv1 and label the source of the positive evidence."""
+    recorded = all(row.ike_session or row.ike_installed for row in rows)
+    rule = "ike.v2.session" if recorded else "ike.v2.tool_reported"
+    return _finding(
+        asset,
+        rows,
+        rule_id=rule,
+        finding_type="ike.session" if recorded else "ike.responder.tool_reported",
+        title="IKEv2 Child SA established" if recorded else rule_text(rule, "headline"),
+        description=rule_text(rule, "description"),
+        severity=Severity.INFO,
+        readiness=Readiness.UNKNOWN,
+    )
 
 
 def _identity_finding(asset: Asset, evidence: list[Evidence]) -> Finding | None:
@@ -264,17 +250,8 @@ def _legacy_transport_finding(asset: Asset, records: list[Evidence]) -> Finding 
 
 def _transport_findings(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
     """Classify reported encryption, PRF, and integrity transforms."""
-    algorithms = [
-        record
-        for record in evidence
-        if record.evidence_type in {"ike.cipher", "ike.prf", "ike.integrity"}
-    ]
-    prohibited = [
-        record for record in algorithms if _algorithm_name(record).upper() in _PROHIBITED_ALGORITHMS
-    ]
-    legacy = [
-        record for record in algorithms if _algorithm_name(record).upper() in _LEGACY_ALGORITHMS
-    ]
+    prohibited = [r for r in evidence if weak_ike_transform(r) == "ike.transport.prohibited"]
+    legacy = [r for r in evidence if weak_ike_transform(r) == "ike.transport.legacy_3des"]
     candidates = (
         _prohibited_transport_finding(asset, prohibited),
         _legacy_transport_finding(asset, legacy),
@@ -310,21 +287,14 @@ def _weak_dh_finding(asset: Asset, records: list[Evidence], *, prohibited: bool)
     )
 
 
-def _pq_dh_finding(asset: Asset, records: list[Evidence]) -> Finding | None:
+def _pq_dh_finding(asset: Asset, matches: list[tuple[Evidence, str]]) -> Finding | None:
     """Inventory reported ML-KEM identifiers without upgrading readiness."""
-    if not records:
+    if not matches:
         return None
-    labels = sorted(
-        {
-            label
-            for record in records
-            if record.ike_group_id is not None
-            for label in (_ML_KEM_GROUPS[record.ike_group_id],)
-        }
-    )
+    labels = sorted({label for _, label in matches})
     return _finding(
         asset,
-        records,
+        [record for record, _ in matches],
         rule_id="ike.pq.transform_reported",
         finding_type="ike.pq.tool_reported",
         title=f"ML-KEM transform identifier reported ({', '.join(labels)})",
@@ -338,24 +308,66 @@ def _pq_dh_finding(asset: Asset, records: list[Evidence]) -> Finding | None:
     )
 
 
-def _classical_dh_finding(asset: Asset, records: list[Evidence]) -> Finding | None:
-    """Report the quantum axis for named classical IKE groups."""
-    if not records:
+def _nist_finding(asset: Asset, records: list[Evidence], group: int, as_of: date) -> Finding | None:
+    """Resolve the selected IKEv2 group against the snapshot used for the CBOM."""
+    catalog = builtin_catalog()
+    entry = catalog.resolve_entry(Protocol.IKE, IKEV2_KE, str(group))
+    if entry is None or len(entry.algorithms) != 1:
         return None
-    identifiers = _sorted_group_identifiers(records)
+    use = entry.algorithms[0]
+    if use.role is not ComponentRole.KEY_ESTABLISHMENT:
+        return None
+    algorithm = catalog.algorithms_by_id[use.algorithm_id]
+    operation = "ke-initiate"
+    phase = catalog.evaluate(algorithm, operation, as_of=as_of).phase
+    if phase is None or phase.status not in {"deprecated", "disallowed"}:
+        return None
+    severity = entry.severity_for(operation, phase.status)
+    default = Severity.HIGH if phase.status == "disallowed" else Severity.MEDIUM
+    rule = "ike.kex.nist"
+    fields = {"algorithm": algorithm.name, "status": phase.status}
     return _finding(
         asset,
         records,
-        rule_id="ike.kex.classical",
+        rule_id=rule,
         finding_type="ike.kex.classical",
-        title=f"Classical IKE key exchange reported ({', '.join(identifiers)})",
-        description=(
-            "The responder transform reported a classical Diffie-Hellman group. A quantum "
-            "computer could break recorded classical key establishment; authenticated tunnel "
-            "posture remains outside this unauthenticated probe."
-        ),
-        severity=Severity.LOW,
+        title=rule_text(rule, "title", group=str(group), **fields),
+        description=rule_text(rule, "observation", date=as_of.isoformat(), **fields),
+        severity=Severity(severity) if severity else default,
         readiness=Readiness.QUANTUM_VULNERABLE,
+    )
+
+
+def _classical_findings(
+    asset: Asset, records: list[Evidence], evidence: list[Evidence], as_of: date | None
+) -> list[Finding]:
+    """Cite each selection once, using the more specific rule when it applies."""
+    selected, reported, multiple = split_classical_groups(records, evidence)
+    findings = []
+    if reported:
+        findings.append(_group_finding(asset, reported, "ike.kex.reported"))
+    if multiple:
+        findings.append(_group_finding(asset, multiple, "ike.kex.multiple"))
+    for (version, group), rows in selected.items():
+        if version == "IKEv2" and as_of and (finding := _nist_finding(asset, rows, group, as_of)):
+            findings.append(finding)
+        else:
+            findings.append(_group_finding(asset, rows, "ike.kex.classical"))
+    return findings
+
+
+def _group_finding(asset: Asset, records: list[Evidence], rule: str) -> Finding:
+    """An additional selection leaves the completed exchange unresolved."""
+    multiple = rule == "ike.kex.multiple"
+    return _finding(
+        asset,
+        records,
+        rule_id=rule,
+        finding_type=rule if multiple else "ike.kex.classical",
+        title=rule_text(rule, "title", groups=", ".join(_sorted_group_identifiers(records))),
+        description=rule_text(rule, "description"),
+        severity=Severity.LOW if rule == "ike.kex.classical" else Severity.INFO,
+        readiness=Readiness.UNKNOWN if multiple else Readiness.QUANTUM_VULNERABLE,
     )
 
 
@@ -372,65 +384,70 @@ def _sorted_group_identifiers(records: list[Evidence]) -> list[str]:
 
 def _partition_groups(
     groups: list[Evidence],
-) -> tuple[list[Evidence], list[Evidence], list[Evidence], list[Evidence]]:
+) -> tuple[list[Evidence], list[Evidence], list[Evidence], list[tuple[Evidence, str]]]:
     """Partition group evidence across independent policy axes."""
     prohibited: list[Evidence] = []
     discouraged: list[Evidence] = []
     classical: list[Evidence] = []
-    post_quantum: list[Evidence] = []
+    post_quantum: list[tuple[Evidence, str]] = []
     for record in groups:
         identifier = record.ike_group_id
-        if identifier in _PROHIBITED_DH_GROUPS:
+        if identifier in PROHIBITED_DH_GROUPS:
             prohibited.append(record)
-        if identifier in _DISCOURAGED_DH_GROUPS:
+        if identifier in DISCOURAGED_DH_GROUPS:
             discouraged.append(record)
         if identifier in _CLASSICAL_DH_GROUPS:
             classical.append(record)
-        if identifier in _ML_KEM_GROUPS:
-            post_quantum.append(record)
+        if name := reported_ml_kem(record):
+            post_quantum.append((record, name))
     return prohibited, discouraged, classical, post_quantum
 
 
-def _dh_findings(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
+def _dh_findings(asset: Asset, evidence: list[Evidence], as_of: date | None) -> list[Finding]:
     """Build separate quantum, weak-classical, and PQ inventory findings."""
     groups = _group_records(evidence)
     prohibited, discouraged, classical, post_quantum = _partition_groups(groups)
     candidates = (
-        _classical_dh_finding(asset, classical),
+        *_classical_findings(asset, classical, evidence, as_of),
         _weak_dh_finding(asset, prohibited + discouraged, prohibited=bool(prohibited)),
         _pq_dh_finding(asset, post_quantum),
     )
     return [finding for finding in candidates if finding is not None]
 
 
-def _notify_finding(asset: Asset, evidence: list[Evidence]) -> Finding | None:
-    """Report explicit proposal rejection without inferring accepted posture."""
-    records = [record for record in evidence if record.evidence_type == "ike.notify"]
-    if not records:
-        return None
-    names = sorted({record.algorithm or "NOTIFY" for record in records})
-    return _finding(
-        asset,
-        records,
-        rule_id="ike.proposal.rejected",
-        finding_type="ike.proposal.rejected",
-        title=f"IKE responder rejected the probe proposal ({', '.join(names)})",
-        description="An explicit responder NOTIFY proves presence while leaving algorithm posture unknown.",
-        severity=Severity.INFO,
-        readiness=Readiness.UNKNOWN,
-    )
+def _notify_findings(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
+    """Only group records with the same meaning. Notifications never identify a cipher."""
+    grouped: dict[str, list[Evidence]] = {}
+    for row in evidence:
+        if rule := recorded_notification(row):
+            grouped.setdefault(rule, []).append(row)
+    return [
+        _finding(
+            asset,
+            records,
+            rule_id=rule,
+            finding_type=rule,
+            title=rule_text(rule, "title"),
+            description=rule_text(rule, "description"),
+            severity=Severity.INFO,
+            readiness=Readiness.UNKNOWN,
+        )
+        for rule, records in grouped.items()
+    ]
 
 
-def classify_ike(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
+def classify_ike(
+    asset: Asset, evidence: list[Evidence], *, as_of: date | None = None
+) -> list[Finding]:
     """Return IKE findings with classical hygiene separated from quantum posture."""
     findings = _protocol_findings(asset, evidence)
     findings.extend(_transport_findings(asset, evidence))
-    findings.extend(_dh_findings(asset, evidence))
+    findings.extend(_dh_findings(asset, evidence, as_of))
     for optional in (
         _identity_finding(asset, evidence),
         _psk_exposure_finding(asset, evidence),
-        _notify_finding(asset, evidence),
     ):
         if optional is not None:
             findings.append(optional)
+    findings.extend(_notify_findings(asset, evidence))
     return findings

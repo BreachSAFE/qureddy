@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from qureddy.output.index import in_wire_order
-from qureddy.output.jsonl_ike import ike_dependency_status, ike_probe_records
+from qureddy.output.jsonl_ike import ike_summary_fields
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
@@ -83,8 +83,7 @@ def _scope_fields(result: ScanResult) -> dict[str, Any]:
     if chain:
         record["certificate_chain"] = chain
     if result.target.scheme == "ike":
-        record["ike_probes"] = ike_probe_records(result)
-        record["ike_dependency_status"] = ike_dependency_status(result)
+        record.update(ike_summary_fields(result))
     return record
 
 

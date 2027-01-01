@@ -194,13 +194,35 @@ def test_hub_overview_uses_the_repository_readme() -> None:
         in hub
     )
     assert "https://github.com/BreachSAFE/qureddy/blob/main/LICENSE)" in hub
-    assert "https://github.com/BreachSAFE/qureddy/blob/main/docs/reports/quscore-methods.md#4-email" in hub
+    assert (
+        "https://github.com/BreachSAFE/qureddy/blob/main/docs/reports/quscore-methods.md#4-email"
+        in hub
+    )
     assert "https://github.com/BreachSAFE/qureddy/blob/main/README.md#2-quick-start" in hub
     assert "scan email /tests/artifacts/email/delivery.json" in hub
     assert 'src="docs/' not in hub
     assert 'href="docs/' not in hub
     assert "](docs/" not in hub
     assert "](tests/" not in hub
+    assert render(hub) == hub
+
+
+def test_hub_keeps_both_shells_when_compacting_the_readme() -> None:
+    """Only the header badges and command-free background can leave the overview."""
+    badge = "[![Release](https://img.shields.io/badge/example)](https://example.org)"
+    example = "```powershell\ndocker run --rm example --version\n```"
+    source = (
+        f"# Demo\n\n{badge}\n\n"
+        "### 1.1 Compare cryptographic exposure\n\nGallery\n\n"
+        "### 4.2 NIST security categories\n\nBackground\n\n"
+        f"### 4.3 Assessment coverage\n\n```bash\necho demo\n```\n\n{example}\n"
+    )
+    hub = render(source)
+    assert "img.shields.io" not in hub
+    assert "README.md#11-compare-cryptographic-exposure" in hub
+    assert "Gallery" not in hub
+    assert "Background" not in hub
+    assert hub.split("```")[1::2] == source.split("```")[1::2]
     assert render(hub) == hub
 
 

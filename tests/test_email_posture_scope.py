@@ -52,7 +52,7 @@ def test_signature_and_transport_cannot_supply_a_receiver_verdict(
     assert posture["effective"] == "unknown"
     assert summary["recommended_action"] == posture["recommended_action"]
     if outcome.startswith("starttls_"):
-        assert "Delivery after this attempt is unknown" in summary["headline"]
+        assert "The final delivery status is unknown" in summary["headline"]
         assert "plaintext" not in summary["headline"].lower()
     facts = posture["display"]["evaluation"]["observed_facts"]
     assert summary["evaluation"]["observed_facts"] == facts

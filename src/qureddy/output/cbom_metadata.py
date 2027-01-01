@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""``qureddy:``-namespaced ``metadata.properties`` emitters for the CBOM.
+"""CBOM metadata for the BreachSAFE catalog and the scan that used it.
 
 Local runtime → tool provenance
 Scan and target → metadata properties, including signature observations
@@ -11,15 +11,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+from itertools import chain
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
 
+from qureddy.core.crypto_catalog.builtin import builtin_catalog
 from qureddy.core.pqc import pq_kem_category
 from qureddy.core.probe_models import OPENSSL_SUPPORT_FIELDS
 from qureddy.core.quscore import QuScoreResult, negotiated_pq_groups, path_protection
-from qureddy.core.registry_identifiers import RegistryIdentifier, format_registry_identifiers
+from qureddy.core.registry_identifiers import format_registry_identifiers
 from qureddy.output.cbom_assets import (
     ENDPOINT_REF,
     algorithm_ref,
@@ -29,7 +31,7 @@ from qureddy.output.cbom_assets import (
 from qureddy.output.cbom_components import certificate_component_ref, certificate_signature_ref
 from qureddy.output.cbom_dns import dns_refs
 from qureddy.output.cbom_findings import _stable_evidence_keys, emitted_subject_ref
-from qureddy.output.cbom_ike_metadata import add_ike_probe_properties
+from qureddy.output.cbom_ike_metadata import add_ike_probe_properties, ike_context_fields
 from qureddy.output.cbom_interpretation import add_interpretation_properties
 from qureddy.output.cbom_protocol import is_protocol_observation, protocol_cipher_name
 from qureddy.output.cbom_provenance import encode_provenance_context
@@ -40,8 +42,10 @@ if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
 
     from qureddy.core.models import (
+        Asset,
         Evidence,
         ExternalToolDependency,
+        Finding,
         OpenSSLDependency,
         ScanResult,
         ScanSummary,
@@ -102,6 +106,17 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
             Property(name="qureddy:scan.protocol_identifiers", value=identifier_context)
         )
     evidence_keys = _stable_evidence_keys(result)
+    _add_trust_observations(bom, result, evidence_keys)
+    _add_score_properties(bom, result, evidence_keys)
+    add_interpretation_properties(bom, result.summary)
+    _add_provenance_properties(bom, result)
+    _add_rollup_properties(bom, result.summary)
+    _add_coverage_properties(bom, result, reproducible=reproducible)
+    add_ike_probe_properties(bom, result, evidence_keys, reproducible=reproducible)
+
+
+def _add_trust_observations(bom: Bom, result: ScanResult, evidence_keys: dict[str, str]) -> None:
+    """Preserve independent TLS and signature observations, even on ungraded scans."""
     if result.scan.scanner_name == "tls":
         for key, field in tls_trust(result).items():
             value = evidence_keys[field] if key == "source" else field
@@ -113,6 +128,10 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
         ]
         value = json.dumps(rows, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
         bom.metadata.properties.add(Property(name="qureddy:scan.signature_exposure", value=value))
+
+
+def _add_score_properties(bom: Bom, result: ScanResult, evidence_keys: dict[str, str]) -> None:
+    """Map factor sources to the same stable evidence IDs as the inventory."""
     # Direct DNS already carries source IDs in qureddy:dns.policy_factors.
     score = result.summary.quscore
     if score and score.scope != "dns" and score.factors:
@@ -124,11 +143,6 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
         bom.metadata.properties.add(Property(name="qureddy:scan.quscore_factors", value=value))
     if isinstance(score, QuScoreResult):
         _add_tls_details(bom, result, score, evidence_keys)
-    add_interpretation_properties(bom, result.summary)
-    _add_provenance_properties(bom, result)
-    _add_rollup_properties(bom, result.summary)
-    _add_coverage_properties(bom, result, reproducible=reproducible)
-    add_ike_probe_properties(bom, result, reproducible=reproducible)
 
 
 def _add_tls_details(
@@ -169,40 +183,36 @@ def _nist_category_properties(summary: ScanSummary) -> tuple[Property, ...]:
 
 def _scan_identifier_context(result: ScanResult) -> str:
     """Return one deterministic rollup of identifiers preserved in this scan."""
+    items: chain[Asset | Evidence | Finding] = chain(
+        result.assets, result.evidence, result.findings
+    )
     identifiers = {
-        (identifier.namespace, identifier.value, identifier.case_sensitive)
-        for item in result.assets
+        (identifier.namespace, identifier.value, identifier.case_sensitive): identifier
+        for item in items
         for identifier in item.protocol_identifiers
     }
-    identifiers.update(
-        (identifier.namespace, identifier.value, identifier.case_sensitive)
-        for item in result.evidence
-        for identifier in item.protocol_identifiers
-    )
-    identifiers.update(
-        (identifier.namespace, identifier.value, identifier.case_sensitive)
-        for item in result.findings
-        for identifier in item.protocol_identifiers
-    )
-    return format_registry_identifiers(
-        RegistryIdentifier(namespace=namespace, value=value, case_sensitive=case_sensitive)
-        for namespace, value, case_sensitive in sorted(identifiers)
-    )
+    return format_registry_identifiers(identifiers[key] for key in sorted(identifiers))
 
 
 def _add_provenance_properties(bom: Bom, result: ScanResult) -> None:
-    """Add advisory build provenance, preserving unavailable values as absent."""
+    """Identify the rendering catalog separately from the scanner build."""
+    receipt = builtin_catalog().receipt
+    pairs = [
+        ("breachsafe:catalog.id", receipt.registry_id),
+        ("breachsafe:catalog.version", receipt.registry_version),
+        ("breachsafe:catalog.sha256", receipt.sha256),
+    ]
     if result.scan.provenance is not None:
         provenance = result.scan.provenance
-        pairs = [("qureddy:provenance.distribution", provenance.distribution)]
+        pairs.append(("qureddy:provenance.distribution", provenance.distribution))
         if provenance.source_revision is not None:
             pairs.append(("qureddy:provenance.source_revision", provenance.source_revision))
         if provenance.source_dirty is not None:
             pairs.append(("qureddy:provenance.source_dirty", str(provenance.source_dirty).lower()))
         if provenance.container_digest is not None:
             pairs.append(("qureddy:provenance.container_digest", provenance.container_digest))
-        for name, value in pairs:
-            bom.metadata.properties.add(Property(name=name, value=value))
+    for name, value in pairs:
+        bom.metadata.properties.add(Property(name=name, value=value))
 
 
 def _add_rollup_properties(bom: Bom, summary: ScanSummary) -> None:
@@ -294,12 +304,7 @@ def evidence_occurrences(
     evidence_keys = _stable_evidence_keys(result)
     for evidence in result.evidence:
         name = _occurrence_name(result, evidence, component_refs)
-        if name:
-            ref = _occurrence_subject_ref(evidence, name)
-        elif evidence.protocol_version:
-            ref = protocol_ref(evidence.protocol, evidence.protocol_version)
-        else:
-            ref = ENDPOINT_REF
+        ref = _occurrence_subject_ref(evidence, name)
         fields = _provenance_fields(
             evidence, name, evidence_key=evidence_keys[evidence.id], reproducible=reproducible
         )
@@ -328,6 +333,10 @@ def _occurrence_name(
     # A NOTIFY names an endpoint response. No algorithm component owns it.
     if evidence.protocol == "ike" and evidence.algorithm:
         return None if evidence.evidence_type == "ike.notify" else evidence.algorithm
+    return _transport_component(evidence, component_refs)
+
+
+def _transport_component(evidence: Evidence, component_refs: set[str]) -> str | None:
     name = evidence.negotiated_group or evidence.cipher_suite
     # A decomposed suite belongs to the protocol. Opaque suites keep their own component.
     if (
@@ -341,8 +350,12 @@ def _occurrence_name(
     return name
 
 
-def _occurrence_subject_ref(evidence: Evidence, name: str) -> str:
+def _occurrence_subject_ref(evidence: Evidence, name: str | None) -> str:
     """Return the emitted component ref for an evidence subject."""
+    if not name:
+        if evidence.protocol_version:
+            return protocol_ref(evidence.protocol, evidence.protocol_version)
+        return ENDPOINT_REF
     if evidence.evidence_type == "ssh.compression":
         return ssh_compression_ref(name)
     return algorithm_ref(name)
@@ -385,7 +398,7 @@ def _provenance_fields(
     if suite and suite != name:
         fields.append(("cipher_suite", suite))
     fields.extend(_probe_context_fields(evidence))
-    fields.extend(_ike_context_fields(evidence, reproducible=reproducible))
+    fields.extend(ike_context_fields(evidence, reproducible=reproducible))
     probe = evidence.probe_result
     if probe is not None:
         executable = (
@@ -419,32 +432,17 @@ def _probe_context_fields(evidence: Evidence) -> list[tuple[str, str]]:
         fields.append(("expected", evidence.expected_group))
     if evidence.protocol_identifiers:
         fields.append(("protocol_identifiers", _identifier_context(evidence)))
-    if evidence.evidence_type == "ike.notify" and evidence.algorithm:
-        fields.append(("notify", evidence.algorithm))
+    fields.extend(_notify_fields(evidence))
     return fields
 
 
-def _ike_context_fields(evidence: Evidence, *, reproducible: bool) -> list[tuple[str, str]]:
-    """Expose typed IKE context in CBOM occurrence provenance."""
-    if evidence.ike_exchange_mode is None:
-        return []
-    fields = [
-        ("ike_exchange_mode", evidence.ike_exchange_mode.value),
-        ("transport", evidence.transport.value if evidence.transport is not None else "unknown"),
-        (
-            "probe_state",
-            evidence.probe_state.value if evidence.probe_state is not None else "unknown",
-        ),
-        ("probe_identity", evidence.probe_identity or "unknown"),
-    ]
-    if evidence.attempt_number is not None:
-        fields.append(("attempt_number", str(evidence.attempt_number)))
-    if evidence.probe_result is not None:
-        return fields  # The shared probe projection adds exit code and timing once.
-    if evidence.return_code is not None:
-        fields.append(("return_code", str(evidence.return_code)))
-    if not reproducible and evidence.duration_ms is not None:
-        fields.append(("duration_ms", str(evidence.duration_ms)))
+def _notify_fields(evidence: Evidence) -> list[tuple[str, str]]:
+    """Keep the notify name and wire code together on endpoint responses."""
+    fields: list[tuple[str, str]] = []
+    if evidence.evidence_type == "ike.notify" and evidence.algorithm:
+        fields.append(("notify", evidence.algorithm))
+        if evidence.ike_notify_code is not None:
+            fields.append(("notify_code", str(evidence.ike_notify_code)))
     return fields
 
 

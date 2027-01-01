@@ -8,18 +8,27 @@ response as a whole, including during a key rollover.
 
 from __future__ import annotations
 
+import hashlib
 import operator
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from qureddy.core.crypto_catalog import Protocol
+from qureddy.core.crypto_catalog.builtin import digest_name
 from qureddy.core.dnssec import RRSIGDetail, dnssec_algorithm
 
 type InventoryQuestion = Literal["DNSKEY", "DS", "CDS", "CDNSKEY"]
 INVENTORY_QUESTIONS: tuple[InventoryQuestion, ...] = ("DNSKEY", "DS", "CDS", "CDNSKEY")
 _SHA256 = Annotated[str, Field(strict=True, pattern=r"^[0-9a-f]{64}$")]
-# https://www.iana.org/assignments/ds-rr-types/
-_DIGEST_BYTES = {1: 20, 2: 32, 3: 32, 4: 48, 5: 32, 6: 32}
+# https://www.iana.org/assignments/ds-rr-types/ lists GOST and SM3 assignments
+# outside the catalog. Check wire lengths without assigning an algorithm identity.
+_OTHER_DIGEST_BYTES = {3: 32, 5: 32, 6: 32}
+
+
+def digest_size_bytes(name: str) -> int:
+    """Read the declared digest width for DS and TLSA without hashing evidence."""
+    return hashlib.new(name.lower().replace("-", ""), usedforsecurity=False).digest_size
 
 
 class _KeyReference(BaseModel):
@@ -52,9 +61,15 @@ class DelegationDetail(_KeyReference):
     digest_type: int = Field(strict=True, ge=1, le=255)
     digest: str = Field(strict=True, max_length=128, pattern=r"^([0-9a-f]{2})+$")
 
+    @property
+    def hash_algorithm(self) -> str | None:
+        """Use the same assignment for digest validation and inventory."""
+        return digest_name(Protocol.DNSSEC, "iana-dnssec.ds-digest", self.digest_type)
+
     @model_validator(mode="after")
     def _check_digest(self) -> DelegationDetail:
-        size = _DIGEST_BYTES.get(self.digest_type)
+        name = self.hash_algorithm
+        size = digest_size_bytes(name) if name else _OTHER_DIGEST_BYTES.get(self.digest_type)
         if size and len(self.digest) != 2 * size:
             raise ValueError("invalid delegation digest length")
         return self

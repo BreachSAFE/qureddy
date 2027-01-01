@@ -19,7 +19,7 @@ from qureddy.core.quscore import QUSCORE_MIN, RATING_A_PLUS_MIN
 from qureddy.core.quscore_factors import ScoreCategory, ScoreFactor
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
 
     from qureddy.core.dns import DNSObservation
     from qureddy.core.email_policy import DeliveryContext, Disposition, DMARCAlternatives, MailRoute
@@ -90,12 +90,17 @@ _GAP_REASON: dict[PolicyGap, str] = {
 _PARTIAL_STS = {"email.mta_sts.fetch_failed", "email.mta_sts.mx_unknown"}
 
 
+def _dns_questions(rows: list[Evidence]) -> Iterator[DNSObservation]:
+    """Keep failed lookups when determining whether a policy check ran."""
+    return (row.dns for row in rows if row.dns is not None)
+
+
 def _attempted(finding: Finding, rows: list[Evidence]) -> bool:
     """Shared MX and apex references do not establish an attempted policy TXT lookup."""
-    rule = finding.rule_id
-    if rule == "email.dane":
-        return any(row.dns and row.dns.rrtype == "MX" for row in rows)
-    questions = [row.dns for row in rows if row.dns and _question(row.dns, rule, "TXT")]
+    observations = _dns_questions(rows)
+    if finding.rule_id == "email.dane":
+        return any(record.rrtype == "MX" for record in observations)
+    questions = [record for record in observations if _question(record, finding.rule_id, "TXT")]
     if finding.finding_type in _PARTIAL_STS:
         return any(_pending_sts(question, rows, finding.finding_type) for question in questions)
     return bool(questions)
@@ -129,19 +134,23 @@ def publisher_uncertainty(
     return tuple(sorted(gaps.values())), alternatives
 
 
-def _unresolved_points(gaps: tuple[PolicyGap, ...], alternatives: DMARCAlternatives | None) -> int:
+def _gap_points(rule: str, gap: PolicyGap, alternatives: DMARCAlternatives | None) -> int:
     """A DNS indicator earns 25 now. Only the remainder of an attempted check is open."""
+    if gap == "email.route.tlsa_unavailable":
+        return MAX_POINTS["dane"]
+    if gap == "email.dmarc.unassessed" and alternatives:
+        low, high = sorted(DMARC_POINTS[value] for value in alternatives)
+        return high - low
+    weight = _CONTROLS[rule][3]
+    return _STS_ENFORCE - weight if gap in _PARTIAL_STS else weight
+
+
+def _unresolved_points(gaps: tuple[PolicyGap, ...], alternatives: DMARCAlternatives | None) -> int:
+    """Count each unresolved policy once, even if several checks are pending."""
     points = {}
     for gap in gaps:
         rule = gap.rpartition(".")[0]
-        if gap == "email.route.tlsa_unavailable":
-            points[rule] = MAX_POINTS["dane"]
-        elif gap == "email.dmarc.unassessed" and alternatives:
-            low, high = sorted(DMARC_POINTS[value] for value in alternatives)
-            points[rule] = high - low
-        else:
-            weight = _CONTROLS[rule][3]
-            points[rule] = _STS_ENFORCE - weight if gap in _PARTIAL_STS else weight
+        points[rule] = _gap_points(rule, gap, alternatives)
     return sum(points.values())
 
 
@@ -221,8 +230,13 @@ def _sts_anchor(indicator: Evidence | None, rows: list[Evidence]) -> Evidence | 
     policy = _live_sts(indicator.dns, rows)
     if not policy or not policy.applies_to(indicator.dns.name.removeprefix("_mta-sts.")):
         return None
-    mx = response_for((row.dns for row in rows if row.dns), policy.domain, "MX")
-    return indicator if mx and mx.usable_response and mx.status in {"answer", "nodata"} else None
+    return indicator if _has_mx_selection(rows, policy.domain) else None
+
+
+def _has_mx_selection(rows: list[Evidence], domain: str) -> bool:
+    """An explicit or implicit MX supplies the route for MTA-STS enforcement."""
+    mx = response_for(_dns_questions(rows), domain, "MX")
+    return mx is not None and mx.usable_response and mx.status in {"answer", "nodata"}
 
 
 def _linked(finding: Finding, sources: dict[str, Evidence]) -> list[Evidence]:
@@ -245,6 +259,12 @@ def _publisher_txt(rows: list[Evidence], state: str) -> Evidence | None:
     return rows[0] if rows[0].dns and rows[0].dns.status == "answer" else None
 
 
+def _preferred_answer(rows: list[Evidence], rule: str, kind: str) -> Evidence | None:
+    """Select a deterministic anchor among usable responses to this question."""
+    candidates = (row for row in rows if _usable(row, rule, kind))
+    return min(candidates, key=_preference, default=None)
+
+
 def policy_anchor(finding: Finding, sources: dict[str, Evidence]) -> Evidence | None:
     """Share one asset-bound source for the policy score and single-evidence exports."""
     if finding.rule_id not in _CONTROLS:
@@ -256,8 +276,7 @@ def policy_anchor(finding: Finding, sources: dict[str, Evidence]) -> Evidence | 
         return _publisher_txt(rows, state)
     if finding.rule_id == "email.dane":
         return dane_anchor(rows, state)
-    candidates = (row for row in rows if _usable(row, finding.rule_id, kind))
-    anchor = min(candidates, key=_preference, default=None)
+    anchor = _preferred_answer(rows, finding.rule_id, kind)
     if finding.rule_id == "email.mta_sts" and state == "observed":
         return _sts_anchor(anchor, rows)
     return anchor

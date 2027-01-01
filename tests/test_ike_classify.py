@@ -131,6 +131,11 @@ def test_ml_kem_identifier_never_emits_classical_finding() -> None:
     assert findings[0].readiness is Readiness.UNKNOWN
     assert "draft-ietf-ipsecme-ikev2-mlkem-09" in findings[0].description
     assert "not an RFC" in findings[0].description
+    assert "ML-KEM-768" in findings[0].title
+    v1 = classify_ike(_asset(), [_group(36, "ml-kem-768", protocol_version="IKEv1")])
+    assert all(item.rule_id != "ike.pq.transform_reported" for item in v1)
+    unknown = classify_ike(_asset(), [_group(65535, "ml-kem-768")])
+    assert all(item.rule_id != "ike.pq.transform_reported" for item in unknown)
 
 
 @pytest.mark.parametrize("name", ["AUTH_HMAC_MD5_96", "HMAC_MD5_96"])
@@ -212,3 +217,20 @@ def test_prohibited_group_and_empty_finding_guard() -> None:
             severity=weak.severity,
             readiness=weak.readiness,
         )
+
+
+def test_discovery_retains_both_versions_without_claiming_an_authenticated_session() -> None:
+    rows = [
+        Evidence(
+            id=version,
+            asset_id="asset-ike",
+            protocol="ike",
+            protocol_version=version,
+            evidence_type="ike.mode.responded",
+            observation_type=ObservationType.OBSERVED,
+            source="ike-scan/1.9.5",
+        )
+        for version in ("IKEv1", "IKEv2")
+    ]
+    findings = {item.rule_id: item.evidence_ids for item in classify_ike(_asset(), rows)}
+    assert findings == {"ike.v1.present": ("IKEv1",), "ike.v2.tool_reported": ("IKEv2",)}

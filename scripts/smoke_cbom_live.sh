@@ -92,7 +92,11 @@ run_scan tls_badssl12 tls tls-v1-2.badssl.com:1012
 run_scan tls_badssl11 tls tls-v1-1.badssl.com:1011
 run_scan tls_badssl10 tls tls-v1-0.badssl.com:1010
 run_scan ssh_github ssh github.com
-run_scan ike_vpngate ike public-vpn-114.opengw.net --nat-t
+if [[ -n "${QUREDDY_IKE_LIVE_TARGET:-}" ]]; then
+    run_scan ike_live ike "$QUREDDY_IKE_LIVE_TARGET" --nat-t
+else
+    printf 'SKIP  ike: set QUREDDY_IKE_LIVE_TARGET to an authorized gateway\n' >&2
+fi
 
 printf 'RESULT scans=%s failures=%s\n' "$run_count" "$failures"
 if (( failures != 0 )); then

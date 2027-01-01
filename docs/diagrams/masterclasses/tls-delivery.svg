@@ -1,0 +1,117 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1172" viewBox="0 0 1120 1172" role="img" aria-labelledby="title desc" stroke-linejoin="round" stroke-linecap="round">
+<title id="title">Two TLS connections carry one HTTP request</title>
+<desc id="desc">The client resumes TLS with the gateway. The gateway opens a new connection to the origin. Four observations confirm delivery of the resume request. On the next request the gateway rejects the origin name and returns 502. The origin receives no HTTP request.</desc>
+<defs>
+  <linearGradient id="night" x2=".75" y2="1"><stop stop-color="#192736"/><stop offset="1" stop-color="#0b1119"/></linearGradient>
+  <linearGradient id="face" x2=".75" y2="1"><stop stop-color="#324759"/><stop offset="1" stop-color="#182432"/></linearGradient>
+  <pattern id="mesh" width="104" height="60" patternUnits="userSpaceOnUse">
+    <path d="M0 0 104 60 M0 60 104 0" stroke="#99bdd6" stroke-opacity=".06"/>
+    <circle cx="52" cy="30" r="1.5" fill="#82b1cf" fill-opacity=".18"/>
+  </pattern>
+  <g id="blade" stroke="#65829a" stroke-width="1.5">
+    <path fill="#3e5669" d="M-59 0 0-24 59 0 0 24Z"/>
+    <path fill="url(#face)" d="M-59 0 0 24V44L-59 20Z"/>
+    <path fill="#101923" d="M0 24 59 0V20L0 44Z"/>
+    <path stroke="#89e8d5" stroke-width="3" d="M-48 14l10 4m8 3 3 1m7 3 3 1"/>
+    <path stroke="#475f73" stroke-width="3" d="M11 30 49 14"/>
+  </g>
+  <g id="server">
+    <use href="#blade" y="10"/><use href="#blade" y="-14"/><use href="#blade" y="-38"/>
+  </g>
+  <g id="client" stroke="#7694aa" stroke-width="2">
+    <path fill="url(#face)" d="M-55-39 35-60 35 11-55 32Z"/>
+    <path fill="#0a1721" d="M-47-33 27-50 27 5-47 22Z"/>
+    <path fill="#344a5d" d="M-55 32 35 11 68 31-22 52Z"/>
+    <path fill="#0f1a24" d="M-55 32-22 52 68 31V38L-22 59-55 39Z"/>
+    <path stroke="#0d1d2a" d="M-33 33 32 18m-58 19 65-15"/>
+    <path stroke="#8be7d4" stroke-width="4" fill="none" d="M-34-17l10 6-10 10m18-4 20-5"/>
+  </g>
+  <g id="pass" fill="#153c3b" stroke="#8be4d3" stroke-width="3">
+    <circle r="17"/><path d="m-7 0 5 5 10-11" fill="none"/>
+  </g>
+  <g id="stop" fill="#492c2d" stroke="#ffa48b" stroke-width="3">
+    <circle r="17"/><path d="m-6-6 12 12m0-12-12 12"/>
+  </g>
+  <marker id="mint-arrow" viewBox="0 0 12 12" markerWidth="5" markerHeight="5" refX="10" refY="6" orient="auto">
+    <path d="M1 1 11 6 1 11Z" fill="#8be4d3"/>
+  </marker>
+  <marker id="red-arrow" viewBox="0 0 12 12" markerWidth="5" markerHeight="5" refX="10" refY="6" orient="auto">
+    <path d="M1 1 11 6 1 11Z" fill="#ffa48b"/>
+  </marker>
+</defs>
+<style>
+  text{font:25px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#d8e3ed}
+  .title{font-size:43px;font-weight:760;fill:#f6f9fc}
+  .heading{font-size:30px;font-weight:700;fill:#f6f9fc}
+  .tag,.value{font:700 21px Menlo,Consolas,monospace;letter-spacing:.3px}
+  .value{font-size:25px}
+  .soft{fill:#afc4d6}.mint{fill:#8be4d3}.coral{fill:#ffa48b}.blue{fill:#a7ceff}.amber{fill:#ffcb81}
+  .good,.bad{stroke:#8be4d3;stroke-width:4;fill:none;marker-end:url(#mint-arrow)}
+  .bad{stroke:#ffa48b;marker-end:url(#red-arrow)}
+</style>
+<rect width="1120" height="1172" rx="20" fill="url(#night)"/>
+<rect width="1120" height="1172" rx="20" fill="url(#mesh)"/>
+<text x="38" y="49" class="tag mint">BREACHSAFE / QUREDDY</text>
+<text x="1082" y="49" text-anchor="end" class="tag blue">TLS 1.3  /  LOOPBACK LAB</text>
+<text x="38" y="110" class="title">Two TLS connections, one HTTP request</text>
+<path d="M38 138H1082" stroke="#425b70" stroke-width="2"/>
+<g text-anchor="middle">
+  <use href="#client" x="110" y="228"/>
+  <use href="#server" x="560" y="232"/>
+  <use href="#server" x="1010" y="232"/>
+  <path d="M526 194h65l-10-8m10 8-10 8m14 4h-65l10-8m-10 8 10 8" fill="none" stroke="#b8e7f8" stroke-width="3"/>
+  <text x="110" y="324" class="heading">Client</text>
+  <text x="560" y="324" class="heading">Gateway</text>
+  <text x="1010" y="324" class="heading">Origin</text>
+  <text x="335" y="210" class="value mint">X25519MLKEM768</text>
+  <path d="M198 231H474" class="good"/>
+  <text x="335" y="270" class="tag soft">PORT 38545</text>
+  <text x="785" y="210" class="value blue">MLKEM1024</text>
+  <path d="M648 231H924" class="good"/>
+  <text x="785" y="270" class="tag soft">PORT 35477</text>
+</g>
+<rect x="30" y="356" width="1060" height="61" rx="9" fill="#193339"/>
+<text x="50" y="395" class="value mint">A   GET /resume</text>
+<text x="1068" y="395" class="tag mint" text-anchor="end">FOUR MATCHING RECEIPTS</text>
+<path d="M110 418V686M560 418V686M1010 418V686M110 780V1008M560 780V1008M1010 780V1008" fill="none" stroke="#68849b" stroke-width="2" stroke-dasharray="6 9"/>
+<g text-anchor="middle">
+  <text x="335" y="463" class="heading">Resumed TLS</text>
+  <text x="335" y="501" class="value mint">34868 → 38545</text>
+  <path d="M110 524H550" class="good"/>
+  <use href="#pass" x="110" y="524"/>
+  <text x="785" y="517" class="heading">New TLS session</text>
+  <text x="785" y="555" class="value blue">35142 → 35477</text>
+  <path d="M560 577H1000" class="good"/>
+  <use href="#pass" x="560" y="577"/>
+  <text x="785" y="621" class="value mint">204 No Content</text>
+  <path d="M1010 643H570" class="good"/>
+  <use href="#pass" x="1010" y="643"/>
+  <text x="335" y="652" class="value mint">204 No Content</text>
+  <path d="M560 675H120" class="good"/>
+  <use href="#pass" x="560" y="675"/>
+</g>
+<rect x="30" y="719" width="1060" height="61" rx="9" fill="#38272c"/>
+<text x="50" y="758" class="value coral">B   GET /upstream-name</text>
+<text x="1068" y="758" class="tag coral" text-anchor="end">GATEWAY REJECTS ORIGIN NAME</text>
+<g text-anchor="middle">
+  <text x="335" y="828" class="heading">Client verifies gateway</text>
+  <text x="335" y="867" class="value mint">34894 → 38545</text>
+  <path d="M110 888H550" class="good"/>
+  <use href="#pass" x="110" y="888"/>
+  <text x="785" y="852" class="tag amber">CERTIFICATE CHECK</text>
+  <text x="785" y="892" class="value coral">other.invalid ≠ localhost</text>
+  <path d="M1010 918H580" class="bad"/>
+  <use href="#stop" x="560" y="918"/>
+  <text x="785" y="968" class="tag coral">NO HTTP AT ORIGIN</text>
+  <text x="335" y="961" class="value coral">502 Bad Gateway</text>
+  <path d="M560 984H120" class="bad"/>
+</g>
+<rect x="30" y="1030" width="1060" height="112" rx="10" fill="#1a2836"/>
+<text x="52" y="1075" class="tag blue">QUREDDY  /  SEPARATE LISTENER SCANS</text>
+<text x="52" y="1119" class="value">Gateway <tspan class="mint">765 A</tspan> · session</text>
+<text x="565" y="1119" class="value">Origin <tspan class="blue">820 A+</tspan> · alternate probe</text>
+</svg>

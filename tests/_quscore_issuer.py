@@ -54,23 +54,3 @@ def _pair(kind: str) -> tuple[str, str]:
 def _self_signed() -> str:
     key = ec.generate_private_key(ec.SECP256R1())
     return _pem("Leaf", "Leaf", key, key)
-
-
-def observed(signature: str, *, pem: str | None = None, issuer: bool = False) -> dict[str, object]:
-    """Give each certificate its own attributed evidence row."""
-    return {
-        "id": "issuer" if issuer else "leaf",
-        "asset_id": "endpoint",
-        "evidence_type": "tls.cert.signature",
-        "observation_type": "observed",
-        "certificate": {
-            "signature_algorithm": signature,
-            "certificate_role": "intermediate" if issuer else "leaf",
-            "public_key_algorithm": signature,
-            "pem": pem,
-        },
-    }
-
-
-def ec_leaf() -> dict[str, object]:
-    return observed("ecdsa-with-SHA256", pem=_self_signed())

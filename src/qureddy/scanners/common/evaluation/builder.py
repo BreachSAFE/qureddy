@@ -15,6 +15,18 @@ if TYPE_CHECKING:
     from qureddy.scanners.common.evaluation.facts import PostureFacts
 
 
+def _ike_hndl_risk(support: PqcSupport) -> str:
+    """Separate handshake observations from unmeasured IPsec traffic."""
+    if support is PqcSupport.CLASSICAL_ONLY_OBSERVED:
+        return "IKE key establishment is exposed; IPsec tunnel exposure could not be determined"
+    if support in {PqcSupport.HYBRID_OBSERVED, PqcSupport.PURE_PQ_OBSERVED}:
+        return (
+            "IKE key establishment has post-quantum protection; "
+            "IPsec tunnel exposure could not be determined"
+        )
+    return "IKE key-establishment exposure and IPsec tunnel exposure could not be determined"
+
+
 def _hndl_risk(facts: PostureFacts) -> str:
     if facts.protocol == "tls" and facts.hndl_exposure in {
         HndlExposure.AT_RISK,
@@ -28,14 +40,7 @@ def _hndl_risk(facts: PostureFacts) -> str:
     if facts.protocol in SIGNATURE_ONLY_PROTOCOLS:
         return "Wallet signatures do not establish traffic confidentiality."
     if facts.protocol == "ike" and facts.hndl_exposure is HndlExposure.UNKNOWN:
-        if facts.support is PqcSupport.CLASSICAL_ONLY_OBSERVED:
-            return "IKE key establishment is exposed; IPsec tunnel exposure could not be determined"
-        if facts.support in {PqcSupport.HYBRID_OBSERVED, PqcSupport.PURE_PQ_OBSERVED}:
-            return (
-                "IKE key establishment has post-quantum protection; "
-                "IPsec tunnel exposure could not be determined"
-            )
-        return "IKE key-establishment exposure and IPsec tunnel exposure could not be determined"
+        return _ike_hndl_risk(facts.support)
     return {
         HndlExposure.AT_RISK: "At risk of harvest-now/decrypt-later exposure",
         HndlExposure.PROTECTED_DEFEASIBLE: (
@@ -47,6 +52,21 @@ def _hndl_risk(facts: PostureFacts) -> str:
 
 
 def _summary(facts: PostureFacts) -> str:
+    """A session log establishes authentication while traffic needs separate evidence."""
+    if facts.ike_installed:
+        return (
+            "This client has an installed ESP Child SA for the endpoint. "
+            "The discovery status describes the separate probes sent during this scan."
+        )
+    if facts.ike_sessions:
+        return (
+            "The strongSwan logs record peer authentication and ESP Child SA establishment. "
+            "Check IPsec counters on both peers to confirm traffic."
+        )
+    return _discovery_summary(facts)
+
+
+def _discovery_summary(facts: PostureFacts) -> str:
     protocol = facts.protocol.upper()
     if facts.account_without_key:
         return _no_key_summary(facts)
@@ -169,19 +189,29 @@ def _hardening(facts: PostureFacts) -> str:
     return "Hardening posture could not be assessed"
 
 
-def build_evaluation(
-    facts: PostureFacts, *, priority_action: str | None = None
-) -> PostureEvaluation:
-    """Build CISO language from normalized protocol facts."""
-    protocol = facts.protocol.upper()
+def _exchange_observations(facts: PostureFacts, protocol: str) -> list[str]:
+    """Keep a completed session distinct from a pre-authentication selection."""
     observed: list[str] = []
-    if facts.negotiated_algorithm and facts.protocol not in SIGNATURE_ONLY_PROTOCOLS:
+    if facts.ike_installed:
+        observed.append(f"Installed ESP Child SAs on this client: {facts.ike_installed}")
+    elif facts.ike_sessions:
+        observed.append(f"Established sessions in strongSwan logs: {facts.ike_sessions}")
+    elif facts.negotiated_algorithm and facts.protocol not in SIGNATURE_ONLY_PROTOCOLS:
         if protocol == "IKE":
             observed.append(
                 f"IKE Main Mode selected {facts.negotiated_algorithm} before authentication"
             )
         else:
             observed.append(f"{protocol} negotiated {facts.negotiated_algorithm}")
+    return observed
+
+
+def build_evaluation(
+    facts: PostureFacts, *, priority_action: str | None = None
+) -> PostureEvaluation:
+    """Build CISO language from normalized protocol facts."""
+    protocol = facts.protocol.upper()
+    observed = _exchange_observations(facts, protocol)
     if facts.classical_alternative:
         observed.append(f"Classical alternative accepted: {facts.classical_alternative}")
     if facts.certificate_chain_signature:

@@ -185,7 +185,7 @@ def test_scan_markdown_preserves_model_field_order_and_header_block() -> None:
     assert document.index("- scan_id:") < document.index("- started_at:")
     assert document.index("- started_at:") < document.index("- completed_at:")
     assert (
-        "- projection_version: qureddy.scan.v3\n- schema_version: qureddy.scan.v1\n\n"
+        "- projection_version: qureddy.scan.v3\n- schema_version: qureddy.scan.v2\n\n"
     ) in document
 
 

@@ -6,8 +6,10 @@ from __future__ import annotations
 
 from qureddy.core.ciphers import transport_nist_level
 from qureddy.core.crypto_metadata import CryptoMetadata, resolve_crypto_metadata
+from qureddy.core.crypto_strength import classical_security_level_for_kex
 from qureddy.core.ids import canonicalize_scan_result
 from qureddy.core.models import CryptoClassificationStatus, ObservationType
+from qureddy.core.signatures import pqc_signature_standard
 from tests._cbom_fixtures import _build_result
 
 
@@ -43,6 +45,8 @@ def test_standalone_x25519_is_classified() -> None:
 def test_pqc_signature_profile_remains_classified() -> None:
     metadata = _resolve(algorithm="ML-DSA-65", key_bits=256)
 
+    assert pqc_signature_standard("ML-DSA-65") == "FIPS 204"
+    assert pqc_signature_standard("ML-KEM-768") == "Unknown"
     assert metadata.oid == "2.16.840.1.101.3.4.3.18"
     assert metadata.nist_quantum_security_level == 3
     assert metadata.classical_security_level is None
@@ -53,6 +57,7 @@ def test_classical_fallback_families_remain_source_qualified() -> None:
     diffie_hellman = _resolve(algorithm="diffie-hellman-group14", key_bits=2048)
     rsa = _resolve(algorithm="RSA", key_bits=2048)
 
+    assert classical_security_level_for_kex("ECDHE", 384) == 192
     assert diffie_hellman.classical_security_level == 112
     assert rsa.classical_security_level == 112
 

@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Annotated
 
 import typer
 
-from qureddy.cli._errors import EXIT_TARGET_FAILED, EXIT_USAGE, _fail
+from qureddy.cli._errors import EXIT_USAGE, _fail
 from qureddy.cli._help import (
     _NO_WRAP_CONTEXT_SETTINGS,
     _OUTPUT_HELP_SECTION,
@@ -28,7 +28,7 @@ from qureddy.cli._options import (
     VerboseOpt,
     select_output,
 )
-from qureddy.cli._render import _render, protect_inputs, report_destination, report_output
+from qureddy.cli._render import protect_inputs, run_report
 from qureddy.cli.main import scan_app
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import OutputFormat
@@ -149,25 +149,23 @@ def scan_dns_cmd(
     fmt, output = select_output(
         formats, output, output_dir, default=OutputFormat.RICH4, theme=theme
     )
-    destination = report_destination(fmt, output, output_dir)
-    with report_output(output_dir, output) as stream:
+
+    def collect(destination: Path | None) -> tuple[ScanResult, tuple[os.stat_result, ...]]:
         try:
-            result, inputs = _read_input(source, destination, offline=offline)
+            return _read_input(source, destination, offline=offline)
         except TargetParseError as exc:
             _fail(str(exc), EXIT_USAGE)
         except OSError:
             _fail("cannot read DNS input or check output path", EXIT_USAGE)
-        _render(
-            result,
-            fmt,
-            verbose,
-            theme=theme,
-            compact=compact,
-            stream=stream,
-            output_dir=output_dir,
-            protected_inputs=inputs,
-            min_severity=min_severity,
-            reproducible=deterministic,
-        )
-    if result.summary.failure_category:
-        raise typer.Exit(EXIT_TARGET_FAILED)
+
+    run_report(
+        collect,
+        fmt,
+        verbose,
+        output=output,
+        output_dir=output_dir,
+        theme=theme,
+        compact=compact,
+        min_severity=min_severity,
+        deterministic=deterministic,
+    )

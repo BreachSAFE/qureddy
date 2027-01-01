@@ -10,7 +10,7 @@
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Concepts](README.md)
 
 A [saved delivery](../../tests/artifacts/reports/delivery.cdx.json) has
-six cryptographic components, two observations and a score of 725. The
+eight cryptographic components, two observations and a score of 725. The
 score describes one delivery. Each observation can identify several
 assets, so component counts alone cannot tell you how many checks ran.
 
@@ -29,10 +29,10 @@ came from, what the scanner concluded and which checks it could complete.
 Those questions require different ways to read the same CBOM.
 
 Consider the saved delivery. The imported SMTP session names a TLS 1.3
-cipher suite and the group `X25519MLKEM768`. QuReddy can list the protocol,
-group, AES and SHA-384 separately. The original negotiation remains one
-observation. Its source tells the reviewer that the session came from a
-receipt. A new connection to that server could yield different results.
+cipher suite and the group `X25519MLKEM768`. QuReddy lists the protocol,
+group, AES and SHA-384 separately. The group’s `dependsOn` links point to
+X25519 and ML-KEM-768. The receipt records one negotiation. A new connection
+to that server could yield different results.
 
 The [JSON report](../reference/json-schema.md) retains the complete scan
 records. The CBOM groups them by the cryptographic assets they describe.

@@ -7,13 +7,71 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.ciphers import weak_cipher_family
+from qureddy.core.ike import NOTIFICATION_RULES, REJECTION
 from qureddy.core.models import AxisStatus, PqcSupport
+from qureddy.core.protocol_score import ike_exposure_source
 from qureddy.core.quscore import negotiated_pq_groups
+from qureddy.core.rules import rule_text
 from qureddy.scanners.common.signature_posture import signature_only_ciso_text
 
 if TYPE_CHECKING:
     from qureddy.core.models import Evidence, Finding, PostureAxes
     from qureddy.scanners.common.evaluation.facts import PostureSignals
+
+
+def ike_priority(
+    protocol: str, evidence: list[Evidence], codes: tuple[str, ...], *, eligible: bool
+) -> tuple[str, str, str | None] | None:
+    """Explain the observation selected by the exposure policy."""
+    if protocol != "ike":
+        return None
+    selected = ike_exposure_source(evidence)
+    if selected is None:
+        return _ike_silence(evidence) if eligible else None
+    rule, row = selected
+    if rule in NOTIFICATION_RULES:
+        return _ike_reply_priority(rule, evidence, codes) if eligible else None
+    return _ike_exposure_priority(rule, row)
+
+
+def _ike_exposure_priority(rule: str, row: Evidence) -> tuple[str, str, str | None]:
+    """Use the selected observation to describe the exposed group."""
+    action = "action" if rule in {"ike.v1.present", "ike.dh.weak"} else "remediation"
+    summary = None
+    if rule == "ike.dh.weak":
+        summary = rule_text(
+            rule, "summary", algorithm=row.algorithm or "DH", group=str(row.ike_group_id)
+        )
+    return rule_text(rule, "headline"), rule_text(rule, action), summary
+
+
+def _ike_silence(evidence: list[Evidence]) -> tuple[str, str, str] | None:
+    """Require a completed, silent probe before recommending a network check."""
+    if not evidence or any(r.evidence_type != "ike.mode.no_response" for r in evidence):
+        return None
+    return (
+        rule_text("ike.exposure", "headline"),
+        rule_text("ike.exposure", "remediation"),
+        rule_text("ike.exposure", "summary"),
+    )
+
+
+def _ike_reply_priority(
+    rule: str, evidence: list[Evidence], codes: tuple[str, ...]
+) -> tuple[str, str, str]:
+    """Name only the exchange modes with observed rejections."""
+    action = rule_text(rule, "remediation")
+    if "ike_all_proposals_rejected" in codes:
+        return rule_text(REJECTION, "headline"), action, rule_text(REJECTION, "summary")
+    if rule == REJECTION:
+        modes = {r.ike_exchange_mode for r in evidence if r.evidence_type == "ike.notify"}
+        if modes == {"ikev2"}:
+            return (
+                rule_text(rule, "headline", outcome="ikev2"),
+                action,
+                rule_text(rule, "summary", outcome="ikev2"),
+            )
+    return rule_text(rule, "title") + ".", action, rule_text(rule, "description")
 
 
 def tls_priority(
@@ -36,18 +94,22 @@ def tls_priority(
             "Clients using this trust store cannot authenticate the server with the supplied chain.",
         )
     if signals.weak_algorithm:
-        if any(
-            item.rule_id == "tls.transport.weak"
-            and weak_cipher_family(item.algorithm or "") == "3DES"
-            for item in findings
-        ):
-            return (
-                "The server still accepts 3DES",
-                "Disable 3DES and require TLS 1.3 with hybrid key exchange.",
-                "Sessions using 3DES fall below NIST requirements for new encryption.",
-            )
-        return None
+        return _weak_cipher_priority(findings)
     return _hybrid_priority(signals, evidence)
+
+
+def _weak_cipher_priority(findings: list[Finding]) -> tuple[str, str, str] | None:
+    """Only name 3DES when a transport finding identifies the family."""
+    if any(
+        item.rule_id == "tls.transport.weak" and weak_cipher_family(item.algorithm or "") == "3DES"
+        for item in findings
+    ):
+        return (
+            "The server still accepts 3DES",
+            "Disable 3DES and require TLS 1.3 with hybrid key exchange.",
+            "Sessions using 3DES fall below NIST requirements for new encryption.",
+        )
+    return None
 
 
 def _hybrid_priority(
@@ -64,6 +126,13 @@ def _hybrid_priority(
             None,
             "A future quantum computer could forge classical signatures used to verify the server.",
         )
+    return _x25519_priority(signals, evidence)
+
+
+def _x25519_priority(
+    signals: PostureSignals, evidence: list[Evidence]
+) -> tuple[str, str, str] | None:
+    """Describe the classical alternative only for the matching hybrid group."""
     if signals.classical_alternative != "X25519":
         return None
     hybrid = negotiated_pq_groups(evidence).get("X25519MLKEM768")

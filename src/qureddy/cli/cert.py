@@ -149,6 +149,18 @@ def _validate_path(path: Path) -> None:
         _fail(f"certificate path is not a file or directory: {path}", EXIT_USAGE)
 
 
+def _protect_sources(
+    path: Path, output: Path | None, directory: Path | None
+) -> tuple[os.stat_result, ...]:
+    """Keep the checked identities for bundle validation before publication."""
+    if directory is not None and (not directory.exists() or not any(directory.iterdir())):
+        return ()
+    identities = tuple(source.stat() for source in certificate_files(path))
+    if output is not None:
+        protect_inputs(output, identities)
+    return identities
+
+
 def _certificate_inputs(
     path: Path, fmt: FormatSelection, output: Path | None, output_dir: Path | None
 ) -> tuple[os.stat_result, ...]:
@@ -156,17 +168,11 @@ def _certificate_inputs(
     try:
         directory = fmt.directory if isinstance(fmt, SelectedFiles) else None
         directory = directory or output_dir
-        if directory is not None:
-            if not directory.exists() or not any(directory.iterdir()):
-                return ()
-        elif not isinstance(fmt, SelectedFiles):
+        if directory is None and not isinstance(fmt, SelectedFiles):
             output = output or default_report_path(fmt)
             if output is None or not output.exists():
                 return ()
-        identities = tuple(source.stat() for source in certificate_files(path))
-        if output is not None:
-            protect_inputs(output, identities)
-        return identities
+        return _protect_sources(path, output, directory)
     except OSError, CertificateParseError:
         _fail("cannot read certificate input or check output path", EXIT_USAGE)
 

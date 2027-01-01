@@ -1,15 +1,17 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Typed entities shared by built-in and published crypto catalogs."""
+"""CatalogDefinition → protocol entry and BreachSAFE policy → algorithm and NIST facts."""
 
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, datetime
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from qureddy.core.crypto_catalog.guidance import NistRecord, NistReference  # noqa: TC001 -- Pydantic resolves both fields at runtime.
 
 _STABLE_ID = r"^[a-z][a-z0-9_.-]{0,127}$"
 _SHA256 = r"^[0-9a-f]{64}$"
@@ -47,6 +49,11 @@ class Protocol(StrEnum):
     SSH = "ssh"
     IKE = "ike"
     CERTIFICATE = "certificate"
+    JOSE = "jose"
+    COSE = "cose"
+    DNSSEC = "dnssec"
+    DANE = "dane"
+    DKIM = "dkim"
 
 
 class EntryKind(StrEnum):
@@ -58,6 +65,8 @@ class EntryKind(StrEnum):
     CIPHER = "cipher"
     MAC = "mac"
     PUBLIC_KEY = "public_key"
+    SIGNATURE = "signature"
+    DIGEST = "digest"
     PRF = "prf"
     INTEGRITY = "integrity"
 
@@ -66,6 +75,9 @@ class ComponentRole(StrEnum):
     """Role played by an algorithm inside a protocol entry."""
 
     KEY_ESTABLISHMENT = "key_establishment"
+    INTERNAL_HASH = "internal_hash"
+    EXCHANGE_HASH = "exchange_hash"
+    DIGEST = "digest"
     CONFIDENTIALITY = "confidentiality"
     AUTHENTICATION = "authentication"
     INTEGRITY = "integrity"
@@ -142,6 +154,8 @@ class SourceRecord(CatalogModel):
     title: ShortText
     uri: Annotated[str, Field(min_length=1, max_length=2048)]
     release: ShortText
+    page_updated: date | None = None
+    last_modified: datetime | None = None
     retrieved: date
     sha256: Annotated[str, Field(pattern=_SHA256)]
     license: ShortText
@@ -161,7 +175,7 @@ class Identifier(CatalogModel):
 
     namespace: StableId
     value: ShortText
-    case_sensitive: bool = True
+    case_sensitive: bool = Field(default=True, strict=True)
 
     @field_validator("value")
     @classmethod
@@ -175,6 +189,24 @@ class Identifier(CatalogModel):
         return value
 
 
+class NistPublication(CatalogModel):
+    """Publisher metadata and the location of a pinned copy when available."""
+
+    designation: ShortText
+    resolution: Literal["local", "publisher-link", "publisher-metadata-only"]
+    published: date | None = None
+    url: str | None = None
+    source_id: StableId | None = None
+
+
+class RbgCondition(CatalogModel):
+    """Random bit generator strengths required for a parameter set's category."""
+
+    minimum_bits: int = Field(strict=True, ge=1)
+    full_category_bits: int = Field(strict=True, ge=1)
+    reduced_category: int = Field(strict=True, ge=1, le=5)
+
+
 class AlgorithmFacts(CatalogModel):
     """Protocol-neutral facts using CycloneDX names where available."""
 
@@ -186,16 +218,28 @@ class AlgorithmFacts(CatalogModel):
     )
     nist_quantum_security_level: int | None = Field(
         default=None,
+        strict=True,
         serialization_alias="nistQuantumSecurityLevel",
-        ge=0,
-        le=6,
+        ge=1,
+        le=5,
     )
     parameter_set_identifier: ShortText | None = Field(
         default=None,
         serialization_alias="parameterSetIdentifier",
     )
     curve: ShortText | None = None
+    rbg_condition: RbgCondition | None = None
     block_size_bits: int | None = Field(default=None, ge=1, le=65536)
+
+    def implementation_category(self, *, approved_rbg_bits: int | None) -> int | None:
+        """Apply the published generator condition to an observed approved RBG strength."""
+        condition = self.rbg_condition
+        if condition is not None:
+            if approved_rbg_bits is None or approved_rbg_bits < condition.minimum_bits:
+                return None
+            if approved_rbg_bits < condition.full_category_bits:
+                return condition.reduced_category
+        return self.nist_quantum_security_level
 
     def has_claims(self) -> bool:
         """Return whether any fact is asserted."""
@@ -242,9 +286,16 @@ class AlgorithmSpec(CatalogModel):
     id: StableId
     name: ShortText
     identifiers: tuple[Identifier, ...] = Field(default_factory=tuple, max_length=64)
+    nist_ref: NistReference | None = None
     facts: AlgorithmFacts = Field(default_factory=AlgorithmFacts)
     fact_source_refs: tuple[SourceRef, ...] = Field(default_factory=tuple, max_length=32)
     ratings: tuple[Rating, ...] = Field(default_factory=tuple, max_length=8)
+
+    @property
+    def oid(self) -> str | None:
+        """A protocol name or an ambiguous family cannot stand in for a single OID."""
+        values = tuple(i.value for i in self.identifiers if i.namespace == "oid")
+        return values[0] if len(values) == 1 else None
 
     @model_validator(mode="after")
     def _claims_must_be_unambiguous(self) -> AlgorithmSpec:
@@ -263,6 +314,14 @@ class AlgorithmUse(CatalogModel):
     algorithm_id: StableId
 
 
+class BreachSafePolicy(CatalogModel):
+    """Scope a BreachSAFE finding severity to one operation and NIST status."""
+
+    operation: Literal["ke-initiate"]
+    status: Literal["deprecated"]
+    severity: Literal["medium", "high"]
+
+
 class ProtocolEntry(CatalogModel):
     """Exact protocol identity composed from reusable algorithms."""
 
@@ -271,12 +330,25 @@ class ProtocolEntry(CatalogModel):
     kind: EntryKind
     identifiers: tuple[Identifier, ...] = Field(min_length=1, max_length=64)
     algorithms: tuple[AlgorithmUse, ...] = Field(min_length=1, max_length=16)
+    source_refs: tuple[SourceRef, ...] = Field(min_length=1, max_length=32)
     ratings: tuple[Rating, ...] = Field(default_factory=tuple, max_length=8)
+    breachsafe_policy: BreachSafePolicy | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+    def severity_for(self, operation: str, status: str) -> str | None:
+        """Apply the entry policy only to the exact use and observed phase."""
+        policy = self.breachsafe_policy
+        if policy and policy.operation == operation and policy.status == status:
+            return policy.severity
+        return None
 
     @model_validator(mode="after")
     def _relationships_must_be_unambiguous(self) -> ProtocolEntry:
         """Require unique component roles and one entry rating per axis."""
         roles = tuple(use.role for use in self.algorithms)
+        if "breachsafe_policy" in self.model_fields_set and self.breachsafe_policy is None:
+            raise ValueError("a declared BreachSAFE policy must be an object")
         if len(roles) != len(set(roles)):
             raise ValueError("algorithm roles must be unique within one protocol entry")
         if not _rating_axes_are_unique(self.ratings):
@@ -287,6 +359,12 @@ class ProtocolEntry(CatalogModel):
 class CatalogDefinition(CatalogModel):
     """Source-neutral input compiled into an immutable runtime snapshot."""
 
+    schema_uri: Literal[
+        "https://breachsafe.io/schemas/breachsafe-crypto-registry.v1.schema.json"
+    ] = Field(alias="$schema")
+    schema_version: Literal["1"]
+    nist_publications: dict[StableId, NistPublication] = Field(default_factory=dict)
+    nist_records: dict[StableId, NistRecord] = Field(max_length=1024)
     registry_id: StableId
     registry_version: ShortText
     sources: tuple[SourceRecord, ...] = Field(min_length=1, max_length=1024)

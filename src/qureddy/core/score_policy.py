@@ -35,7 +35,7 @@ SCORE_METHODS: dict[str, dict[str, str]] = {
         "provider": "email-v2",
     },
     "dns": {"dns": DNS_METHOD},
-    "ike": {"ikev1": "ike-exposure-v1"},
+    "ike": {"ike_exposure": "ike-exposure-v2"},
     "wallet": {},
     "dir": {},
     "image": {},
@@ -63,10 +63,10 @@ def _validate_ssh(result: ScanResult) -> None:
 
 
 def _validate_ike(result: ScanResult) -> None:
-    """Bind the exposure grade to a confirmed IKEv1 response and its finding."""
+    """Bind the exposure grade to the decisive observation and its own finding."""
     expected, reason = score_ike_exposure(result.evidence)
     if result.summary.quscore != expected:
-        raise ValueError("IKEv1 exposure assessment differs from the observed response")
+        raise ValueError("IKE exposure assessment differs from the observed response")
     if expected is None:
         return
     source = expected.factors[0].source
@@ -74,10 +74,10 @@ def _validate_ike(result: ScanResult) -> None:
         result.target.scheme != "ike"
         or result.summary.quscore_reason != reason
         or not any(
-            f.rule_id == "ike.v1.present" and source in f.evidence_ids for f in result.findings
+            f.rule_id == expected.rule_id and source in f.evidence_ids for f in result.findings
         )
     ):
-        raise ValueError("IKEv1 exposure requires the matching finding and scope")
+        raise ValueError("IKE exposure requires the matching finding and scope")
 
 
 def validate_assessment(result: ScanResult) -> None:
@@ -86,14 +86,8 @@ def validate_assessment(result: ScanResult) -> None:
     score = result.summary.quscore
     if score is not None and SCORE_METHODS.get(scanner, {}).get(score.scope) != score.method:
         raise ValueError("incompatible scanner, method or scope")
-    if scanner == "tls":
-        _validate_tls(result)
-    if scanner == "ssh":
-        _validate_ssh(result)
-    if scanner == "ike":
-        _validate_ike(result)
-    if scanner == "cert":
-        _validate_certificate(result)
+    if validate := _SCANNER_VALIDATORS.get(scanner):
+        validate(result)
     if scanner == "dns" or result.target.scheme == "dns":
         _validate_dns(result)
     _validate_email(result)
@@ -128,6 +122,12 @@ def _validate_email(result: ScanResult) -> None:
     if summary.quscore is None and summary.interpretation is None:
         _reject_secondary(summary, "delivery or policy scores without a primary assessment")
         return
+    _verify_email_scores(result)
+
+
+def _verify_email_scores(result: ScanResult) -> None:
+    """Reproduce each linked score before accepting the report's explanation."""
+    summary = result.summary
     primary, policy, deliveries = email_scores(
         result.evidence, result.dkim_by_evidence(), result.findings
     )
@@ -140,3 +140,12 @@ def _validate_email(result: ScanResult) -> None:
     # A standalone explanation can deny the companion publisher grade on replay.
     if policy is not None and summary.quscore_reason != primary.limitation_for(policy):
         raise ValueError("email assessment scope differs from its linked evidence")
+
+
+# DNS and email validation additionally depend on the target and linked assessments.
+_SCANNER_VALIDATORS = {
+    "tls": _validate_tls,
+    "ssh": _validate_ssh,
+    "ike": _validate_ike,
+    "cert": _validate_certificate,
+}

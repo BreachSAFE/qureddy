@@ -288,7 +288,7 @@ def probe_legacy_protocol(
             for observation in native_observations
             if observation[0] not in accepted_names
         )
-        incomplete = incomplete or native_incomplete
+        incomplete = native_incomplete
     return _legacy_protocol_result(
         protocol_flag,
         protocol_version,

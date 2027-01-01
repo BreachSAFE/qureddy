@@ -195,7 +195,7 @@
     "completed_at": "2026-04-26T00:00:00Z",
     "scan_id": "scan-1",
     "scanner_name": "tls",
-    "scanner_version": "0.15.14",
+    "scanner_version": "0.15.21",
     "started_at": "2026-04-26T00:00:00Z",
     "status": "completed",
     "total_attempts": 2
@@ -207,6 +207,51 @@
     "highest_severity": "low",
     "nist_quantum_security_level_max": null,
     "nist_quantum_security_levels": null,
+    "quscore": {
+      "ceiling": 850,
+      "certificate_algorithm": null,
+      "factors": [
+        {
+          "category": "pq_kex",
+          "factor": "X25519MLKEM768",
+          "points": 125,
+          "source": "ev-hybrid"
+        },
+        {
+          "category": "protocol",
+          "factor": "TLSv1.3",
+          "points": 140,
+          "source": "ev-hybrid"
+        },
+        {
+          "category": "cipher",
+          "factor": "AES-256-GCM",
+          "points": 110,
+          "source": "ev-hybrid"
+        },
+        {
+          "category": "exposure",
+          "factor": "Standalone X25519 accepted",
+          "points": -30,
+          "source": "ev-classical"
+        }
+      ],
+      "method": "quscore-tls-v2",
+      "pq_groups_accepted": [
+        "X25519MLKEM768"
+      ],
+      "protocols_offered": [
+        "TLSv1.3"
+      ],
+      "rating": null,
+      "rating_description": "No unambiguous endpoint leaf. Transport subtotal only.",
+      "raw_score": 645,
+      "scope": "tls_probe",
+      "score": 645,
+      "status": "provisional",
+      "weak_ciphers_found": []
+    },
+    "quscore_reason": "No unambiguous endpoint leaf. Transport subtotal only.",
     "readiness": "transitional_hybrid",
     "target": "tls://example.com:443"
   },

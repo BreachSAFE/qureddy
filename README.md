@@ -33,7 +33,7 @@ of an endpoint’s cryptographic exposure in minutes.** Discover legacy encrypti
 identify exposure to harvest-now-decrypt-later attacks, measure post-quantum
 readiness and verify the impact of configuration changes.
 
-**QuScore™ grades TLS paths, SSH offers, confirmed IKEv1 exposure,
+**QuScore™ grades TLS paths, SSH offers, IKE exposure,
 certificates, DNS and email.** Each report links the points to the
 observations that earned them.
 
@@ -57,6 +57,9 @@ observations that earned them.
    - [3.1 TLS and legacy cryptography](#31-tls-and-legacy-cryptography)
    - [3.2 All 14 STARTTLS modes](#32-all-14-starttls-modes)
    - [3.3 SSH, IKE and public wallets](#33-ssh-ike-and-public-wallets)
+     - [3.3.1 SSH and SFTP](#331-ssh-and-sftp)
+     - [3.3.2 IKE and VPN gateways](#332-ike-and-vpn-gateways)
+     - [3.3.3 Public wallets](#333-public-wallets)
    - [3.4 DNS and email security](#34-dns-and-email-security)
    - [3.5 Directories and container images](#35-directories-and-container-images)
    - [3.6 Post-quantum certificates](#36-post-quantum-certificates)
@@ -146,9 +149,9 @@ assessments already installed.
 
 ### 2.1 Run a self-contained TLS assessment
 
-With Docker running and access to Docker Hub, copy the following block into
-Bash or Zsh. It starts a temporary HTTPS server, assesses it and removes
-the server when the scan finishes.
+Start Docker and connect to Docker Hub. Choose Bash or PowerShell below.
+The example starts a temporary HTTPS server, scans it and removes it.
+Each PowerShell `docker run` command fits on one line.
 
 ```bash
 (
@@ -162,6 +165,18 @@ the server when the scan finishes.
     docker.io/breachsafe/qureddy:latest \
     scan tls localhost:443 --format rich
 )
+```
+
+PowerShell on Windows:
+
+```powershell
+$demo = docker run -d --rm --pull=always --network none docker.io/library/caddy:latest caddy file-server --domain localhost
+try {
+    docker run --rm --pull=always --network "container:$demo" docker.io/breachsafe/qureddy:latest scan tls localhost:443 --format rich
+}
+finally {
+    docker stop $demo | Out-Null
+}
 ```
 
 The demonstration uses an isolated Docker network and publishes no host ports.
@@ -184,11 +199,23 @@ docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan tls www.example.org:443 --format rich
 ```
 
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest scan tls www.example.org:443 --format rich
+```
+
 #### SSH and SFTP
 
 ```bash
 docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan ssh ssh.example.org:22 --format rich
+```
+
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest scan ssh ssh.example.org:22 --format rich
 ```
 
 #### PostgreSQL
@@ -198,11 +225,23 @@ docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan tls db.example.org:5432 --starttls postgres --format rich
 ```
 
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest scan tls db.example.org:5432 --starttls postgres --format rich
+```
+
 #### SMTP STARTTLS
 
 ```bash
 docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan tls smtp.example.org:587 --starttls smtp --format rich
+```
+
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest scan tls smtp.example.org:587 --starttls smtp --format rich
 ```
 
 #### Public Bitcoin wallet
@@ -214,6 +253,12 @@ Online wallet lookups send the public address to an external indexer.
 ```bash
 docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan wallet bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0
+```
+
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest scan wallet bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0
 ```
 
 [Docker guide](docs/getting-started/docker.md) · [CLI reference](docs/reference/cli.md) · [Offline examples](tests/artifacts/README.md)
@@ -229,8 +274,8 @@ assets, identity infrastructure and software distribution.
   across 14 database, messaging and directory-service modes.
 - **SSH and SFTP** — Evaluate advertised key exchanges, host keys, encryption
   algorithms and message authentication codes.
-- **IKE and VPN gateways** — Identify observed IKE versions, exchange modes
-  and supported transforms.
+- **[IKE and VPN gateways](#332-ike-and-vpn-gateways)** show how each reply
+  affects the exposure score and which algorithms the gateway reported.
 - **DNS** — Assess seven publication controls, including DNSSEC, DANE and CAA.
   Docker includes a [DNSSEC validator](docs/reference/email-profiles.md#use-a-trusted-dns-validator).
   Set `QUREDDY_DNS_MODE=forward` for private DNS in Docker.
@@ -275,6 +320,12 @@ docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan tls www.example.org:443 --format rich --vvv
 ```
 
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest scan tls www.example.org:443 --format rich --vvv
+```
+
 Verbose output exposes collector activity, runtime selection, individual
 measurements and scoring contributions.
 
@@ -308,7 +359,7 @@ links to all 14 lab CBOMs, including the PostgreSQL, MySQL and GreenMail results
 
 ### 3.3 SSH, IKE and public wallets
 
-#### SSH and SFTP
+#### 3.3.1 SSH and SFTP
 
 QuReddy grades the server’s offers before login. The client selects no
 algorithm during this check, so negotiated readiness stays unknown.
@@ -324,21 +375,41 @@ includes classical and hybrid key exchange offers.
 
 [SSH assessment guide](docs/scans/ssh.md)
 
-#### IKE and VPN gateways
+#### 3.3.2 IKE and VPN gateways
 
-**The same strongSwan gateway produced two different results.** It rejected
-the default proposals with `NO_PROPOSAL_CHOSEN`. A proposal matching its
-IKEv1 Main Mode policy confirmed support and triggered **CWE-327**.
+**The VPN gateway rejected all three proposals. It still supported IKEv1.**
+Internet Key Exchange (IKE) negotiates how VPN peers protect a connection.
+When our lab client changed only its Main Mode proposal, the gateway
+accepted it. That handshake confirmed support for deprecated IKEv1.
+The exposure score fell from **600 C** to **300 F**.
 
-| [Default proposals · Ungraded](docs/samples/ike/strongswan-rejected.pdf) | [Matching IKEv1 proposal · 300 (F)](docs/samples/ike/strongswan-confirmed.pdf) |
+Run `qureddy scan ike vpn.example.org` with your gateway’s hostname.
+QuReddy uses `ike-scan` to check IKEv1 Main Mode, IKEv1 Aggressive Mode
+and IKEv2. Add `--nat-t` for NAT traversal on UDP 4500.
+
+| [Default proposals · 600 C](docs/samples/ike/strongswan-default-replay.pdf) | [Matching Main Mode proposal · 300 F](docs/samples/ike/strongswan-main-replay.pdf) |
 | :---: | :---: |
-| [![The gateway rejected all three proposals.](docs/images/strongswan-rejected.png)](docs/samples/ike/strongswan-rejected.pdf) | [![The gateway accepted IKEv1 Main Mode. The PDF identifies evidence/0000 and CWE-327.](docs/images/strongswan-confirmed.png)](docs/samples/ike/strongswan-confirmed.pdf) |
+| [![All three proposals returned notification 14. The score cites one reply.](docs/images/strongswan-rejected.png)](docs/samples/ike/strongswan-default-replay.pdf) | [![The IKEv1 Main Mode response at evidence/0000 confirms deprecated IKEv1 support.](docs/images/strongswan-confirmed.png)](docs/samples/ike/strongswan-main-replay.pdf) |
 
-The grade measures **IKEv1 exposure**. The scan stops before authentication
-and tunnel setup. [Read the VPN assessment guide](docs/scans/ike.md#5-interpret-the-result)
-or [check the scoring rule](docs/reports/quscore-methods.md#7-ikev1-exposure).
+**What did the gateway reveal?** These reports replay recorded lab replies.
+The [IKE exposure score](docs/reports/quscore-methods.md#7-ike-exposure)
+counts the lowest applicable result once. Silence alone leaves the score empty.
 
-#### Public wallets
+| Gateway | Decisive evidence | QuScore | Inventory | DefectDojo |
+| --- | --- | ---: | --- | --- |
+| Libreswan | [IKEv2 rejected the proposal](docs/samples/ike/libreswan-reply.pdf) | **600 C** | [0 components](docs/samples/ike/libreswan-reply.cdx.json) | [1 finding](docs/samples/ike/libreswan-reply.nuclei.jsonl) |
+| OpenIKED | [IKEv2 reported 1024-bit MODP, group 2](docs/samples/ike/openiked-weak.pdf) | **450 D** | [5 components](docs/samples/ike/openiked-weak.cdx.json) | [3 findings](docs/samples/ike/openiked-weak.nuclei.jsonl) |
+| strongSwan | [IKEv1 Main Mode answered](docs/samples/ike/strongswan-main-replay.pdf) | **300 F** | [4 components](docs/samples/ike/strongswan-main-replay.cdx.json) | [3 findings](docs/samples/ike/strongswan-main-replay.nuclei.jsonl) |
+
+**Did traffic cross the VPN?** A reply alone leaves that question open.
+[Read an installed session](docs/scans/ike.md#21-read-an-installed-session)
+to check packet counters, or [review saved strongSwan logs](docs/scans/ike.md#81-review-strongswan-sessions-offline)
+to compare the IKE setup with the ESP policy that protects traffic.
+The [earlier lab report](docs/samples/ike/strongswan-matrix.pdf) records six tunnel tests.
+
+[Run a scan](docs/scans/ike.md) · [Trace the rejection](docs/masterclasses/ike.md#2-reconstruct-a-rejection) · [Import findings](docs/scans/ike.md#9-import-findings-into-defectdojo)
+
+#### 3.3.3 Public wallets
 
 Inspect publicly observable account and cryptographic evidence across
 supported blockchains.
@@ -375,6 +446,12 @@ docker run --rm --pull=always --network none \
   --format rich
 ```
 
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest scan email /tests/artifacts/email/delivery.eml --offline --dkim-key /tests/artifacts/email/delivery-key.txt --format rich
+```
+
 #### Assess the recorded delivery
 
 ```bash
@@ -382,6 +459,12 @@ docker run --rm --pull=always --network none \
   docker.io/breachsafe/qureddy:latest \
   scan email /tests/artifacts/email/delivery.json \
   --offline --format rich
+```
+
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest scan email /tests/artifacts/email/delivery.json --offline --format rich
 ```
 
 | Recorded example | QuScore | Evidence |
@@ -393,7 +476,7 @@ The [delivery assessment](docs/reports/quscore-methods.md#4-email) covers one SM
 using `X25519MLKEM768`. The saved receipt lacks a peer certificate check,
 so QuReddy marks the result `limited`.
 
-[Email security masterclass](docs/masterclasses/email-security.md) · [DNS evidence](docs/concepts/dns-evidence.md)
+[DNS security masterclass](docs/masterclasses/dns-security.md) · [Email security masterclass](docs/masterclasses/email-security.md) · [DNS evidence](docs/concepts/dns-evidence.md)
 
 ### 3.5 Directories and container images
 
@@ -408,6 +491,12 @@ QuReddy uses CBOMkit Theia to generate CycloneDX inventories of cryptographic fi
 docker run --rm --pull=always --network none \
   docker.io/breachsafe/qureddy:latest \
   scan dir /usr/share/ca-certificates/mozilla > mozilla.cdx.json
+```
+
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest scan dir /usr/share/ca-certificates/mozilla | Set-Content -Encoding utf8 mozilla.cdx.json
 ```
 
 [![Certificate records in the Mozilla CA directory, Nginx and QuReddy images, and the paths for ISRG Root X1](docs/images/artifact-inventories.svg)](docs/images/artifact-inventories.svg)
@@ -439,12 +528,24 @@ docker run --rm --pull=always --network none \
   scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
 ```
 
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
+```
+
 #### ML-DSA-87
 
 ```bash
 docker run --rm --pull=always --network none \
   docker.io/breachsafe/qureddy:latest \
   scan cert /tests/artifacts/certs/ml_dsa_87.pem --format rich
+```
+
+PowerShell on Windows:
+
+```powershell
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest scan cert /tests/artifacts/certs/ml_dsa_87.pem --format rich
 ```
 
 | Scoring factor | RSA-4096 | ML-DSA-87 |
@@ -545,7 +646,7 @@ defines the QuScore calculation and grade thresholds.
 | Certificate | Individual certificate |
 | DNS | Domain publication controls |
 | Email | Policy, message, transport, delivery or provider |
-| IKE | [Confirmed IKEv1 Main or Aggressive Mode support](docs/reports/quscore-methods.md#7-ikev1-exposure) scores **300 (F)** |
+| IKE | [IKE exposure](docs/reports/quscore-methods.md#7-ike-exposure) · Reply **600 C** · Weak IKEv2 transform **450 D** · Confirmed IKEv1 **300 F** |
 | Wallet | Public account and signing evidence |
 | Directory and image | CycloneDX inventory |
 
@@ -649,6 +750,14 @@ docker run --rm --pull=always \
   --format nuclei --format sarif --format ocsf \
   --format html --format pdf \
   --output-dir /reports/badssl
+```
+
+PowerShell on Windows:
+
+```powershell
+$reports = New-Item -ItemType Directory -Force -Path reports -ErrorAction Stop
+
+docker run --rm --pull=always -v "$($reports.FullName):/reports" docker.io/breachsafe/qureddy:latest scan tls badssl.com:443 --timeout 90 --format nuclei --format sarif --format ocsf --format html --format pdf --output-dir /reports/badssl
 ```
 
 The seven native scanners share the Quantum Threat Exposure Report layout.
@@ -814,6 +923,14 @@ docker run --rm --pull=always --network none \
   --output-dir /reports/delivery
 ```
 
+PowerShell on Windows:
+
+```powershell
+$reports = New-Item -ItemType Directory -Force -Path reports -ErrorAction Stop
+
+docker run --rm --pull=always --network none -v "$($reports.FullName):/reports" docker.io/breachsafe/qureddy:latest scan email /tests/artifacts/email/delivery.json --offline --format nuclei --format sarif --format ocsf --format html --format pdf --output-dir /reports/delivery
+```
+
 The recorded delivery produces the following files.
 
 ```text
@@ -850,7 +967,24 @@ change `reports/delivery` to `reports/badssl`.
 )
 ```
 
-Each verified file should return `OK`.
+PowerShell on Windows:
+
+```powershell
+Push-Location reports/delivery -ErrorAction Stop
+try {
+    $manifest = Get-Content -Raw manifest.json -ErrorAction Stop | ConvertFrom-Json
+    foreach ($artifact in $manifest.artifacts) {
+        $actual = Get-FileHash -LiteralPath $artifact.name -Algorithm SHA256 -ErrorAction Stop
+        if ($actual.Hash -ne $artifact.sha256) { throw "FAILED $($artifact.name)" }
+        "OK $($artifact.name)"
+    }
+}
+finally {
+    Pop-Location
+}
+```
+
+Expect `OK` for each listed file. PowerShell stops at the first missing or changed file.
 
 ### 7.3 Financial sector requirements
 
@@ -891,6 +1025,13 @@ docker pull docker.io/breachsafe/qureddy:latest
 docker run --rm docker.io/breachsafe/qureddy:latest --version
 ```
 
+PowerShell on Windows:
+
+```powershell
+docker pull docker.io/breachsafe/qureddy:latest
+docker run --rm docker.io/breachsafe/qureddy:latest --version
+```
+
 For a disconnected lab, pull the image while online. Replace `--pull=always`
 with `--pull=never` for the offline examples and keep `--network none`.
 
@@ -899,6 +1040,13 @@ with `--pull=never` for the offline examples and keep `--network none`.
 Download the latest release or clone the repository.
 
 ```bash
+git clone https://github.com/BreachSAFE/qureddy.git
+cd qureddy
+```
+
+PowerShell on Windows:
+
+```powershell
 git clone https://github.com/BreachSAFE/qureddy.git
 cd qureddy
 ```

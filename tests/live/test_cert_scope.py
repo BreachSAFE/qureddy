@@ -148,12 +148,28 @@ def _check_exports(bundle: Path, report: dict[str, Any]) -> None:
         (entry,) = [e for e in entries if e["type"] == "qureddy_assessment"]
         assert entry["value"] == event["resources"][0]["uid"] == report["target"]["locator"]
         assert entry["data"] == fields
-    properties = json.loads((bundle / "scan.cdx.json").read_bytes())["metadata"]["properties"]
-    actual = [
-        (p["name"], p["value"]) for p in properties if p["name"].startswith("qureddy:scan.quscore")
-    ]
-    assert sorted(actual) == sorted((f"qureddy:scan.{k}", str(v)) for k, v in fields.items())
+    _check_cbom(bundle, report, fields)
     _check_csv(bundle / "scan.csv", ids, fields)
+
+
+def _check_cbom(bundle: Path, report: dict[str, Any], fields: dict[str, Any]) -> None:
+    """Compare the flat SARIF fields and the CBOM's separate factor citations."""
+    properties = json.loads((bundle / "scan.cdx.json").read_bytes())["metadata"]["properties"]
+    flat, cited = [], []
+    for item in properties:
+        name, value = item["name"], item["value"]
+        if name == "qureddy:scan.quscore_factors":
+            cited.append(json.loads(value))
+        elif name.startswith("qureddy:scan.quscore"):
+            flat.append((name, value))
+    assert sorted(flat) == sorted((f"qureddy:scan.{k}", str(v)) for k, v in fields.items())
+    factors = report["summary"]["quscore"]["factors"]
+    if factors:
+        (leaf,) = report["evidence"]
+        assert all(item["source"] == leaf["id"] for item in factors)
+        assert cited == [{"factors": [item | {"source": "evidence/0000"} for item in factors]}]
+    else:
+        assert cited == []
 
 
 def _check_leaf(source: Path, bundle: Path, issuer: str) -> dict[str, Any]:

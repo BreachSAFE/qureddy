@@ -125,7 +125,7 @@ def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
         desc += " " + rule_text(
             DNS_POLICY, "partial_grade", score=str(score.score), coverage=score.coverage
         )
-    if result.target.scheme in {"dns", "email"} and finding.evidence_ids:
+    if result.target.scheme in {"dns", "email", "ike"} and finding.evidence_ids:
         desc += " Evidence: " + ", ".join(finding.evidence_ids)
     return NucleiInfo(
         name=finding.title,

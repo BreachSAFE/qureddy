@@ -40,6 +40,13 @@ def parse_public_certificate(pem: str) -> x509.Certificate:
         raise ValueError("invalid public certificate") from None
 
 
+def _matches_dns(names: x509.SubjectAlternativeName, host: str) -> bool:
+    """Only a whole leftmost label can match a wildcard."""
+    dns = {name.lower() for name in names.get_values_for_type(x509.DNSName) if name.isascii()}
+    _, dot, suffix = host.partition(".")
+    return host in dns or bool(dot and f"*.{suffix}" in dns)
+
+
 def matches_san(pem: str, reference: str) -> bool | None:
     """RFC 9525 sections 6.3 and 6.4. Targets use validated ASCII DNS labels or an IP."""
     try:
@@ -50,10 +57,7 @@ def matches_san(pem: str, reference: str) -> bool | None:
         )
         if is_ip_literal(reference):
             return ip_address(reference) in names.get_values_for_type(x509.IPAddress)
-        host = reference.lower()
-        dns = {name.lower() for name in names.get_values_for_type(x509.DNSName) if name.isascii()}
-        _, dot, suffix = host.partition(".")
-        return host in dns or bool(dot and f"*.{suffix}" in dns)
+        return _matches_dns(names, reference.lower())
     except x509.ExtensionNotFound:
         return False
     except (
@@ -101,13 +105,22 @@ def _signature_hash(parsed: x509.Certificate) -> str | None:
     return digest.name if digest else None
 
 
+def _basic_constraints(extensions: x509.Extensions) -> dict[str, object]:
+    """Keep an absent constraint distinct from an explicit end entity."""
+    basic = _extension(extensions, x509.BasicConstraints)
+    return {
+        "is_ca": basic.value.ca if basic else None,
+        "basic_constraints_critical": basic.critical if basic else None,
+        "path_length_constraint": basic.value.path_length if basic else None,
+    }
+
+
 def _extensions(parsed: x509.Certificate) -> dict[str, object]:
     """Keep an unreadable extension set distinct from absent extensions."""
     try:
         extensions = parsed.extensions
         ku = _extension(extensions, x509.KeyUsage)
         eku = _extension(extensions, x509.ExtendedKeyUsage)
-        basic = _extension(extensions, x509.BasicConstraints)
         authority = _extension(extensions, x509.AuthorityKeyIdentifier)
         identifier = authority.value.key_identifier if authority else None
         return {
@@ -115,9 +128,7 @@ def _extensions(parsed: x509.Certificate) -> dict[str, object]:
             "authority_key_identifier": identifier.hex(":").upper() if identifier else None,
             "key_usage": _usage_names(ku.value) if ku else None,
             "extended_key_usage": tuple(x.dotted_string for x in eku.value) if eku else None,
-            "is_ca": basic.value.ca if basic else None,
-            "basic_constraints_critical": basic.critical if basic else None,
-            "path_length_constraint": basic.value.path_length if basic else None,
+            **_basic_constraints(extensions),
         }
     except (
         ValueError,
@@ -186,6 +197,18 @@ def _check_self_signature(parsed: x509.Certificate) -> None:
         raise ValueError("unconfirmed self-signature") from None
 
 
+def _key_fingerprint(parsed: x509.Certificate, reported_bits: object) -> str | None:
+    """Validate the reported key size against the same SPKI that supplies the digest."""
+    try:
+        key = parsed.public_key()
+        spki = key.public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
+        if hasattr(key, "key_size") and reported_bits not in (None, key.key_size):
+            raise ValueError("subject key size differs from certificate")
+        return hashlib.sha256(spki).hexdigest()
+    except UnsupportedAlgorithm:
+        return None
+
+
 def certificate_fields(values: dict[str, object], pem: str) -> dict[str, object]:
     """Derive public properties once during capture and check them again on strict replay."""
     parsed = parse_public_certificate(pem)
@@ -198,14 +221,7 @@ def certificate_fields(values: dict[str, object], pem: str) -> dict[str, object]
         "signature_hash": _signature_hash(parsed),
         **_extensions(parsed),
     }
-    try:
-        key = parsed.public_key()
-        spki = key.public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
-        fields["public_key_sha256"] = hashlib.sha256(spki).hexdigest()
-        if hasattr(key, "key_size") and values.get("public_key_bits") not in (None, key.key_size):
-            raise ValueError("subject key size differs from certificate")
-    except UnsupportedAlgorithm:
-        fields["public_key_sha256"] = None
+    fields["public_key_sha256"] = _key_fingerprint(parsed, values.get("public_key_bits"))
     for field, expected in fields.items():
         value = values.get(field, expected)
         if isinstance(value, list):

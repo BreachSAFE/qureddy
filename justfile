@@ -16,15 +16,14 @@ default:
 setup:
     uv sync --locked --extra dev
 
+# Verify and import a signed catalog for a maintainer refresh, then build the package.
+catalog-build bundle trusted_key approved_commit:
+    uv run --locked python scripts/import_crypto_catalog.py -- {{quote(bundle)}} {{quote(trusted_key)}} {{quote(approved_commit)}}
+    uv build
+
 # Build the checkout's embedded template in the locked CLI environment.
 report-tools:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    target=$(uv run --locked python -c 'from qureddy.output.document import converter_path; print(converter_path())')
-    cd third_party/breachsafe-pdf
-    shasum -a 256 -c SHA256SUMS
-    mkdir -p "$(dirname "$target")"
-    CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -buildvcs=false -o "$target" .
+    uv run --locked bash scripts/build-report-tools.sh
 
 # ---------------------------------------------------------------------------
 # Tier 1 quality gates (run on every code-touching task)
@@ -58,11 +57,11 @@ complexity:
     uv run --locked xenon --max-absolute B --max-modules A --max-average A src/qureddy
 
 # Run the test suite with coverage.
-test:
+test: report-tools
     uv run --locked pytest --cov=qureddy --cov-fail-under=90
 
 # Run only hermetic tests (excludes network and local-lab suites).
-test-unit:
+test-unit: report-tools
     uv run --locked pytest --ignore=tests/live --ignore=tests/ike_lab --cov=qureddy --cov-fail-under=90
 
 # Replay the QuScore controls locally or collect JUnit results in Jenkins.

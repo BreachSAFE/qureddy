@@ -29,16 +29,11 @@ from qureddy.core.dns import DNSObservation
 from qureddy.scanners.common.dns_evidence import dns_attempts, dns_collection_coverage
 from qureddy.scanners.common.dns_query import resolve_record
 from qureddy.scanners.common.dns_resolver import LoopbackResolver
-from qureddy.scanners.common.dns_verify import dnssec_imports
+from tests._dns_optout import CHILD, signed_responder
 
 if TYPE_CHECKING:
     from qureddy.core.dns import DNSRecord
 
-with dnssec_imports():
-    import dns.dnssec
-
-_PARENT = dns.name.from_text("example.")
-_CHILD = "mail.example"
 _VALIDATOR = "resolver.example"
 _PEM = serialization.Encoding.PEM
 
@@ -92,67 +87,17 @@ def _dot_context(folder: Path) -> ssl.SSLContext:
     return context
 
 
-def _denial(case: str) -> tuple[dns.rrset.RRset, ...]:
-    """The two-owner ring wraps from ns.example to the apex across mail.example."""
-    apex = dns.dnssec.nsec3_hash(_PARENT, None, 0, 1)
-    ns = dns.dnssec.nsec3_hash("ns.example.", None, 0, 1)
-    child = dns.dnssec.nsec3_hash(f"{_CHILD}.", None, 0, 1)
-    assert apex < ns < child
-    soa = dns.rrset.from_text(
-        _PARENT, 60, "IN", "SOA", "ns.example. hostmaster.example. 1 60 30 600 60"
-    )
-    closest = dns.rrset.from_text(
-        f"{apex}.example.", 60, "IN", "NSEC3", f"1 0 0 - {ns} NS SOA RRSIG DNSKEY NSEC3PARAM"
-    )
-    flag = 0 if case == "no-optout" else 1
-    # The next owner is explicitly outside the denial interval (RFC 5155 §3.1.7).
-    end = child if case == "next-owner" else apex
-    span = dns.rrset.from_text(f"{ns}.example.", 60, "IN", "NSEC3", f"1 {flag} 0 - {end} A RRSIG")
-    if case == "missing-closest":
-        return soa, span
-    return soa, closest, span
-
-
-def _signed_parent(case: str) -> tuple[dns.rrset.RRset, list[dns.rrset.RRset]]:
-    """Sign online using fresh parent material and optionally withhold its authentic key."""
-    private = ec.generate_private_key(ec.SECP256R1())
-    key = dns.dnssec.make_dnskey(private.public_key(), "ECDSAP256SHA256", flags=257)
-    authority: list[dns.rrset.RRset] = []
-    rows = _denial(case)
-    for records in rows:
-        signing = private
-        if case == "wrong-span-signature" and records is rows[-1]:
-            signing = ec.generate_private_key(ec.SECP256R1())
-        signature = dns.dnssec.sign(records, signing, _PARENT, key, lifetime=600)
-        authority.extend((records, dns.rrset.from_rdata(records.name, 60, signature)))
-    if case == "wrong-key":
-        other = ec.generate_private_key(ec.SECP256R1())
-        key = dns.dnssec.make_dnskey(other.public_key(), "ECDSAP256SHA256", flags=257)
-    return dns.rrset.from_rdata(_PARENT, 60, key), authority
-
-
 async def _lookup(folder: Path, case: str) -> tuple[DNSRecord, DNSRecord, list[str]]:
     """Serve one DNS frame per connection and count the actual wire exchanges."""
-    dnskey, authority = _signed_parent(case)
     questions: list[str] = []
+    reply = signed_responder(case, questions)
 
     async def respond(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
             async with asyncio.timeout(3):
                 size = int.from_bytes(await reader.readexactly(2))
                 request = dns.message.from_wire(await reader.readexactly(size))
-                (question,) = request.question
-                questions.append(question.to_text())
-                response = dns.message.make_response(request, recursion_available=True)
-                if question.rdtype == dns.rdatatype.DS:
-                    response.authority.extend(authority)
-                elif question.rdtype == dns.rdatatype.DNSKEY:
-                    response.answer.append(dnskey)
-                    if case != "untrusted-key":
-                        response.flags |= dns.flags.AD
-                else:
-                    answer = dns.rrset.from_text(question.name, 60, "IN", "TXT", '"v=spf1 -all"')
-                    response.answer.append(answer)
+                response = reply(request)
                 writer.write(response.to_wire(prepend_length=True))
                 await writer.drain()
         finally:
@@ -166,8 +111,8 @@ async def _lookup(folder: Path, case: str) -> tuple[DNSRecord, DNSRecord, list[s
     ) as dns_server:
         port = dns_server.sockets[0].getsockname()[1]
         resolver = LoopbackResolver(None, {"port": port, "validator_name": _VALIDATOR})
-        first = await asyncio.to_thread(resolve_record, _CHILD, "TXT", resolver)
-        again = await asyncio.to_thread(resolve_record, _CHILD, "TXT", resolver)
+        first = await asyncio.to_thread(resolve_record, CHILD, "TXT", resolver)
+        again = await asyncio.to_thread(resolve_record, CHILD, "TXT", resolver)
         return first, again, questions
 
 
@@ -214,10 +159,10 @@ def test_optout_requires_signed_coverage(
     record, again, questions = asyncio.run(_lookup(tmp_path, case))
     assert record.status == "answer"
     assert questions[:2] == ["mail.example. IN TXT", "mail.example. IN DS"]
-    assert record.ds_queries == (_CHILD,)
+    assert record.ds_queries == (CHILD,)
     assert record.unsigned_delegation is None
     assert record.dnssec == ("insecure" if case == "valid" else "indeterminate")
-    assert record.optout_span == (_CHILD if case == "valid" else None)
+    assert record.optout_span == (CHILD if case == "valid" else None)
     assert again.dnssec == record.dnssec
     assert again.optout_span == record.optout_span
     assert again.denial_attempts == 0

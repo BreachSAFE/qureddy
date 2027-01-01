@@ -39,15 +39,8 @@ type DNSOutcome = Literal[
 ]
 
 type _Index = dict[tuple[str, str], tuple[str, DNSObservation]]
-_LABELS = {
-    "spf": "SPF",
-    "dmarc": "DMARC",
-    "mta_sts": "MTA-STS",
-    "tls_rpt": "TLS-RPT",
-    "caa": "CAA",
-    "dnssec": "DNSSEC",
-    "dane": "DANE",
-}
+type _Decisions = Mapping[str, ScoreFactor | None]
+_LABELS = {key: key.upper().replace("_", "-") for key in MAX_POINTS}
 
 
 # These criteria describe direct publication. The other two require a trust decision.
@@ -80,13 +73,33 @@ class DNSScore(BaseModel):
             return None
         return rule_text(DNS_POLICY, "provisional", score=str(self.score), maximum=str(maximum))
 
+    def credit_state(self, category: str) -> str:
+        """Distinguish measured credit from missing evidence and intentional Null MX."""
+        limit = MAX_POINTS[category]
+        points = next((f.points for f in self.factors if f.category == category), None)
+        if points is None:
+            if category == "dane" and self.outcome == "null_mx":
+                return "not_applicable"
+            return "credit_open"
+        if points == 0:
+            return "credit_zero"
+        return "credit_full" if points == limit else "credit_partial"
+
+    def credit_label(self, category: str) -> str:
+        """Use the same registry label in the result table and the coverage panel."""
+        return rule_text(DNS_POLICY, self.credit_state(category))
+
     def control_label(self, category: Literal["dnssec", "dane"]) -> str:
         """A measured zero is a gap. Missing evidence has no trust verdict."""
         for factor in self.factors:
             if factor.category == category:
                 state = "verified" if factor.points else "gap"
                 return rule_text(DNS_POLICY, f"{category}_{state}")
-        return rule_text(DNS_POLICY, "unverified")
+        return self.credit_label(category)
+
+    def missing_labels(self) -> dict[str, str]:
+        """Only missing rows need a control name separate from a measured factor."""
+        return {_LABELS[key]: self.credit_label(key) for key in self.gaps}
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -196,23 +209,24 @@ class DNSScore(BaseModel):
 
 
 def _factor(key: str, source: str, detail: str, units: int) -> ScoreFactor:
-    return ScoreFactor(
-        category=ScoreCategory(key),
-        factor=f"{_LABELS[key]} · {detail}",
-        points=units,
-        source=source,
-    )
+    label = f"{_LABELS[key]} · {detail}"
+    return ScoreFactor(category=ScoreCategory(key), factor=label, points=units, source=source)
+
+
+def _caa_factor(ref: str, row: DNSObservation) -> ScoreFactor | None:
+    restricted = row.caa.restricts_issuance if row.caa else False
+    if restricted is None:
+        return None
+    if restricted:
+        return _factor("caa", ref, "direct issue restriction", MAX_POINTS["caa"])
+    return _factor("caa", ref, "no direct issue restriction", 0)
 
 
 def _direct(key: str, ref: str, row: DNSObservation) -> ScoreFactor | None:
     if not row.usable_response or (row.status == "nxdomain" and key in {"spf", "caa"}):
         return None
     if key == "caa":
-        restricted = row.caa.restricts_issuance if row.caa else False
-        if restricted is None:
-            return None
-        detail = "direct issue restriction" if restricted else "no direct issue restriction"
-        return _factor(key, ref, detail, MAX_POINTS[key] if restricted else 0)
+        return _caa_factor(ref, row)
     decision = row.publication
     if not decision or decision.control != key or decision.state == "delegated":
         return None
@@ -266,7 +280,10 @@ def _dane(rows: _Index, domain: str) -> ScoreFactor | None:
         return None
     if mx.dnssec == "insecure":
         return _factor("dane", ref, "insecure MX selection", 0)
-    expected = set(mx.publication.route_digests)
+    return _route_coverage(rows, set(mx.publication.route_digests))
+
+
+def _route_coverage(rows: _Index, expected: set[str]) -> ScoreFactor | None:
     routes = sorted(
         (owner, source, row)
         for (owner, kind), (source, row) in rows.items()
@@ -281,9 +298,7 @@ def _dane(rows: _Index, domain: str) -> ScoreFactor | None:
     return _factor("dane", routes[0][1], "usable TLSA on every selected route", MAX_POINTS["dane"])
 
 
-def _outcome(
-    rows: _Index, domain: str, decisions: Mapping[str, ScoreFactor | None], *, live: bool
-) -> DNSOutcome:
+def _outcome(rows: _Index, domain: str, decisions: _Decisions, *, live: bool) -> DNSOutcome:
     """An insecure MX already explains the DANE gap. Report that cause once."""
     if not live:
         return "saved"
@@ -291,25 +306,32 @@ def _outcome(
         row.usable_response for _, row in rows.values() if row.rrtype not in INVENTORY_QUESTIONS
     ):
         return "lookup_failed"
-    mx = rows.get((domain, "MX"))
-    if mx and mx[1].publication and mx[1].publication.state == "null_mx":
-        return "null_mx"
-    dane = decisions.get("dane")
-    if mx and mx[1].dnssec == "insecure" and dane is not None:
-        return "insecure_mx"
+    if selection := rows.get((domain, "MX")):
+        mx = selection[1]
+        if mx.publication and mx.publication.state == "null_mx":
+            return "null_mx"
+        if mx.dnssec == "insecure" and decisions.get("dane") is not None:
+            return "insecure_mx"
     return _coverage_outcome(rows, domain, decisions)
 
 
-def _coverage_outcome(
-    rows: _Index, domain: str, decisions: Mapping[str, ScoreFactor | None]
-) -> DNSOutcome:
+def _missing_controls(decisions: _Decisions) -> list[str]:
+    """Keep the coverage verdict and the displayed gaps in budget order."""
+    return [key for key in MAX_POINTS if decisions.get(key) is None]
+
+
+def _coverage_outcome(rows: _Index, domain: str, decisions: _Decisions) -> DNSOutcome:
     """Report sender policy gaps before highlighting a fully signed route."""
-    if any(decisions.get(k) is None for k in MAX_POINTS):
+    if _missing_controls(decisions):
         return "incomplete"
     if (dnssec := decisions.get("dnssec")) and dnssec.points == 0:
         return "dnssec_gap"
     if (dane := decisions.get("dane")) and dane.points == 0:
         return "dane_gap"
+    return _sender_outcome(rows, domain)
+
+
+def _sender_outcome(rows: _Index, domain: str) -> DNSOutcome:
     spf = rows[domain, "TXT"][1].publication
     dmarc = rows[dmarc_owner(domain), "TXT"][1].publication
     if spf and spf.state == "broad_pass":
@@ -329,31 +351,53 @@ def _delegation(rows: _Index, domain: str) -> DelegationState | None:
     return compare_delegation(answers)
 
 
+def _verification_step(row: DNSObservation, gaps: Sequence[str]) -> str | None:
+    if row.rrtype == "TLSA" and "dane" in gaps:
+        if not row.usable_response:
+            return "tlsa_lookup"
+        if row.status in {"nxdomain", "nodata"}:
+            return "tlsa_absent"
+    elif row.rrtype in {"TXT", "CAA", "MX"} and "dnssec" in gaps and not _trusted(row):
+        return "trust_lookup"
+    return None
+
+
 def _verification_steps(rows: _Index, gaps: Sequence[str]) -> str | None:
     """Keep one concrete example per action, even for domains with many routes."""
     steps: dict[str, str] = {}
-    for (_, kind), (_, row) in sorted(rows.items()):
+    for _, (_, row) in sorted(rows.items()):
         if row.source == "system-resolver":
             return rule_text(DNS_POLICY, "resolver_action", outcome="incomplete")
-        if kind == "TLSA" and "dane" in gaps:
-            if not row.usable_response:
-                steps.setdefault("tlsa_lookup", row.name)
-            elif row.status in {"nxdomain", "nodata"}:
-                steps.setdefault("tlsa_absent", row.name)
-        elif kind in {"TXT", "CAA", "MX"} and "dnssec" in gaps and not _trusted(row):
-            steps.setdefault("trust_lookup", row.name)
-    return (
-        " ".join(
-            rule_text(DNS_POLICY, field, outcome="incomplete", owner=owner)
-            for field, owner in steps.items()
-        )
-        or None
+        if step := _verification_step(row, gaps):
+            steps.setdefault(step, row.name)
+    actions = (
+        rule_text(DNS_POLICY, field, outcome="incomplete", owner=owner)
+        for field, owner in steps.items()
     )
+    return " ".join(actions) or None
 
 
-def _assessment(
-    rows: _Index, domain: str, decisions: Mapping[str, ScoreFactor | None], *, live: bool
-) -> DNSScore:
+def _dane_headline(mx: DNSObservation) -> str:
+    if not mx.publication or not mx.publication.route_digests:
+        raise ValueError("DANE coverage requires published mail routes")
+    count = len(mx.publication.route_digests)
+    if count == 1:
+        return rule_text(DNS_POLICY, "single", outcome="dane_complete")
+    return rule_text(DNS_POLICY, "headline", outcome="dane_complete", count=str(count))
+
+
+def _mx_guidance(
+    mx: DNSObservation, domain: str, delegation: DelegationState | None
+) -> tuple[str, str]:
+    zone = mx.unsigned_delegation or mx.optout_span
+    if delegation == "parent_missing" and zone == domain:
+        detail = rule_text(DNS_POLICY, "parent_detail", outcome="insecure_mx")
+        return detail, rule_text(DNS_POLICY, "parent_action", outcome="insecure_mx", zone=domain)
+    detail = rule_text(DNS_POLICY, "detail", outcome="insecure_mx")
+    return detail, rule_text(DNS_POLICY, "remediation", outcome="insecure_mx", zone=zone or mx.name)
+
+
+def _assessment(rows: _Index, domain: str, decisions: _Decisions, *, live: bool) -> DNSScore:
     """Resolve wording once, before any format or finding selects its fields."""
     outcome = _outcome(rows, domain, decisions, live=live)
     delegation = _delegation(rows, domain) if live else None
@@ -365,30 +409,19 @@ def _assessment(
         return rule_text(DNS_POLICY, field, outcome=outcome, **values)
 
     action = None
-    if outcome == "dane_complete":
-        publication = rows[domain, "MX"][1].publication
-        if not publication or not publication.route_digests:
-            raise ValueError("DANE coverage requires published mail routes")
-        count = len(publication.route_digests)
-        headline = text("single") if count == 1 else text("headline", count=str(count))
-    else:
-        headline = text("headline")
-
+    headline = (
+        _dane_headline(rows[domain, "MX"][1]) if outcome == "dane_complete" else text("headline")
+    )
     if outcome == "incomplete":
-        gaps = [k for k in MAX_POINTS if decisions.get(k) is None]
+        gaps = _missing_controls(decisions)
         detail = text("detail", gaps=", ".join(_LABELS[k] for k in gaps))
         action = _verification_steps(rows, gaps)
+    elif outcome == "insecure_mx":
+        detail, action = _mx_guidance(rows[domain, "MX"][1], domain, delegation)
     else:
         detail = text("detail")
-    if outcome == "insecure_mx":
-        mx = rows[domain, "MX"][1]
-        if delegation == "parent_missing" and (mx.unsigned_delegation or mx.optout_span) == domain:
-            detail = text("parent_detail")
-            action = text("parent_action", zone=domain)
-        else:
-            action = text("remediation", zone=mx.unsigned_delegation or mx.optout_span or mx.name)
-    elif outcome in {"dnssec_gap", "dane_gap", "spf_broad_pass", "dmarc_missing"}:
-        action = text("remediation")
+        if outcome in {"dnssec_gap", "dane_gap", "spf_broad_pass", "dmarc_missing"}:
+            action = text("remediation")
     return DNSScore(
         method=DNS_METHOD,
         outcome=outcome,

@@ -23,6 +23,7 @@ from qureddy.core.models import (
     ScanTarget,
     Severity,
 )
+from qureddy.core.quscore import calculate_quscore
 
 
 def _build_result(
@@ -129,6 +130,7 @@ def _build_result(
         ),
     )
     now = datetime(2026, 4, 26, tzinfo=UTC)
+    score = calculate_quscore(evidence)
     return ScanResult(
         scan=ScanMetadata(
             scan_id="scan-1",
@@ -155,5 +157,7 @@ def _build_result(
             highest_severity=Severity.LOW,
             readiness=Readiness.TRANSITIONAL_HYBRID,
             failure_category=failure_category,
+            quscore=score,
+            quscore_reason=score.limitation if score else None,
         ),
     )

@@ -30,6 +30,12 @@ def test_classical_kex_strength_vectors_are_protocol_neutral() -> None:
     assert classify_key_exchange("x25519").classical_security_level == 128
     assert classify_key_exchange("ecdh-sha2-nistp384").classical_security_level == 192
     assert classify_key_exchange("x448-sha512").classical_security_level == 224
+    # IKE groups 19, 20 and 21 → the existing curve profiles, with exact alias matching.
+    for bits in (256, 384, 521):
+        profile = classify_key_exchange(f"ecp{bits}")
+        assert profile is not None
+        assert profile == classify_key_exchange(f"secp{bits}r1")
+    assert classify_key_exchange("ecp384-extra") is None
     assert classify_key_exchange("not-a-real-group") is None
 
 
@@ -78,7 +84,7 @@ def test_x25519_classification_matches_json_jsonl_and_cbom() -> None:
         runtime="openssl/3.5.8",
     )
     finding = classify_evidence(base.assets[0], [evidence])[0]
-    result = base.model_copy(update={"evidence": (evidence,), "findings": (finding,)})
+    result = _build_result(evidence).model_copy(update={"findings": (finding,)})
 
     json_stream = io.StringIO()
     render_json(result, json_stream)

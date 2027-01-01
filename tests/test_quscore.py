@@ -4,216 +4,153 @@
 
 from __future__ import annotations
 
-import pydantic
+from pathlib import Path
+
 import pytest
+from cryptography import x509
 from pydantic import ValidationError
 
-from qureddy.core.models import Readiness, ScanSummary
+from qureddy.core.certificate import CertificateDetails
+from qureddy.core.models import Evidence, FailureCategory, ObservationType, Readiness, ScanSummary
 from qureddy.core.quscore import (
-    CIPHER_POINTS,
     QUSCORE_MIN,
     QuRating,
     ScoreCategory,
     ScoreFactor,
     calculate_quscore,
 )
-from tests._quscore_issuer import ec_leaf, observed
+from tests._quscore_issuer import _self_signed
+from tests.output_fixture import _build_result
+
+
+@pytest.fixture
+def session() -> Evidence:
+    return _build_result().evidence[0]
+
+
+def _legacy_path(asset_id: str, state: ObservationType, version: str, cipher: str) -> Evidence:
+    kind = "tls.legacy.cipher" if state == ObservationType.OFFERED else "tls.negotiation"
+    return Evidence(
+        id="legacy",
+        asset_id=asset_id,
+        source="test",
+        evidence_type=kind,
+        observation_type=state,
+        protocol_version=version,
+        cipher_suite=cipher,
+    )
 
 
 class TestCalculateQuscore:
-    """Test calculate_quscore from evidence."""
-
     def test_empty_evidence(self) -> None:
-        """The raw calculator cannot award a bonus for untested suites."""
-        result = calculate_quscore([])
-        assert result.score == QUSCORE_MIN
-        assert result.clean_legacy_bonus == 0
-        assert result.rating == QuRating.F
+        assert calculate_quscore([]) is None
 
-    def test_pq_kex_negotiated(self) -> None:
-        """PQ KEX negotiated gets full points."""
-        evidence = [
-            {"expected_group": "X25519MLKEM768", "observation_type": "negotiated"},
+    def test_pq_kex_negotiated(self, session: Evidence) -> None:
+        score = calculate_quscore([session])
+        assert score is not None
+        assert (score.score, score.status, score.rating) == (675, "provisional", None)
+        assert score.pq_groups_accepted == ("X25519MLKEM768",)
+        assert [(f.category, f.points, f.source) for f in score.factors] == [
+            (ScoreCategory.PQ_KEX, 125, session.id),
+            (ScoreCategory.PROTOCOL, 140, session.id),
+            (ScoreCategory.CIPHER, 110, session.id),
         ]
-        result = calculate_quscore(evidence)
-        assert result.pq_kex_points == 125
-        assert "X25519MLKEM768" in result.pq_groups_accepted
 
-    def test_pq_kex_offered_partial_credit(self) -> None:
-        """PQ KEX offered but not negotiated gets 80% points."""
-        evidence = [
-            {"expected_group": "ML-KEM-1024", "observation_type": "offered"},
-        ]
-        result = calculate_quscore(evidence)
-        # 180 * 0.8 = 144
-        assert result.pq_kex_points == 144
-
-    def test_ml_kem_1024_full_points(self) -> None:
-        """ML-KEM-1024 negotiated earns maximum 180 points."""
-        evidence = [
-            {"expected_group": "ML-KEM-1024", "observation_type": "negotiated"},
-        ]
-        result = calculate_quscore(evidence)
-        assert result.pq_kex_points == 180
+    def test_unverified_paths(self, session: Evidence) -> None:
+        offered = session.model_copy(update={"observation_type": ObservationType.OFFERED})
+        expected = session.model_copy(
+            update={"negotiated_group": None, "expected_group": "MLKEM1024"}
+        )
+        partial = session.model_copy(update={"id": "other", "cipher_suite": None})
+        foreign = session.model_copy(update={"id": "foreign", "asset_id": "another-endpoint"})
+        failed = session.model_copy(update={"failure_category": FailureCategory.TARGET_SCAN_FAILED})
+        assert calculate_quscore([offered]) is None
+        assert calculate_quscore([failed]) is None
+        assert calculate_quscore([expected, partial]) is None
+        assert calculate_quscore([session, foreign]) is None
 
     def test_classical_kex_fallback(self) -> None:
-        """Classical KEX earns fallback points."""
-        evidence = [
-            {"expected_group": "X25519", "observation_type": "negotiated"},
-        ]
-        result = calculate_quscore(evidence)
-        assert result.pq_kex_points == 40
+        hybrid, classical = _build_result().evidence
+        score = calculate_quscore([classical, hybrid])
+        assert score is not None
+        assert score == calculate_quscore([hybrid, classical])
+        assert [
+            (f.points, f.source) for f in score.factors if f.category == ScoreCategory.EXPOSURE
+        ] == [(-30, classical.id)]
 
-    def test_protocol_tls13(self) -> None:
-        """TLS 1.3 earns full protocol points."""
-        evidence = [
-            {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
-        ]
-        result = calculate_quscore(evidence)
-        assert result.protocol_points == 140
+    @pytest.mark.parametrize("state", [ObservationType.NEGOTIATED, ObservationType.OFFERED])
+    def test_legacy_protocol_penalty(self, session: Evidence, state: ObservationType) -> None:
+        legacy = _legacy_path(session.asset_id, state, "TLSv1", "DES-CBC3-SHA")
+        weak = calculate_quscore([legacy])
+        assert weak is not None
+        assert weak.score == QUSCORE_MIN
+        repeat = legacy.model_copy(update={"id": "repeat"})
+        score = calculate_quscore([session, repeat, legacy])
+        assert score is not None
+        assert score.score == 620
+        assert score.weak_ciphers_found == ("3DES",)
+        assert [
+            (f.points, f.source) for f in score.factors if f.category == ScoreCategory.EXPOSURE
+        ] == [(-20, legacy.id), (-35, legacy.id)]
 
-    def test_protocol_tls12(self) -> None:
-        """TLS 1.2 earns partial protocol points."""
-        evidence = [
-            {"protocol_version": "TLSv1.2", "observation_type": "negotiated"},
+    @pytest.mark.parametrize(
+        ("state", "points"), [(ObservationType.NEGOTIATED, -50), (ObservationType.OFFERED, -25)]
+    )
+    def test_weak_cipher_penalty(self, state: ObservationType, points: int) -> None:
+        row = _legacy_path("endpoint", state, "TLSv1.2", "RC4-SHA")
+        score = calculate_quscore([row])
+        assert score is not None
+        assert score.weak_ciphers_found == ("RC4",)
+        assert [(f.category, f.points) for f in score.factors] == [
+            (ScoreCategory.PROTOCOL, 70),
+            (ScoreCategory.CIPHER, points),
         ]
-        result = calculate_quscore(evidence)
-        assert result.protocol_points == 70
 
-    def test_legacy_protocol_penalty_negotiated(self) -> None:
-        """Legacy protocol negotiated incurs full penalty."""
-        evidence = [
-            {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
-            {"protocol_version": "TLSv1", "observation_type": "negotiated"},
-        ]
-        result = calculate_quscore(evidence)
-        assert result.legacy_penalty < 0
-        # TLSv1 negotiated = -30
-        assert -30 in [f.points for f in result.factors if "penalty" in f.factor.lower()]
-
-    def test_legacy_protocol_penalty_offered(self) -> None:
-        """Legacy protocol offered incurs partial penalty."""
-        evidence = [
-            {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
-            {"protocol_version": "TLSv1", "observation_type": "offered"},
-        ]
-        result = calculate_quscore(evidence)
-        # TLSv1 offered = -15
-        assert result.legacy_penalty == -15
-
-    def test_strong_cipher_aes_256_gcm(self) -> None:
-        """AES-256-GCM earns full cipher points."""
-        evidence = [
-            {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
-        ]
-        result = calculate_quscore(evidence)
-        assert result.cipher_points == 110
-
-    def test_strong_cipher_chacha20(self) -> None:
-        """ChaCha20 scores below AES-256-GCM."""
-        evidence = [
-            {
-                "cipher_suite": "TLS_CHACHA20_POLY1305_SHA256",
-                "observation_type": "negotiated",
-            },
-        ]
-        result = calculate_quscore(evidence)
-        assert result.cipher_points == 95
-
-    def test_weak_cipher_penalty_negotiated(self) -> None:
-        """Weak cipher negotiated incurs full penalty."""
-        evidence = [
-            {"cipher_suite": "DES-CBC3-SHA", "observation_type": "negotiated"},
-        ]
-        result = calculate_quscore(evidence)
-        assert "3DES" in result.weak_ciphers_found
-
-    def test_weak_cipher_penalty_offered(self) -> None:
-        """Weak cipher offered incurs partial penalty."""
-        evidence = [
-            {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
-            {"cipher_suite": "RC4-SHA", "observation_type": "offered"},
-        ]
-        result = calculate_quscore(evidence)
-        assert "RC4" in result.weak_ciphers_found
-
-    def test_certificate_ecdsa(self) -> None:
-        """ECDSA-256 certificate scores correctly."""
-        evidence = [
-            ec_leaf(),
-        ]
-        result = calculate_quscore(evidence)
-        assert result.certificate_points == 35
-        assert result.certificate_algorithm == "ECDSA-256"
-
-    def test_certificate_ml_dsa(self) -> None:
-        """ML-DSA-87 certificate earns maximum points."""
-        evidence = [
-            observed("ML-DSA-87"),
-        ]
-        result = calculate_quscore(evidence)
-        assert result.certificate_points == 90
-        assert result.certificate_algorithm == "ML-DSA-87"
-
-    def test_clean_legacy_bonus_zero_weak(self) -> None:
-        """Zero weak ciphers earns full bonus."""
-        evidence = [
-            {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
-        ]
-        result = calculate_quscore(evidence)
-        assert result.clean_legacy_bonus == 30
-
-    def test_clean_legacy_bonus_few_weak(self) -> None:
-        """1-3 weak ciphers earns partial bonus."""
-        evidence = [
-            {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
-            {"cipher_suite": "DES-CBC3-SHA", "observation_type": "offered"},
-        ]
-        result = calculate_quscore(evidence)
-        assert result.clean_legacy_bonus == 15
-
-    def test_clean_legacy_bonus_many_weak(self) -> None:
-        """4+ weak ciphers earns no bonus."""
-        evidence = [
-            {"cipher_suite": "DES-CBC-SHA", "observation_type": "offered"},
-            {"cipher_suite": "DES-CBC3-SHA", "observation_type": "offered"},
-            {"cipher_suite": "RC4-SHA", "observation_type": "offered"},
-            {"cipher_suite": "NULL-SHA", "observation_type": "offered"},
-        ]
-        result = calculate_quscore(evidence)
-        assert result.clean_legacy_bonus == 0
-
-    def test_google_like_profile(self) -> None:
-        """Google-like profile: hybrid PQ, TLS 1.3, some legacy."""
-        evidence: list[dict[str, object]] = [
-            {"expected_group": "X25519MLKEM768", "observation_type": "negotiated"},
-            {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
-            {"protocol_version": "TLSv1.2", "observation_type": "offered"},
-            {"protocol_version": "TLSv1.1", "observation_type": "offered"},
-            {"protocol_version": "TLSv1", "observation_type": "offered"},
-            {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
-            {"cipher_suite": "DES-CBC3-SHA", "observation_type": "offered"},
-            ec_leaf(),
-        ]
-        result = calculate_quscore(evidence)
-        assert result.score == 685
-        assert result.rating == QuRating.C
-
-    def test_badssl_like_profile(self) -> None:
-        """badssl-like profile: classical, TLS 1.0, many weak ciphers."""
-        evidence = [
-            {"expected_group": "secp256r1", "observation_type": "negotiated"},
-            {"protocol_version": "TLSv1", "observation_type": "negotiated"},
-            {"cipher_suite": "DES-CBC-SHA", "observation_type": "negotiated"},
-            {"cipher_suite": "RC4-SHA", "observation_type": "offered"},
-            {"cipher_suite": "NULL-SHA", "observation_type": "offered"},
-            {"cipher_suite": "EXPORT-DES-CBC-SHA", "observation_type": "offered"},
-            {"signature_algorithm": "RSA-2048"},
-        ]
-        result = calculate_quscore(evidence)
-        # Should be in F or D range
-        assert result.score < 600
-        assert result.rating in (QuRating.F, QuRating.D)
+    @pytest.mark.parametrize(
+        ("signature", "label", "points"),
+        [
+            ("ecdsa-with-SHA256", "ECDSA-256", 35),
+            ("ML-DSA-87", "ML-DSA-87", 90),
+        ],
+    )
+    def test_certificate_credit(
+        self, session: Evidence, signature: str, label: str, points: int
+    ) -> None:
+        pq = signature == "ML-DSA-87"
+        pem = (
+            (Path(__file__).parent / "fixtures/certs/ml_dsa_87.pem").read_text()
+            if pq
+            else _self_signed()
+        )
+        cert = x509.load_pem_x509_certificate(pem.encode())
+        leaf = Evidence(
+            id="leaf",
+            asset_id=session.asset_id,
+            source="test",
+            evidence_type="tls.cert.signature",
+            observation_type=ObservationType.OBSERVED,
+            algorithm=signature,
+            certificate=CertificateDetails.model_validate(
+                {
+                    "pem": pem,
+                    "serial_number": f"{cert.serial_number:X}",
+                    "not_valid_before": cert.not_valid_before_utc.isoformat(),
+                    "not_valid_after": cert.not_valid_after_utc.isoformat(),
+                    "signature_algorithm": signature,
+                    "is_self_signed": True,
+                    "is_post_quantum_signature": pq,
+                    "certificate_role": "leaf",
+                }
+            ),
+        )
+        assert calculate_quscore([leaf]) is None
+        score = calculate_quscore([session, leaf])
+        assert score is not None
+        assert score.certificate_algorithm == label
+        assert [
+            (f.points, f.source) for f in score.factors if f.category == ScoreCategory.CERTIFICATE
+        ] == [(points, leaf.id)]
+        assert (score.raw_score, score.score, score.rating) == (675 + points, 689, QuRating.B)
 
 
 class TestScoreFactor:
@@ -259,91 +196,51 @@ class TestNormalization:
             ("curve25519", 40),
         ],
     )
-    def test_kex_group_normalization(self, input_group: str, expected_points: int) -> None:
-        evidence = [{"expected_group": input_group, "observation_type": "negotiated"}]
-        result = calculate_quscore(evidence)
-        assert result.pq_kex_points == expected_points
+    def test_kex_group_normalization(
+        self, session: Evidence, input_group: str, expected_points: int
+    ) -> None:
+        row = session.model_copy(update={"negotiated_group": input_group, "probe_result": None})
+        score = calculate_quscore([row])
+        assert score is not None
+        assert [
+            (f.points, f.source) for f in score.factors if f.category == ScoreCategory.PQ_KEX
+        ] == [(expected_points, row.id)]
 
     @pytest.mark.parametrize(
-        ("cipher", "expected_strong"),
+        ("cipher", "family", "points"),
         [
-            ("TLS_AES_256_GCM_SHA384", "AES-256-GCM"),
-            ("ECDHE-RSA-AES256-GCM-SHA384", "AES-256-GCM"),
-            ("TLS_CHACHA20_POLY1305_SHA256", "CHACHA20-POLY1305"),
-            ("ECDHE-ECDSA-CHACHA20-POLY1305", "CHACHA20-POLY1305"),
-            ("TLS_AES_128_GCM_SHA256", "AES-128-GCM"),
+            ("TLS_AES_256_GCM_SHA384", "AES-256-GCM", 110),
+            ("ECDHE-RSA-AES256-GCM-SHA384", "AES-256-GCM", 110),
+            ("TLS_CHACHA20_POLY1305_SHA256", "CHACHA20-POLY1305", 95),
+            ("ECDHE-ECDSA-CHACHA20-POLY1305", "CHACHA20-POLY1305", 95),
+            ("TLS_AES_128_GCM_SHA256", "AES-128-GCM", 75),
         ],
     )
-    def test_cipher_extraction(self, cipher: str, expected_strong: str) -> None:
-        evidence = [{"cipher_suite": cipher, "observation_type": "negotiated"}]
-        result = calculate_quscore(evidence)
-        assert result.cipher_points == CIPHER_POINTS[expected_strong]
-
-
-def _pydantic_supports_exclude_if() -> bool:
-    """Check if Pydantic version supports exclude_if argument."""
-    version = tuple(int(x) for x in pydantic.__version__.split(".")[:2])
-    return version >= (2, 11)
-
-
-# Skip reason for ScanSummary integration tests
-_PYDANTIC_SKIP_REASON = "Requires Pydantic 2.11+ for exclude_if support in models.py"
+    def test_cipher_extraction(self, cipher: str, family: str, points: int) -> None:
+        row = Evidence(
+            id="cipher",
+            asset_id="endpoint",
+            source="test",
+            evidence_type="tls.negotiation",
+            observation_type=ObservationType.NEGOTIATED,
+            protocol_version="TLSv1.3" if cipher.startswith("TLS_") else "TLSv1.2",
+            cipher_suite=cipher,
+            negotiated_group="X25519",
+        )
+        score = calculate_quscore([row])
+        assert score is not None
+        assert [
+            (f.factor, f.points) for f in score.factors if f.category == ScoreCategory.CIPHER
+        ] == [(family, points)]
 
 
 class TestScanSummaryIntegration:
-    """Test QuScore integration with ScanSummary.
-
-    These tests require Pydantic 2.11+ for exclude_if support in models.py.
-    They will be skipped on older Pydantic versions.
-    """
-
-    def test_quscore_in_scan_summary(self) -> None:
-        """QuScore is present in ScanSummary when quscore field is set."""
-        quscore = calculate_quscore(
-            [
-                {"expected_group": "X25519MLKEM768", "observation_type": "negotiated"},
-                {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
-                {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
-                ec_leaf(),
-            ]
-        )
-
-        summary = ScanSummary(
-            target="tls://example.com:443",
-            finding_count=3,
-            readiness=Readiness.QUANTUM_SAFE,
-            quscore=quscore,
-        )
-
-        assert summary.quscore is not None
-        assert summary.quscore.score == 740
-        assert summary.quscore.rating == QuRating.B
-
     def test_quscore_json_serialization(self) -> None:
-        """QuScore serializes correctly in JSON output."""
-        quscore = calculate_quscore(
-            [
-                {"expected_group": "ML-KEM-1024", "observation_type": "negotiated"},
-                {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
-                {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
-                observed("ML-DSA-87"),
-            ]
-        )
-
-        summary = ScanSummary(
-            target="tls://example.com:443",
-            finding_count=0,
-            readiness=Readiness.QUANTUM_SAFE,
-            quscore=quscore,
-        )
-
-        data = summary.model_dump(mode="json")
-        assert "quscore" in data
-        # Independent factor rows cannot establish one complete TLS session.
-        assert data["quscore"]["raw_score"] == 850
-        assert data["quscore"]["score"] == 799
-        assert data["quscore"]["rating"] == "A"
-        assert "negotiation" in data["quscore"]["rating_description"]
+        result = _build_result()
+        data = result.summary.model_dump(mode="json")["quscore"]
+        assert data["method"] == "quscore-tls-v2"
+        assert (data["score"], data["status"], data["rating"]) == (645, "provisional", None)
+        assert {f["source"] for f in data["factors"]} == {row.id for row in result.evidence}
 
     def test_quscore_excluded_when_none(self) -> None:
         """QuScore field is excluded from JSON when None."""

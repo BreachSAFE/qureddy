@@ -20,6 +20,7 @@ from qureddy.core.vocabulary import FailureCategory, ObservationType
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
 
+    from qureddy.core.certificate import CertificateDetails
     from qureddy.core.email import DKIMAssessment
     from qureddy.core.email_arc import ARCObservation
     from qureddy.core.email_score import EmailScope, EmailScore
@@ -306,21 +307,30 @@ def verified_smtp_session(evidence: Sequence[Evidence], asset_id: str | None) ->
     return row if row.asset_id == asset_id and has_verified_smtp_negotiation(row) else None
 
 
+def _observed_smtp_signature(item: Evidence, asset_id: str) -> bool:
+    """Allow only certificate observations from the live connection on this asset."""
+    return (
+        (item.asset_id, item.source) == (asset_id, LIVE_SMTP_SOURCE)
+        and (item.protocol, item.evidence_type) == ("tls", "tls.cert.signature")
+        and item.observation_type is ObservationType.OBSERVED
+        and item.failure_category is None
+    )
+
+
 def verified_smtp_leaf(row: Evidence, evidence: Sequence[Evidence]) -> Evidence | None:
     """Bind scoring and interpretation to the same verified SMTP leaf."""
     if not has_verified_smtp_negotiation(row):
         return None
-    leaves = [
-        item
-        for item in evidence
-        if item.asset_id == row.asset_id
-        and item.source == LIVE_SMTP_SOURCE
-        and item.protocol == "tls"
-        and item.evidence_type == "tls.cert.signature"
-        and item.observation_type is ObservationType.OBSERVED
-        and item.failure_category is None
-    ]
+    leaves = [item for item in evidence if _observed_smtp_signature(item, row.asset_id)]
     return _issuer_leaf(leaves[0]) if len(leaves) == 1 else None
+
+
+def _is_peer_leaf(certificate: CertificateDetails) -> bool:
+    # The verified peer socket supplies the leaf even when Basic Constraints
+    # are absent. Never attribute a CA or later chain member to that position.
+    if certificate.is_ca or certificate.certificate_role not in {None, "leaf"}:
+        return False
+    return certificate.chain is None or not certificate.chain.wire_index
 
 
 def _issuer_leaf(leaf: Evidence) -> Evidence | None:
@@ -331,25 +341,18 @@ def _issuer_leaf(leaf: Evidence) -> Evidence | None:
     certificate = leaf.certificate
     if not certificate or certificate.signature_algorithm != algorithm:
         return None
-    # The verified peer socket supplies the leaf even when Basic Constraints
-    # are absent. Never attribute a CA or later chain member to that position.
-    if certificate.is_ca or certificate.certificate_role not in {None, "leaf"}:
-        return None
-    if certificate.chain and certificate.chain.wire_index:
-        return None
-    return leaf
+    return leaf if _is_peer_leaf(certificate) else None
 
 
 def smtp_endpoint_id(result: ScanResult) -> str | None:
     """Only a single SMTP asset at the requested endpoint can own the connection."""
     if result.target.scheme != "email" or result.target.port is None:
         return None
+    target = ("email.smtp", "email", result.target.locator)
     endpoints = [
         asset.id
         for asset in result.assets
-        if asset.asset_type == "email.smtp"
-        and asset.protocol == "email"
-        and asset.locator == result.target.locator
+        if (asset.asset_type, asset.protocol, asset.locator) == target
     ]
     return endpoints[0] if len(endpoints) == 1 else None
 

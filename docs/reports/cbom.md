@@ -49,7 +49,7 @@ jq -r 'INDEX(.components[]; ."bom-ref") as $assets |
 A hybrid connection can carry an RSA-signed message. Review the signing
 key separately when planning a migration. Use `reports/delivery/scan.json`
 to [trace each finding to its evidence](trace-a-finding.md#resolve-a-delivery-observation).
-For Docker, [generate the bundle with HTML](html-and-pdf.md#2-generate-the-report-locally).
+For Docker, [add HTML and PDF to the bundle](../getting-started/docker.md#save-html-and-pdf-together).
 
 ## 2. Compare DNS and certificate inventories
 

@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from qureddy.core.certificate import CertificateDetails
@@ -73,9 +75,15 @@ def test_issuer_signature_never_borrows_an_unverified_subject_key(self_signed: b
     assert signature["algorithmProperties"].get("classicalSecurityLevel") == (
         112 if self_signed else None
     )
-    assert any(
-        p["name"] == "qureddy:nist.ir8547.transition"
+    guidance = [
+        json.loads(p["value"])
         for c in payload["components"]
         if c["name"] == "sha256WithRSAEncryption"
         for p in c.get("properties", [])
-    ) is bool(self_signed)
+        if p["name"] == "breachsafe:nist.guidance"
+    ]
+    signer = next(g for g in guidance if g["role"] == "authentication")
+    assert signer.get("parameters", {}).get("modulus_bits") == (2048 if self_signed else None)
+    assert signer["by_use"]["sign"]["resolution"] == (
+        "resolved" if self_signed else "insufficient-parameters"
+    )

@@ -51,8 +51,38 @@
       "name": "AES-256-GCM",
       "properties": [
         {
+          "name": "breachsafe:nist.guidance",
+          "value": "{\"as_of\":\"2026-04-26\",\"algorithm_id\":\"aes-256-gcm\",\"record_id\":\"gcm\",\"role\":\"algorithm\",\"rules\":[{\"uses\":[\"encrypt\",\"decrypt\"],\"timeline\":[{\"status\":\"acceptable\"}],\"sources\":[{\"source\":\"sp800-131a-r3\",\"locator\":{\"section\":\"3.2\",\"table\":\"Table 3\",\"printed_page\":\"12\"},\"quote\":\"GCM \\u2014 Acceptable\"},{\"source\":\"sp800-131a-r3\",\"locator\":{\"section\":\"3.1\",\"table\":\"Table 2\",\"printed_page\":\"11\"},\"quote\":\"AES-128, AES-192, AES-256 \\u2014 Encryption and decryption \\u2014 Acceptable\"}],\"conditions\":[{\"type\":\"conformance\",\"text\":\"Implementations of AES-GCM shall comply with one of the scenarios in FIPS 140 IG Annex C.H (Key/IV Pair Uniqueness Requirements from SP 800-38D).\",\"source\":\"sp800-131a-r3\",\"locator\":{\"section\":\"3.2\",\"printed_page\":\"13\"}}]}],\"by_use\":{\"decrypt\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"conditions\":[\"AES-GCM is also acceptable for key wrapping and unwrapping (SP 800-38F).\",\"Implementations of AES-GCM shall comply with one of the scenarios in FIPS 140 IG Annex C.H (Key/IV Pair Uniqueness Requirements from SP 800-38D).\"],\"sources\":[\"sp800-131a-r3\"]},\"encrypt\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"conditions\":[\"AES-GCM is also acceptable for key wrapping and unwrapping (SP 800-38F).\",\"Implementations of AES-GCM shall comply with one of the scenarios in FIPS 140 IG Annex C.H (Key/IV Pair Uniqueness Requirements from SP 800-38D).\"],\"sources\":[\"sp800-131a-r3\"]}}}"
+        },
+        {
           "name": "qureddy:observation",
           "value": "negotiated"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/ml-kem-768",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "ML-KEM",
+          "cryptoFunctions": [
+            "decapsulate",
+            "encapsulate",
+            "keygen"
+          ],
+          "nistQuantumSecurityLevel": 3,
+          "parameterSetIdentifier": "ML-KEM-768",
+          "primitive": "kem"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.4.2"
+      },
+      "name": "ML-KEM-768",
+      "properties": [
+        {
+          "name": "breachsafe:nist.guidance",
+          "value": "{\"as_of\":\"2026-04-26\",\"algorithm_id\":\"ml-kem-768\",\"record_id\":\"ml-kem\",\"role\":\"algorithm\",\"rules\":[{\"uses\":[\"key-establish\"],\"timeline\":[{\"status\":\"acceptable\"}],\"sources\":[{\"source\":\"sp800-131a-r3\",\"locator\":{\"section\":\"9\",\"printed_page\":\"26\"},\"quote\":\"The use of ML-KEM with any of the approved parameter sets specified in FIPS 203 is acceptable for establishing keying material between two parties.\"}]}],\"by_use\":{\"key-establish\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"conditions\":[\"NIST recommends using ML-KEM-768 as the default parameter set, as it provides a large security margin at a reasonable performance cost.\"],\"sources\":[\"sp800-131a-r3\"]}}}"
         }
       ],
       "type": "cryptographic-asset"
@@ -73,6 +103,10 @@
       },
       "name": "SHA-384",
       "properties": [
+        {
+          "name": "breachsafe:nist.guidance",
+          "value": "{\"as_of\":\"2026-04-26\",\"algorithm_id\":\"sha-384\",\"record_id\":\"sha-384\",\"role\":\"algorithm\",\"rules\":[{\"uses\":[\"sign\",\"verify\",\"apply\",\"process\"],\"timeline\":[{\"status\":\"acceptable\"}],\"sources\":[{\"source\":\"sp800-131a-r3\",\"locator\":{\"section\":\"12\",\"table\":\"Table 13\",\"printed_page\":\"37\"},\"quote\":\"All other SHA-2 and SHA-3 hash functions \\u2014 All approved uses, subject to the hash and output-length requirements of the applicable standard. \\u2014 Acceptable\"}]}],\"by_use\":{\"apply\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"sources\":[\"sp800-131a-r3\"]},\"process\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"sources\":[\"sp800-131a-r3\"]},\"sign\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"sources\":[\"sp800-131a-r3\"]},\"verify\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"sources\":[\"sp800-131a-r3\"]}}}"
+        },
         {
           "name": "qureddy:observation",
           "value": "negotiated"
@@ -161,38 +195,6 @@
       "name": "X25519",
       "properties": [
         {
-          "name": "qureddy:nist.ir8547.family",
-          "value": "ECDH-MQV"
-        },
-        {
-          "name": "qureddy:nist.ir8547.minimum_classical_security",
-          "value": "112"
-        },
-        {
-          "name": "qureddy:nist.ir8547.scope",
-          "value": "NIST standards and guidelines; quantum-vulnerable public-key algorithms"
-        },
-        {
-          "name": "qureddy:nist.ir8547.source",
-          "value": "https://doi.org/10.6028/NIST.IR.8547"
-        },
-        {
-          "name": "qureddy:nist.ir8547.source_locator",
-          "value": "Table 4"
-        },
-        {
-          "name": "qureddy:nist.ir8547.source_release",
-          "value": "NIST IR 8547 Final (2026-10-27)"
-        },
-        {
-          "name": "qureddy:nist.ir8547.source_status",
-          "value": "final"
-        },
-        {
-          "name": "qureddy:nist.ir8547.transition",
-          "value": "deprecated-after-2030;disallowed-after-2035"
-        },
-        {
           "name": "qureddy:observation",
           "value": "negotiated"
         },
@@ -255,6 +257,14 @@
       "name": "X25519MLKEM768",
       "properties": [
         {
+          "name": "qureddy:component.post_quantum_component",
+          "value": "crypto/algorithm/ml-kem-768"
+        },
+        {
+          "name": "qureddy:component.traditional_component",
+          "value": "crypto/algorithm/x25519"
+        },
+        {
           "name": "qureddy:observation",
           "value": "negotiated"
         },
@@ -295,12 +305,19 @@
       "ref": "crypto/algorithm/aes-256-gcm"
     },
     {
+      "ref": "crypto/algorithm/ml-kem-768"
+    },
+    {
       "ref": "crypto/algorithm/sha-384"
     },
     {
       "ref": "crypto/algorithm/x25519"
     },
     {
+      "dependsOn": [
+        "crypto/algorithm/ml-kem-768",
+        "crypto/algorithm/x25519"
+      ],
       "ref": "crypto/algorithm/x25519mlkem768"
     },
     {
@@ -325,6 +342,18 @@
     },
     "properties": [
       {
+        "name": "breachsafe:catalog.id",
+        "value": "breachsafe.crypto"
+      },
+      {
+        "name": "breachsafe:catalog.sha256",
+        "value": "c34188d69ac0303f44c8b86b5a1d2531a90c7c6d0df97148b9730b1df7477511"
+      },
+      {
+        "name": "breachsafe:catalog.version",
+        "value": "2027.01.01.2"
+      },
+      {
         "name": "qureddy:scan.completed_at",
         "value": "2026-04-26T00:00:00+00:00"
       },
@@ -341,6 +370,74 @@
         "value": "scan-1"
       },
       {
+        "name": "qureddy:scan.quscore",
+        "value": "645"
+      },
+      {
+        "name": "qureddy:scan.quscore_direction",
+        "value": "higher_is_better"
+      },
+      {
+        "name": "qureddy:scan.quscore_factors",
+        "value": "{\"factors\":[{\"category\":\"pq_kex\",\"factor\":\"X25519MLKEM768\",\"points\":125,\"source\":\"evidence/0000\"},{\"category\":\"protocol\",\"factor\":\"TLSv1.3\",\"points\":140,\"source\":\"evidence/0000\"},{\"category\":\"cipher\",\"factor\":\"AES-256-GCM\",\"points\":110,\"source\":\"evidence/0000\"},{\"category\":\"exposure\",\"factor\":\"Standalone X25519 accepted\",\"points\":-30,\"source\":\"evidence/0001\"}]}"
+      },
+      {
+        "name": "qureddy:scan.quscore_fallback",
+        "value": "X25519 accepted"
+      },
+      {
+        "name": "qureddy:scan.quscore_fallback_source",
+        "value": "evidence/0001"
+      },
+      {
+        "name": "qureddy:scan.quscore_fallback_status",
+        "value": "action_needed"
+      },
+      {
+        "name": "qureddy:scan.quscore_highlights",
+        "value": "pq_kex,protocol,cipher"
+      },
+      {
+        "name": "qureddy:scan.quscore_issuer",
+        "value": "Not determined"
+      },
+      {
+        "name": "qureddy:scan.quscore_max",
+        "value": "850"
+      },
+      {
+        "name": "qureddy:scan.quscore_method",
+        "value": "quscore-tls-v2"
+      },
+      {
+        "name": "qureddy:scan.quscore_min",
+        "value": "300"
+      },
+      {
+        "name": "qureddy:scan.quscore_protection",
+        "value": "Hybrid"
+      },
+      {
+        "name": "qureddy:scan.quscore_protocol",
+        "value": "TLS 1.3"
+      },
+      {
+        "name": "qureddy:scan.quscore_raw",
+        "value": "645"
+      },
+      {
+        "name": "qureddy:scan.quscore_reason",
+        "value": "No unambiguous endpoint leaf. Transport subtotal only."
+      },
+      {
+        "name": "qureddy:scan.quscore_scope",
+        "value": "tls_probe"
+      },
+      {
+        "name": "qureddy:scan.quscore_status",
+        "value": "provisional"
+      },
+      {
         "name": "qureddy:scan.readiness",
         "value": "transitional_hybrid"
       },
@@ -355,6 +452,10 @@
       {
         "name": "qureddy:scan.status",
         "value": "completed"
+      },
+      {
+        "name": "qureddy:scan.tls_groups",
+        "value": "[{\"evidence_id\":\"evidence/0000\",\"group\":\"X25519MLKEM768\",\"kem\":\"ML-KEM-768\",\"nist_level\":null,\"protection\":\"Hybrid\"}]"
       },
       {
         "name": "qureddy:scan.total_attempts",
@@ -416,7 +517,7 @@
           "bom-ref": "tool/qureddy",
           "name": "qureddy",
           "type": "application",
-          "version": "0.15.14"
+          "version": "0.15.21"
         }
       ]
     }

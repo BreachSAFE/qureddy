@@ -140,6 +140,9 @@ fields and answers three independent questions about it.
 
 from __future__ import annotations
 
+from qureddy.core.crypto_catalog import CryptoPrimitive
+from qureddy.core.crypto_catalog.builtin import builtin_catalog
+
 WEAK_CIPHER_MARKERS: tuple[str, ...] = (
     "NULL",
     "EXPORT",
@@ -312,6 +315,14 @@ def cipher_primitive(name: str) -> str:
     unrecognized name remains ``unknown`` so downstream CBOM output cannot imply a
     cipher family that this table did not establish.
     """
+    registered = builtin_catalog().resolve_algorithm("standard-name", name)
+    primitive = registered.facts.primitive if registered else None
+    if primitive in (
+        CryptoPrimitive.AE,
+        CryptoPrimitive.BLOCK_CIPHER,
+        CryptoPrimitive.STREAM_CIPHER,
+    ):
+        return primitive.value
     lowered = _normalise_cipher_name(name)
     # The shared table uses family substrings; SSH ``none`` is an exact alias
     # for NULL and must not classify unrelated names containing that spelling.

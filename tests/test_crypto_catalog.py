@@ -34,6 +34,9 @@ from qureddy.core.crypto_catalog import (
     SourceRef,
     compile_catalog,
 )
+from qureddy.core.crypto_catalog.builtin import builtin_catalog
+from qureddy.core.crypto_catalog.guidance import NistPhase
+from qureddy.core.dns_tlsa import TLSAAssociation
 
 _DIGEST = "0" * 64
 
@@ -65,7 +68,10 @@ def _definition() -> CatalogDefinition:
         source_refs=(_source_ref(),),
     )
     return CatalogDefinition(
-        registry_id="qureddy-crypto-registry",
+        schema_uri="https://breachsafe.io/schemas/breachsafe-crypto-registry.v1.schema.json",
+        schema_version="1",
+        nist_records={},
+        registry_id="breachsafe.fixture",
         registry_version="fixture-1",
         sources=(_source(),),
         algorithms=(
@@ -76,7 +82,6 @@ def _definition() -> CatalogDefinition:
                 facts=AlgorithmFacts(
                     primitive=CryptoPrimitive.KEY_AGREE,
                     classical_security_level=128,
-                    nist_quantum_security_level=0,
                     curve="curve25519",
                 ),
                 fact_source_refs=(_source_ref(),),
@@ -96,6 +101,7 @@ def _definition() -> CatalogDefinition:
         ),
         protocol_entries=(
             ProtocolEntry(
+                source_refs=(_source_ref(),),
                 id="tls.x25519mlkem768",
                 protocol=Protocol.TLS,
                 kind=EntryKind.KEY_EXCHANGE,
@@ -118,6 +124,7 @@ def _definition() -> CatalogDefinition:
                 ),
             ),
             ProtocolEntry(
+                source_refs=(_source_ref(),),
                 id="ikev2.ke.36",
                 protocol=Protocol.IKE,
                 kind=EntryKind.KEY_EXCHANGE,
@@ -230,19 +237,23 @@ def test_classification_status_cannot_claim_inconsistent_content() -> None:
 
 
 def test_models_reject_unknown_fields_and_invalid_quantum_levels() -> None:
+    with pytest.raises(ValidationError, match="Reversed NIST status interval"):
+        NistPhase.model_validate(
+            {"status": "deprecated", "from": "2031-01-01", "until": "2030-12-31"}
+        )
     with pytest.raises(ValidationError, match="extra_forbidden"):
         AlgorithmFacts.model_validate({"primitive": "kem", "private_rating": "safe"})
     with pytest.raises(ValidationError, match="less_than_equal"):
         AlgorithmFacts(
             primitive=CryptoPrimitive.KEM,
-            nist_quantum_security_level=7,
+            nist_quantum_security_level=6,
         )
     assert (
         AlgorithmFacts(
             primitive=CryptoPrimitive.OTHER,
-            nist_quantum_security_level=6,
+            nist_quantum_security_level=5,
         ).nist_quantum_security_level
-        == 6
+        == 5
     )
     with pytest.raises(ValidationError, match="source URI must be absolute"):
         SourceRecord.model_validate({**_source().model_dump(), "uri": "relative/source"})
@@ -318,6 +329,7 @@ def test_protocol_component_roles_are_unique() -> None:
 
     with pytest.raises(ValidationError, match="algorithm roles must be unique"):
         ProtocolEntry(
+            source_refs=(_source_ref(),),
             id="tls.duplicate-role",
             protocol=Protocol.TLS,
             kind=EntryKind.KEY_EXCHANGE,
@@ -328,6 +340,7 @@ def test_protocol_component_roles_are_unique() -> None:
     rating = _definition().algorithms[0].ratings[0]
     with pytest.raises(ValidationError, match="rating axes must be unique"):
         ProtocolEntry(
+            source_refs=(_source_ref(),),
             id="tls.duplicate-rating-axis",
             protocol=Protocol.TLS,
             kind=EntryKind.KEY_EXCHANGE,
@@ -443,3 +456,86 @@ def test_compiler_rejects_conflicting_case_policy_within_a_namespace() -> None:
         compile_catalog(changed)
 
     assert caught.value.code == "identifier_case_policy_conflict"
+
+
+@pytest.mark.parametrize(
+    ("kind", "role", "code"),
+    [
+        (EntryKind.KEY_EXCHANGE, ComponentRole.EXCHANGE_HASH, "invalid_exchange_hash"),
+        (EntryKind.SIGNATURE, ComponentRole.AUTHENTICATION, "invalid_signature"),
+    ],
+)
+def test_role_rejects_a_valid_kem_reference(
+    kind: EntryKind, role: ComponentRole, code: str
+) -> None:
+    definition = _definition()
+    use = AlgorithmUse(role=role, algorithm_id="ml-kem-768")
+    entry = definition.protocol_entries[0].model_copy(update={"kind": kind, "algorithms": (use,)})
+    with pytest.raises(CatalogCompileError) as caught:
+        compile_catalog(definition.model_copy(update={"protocol_entries": (entry,)}))
+    assert caught.value.code == code
+
+
+def test_missing_dane_assignment_cannot_validate_a_digest(monkeypatch: pytest.MonkeyPatch) -> None:
+    catalog = compile_catalog(_definition())
+    monkeypatch.setattr("qureddy.core.crypto_catalog.builtin.builtin_catalog", lambda: catalog)
+    with pytest.raises(ValidationError, match="Unknown TLSA digest"):
+        TLSAAssociation(usage=3, selector=1, matching_type=1, association_digest="ab" * 32)
+
+
+def test_packaged_ssh_and_tls_share_components_with_protocol_specific_roles() -> None:
+    catalog = builtin_catalog()
+    name = "mlkem1024nistp384-sha384"
+    ssh = dict(catalog.resolve_components(Protocol.SSH, "iana-ssh.kex", name))
+    tls = dict(catalog.resolve_components(Protocol.TLS, "iana-tls.supported-group", "4589"))
+    assert ssh.pop(ComponentRole.EXCHANGE_HASH).name == "SHA-384"
+    assert len(tls) == 2
+    assert ssh.keys() == tls.keys()
+    assert all(ssh[role] is tls[role] for role in tls)
+    assert catalog.resolve_components(Protocol.SSH, "iana-ssh.kex", name.upper()) == ()
+    assert catalog.resolve_components(Protocol.TLS, "iana-ssh.kex", name) == ()
+
+
+def test_signature_namespaces_share_the_certificate_algorithm() -> None:
+    catalog = builtin_catalog()
+    signature = catalog.resolve_algorithm("oid", "2.16.840.1.101.3.4.3.17")
+    assert signature is not None
+    assert signature.name == "ML-DSA-44"
+    for protocol, namespace, value in (
+        (Protocol.TLS, "iana-tls.signature-scheme", "0x0904"),
+        (Protocol.JOSE, "iana-jose.alg", "ML-DSA-44"),
+        (Protocol.COSE, "iana-cose.alg", "-48"),
+    ):
+        pair = catalog.resolve_components(protocol, namespace, value)
+        assert pair == ((ComponentRole.AUTHENTICATION, signature),)
+        assert pair is catalog.resolve_components(protocol, namespace, value)
+    assert catalog.resolve_components(Protocol.JOSE, "iana-jose.alg", "ml-dsa-44") == ()
+    assert catalog.resolve_components(Protocol.COSE, "iana-cose.alg", "-46") == ()
+    assert (
+        catalog.resolve_components(Protocol.TLS, "iana-tls.signature-scheme", "0x091A")[0][1].name
+        == "SLH-DSA-SHAKE-192f"
+    )
+
+
+def test_nist_guidance_keeps_key_exchange_and_signature_uses_separate() -> None:
+    """Group 36 selects one KEM. The SHA-1 key alone leaves the operation open."""
+    catalog = builtin_catalog()
+    ((_, kem),) = catalog.resolve_components(Protocol.IKE, "iana-ikev2.ke", "36")
+    record = catalog.nist_for(kem)
+    assert record is not None
+    assert record.quantum_vulnerable is False
+    assert record.specified_in == ("fips203",)
+    assert catalog.guidance_for(kem, "key-establish")[0].timeline[0].status == "acceptable"
+    assert catalog.guidance_for(kem, "sign") == ()
+    with pytest.raises(ValueError, match="different catalog snapshot"):
+        catalog.nist_for(kem.model_copy())
+    sha = catalog.algorithms_by_id["sha-1"]
+    assert catalog.guidance_for(sha, "sign")[0].timeline[0].status == "disallowed"
+    assert catalog.guidance_for(sha, "verify")[0].timeline[0].status == "legacy-use"
+    assert catalog.guidance_for(sha, "apply")[0].timeline[1].from_date == date(2031, 1, 1)
+    assert catalog.nist_for(catalog.algorithms_by_id["rsaencryption"]) is None
+    assert catalog.guidance_for(catalog.algorithms_by_id["x25519"], "key-establish") == ()
+    ((_, ecdh),) = catalog.resolve_components(Protocol.IKE, "iana-ikev2.ke", "19")
+    (rule,) = catalog.guidance_for(ecdh, "ke-initiate")
+    assert rule.parameters is not None
+    assert "P-256" in rule.parameters.curve

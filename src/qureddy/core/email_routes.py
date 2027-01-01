@@ -69,6 +69,11 @@ def smtp_tlsa_state(record: DNSRecord | DNSObservation | None) -> str:
         return record.dnssec
     if record.status != "answer":
         return "missing"
+    return _association_state(record)
+
+
+def _association_state(record: DNSRecord | DNSObservation) -> str:
+    """One usable association suffices even when another value is malformed."""
     if isinstance(record, DNSRecord):
         digests, malformed = tlsa_metadata(record.values)
     else:
@@ -138,14 +143,18 @@ def _review_anchor(mx: Evidence, routes: list[Evidence]) -> Evidence | None:
     return _decisive_tlsa(routes, "review")
 
 
+def _invalid_mx(record: DNSObservation, routes: list[Evidence]) -> bool:
+    """A bogus or malformed MX stops route selection before any TLSA questions."""
+    return record.dnssec == "bogus" or (not routes and record.status == "answer")
+
+
 def dane_anchor(rows: list[Evidence], state: str) -> Evidence | None:
     """Select the DNS evidence that explains the shared score and export attribution."""
     mx, routes = _route_questions(rows)
     if len(mx) != 1 or not mx[0].dns:
         return None
     if state == "invalid":
-        # A bogus or malformed MX stops route selection before any TLSA questions.
-        if mx[0].dns.dnssec == "bogus" or (not routes and mx[0].dns.status == "answer"):
+        if _invalid_mx(mx[0].dns, routes):
             return mx[0]
         return _decisive_tlsa(routes, state)
     if state == "review":

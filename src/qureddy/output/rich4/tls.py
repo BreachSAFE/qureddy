@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Lead a TLS report with its assessed path, endpoint context and scoring arithmetic."""
+"""Scored path + endpoint observations → TLS assessment panel and score breakdown."""
 
 from __future__ import annotations
 
@@ -31,6 +31,36 @@ def _trust_rows(rows: Table, result: ScanResult) -> None:
         rows.add_row("", f"{check['reference']} · {name}", "Certificate SAN")
 
 
+def _assessment_rows(
+    result: ScanResult, score: QuScoreResult, fields: dict[str, str]
+) -> tuple[tuple[str, str, str], ...]:
+    """Report scan severity separately from scored transport and issuer evidence."""
+    summary = result.summary
+    severity = summary.highest_severity
+    total = "1 finding" if (count := summary.finding_count) == 1 else f"{count} findings"
+    highest = f"{severity.value.title()} · {total}" if severity else total
+    protection = "Negotiated protection" if score.scope == "session" else "Path protection"
+    return (
+        (highest, "Highest severity", outcome_style(severity)),
+        (
+            fields["protection"],
+            protection,
+            "green" if fields["protection"] in {"Hybrid", "Post-quantum"} else "yellow",
+        ),
+        (
+            fields["fallback"],
+            "Fallback exposure",
+            outcome_style(AxisStatus(fields["fallback_status"])),
+        ),
+        (fields["issuer"], "Leaf issuer", "cyan"),
+        (
+            score.status.title(),
+            "Evidence status",
+            "green" if score.status == "assessed" else "yellow",
+        ),
+    )
+
+
 def tls_panel(result: ScanResult, score: QuScoreResult, grade: Text) -> Panel:
     """Keep scan-wide severity distinct from the path that earned the score."""
     fields = tls_details(result, score)
@@ -50,29 +80,7 @@ def tls_panel(result: ScanResult, score: QuScoreResult, grade: Text) -> Panel:
     rows.add_row(Text("●", style=grade.style), grade, "QuScore™")
     rows.add_row("", Text(score_bar(score), style=grade.style), f"{QUSCORE_MIN} to {QUSCORE_MAX}")
     rows.add_row("", "", "")
-    severity = summary.highest_severity
-    total = "1 finding" if (count := summary.finding_count) == 1 else f"{count} findings"
-    highest = f"{severity.value.title()} · {total}" if severity else total
-    protection = "Negotiated protection" if score.scope == "session" else "Path protection"
-    details = (
-        (highest, "Highest severity", outcome_style(severity)),
-        (
-            fields["protection"],
-            protection,
-            "green" if fields["protection"] in {"Hybrid", "Post-quantum"} else "yellow",
-        ),
-        (
-            fields["fallback"],
-            "Fallback exposure",
-            outcome_style(AxisStatus(fields["fallback_status"])),
-        ),
-        (fields["issuer"], "Leaf issuer", "cyan"),
-        (
-            score.status.title(),
-            "Evidence status",
-            "green" if score.status == "assessed" else "yellow",
-        ),
-    )
+    details = _assessment_rows(result, score, fields)
     for value, label, tone in details:
         rows.add_row(styled("●", tone), styled(value, "bold"), label)
     _trust_rows(rows, result)

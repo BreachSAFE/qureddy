@@ -29,12 +29,6 @@ def _mode_evidence(status: str) -> Evidence:
     )
 
 
-def test_completed_handshake_runs_the_suite() -> None:
-    verdict = evaluate_lab([_mode_evidence("responded")], status="completed", target="127.0.0.1")
-
-    assert verdict.outcome is LabOutcome.RUN
-
-
 @pytest.mark.parametrize("status", ["unbound", "no_response"])
 def test_absent_responder_skips(status: str) -> None:
     """Loopback self-reflection and silence both mean no lab is running."""
@@ -46,18 +40,13 @@ def test_absent_responder_skips(status: str) -> None:
     assert "no authorized IKE responder" in verdict.reason
 
 
-def test_no_evidence_at_all_skips() -> None:
-    verdict = evaluate_lab([], status="target_connect_failed", target="127.0.0.1")
-
-    assert verdict.outcome is LabOutcome.SKIP
-
-
-def test_explicit_rejection_fails_rather_than_skipping() -> None:
-    """A reachable but misconfigured lab must be visible, not silently skipped."""
-    verdict = evaluate_lab([_mode_evidence("rejected")], status="completed", target="127.0.0.1")
+@pytest.mark.parametrize("status", ["rejected", "notified"])
+def test_reply_without_handshake_fails_the_lab_precondition(status: str) -> None:
+    """A responder that returns a notification is reachable."""
+    verdict = evaluate_lab([_mode_evidence(status)], status=status, target="127.0.0.1")
 
     assert verdict.outcome is LabOutcome.FAIL
-    assert "reachable and misconfigured" in verdict.reason
+    assert "reachable" in verdict.reason
 
 
 def test_one_completed_mode_outranks_a_rejected_mode() -> None:

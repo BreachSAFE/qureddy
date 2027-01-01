@@ -18,7 +18,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
-from cyclonedx.model.crypto import AlgorithmProperties, CryptoFunction, CryptoPrimitive
 
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 from qureddy.output.cbom_assets import (
@@ -27,6 +26,7 @@ from qureddy.output.cbom_assets import (
     algorithm_ref,
     select_by_evidence_type,
 )
+from qureddy.output.cbom_cipher import hash_algorithm_properties
 from qureddy.output.cbom_components import signature_algorithm_properties
 from qureddy.output.cbom_public_key import add_public_key_component, add_public_key_material
 from qureddy.output.index import wallet_identity
@@ -43,12 +43,6 @@ _PUBKEY_EVIDENCE = "pubkey"
 _EC_ALGORITHM = "id-ecPublicKey"
 _CURVE = "secp256k1"
 _KEY_SIZE_BITS = 256
-
-_WALLET_HASHES: dict[str, tuple[int, str]] = {
-    "btc": (80, "RIPEMD-160"),
-    "ltc": (80, "RIPEMD-160"),
-    "eth": (128, "Keccak-256"),
-}
 
 
 def wallet_identity_properties(result: ScanResult) -> list[Property]:
@@ -67,16 +61,6 @@ def wallet_identity_properties(result: ScanResult) -> list[Property]:
     return [
         Property(name=field_names[key], value=values[key]) for key in field_names if key in values
     ]
-
-
-def _wallet_hash_properties(name: str) -> AlgorithmProperties:
-    """Describe the collision resistance of a hash used by a wallet address."""
-    bits = 128 if name in {"SHA-256", "SHA-256d", "Keccak-256", "BIP-340-tagged-hash"} else 80
-    return AlgorithmProperties(
-        primitive=CryptoPrimitive.HASH,
-        classical_security_level=bits,
-        crypto_functions=[CryptoFunction.DIGEST],
-    )
 
 
 def _add_wallet_hash_components(
@@ -113,7 +97,7 @@ def _add_wallet_hash_components(
             bom,
             name=name,
             ref=algorithm_ref(name),
-            algorithm_properties=_wallet_hash_properties(name),
+            algorithm_properties=hash_algorithm_properties(name),
             provides_edges=provides_edges,
             properties=[Property(name="qureddy:resistance", value="collision")],
         )

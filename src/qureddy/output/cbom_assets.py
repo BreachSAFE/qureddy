@@ -27,7 +27,6 @@ from cyclonedx.model.crypto import (
 
 from qureddy.core.crypto_oids import algorithm_oid
 from qureddy.core.models import ObservationType
-from qureddy.core.nist_ir_8547 import transition_for_algorithm
 
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
@@ -36,8 +35,9 @@ if TYPE_CHECKING:
     from qureddy.core.models import Evidence, ScanResult
 
 ENDPOINT_REF = "endpoint"
-_KEX_FUNCTIONS = MappingProxyType(
+ALGORITHM_FUNCTIONS = MappingProxyType(
     {
+        "hash": (CryptoFunction.DIGEST,),
         "kem": (CryptoFunction.KEYGEN, CryptoFunction.ENCAPSULATE, CryptoFunction.DECAPSULATE),
         "combiner": (
             CryptoFunction.KEYGEN,
@@ -58,7 +58,7 @@ def project_kex_algorithm_properties(profile: AlgorithmProfile) -> AlgorithmProp
         parameter_set_identifier=profile.parameter_set_identifier,
         curve=profile.curve,
         classical_security_level=profile.classical_security_level,
-        crypto_functions=list(_KEX_FUNCTIONS[primitive]),
+        crypto_functions=list(ALGORITHM_FUNCTIONS[primitive]),
         nist_quantum_security_level=profile.nist_quantum_security_level,
     )
 
@@ -231,10 +231,10 @@ def add_algorithm_component(
     name: str,
     ref: str,
     algorithm_properties: AlgorithmProperties | None,
-    provides_edges: dict[str, list[str]],
+    provides_edges: dict[str, list[str]] | None,
     properties: Sequence[Property] = (),
 ) -> BomRef:
-    """Emit one ALGORITHM cryptographic-asset component plus its endpoint provides edge.
+    """Emit an algorithm. Only observed capabilities receive an endpoint provides edge.
 
     The single place that constructs an algorithm crypto-asset, shared by the evidence-driven
     asset loop above and the certificate-derived single-shot emitters (CA signature algorithm,
@@ -251,7 +251,6 @@ def add_algorithm_component(
     if existing is not None:
         _merge_signature_roles(bom, existing, algorithm_properties, properties)
         return BomRef(value=ref)
-    component_properties = [*properties, *_nist_ir_8547_properties(name, algorithm_properties)]
     bom.components.add(
         Component(
             name=name,
@@ -262,10 +261,11 @@ def add_algorithm_component(
                 algorithm_properties=algorithm_properties,
                 oid=algorithm_oid(name),
             ),
-            properties=component_properties,
+            properties=list(properties),
         )
     )
-    add_provides_edge(provides_edges, ref)
+    if provides_edges is not None:
+        add_provides_edge(provides_edges, ref)
     return BomRef(value=ref)
 
 
@@ -294,32 +294,3 @@ def _merge_signature_roles(
     component.properties.update(additions)
     current.crypto_functions.update(functions)
     bom.components.add(component)
-
-
-def _nist_ir_8547_properties(
-    name: str, algorithm_properties: AlgorithmProperties | None
-) -> list[Property]:
-    """Project applicable IR 8547 facts as namespaced component properties."""
-    if algorithm_properties is None:
-        return []
-    primitive = (
-        algorithm_properties.primitive.value if algorithm_properties.primitive is not None else None
-    )
-    transition = transition_for_algorithm(
-        name, primitive, algorithm_properties.classical_security_level
-    )
-    if transition is None:
-        return []
-    return [
-        Property(name="qureddy:nist.ir8547.transition", value=transition.schedule),
-        Property(name="qureddy:nist.ir8547.family", value=transition.family),
-        Property(
-            name="qureddy:nist.ir8547.minimum_classical_security",
-            value=str(transition.minimum_classical_security_level),
-        ),
-        Property(name="qureddy:nist.ir8547.source", value=transition.source),
-        Property(name="qureddy:nist.ir8547.source_release", value=transition.source_release),
-        Property(name="qureddy:nist.ir8547.source_status", value=transition.source_status),
-        Property(name="qureddy:nist.ir8547.source_locator", value=transition.source_locator),
-        Property(name="qureddy:nist.ir8547.scope", value=transition.scope),
-    ]

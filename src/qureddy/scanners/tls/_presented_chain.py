@@ -25,22 +25,39 @@ def parse_presented_certificates(
     records = []
     for block in certificate_blocks(pem):
         try:
-            cert = parse_certificate(openssl_path, block, timeout_seconds=timeout_seconds)
+            parsed = parse_certificate(openssl_path, block, timeout_seconds=timeout_seconds)
+            cert = parsed if parsed.serial else None
         except LocalOpenSSLMissing, ValueError:
             cert = None
-        records.append((cert if cert and cert.serial else None, block))
+        records.append((cert, block))
     return records
 
 
 def _member(
-    asset: Asset, cert: CertificateObservation | None, pem: str, runtime: str | None
+    asset: Asset,
+    cert: CertificateObservation | None,
+    pem: str,
+    runtime: str | None,
+    source: str | None,
 ) -> Evidence:
     """An unreadable block occupies its wire slot without contributing raw bytes."""
     try:
         details = cert.public_details(pem) if cert else None
     except ValueError:
         details = None
-    return evidence_from_certificate(asset, details, runtime=runtime)
+    item = evidence_from_certificate(asset, details, runtime=runtime)
+    return item.model_copy(update={"source": source}) if source else item
+
+
+def _chain_position(evidence: list[Evidence], index: int) -> ChainPosition:
+    """Display chains root-first while preserving each original wire slot."""
+    last = evidence[-1].certificate
+    root_seen = last and last.is_self_signed and last.is_ca
+    return ChainPosition(
+        wire_index=index,
+        display_index=len(evidence) - index - 1,
+        root_status="observed" if root_seen else "not_observed",
+    )
 
 
 def presented_chain(
@@ -54,28 +71,19 @@ def presented_chain(
 ) -> tuple[list[Evidence], tuple[Finding, ...]]:
     """Preserve the wire order and count one fetch even when parsing several PEMs."""
     records = records or [(None, "")]
-    evidence = [_member(asset, cert, pem, runtime) for cert, pem in records]
-    last = evidence[-1].certificate
-    root_seen = last and last.is_self_signed and last.is_ca
+    evidence = [_member(asset, cert, pem, runtime, source) for cert, pem in records]
     findings: list[Finding] = []
     for index, (observed, _) in enumerate(records):
         cert = observed
         item = evidence[index]
-        if source:
-            item = item.model_copy(update={"source": source})
         if item.certificate is None or cert is None:
-            evidence[index] = item
             continue
         if len(records) > 1:
-            chain = ChainPosition(
-                wire_index=index,
-                display_index=len(records) - index - 1,
-                root_status="observed" if root_seen else "not_observed",
-            )
+            chain = _chain_position(evidence, index)
             cert = cert.model_copy(update={"chain": chain})
             details = item.certificate.model_copy(update={"chain": chain})
             item = item.model_copy(update={"certificate": details})
-        evidence[index] = item
+            evidence[index] = item
         if include_findings:
             findings.extend(findings_from_certificate(asset, item, cert, now=now))
     return evidence, tuple(findings)
