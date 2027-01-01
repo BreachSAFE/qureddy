@@ -9,17 +9,21 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
+from qureddy.core.crypto_catalog.evaluation import UsageDecision, evaluate_usage
 from qureddy.core.crypto_catalog.models import (
     AlgorithmSpec,
     CatalogReceipt,
     Classification,
     ComponentRole,
     MatchStatus,
+    NistPublication,
     Protocol,
     ProtocolEntry,
 )
 
 if TYPE_CHECKING:
+    from datetime import date
+
     from qureddy.core.crypto_catalog.guidance import NistRecord, NistStatus
 
 AlgorithmIdentity = tuple[str, str]
@@ -31,6 +35,7 @@ ProtocolNamespace = tuple[Protocol, str]
 class CryptoCatalogSnapshot:
     """Immutable indexes and receipt used by protocol classifiers."""
 
+    publications: Mapping[str, NistPublication]
     _nist_records: Mapping[str, NistRecord]
     _algorithms_by_id: Mapping[str, AlgorithmSpec]
     _algorithm_identifiers: Mapping[AlgorithmIdentity, AlgorithmSpec]
@@ -44,6 +49,7 @@ class CryptoCatalogSnapshot:
     def __init__(
         self,
         *,
+        publications: Mapping[str, NistPublication],
         nist_records: Mapping[str, NistRecord],
         algorithms_by_id: Mapping[str, AlgorithmSpec],
         algorithm_identifiers: Mapping[AlgorithmIdentity, AlgorithmSpec],
@@ -54,6 +60,7 @@ class CryptoCatalogSnapshot:
         receipt: CatalogReceipt,
     ) -> None:
         """Freeze defensive copies of all compiled indexes and the receipt."""
+        object.__setattr__(self, "publications", MappingProxyType(dict(publications)))
         object.__setattr__(self, "_nist_records", MappingProxyType(dict(nist_records)))
         object.__setattr__(self, "_algorithms_by_id", MappingProxyType(dict(algorithms_by_id)))
         object.__setattr__(
@@ -114,6 +121,20 @@ class CryptoCatalogSnapshot:
         if record is None or ref is None:
             return ()
         return tuple(record.status[i] for i in ref.status_indices if use in record.status[i].uses)
+
+    def evaluate(
+        self,
+        algorithm: AlgorithmSpec,
+        use: str,
+        *,
+        as_of: date,
+        parameters: Mapping[str, str | int] | None = None,
+    ) -> UsageDecision:
+        """Resolve one use against the rules pinned to this snapshot."""
+        record = self.nist_for(algorithm)
+        if record is None or algorithm.nist_ref is None:
+            return UsageDecision("unmapped")
+        return evaluate_usage(record, algorithm.nist_ref, use, as_of, parameters or {})
 
     def resolve_algorithm(self, namespace: str, value: str) -> AlgorithmSpec | None:
         """Resolve an algorithm alias under its declared case policy."""

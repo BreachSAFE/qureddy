@@ -88,7 +88,7 @@ class _Constraints(_Guidance):
 
 
 class _Strength(_Guidance):
-    min: StrictInt
+    min: StrictInt | None = None
     max: StrictInt
 
 

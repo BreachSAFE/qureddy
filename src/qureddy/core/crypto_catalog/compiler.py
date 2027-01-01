@@ -183,8 +183,14 @@ def _validate_components(
                 "signature authentication requires a signature primitive",
             )
         if (
-            use.role in {ComponentRole.EXCHANGE_HASH, ComponentRole.DIGEST}
+            use.role
+            in {ComponentRole.EXCHANGE_HASH, ComponentRole.DIGEST, ComponentRole.INTERNAL_HASH}
             and algorithms[use.algorithm_id].facts.primitive is not CryptoPrimitive.HASH
+            and not (
+                use.role is ComponentRole.DIGEST
+                and entry.kind is EntryKind.DIGEST
+                and algorithms[use.algorithm_id].facts.primitive is CryptoPrimitive.XOF
+            )
         ):
             raise CatalogCompileError(
                 f"invalid_{use.role.value}",
@@ -273,9 +279,9 @@ def _build_receipt(
 
 
 # These anchors belong to the reader and stay independent of the incoming document.
-_GUIDANCE_SHA256 = "86c466e4353a8d353a92e605a733f4d13999cf9abc9dbb324884a4fb7db99560"
-_IDENTITIES_SHA256 = "85653de066f2ddf6ad8b6becc0123ed94a69e5e4b0909ffb7dca5b3a33d740ac"
-_ASSIGNMENTS_SHA256 = "fb7ff9bbd86a055cb108584fe3d5428201ef434b7aab6a3db9259f2496b659eb"
+_GUIDANCE_SHA256 = "1a30bdca13be43a291cb9233aa3da3abe62fc69d75518acb13e66ca201f76ced"
+_IDENTITIES_SHA256 = "86638ce575320acda7ec57e2d8ae2ab10cb9610c1757f1314036f583f26ebe71"
+_ASSIGNMENTS_SHA256 = "5918f2d96a567c59f0c981ecc18712aa8b05f9a5d1959695a6bc944510b170d0"
 
 
 def _aliases(row: AlgorithmSpec | ProtocolEntry) -> list[tuple[str, str, bool]]:
@@ -309,6 +315,13 @@ def _check_guidance(definition: CatalogDefinition, sources: Mapping[str, SourceR
     source = sources.get("nist")
     profile: list[tuple[object, ...]] = [
         ("records", records),
+        (
+            "publications",
+            {
+                key: pub.model_dump(mode="json", exclude_unset=True)
+                for key, pub in definition.nist_publications.items()
+            },
+        ),
         ("references", refs),
         ("nist", source.sha256 if source else None),
     ]
@@ -329,7 +342,15 @@ def _check_published_profile(definition: CatalogDefinition) -> None:
                 "uncited_identity", spec.id, "published identities require a source reference"
             )
         facts = spec.facts.model_dump(mode="json", exclude_none=True)
-        identities.append((spec.id, spec.name, _aliases(spec), facts))
+        identities.append(
+            (
+                spec.id,
+                spec.name,
+                _aliases(spec),
+                facts,
+                [r.model_dump(mode="json", exclude_unset=True) for r in spec.fact_source_refs],
+            )
+        )
     if _profile_digest(identities) != _IDENTITIES_SHA256:
         raise CatalogCompileError(
             "unreviewed_identities", "algorithms", "identities, aliases or facts changed"
@@ -340,6 +361,7 @@ def _check_published_profile(definition: CatalogDefinition) -> None:
             entry.protocol,
             entry.kind,
             _aliases(entry),
+            [r.model_dump(mode="json", exclude_unset=True) for r in entry.source_refs],
             sorted((part.role, part.algorithm_id) for part in entry.algorithms),
         )
         for entry in definition.protocol_entries
@@ -384,6 +406,7 @@ def compile_catalog(
     )
     return CryptoCatalogSnapshot(
         nist_records=definition.nist_records,
+        publications=definition.nist_publications,
         algorithms_by_id=algorithms,
         algorithm_identifiers=algorithm_identities,
         algorithm_case_policy=algorithm_policies,
@@ -399,4 +422,13 @@ def compile_published(raw: bytes) -> CryptoCatalogSnapshot:
     definition = CatalogDefinition.model_validate_json(raw, by_alias=True, by_name=False)
     if definition.registry_id != REGISTRY_ID:
         raise ValueError(f"Expected registry_id {REGISTRY_ID}")
+    if not definition.nist_publications or any(not s.verified for s in definition.sources):
+        raise ValueError("Published catalogs require verified sources and NIST publications")
+    rows: tuple[AlgorithmSpec | ProtocolEntry, ...] = (
+        *definition.algorithms,
+        *definition.protocol_entries,
+    )
+    for row in rows:
+        if "ratings" in row.model_fields_set or not row.identifiers:
+            raise ValueError(f"Expected unrated, identified registry row {row.id}")
     return compile_catalog(definition, content_sha256=hashlib.sha256(raw).hexdigest())

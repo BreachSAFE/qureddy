@@ -46,6 +46,7 @@ from qureddy.output.cbom_components import (
     add_cipher_suite_components,
 )
 from qureddy.output.cbom_email import add_domain_components
+from qureddy.output.cbom_guidance import add_usage_guidance
 from qureddy.output.cbom_ike import add_ike_transport_components, patch_ike_transform_types
 from qureddy.output.cbom_legacy import add_legacy_cipher_components
 from qureddy.output.cbom_metadata import (
@@ -148,6 +149,7 @@ def build_cbom_payload(
     add_scan_status_properties(bom, result, reproducible=reproducible)
     add_scan_target_metadata(bom, result, reproducible=reproducible)
     certificates = _add_observed_components(bom, result, provides_edges)
+    add_usage_guidance(bom, completed_at=result.scan.completed_at)
     bom.register_dependency(endpoint)
     return _build_payload_with_library_gap_patches(
         bom,

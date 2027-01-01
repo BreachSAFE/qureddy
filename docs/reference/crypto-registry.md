@@ -128,6 +128,26 @@ identity. `guidance_for` returns the rules for that algorithm and use, or
 an empty tuple. Check each rule's dates, conditions and parameters before
 applying it. The two bounds on a timeline phase are inclusive.
 
+Use `evaluate` for a date and operation. Provide measured values for
+constraints the identifier leaves open. The result retains the selected
+rules, their citations and any remaining conditions.
+
+```python
+from datetime import date
+
+scheme = catalog.algorithms_by_id["id-rsassa-pss"]
+decision = catalog.evaluate(
+    scheme, "verify", as_of=date(2028, 1, 1), parameters={"modulus_bits": 3072}
+)
+for rule in decision.rules:
+    for citation in rule.sources:
+        print(catalog.publications[citation.source].designation)
+```
+
+Omitting `modulus_bits` returns `insufficient-parameters`. The phase is
+absent until one rule applies. For ML-DSA-44, `implementation_category`
+also requires the observed strength of the approved random bit generator.
+
 The same number can identify different algorithms. The first column below
 is part of every lookup.
 
