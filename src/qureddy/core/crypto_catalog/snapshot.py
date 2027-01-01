@@ -19,6 +19,7 @@ from qureddy.core.crypto_catalog.models import (
     NistPublication,
     Protocol,
     ProtocolEntry,
+    VendorId,
 )
 
 if TYPE_CHECKING:
@@ -44,6 +45,7 @@ class CryptoCatalogSnapshot:
     _protocol_identifiers: Mapping[ProtocolIdentity, ProtocolEntry]
     _protocol_case_policy: Mapping[ProtocolNamespace, bool]
     _components: Mapping[str, tuple[tuple[ComponentRole, AlgorithmSpec], ...]]
+    _vendor_ids: tuple[VendorId, ...]
     receipt: CatalogReceipt
 
     def __init__(
@@ -57,6 +59,7 @@ class CryptoCatalogSnapshot:
         protocol_entries_by_id: Mapping[str, ProtocolEntry],
         protocol_identifiers: Mapping[ProtocolIdentity, ProtocolEntry],
         protocol_case_policy: Mapping[ProtocolNamespace, bool],
+        vendor_ids: tuple[VendorId, ...] = (),
         receipt: CatalogReceipt,
     ) -> None:
         """Freeze defensive copies of all compiled indexes and the receipt."""
@@ -88,14 +91,18 @@ class CryptoCatalogSnapshot:
             "_protocol_case_policy",
             MappingProxyType(dict(protocol_case_policy)),
         )
-        components = {
+        object.__setattr__(self, "_components", MappingProxyType(self._resolved_components()))
+        object.__setattr__(self, "_vendor_ids", tuple(vendor_ids))
+        object.__setattr__(self, "receipt", receipt)
+
+    def _resolved_components(self) -> dict[str, tuple[tuple[ComponentRole, AlgorithmSpec], ...]]:
+        """Join each protocol entry to the algorithms its roles name."""
+        return {
             key: tuple(
                 (use.role, self._algorithms_by_id[use.algorithm_id]) for use in entry.algorithms
             )
             for key, entry in self._protocol_entries_by_id.items()
         }
-        object.__setattr__(self, "_components", MappingProxyType(components))
-        object.__setattr__(self, "receipt", receipt)
 
     @property
     def algorithms_by_id(self) -> Mapping[str, AlgorithmSpec]:
@@ -135,6 +142,11 @@ class CryptoCatalogSnapshot:
         if record is None or algorithm.nist_ref is None:
             return UsageDecision("unmapped")
         return evaluate_usage(record, algorithm.nist_ref, use, as_of, parameters or {})
+
+    def resolve_vendor_id(self, observed: str) -> VendorId | None:
+        """Name an IKE Vendor ID payload body. A payload may append bytes to the value."""
+        body = observed.lower()
+        return next((row for row in self._vendor_ids if body.startswith(row.value)), None)
 
     def resolve_algorithm(self, namespace: str, value: str) -> AlgorithmSpec | None:
         """Resolve an algorithm alias under its declared case policy."""

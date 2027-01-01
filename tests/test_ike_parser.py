@@ -166,3 +166,15 @@ def test_a_reply_without_vendor_ids_reports_none() -> None:
     )
 
     assert response.vendor_ids == ()
+
+
+def test_the_catalog_names_a_vendor_id_by_prefix() -> None:
+    """RFC 3706 appends two version octets to the value the catalog publishes."""
+    from qureddy.core.crypto_catalog.builtin import builtin_catalog  # noqa: PLC0415
+
+    catalog = builtin_catalog()
+    named = catalog.resolve_vendor_id("AFCAD71368A1F1C96B8696FC77570100")
+
+    assert named is not None
+    assert (named.id, named.source_refs[0].source_id) == ("ietf.dpd", "rfc3706")
+    assert catalog.resolve_vendor_id("09002689dfd6b712") is None

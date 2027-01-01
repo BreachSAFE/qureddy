@@ -135,6 +135,11 @@ def _unbound_reply(mode: IKEMode, text: str) -> bool:
     )
 
 
+def _vendor_ids(text: str) -> tuple[str, ...]:
+    """Keep each Vendor ID payload body once, in the order the responder sent them."""
+    return tuple(dict.fromkeys(value.lower() for value in _VENDOR_ID.findall(text)))
+
+
 def parse_ike_scan_output(
     mode: IKEMode,
     *,
@@ -169,5 +174,5 @@ def parse_ike_scan_output(
         transforms_offered=int(count.group(1)) if count is not None else None,
         identity_exposed=_identity_exposed(mode, text),
         main_sa=selection,
-        vendor_ids=tuple(dict.fromkeys(value.lower() for value in _VENDOR_ID.findall(text))),
+        vendor_ids=_vendor_ids(text),
     )

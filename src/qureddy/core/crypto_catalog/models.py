@@ -356,6 +356,17 @@ class ProtocolEntry(CatalogModel):
         return self
 
 
+class VendorId(CatalogModel):
+    """One IKE Vendor ID payload the catalog names. RFC 7296 section 3.12."""
+
+    id: StableId
+    value: Annotated[str, Field(pattern=r"^([0-9a-f]{2}){4,64}$")]
+    vendor: ShortText
+    capability: ShortText
+    sent_by: Literal["initiator", "responder", "either"]
+    source_refs: tuple[SourceRef, ...] = Field(min_length=1, max_length=32)
+
+
 class CatalogDefinition(CatalogModel):
     """Source-neutral input compiled into an immutable runtime snapshot."""
 
@@ -370,6 +381,7 @@ class CatalogDefinition(CatalogModel):
     sources: tuple[SourceRecord, ...] = Field(min_length=1, max_length=1024)
     algorithms: tuple[AlgorithmSpec, ...] = Field(min_length=1, max_length=16384)
     protocol_entries: tuple[ProtocolEntry, ...] = Field(min_length=1, max_length=65536)
+    ike_vendor_ids: tuple[VendorId, ...] = Field(default=(), max_length=4096)
 
 
 class CatalogReceipt(CatalogModel):

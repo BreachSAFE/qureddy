@@ -2,7 +2,7 @@
   "$schema": "https://breachsafe.io/schemas/breachsafe-crypto-registry.v1.schema.json",
   "schema_version": "1",
   "registry_id": "breachsafe.crypto",
-  "registry_version": "2027.01.01.2",
+  "registry_version": "2027.01.01.3",
   "sources": [
     {
       "id": "nist",
@@ -356,6 +356,28 @@
       "retrieved": "2026-12-31",
       "sha256": "9b51f2ed300e39d425813f0cfd5fa65862f93d5b0dd2a32704e8757d807a95d4",
       "license": "LicenseRef-CMVP",
+      "verified": true
+    },
+    {
+      "id": "rfc3706",
+      "uri": "https://www.rfc-editor.org/rfc/rfc3706.txt",
+      "title": "A Traffic-Based Method of Detecting Dead Internet Key Exchange (IKE) Peers",
+      "release": "2004-02",
+      "sha256": "8c8cd5bb95db7a9e7e72aab04938bf92a88232bd78086767c956c8a9e82a407e",
+      "kind": "rfc",
+      "license": "LicenseRef-IETF-Trust",
+      "retrieved": "2026-12-31",
+      "verified": true
+    },
+    {
+      "id": "rfc3947",
+      "uri": "https://www.rfc-editor.org/rfc/rfc3947.txt",
+      "title": "Negotiation of NAT-Traversal in the IKE",
+      "release": "2005-01",
+      "sha256": "d86ca809b62f093dca8a449e598360987c6af28db06d324e4593049f28c41277",
+      "kind": "rfc",
+      "license": "LicenseRef-IETF-Trust",
+      "retrieved": "2026-12-31",
       "verified": true
     },
     {
@@ -16984,6 +17006,34 @@
         {
           "source_id": "rfc9846",
           "locator": "Appendix B.4"
+        }
+      ]
+    }
+  ],
+  "ike_vendor_ids": [
+    {
+      "id": "ietf.nat-t",
+      "value": "4a131c81070358455c5728f20e95452f",
+      "vendor": "IETF",
+      "capability": "NAT traversal",
+      "sent_by": "either",
+      "source_refs": [
+        {
+          "source_id": "rfc3947",
+          "locator": "Section 3.1"
+        }
+      ]
+    },
+    {
+      "id": "ietf.dpd",
+      "value": "afcad71368a1f1c96b8696fc7757",
+      "vendor": "IETF",
+      "capability": "Dead peer detection",
+      "sent_by": "either",
+      "source_refs": [
+        {
+          "source_id": "rfc3706",
+          "locator": "Section 5.1"
         }
       ]
     }

@@ -406,6 +406,9 @@ def compile_catalog(
     )
     _check_published_profile(definition)
     _check_guidance(definition, sources)
+    for index, vendor_id in enumerate(definition.ike_vendor_ids):
+        for ref in vendor_id.source_refs:
+            _validate_source_ref(sources, ref, path=f"ike_vendor_ids[{index}].source_refs")
     receipt = _build_receipt(
         definition,
         content_sha256=content_sha256,
@@ -420,6 +423,7 @@ def compile_catalog(
         protocol_entries_by_id=entries,
         protocol_identifiers=protocol_identities,
         protocol_case_policy=protocol_policies,
+        vendor_ids=definition.ike_vendor_ids,
         receipt=receipt,
     )
 

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from qureddy.core.algorithm_profile import classify_key_exchange, modp_group_bits
 from qureddy.core.ciphers import transport_nist_level
+from qureddy.core.crypto_catalog.builtin import builtin_catalog
 from qureddy.core.ids import new_id
 from qureddy.core.models import (
     Confidence,
@@ -135,9 +136,19 @@ def _mode_evidence(
         return_code=probe.return_code,
         duration_ms=probe.duration_ms,
         probe_identity=probe.probe_identity,
-        # RFC 7296 section 3.12. The body names software or a capability.
-        notes=(*probe.context_notes, *(f"vendor_id={value}" for value in response.vendor_ids)),
+        notes=(*probe.context_notes, *_vendor_notes(response.vendor_ids)),
     )
+
+
+def _vendor_notes(values: tuple[str, ...]) -> tuple[str, ...]:
+    """Report each Vendor ID payload, named where the catalog knows it. RFC 7296 section 3.12."""
+    catalog = builtin_catalog()
+    notes = []
+    for value in values:
+        named = catalog.resolve_vendor_id(value)
+        label = f" ({named.vendor}: {named.capability})" if named else ""
+        notes.append(f"vendor_id={value}{label}")
+    return tuple(notes)
 
 
 def _reported_transforms(
