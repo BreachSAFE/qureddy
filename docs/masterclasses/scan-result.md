@@ -67,7 +67,7 @@ the command answers today's question about today's endpoint. Every question
 about last quarter is answered from what the run wrote down, so what it wrote
 down is worth knowing in detail.
 
-[![One ScanResult holds 2,617 values in 86 records. The JSON archive keeps all 2,617 and reloads as a ScanResult. The CycloneDX inventory keeps 1,140 and adds the asset graph. The Nuclei findings export keeps 1,446, including every finding with its remediation.](../diagrams/architecture/scan-result-anatomy.svg)](../diagrams/architecture/scan-result-anatomy.svg)
+[![One ScanResult holds 2,617 values in 86 records. The JSON archive keeps all 2,617 and reloads as a ScanResult. The CycloneDX inventory keeps 1,145 and adds the asset graph. The Nuclei findings export keeps 1,446, including every finding with its remediation.](../diagrams/architecture/scan-result-anatomy.svg)](../diagrams/architecture/scan-result-anatomy.svg)
 
 A [`ScanResult`](../../src/qureddy/core/models.py) is one immutable object
 describing one run. It holds the run context, the subject, every observation,
@@ -89,7 +89,7 @@ runs of the same target.
 
 ### 1.2 Serialization
 
-Optional fields declare `exclude_if=lambda value: value is None`, a Pydantic
+Optional fields declare `exclude_if=operator.is_none`, a Pydantic
 rule that drops a key from the serialized document when its value is `None`.
 Loading the document restores it.
 
@@ -464,14 +464,14 @@ survival.
 
 | Format | Bytes | Values kept | Paths whole, of 192 | Reloads |
 | --- | ---: | ---: | ---: | :---: |
-| `json` | 185,704 | **2,617** | 192 | yes |
-| `markdown` | 170,524 | 2,617 | 192 | — |
-| `csv` | 61,294 | ≈2,300 | 136 | — |
-| `jsonl` | 88,358 | 1,820 | 155 | — |
+| `json` | 185,697 | **2,617** | 192 | yes |
+| `markdown` | 170,517 | 2,617 | 192 | — |
+| `csv` | 61,332 | ≈2,300 | 136 | — |
+| `jsonl` | 88,358 | 1,819 | 155 | — |
 | `sarif` | 86,248 | 1,538 | 98 | — |
 | `ocsf` | 95,458 | 1,489 | 92 | — |
 | `nuclei` | 58,782 | 1,446 | 81 | — |
-| `cbom` | 143,573 | 1,140 | 113 | — |
+| `cbom` | 200,379 | 1,145 | 115 | — |
 | `rich` | 47,235 | 1,105 | 79 | — |
 
 Text formats are measured by string presence, so the `csv` and `rich` figures
@@ -509,8 +509,8 @@ reach the screen inside a sentence.
 
 ### 8.3 CBOM
 
-The CBOM is the one rendering with an asset graph: 30 components carrying
-`cryptoProperties`, `dependencies[].provides` edges, and 77 `qureddy:` metadata
+The CBOM is the one rendering with an asset graph: 31 components carrying
+`cryptoProperties`, `dependencies[].provides` edges, and 80 metadata
 properties. Findings become 17 `annotations[]`, so each title and description
 travels inside `annotation.text`, and per-finding severity travels as a
 property named `qureddy:finding.<hash>.severity`.
