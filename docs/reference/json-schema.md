@@ -266,6 +266,7 @@ It is not a favorable or unfavorable result.
 | `duration_ms` | non-negative integer or absent | Local probe duration |
 | `probe_identity` | string or absent | Path-free collector/mode/transport identity |
 | `ike_notify_code` | integer `0..65535` or absent | Numeric notification type on an `ike.notify` row when reported |
+| `ike_vendor_id_lengths` | optional array of 1–32 integers | Body lengths of 1–256 octets on `ike.mode.responded`, in order including duplicates. The array size is the retained payload count. See [retention limits](../architecture/data-model.md#proposed-decision-for-ike-vendor-id-retention). |
 | `ike_group_id` | integer `0..65535` or absent | Exact IKE transform identifier when reported by the tool |
 | `probe_result` | object or null | Local probe invocation record |
 | `failure_category` | string or null | Failure that prevented or qualified observation |
@@ -361,8 +362,8 @@ stock `ike-scan` probes.
 | --- | --- | --- |
 | `command` | object | Executable, argument array, timeout, and redaction flag |
 | `return_code` | integer | Local process exit code |
-| `stdout_sha256` | string | Digest of complete standard output |
-| `stderr_sha256` | string | Digest of complete standard error |
+| `stdout_sha256` | string | Digest of standard output after applicable redaction |
+| `stderr_sha256` | string | Digest of standard error after applicable redaction |
 | `ike_main_offers` | array of strings or absent | Complete sender proposals for an independently verified IKEv1 Main Mode exchange, one alternative per entry |
 | `stdout_excerpt` | string | Bounded diagnostic excerpt |
 | `stderr_excerpt` | string | Bounded diagnostic excerpt |
@@ -379,7 +380,10 @@ stock `ike-scan` probes.
 | `timeout_seconds` | integer | Probe timeout |
 | `redacted` | boolean | Whether sensitive arguments were removed |
 
-The parser's internal input field is excluded from serialized JSON.
+For `ike-scan`, QuReddy replaces each `VID=` field and its trailing
+annotation with `VID=[redacted]` in both streams before computing digests
+or cutting excerpts. This also applies to failed probes. The parser's
+internal input field is excluded from serialized JSON.
 
 ## 9. Findings
 

@@ -9,8 +9,6 @@ from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
 
-from qureddy.core.crypto_catalog.builtin import builtin_catalog
-
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
@@ -88,13 +86,11 @@ def _probe_values(evidence: Evidence, ref: str, *, reproducible: bool) -> Iterat
 
 
 def _vendor_id_values(evidence: Evidence) -> Iterator[tuple[str, str]]:
-    """Carry each Vendor ID payload, what it is published for, and every source that publishes it."""
-    for number, value in enumerate(evidence.ike_vendor_ids, start=1):
-        yield f"vendor_id.{number}", value
-        if named := builtin_catalog().resolve_vendor_id(value):
-            yield f"vendor_id.{number}.published_for", named.published_for
-            for position, ref in enumerate(named.source_refs, start=1):
-                yield f"vendor_id.{number}.source.{position}", ref.source_id
+    """Derive the count from the same ordered lengths as the mode evidence."""
+    if lengths := evidence.ike_vendor_id_lengths:
+        yield "vendor_id.count", str(len(lengths))
+        for number, octets in enumerate(lengths, start=1):
+            yield f"vendor_id.{number}.length_octets", str(octets)
 
 
 def _notification_values(evidence: Evidence, ref: str) -> Iterator[tuple[str, str]]:

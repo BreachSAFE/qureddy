@@ -45,7 +45,7 @@ from qureddy.scanners.ike._packet import (
     available_methods,
     build_sa_init,
 )
-from qureddy.scanners.ike.parser import ParsedIKEResponse, bounded_vendor_ids
+from qureddy.scanners.ike.parser import ParsedIKEResponse, record_vendor_id_length
 from qureddy.scanners.ike.types import IKEMode, IKEParseStatus
 
 __all__ = ["LocalProbeError", "NativeProbe", "available_methods", "parse_response", "probe"]
@@ -206,7 +206,7 @@ class _Selection:
     groups: tuple[tuple[int, str], ...] = ()
     additional: dict[int, int] | None = None
     notifies: tuple[int, ...] = ()
-    vendor_ids: tuple[str, ...] = ()
+    vendor_id_lengths: tuple[int, ...] = ()
 
 
 def _walk_payloads(data: bytes, first_payload: int) -> _Selection:
@@ -222,7 +222,7 @@ def _walk_payloads(data: bytes, first_payload: int) -> _Selection:
     groups: list[tuple[int, str]] = []
     found: dict[int, int] = {}
     notifies: list[int] = []
-    vendor_ids: list[str] = []
+    vendor_id_lengths: list[int] = []
     offset, current = _HEADER_LEN, first_payload
     while current and offset + _PAYLOAD_HEADER_LEN <= len(data):
         nxt_p, _, plen = struct.unpack("!BBH", data[offset : offset + 4])
@@ -231,7 +231,7 @@ def _walk_payloads(data: bytes, first_payload: int) -> _Selection:
         if current == _P_NOTIFY:
             _collect_notify(data, offset, notifies)
         if current == _P_VENDOR_ID:
-            vendor_ids.append(data[offset + _PAYLOAD_HEADER_LEN : offset + plen].hex())
+            record_vendor_id_length(vendor_id_lengths, plen - _PAYLOAD_HEADER_LEN)
         if current == _P_SA and offset + _PROPOSAL_HEADER_LEN <= len(data):
             _walk_transforms(data, offset, encr, prf, integ, groups, found)
         offset += plen
@@ -243,7 +243,7 @@ def _walk_payloads(data: bytes, first_payload: int) -> _Selection:
         tuple(groups),
         found,
         tuple(notifies),
-        bounded_vendor_ids(vendor_ids),
+        tuple(vendor_id_lengths),
     )
 
 
@@ -281,7 +281,7 @@ def parse_response(
 def _selection_response(
     selection: _Selection, additional: int | None, *, established: bool
 ) -> ParsedIKEResponse:
-    """Report the selection. A reply refused as bound evidence names no Vendor ID publication."""
+    """Keep Vendor ID lengths only for a reply bound to this exchange."""
     return ParsedIKEResponse(
         mode=IKEMode.IKEV2,
         status=IKEParseStatus.RESPONDED if established else IKEParseStatus.UNBOUND,
@@ -290,7 +290,7 @@ def _selection_response(
         prf=selection.prf,
         integrity=selection.integrity,
         transforms_offered=len(_BASE_TRANSFORMS) + 1 + (additional is not None),
-        vendor_ids=selection.vendor_ids if established else (),
+        vendor_id_lengths=selection.vendor_id_lengths if established else (),
     )
 
 

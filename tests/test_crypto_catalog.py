@@ -36,7 +36,6 @@ from qureddy.core.crypto_catalog import (
 )
 from qureddy.core.crypto_catalog.builtin import builtin_catalog
 from qureddy.core.crypto_catalog.guidance import NistPhase
-from qureddy.core.crypto_catalog.models import VendorId
 from qureddy.core.dns_tlsa import TLSAAssociation
 
 _DIGEST = "0" * 64
@@ -540,61 +539,3 @@ def test_nist_guidance_keeps_key_exchange_and_signature_uses_separate() -> None:
     (rule,) = catalog.guidance_for(ecdh, "ke-initiate")
     assert rule.parameters is not None
     assert "P-256" in rule.parameters.curve
-
-
-def _vendor_id(identifier: str, value: str) -> VendorId:
-    return VendorId(
-        id=identifier,
-        value=value,
-        vendor="Fixture",
-        capability="Fixture capability",
-        sent_by="either",
-        source_refs=(_source_ref(),),
-    )
-
-
-@pytest.mark.parametrize(
-    ("rows", "code"),
-    [
-        ((("a.one", "aabbccdd"), ("a.one", "11223344")), "duplicate_vendor_id"),
-        ((("a.one", "aabbccdd"), ("a.two", "aabbccdd")), "ambiguous_vendor_id_value"),
-        ((("a.long", "aabbccddee"), ("a.short", "aabbccdd")), "ambiguous_vendor_id_value"),
-        (
-            (("a.long", "aabbccddee"), ("a.mid", "aabbccddaa"), ("a.short", "aabbccdd")),
-            "ambiguous_vendor_id_value",
-        ),
-    ],
-)
-def test_a_definition_rejects_vendor_ids_that_could_name_one_body_twice(
-    rows: tuple[tuple[str, str], ...], code: str
-) -> None:
-    fields = dict(_definition())
-    fields["ike_vendor_ids"] = tuple(_vendor_id(*row) for row in rows)
-
-    with pytest.raises(ValidationError, match=code):
-        CatalogDefinition(**fields)
-
-
-def test_a_prefix_free_vendor_id_set_resolves_each_body_to_one_entry() -> None:
-    fields = dict(_definition())
-    fields["ike_vendor_ids"] = (_vendor_id("a.one", "aabbccdd"), _vendor_id("a.two", "aabbccee"))
-
-    snapshot = compile_catalog(CatalogDefinition(**fields))
-
-    assert [snapshot.resolve_vendor_id(body).id for body in ("AABBCCDD0100", "aabbccee")] == [
-        "a.one",
-        "a.two",
-    ]
-    assert snapshot.resolve_vendor_id("aabbcc") is None
-
-
-def test_the_packaged_vendor_id_set_is_prefix_free() -> None:
-    """CatalogDefinition validated the packaged rows when the catalog loaded."""
-    assert builtin_catalog().resolve_vendor_id("1d6e178f6c2c0be284985465450fe9d4") is not None
-
-
-def test_a_definition_without_vendor_ids_keeps_its_earlier_canonical_digest() -> None:
-    """Digest of this fixture on main at b97e1e46, before ike_vendor_ids existed."""
-    receipt = compile_catalog(_definition()).receipt
-
-    assert receipt.sha256 == ("5641a65177a789b7be53ae90bcfed9b8d71a8c8ee7751667197457eb845f4341")

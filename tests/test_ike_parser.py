@@ -141,22 +141,23 @@ def test_conflicting_or_repeated_reply_cannot_prove_protocol_support(
     assert not reply.dh_groups
 
 
-def test_vendor_ids_are_kept_as_the_responder_sent_them() -> None:
-    """RFC 7296 section 3.12: each payload body names software or a capability."""
+def test_vendor_id_lengths_keep_wire_order_and_repeated_bodies() -> None:
+    """Repeated bodies count toward the payload bound even when the value is identical."""
     response = parse_ike_scan_output(
         IKEMode.IKEV1_MAIN,
         text=(
             "lab\tMain Mode Handshake returned\n"
             "\tHDR=(CKY-R=0123456789abcdef)\n"
             "\tSA=(Enc=3DES Hash=SHA1 Group=2:modp1024 Auth=PSK)\n"
-            "\tVID=09002689dfd6b712 (XAUTH)\n"
-            "\tVID=AFCAD71368A1F1C96B8696FC77570100 (Dead Peer Detection v1.0)\n"
-            "\tVID=09002689dfd6b712 (XAUTH)\n"
+            "\tVID=1234567890abcdef (label A)\n"
+            "\tVID=AAAABBBBCCCCDDDDEEEEFFFF11112222 (label B)\n"
+            "\tVID=1234567890abcdef (label A)\n"
         ),
     )
 
     assert response.status is IKEParseStatus.RESPONDED
-    assert response.vendor_ids == ("09002689dfd6b712", "afcad71368a1f1c96b8696fc77570100")
+    assert response.vendor_id_lengths == (8, 16, 8)
+    assert "1234567890abcdef" not in repr(response)
 
 
 def test_a_reply_without_vendor_ids_reports_none() -> None:
@@ -165,31 +166,7 @@ def test_a_reply_without_vendor_ids_reports_none() -> None:
         text="lab\tMain Mode Handshake returned\n\tSA=(Enc=3DES Hash=SHA1 Group=2:modp1024)",
     )
 
-    assert response.vendor_ids == ()
-
-
-def test_the_catalog_names_a_vendor_id_by_prefix() -> None:
-    """RFC 3706 appends two version octets to the value the catalog publishes."""
-    from qureddy.core.crypto_catalog.builtin import builtin_catalog  # noqa: PLC0415
-
-    catalog = builtin_catalog()
-    named = catalog.resolve_vendor_id("AFCAD71368A1F1C96B8696FC77570100")
-
-    assert named is not None
-    assert (named.id, named.source_refs[0].source_id) == ("ietf.dpd", "rfc3706")
-    assert catalog.resolve_vendor_id("09002689dfd6b712") is None
-
-
-# Vendor ID values under test. The first is published for FortiGate by two
-# pinned sources, so the catalog names it. The second is the sample body in
-# tests/test_ike_native.py: both pinned sources omit it, so its origin is
-# unattributed here and a scan reports it as raw hex.
-_FORTIGATE_PUBLISHED = "1d6e178f6c2c0be284985465450fe9d4"
-_UNATTRIBUTED_SAMPLE = "8299031757a36082c6a621de00000000"
-_VENDOR_ID_CASES = (
-    (_FORTIGATE_PUBLISHED, "fortinet.fortigate"),
-    (_UNATTRIBUTED_SAMPLE, None),
-)
+    assert response.vendor_id_lengths == ()
 
 
 def _main_mode_reply(*vendor_ids: str) -> str:
@@ -201,41 +178,14 @@ def _main_mode_reply(*vendor_ids: str) -> str:
     )
 
 
-@pytest.mark.parametrize(("value", "catalog_id"), _VENDOR_ID_CASES)
-def test_each_listed_vendor_id_is_kept_and_named_only_when_sourced(
-    value: str, catalog_id: str | None
-) -> None:
-    """Every listed value survives parsing; the catalog names the sourced ones."""
-    from qureddy.core.crypto_catalog.builtin import builtin_catalog  # noqa: PLC0415
+def test_vendor_body_substitution_is_unobservable() -> None:
+    """Equal lengths must produce exactly the same response, including hidden fields."""
+    first = _main_mode_reply("AA" * 16, "BB" * 16)
+    second = _main_mode_reply("CC" * 16, "CC" * 16)
+    response = parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=first)
 
-    response = parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=_main_mode_reply(value.upper()))
-    named = builtin_catalog().resolve_vendor_id(value.upper())
-
-    assert response.vendor_ids == (value,)
-    assert (named.id if named else None) == catalog_id
-
-
-def test_the_fortigate_entry_cites_two_pinned_sources() -> None:
-    """ike-scan 1.9.5 and strongSwan publish the same sixteen octets."""
-    from qureddy.core.crypto_catalog.builtin import builtin_catalog  # noqa: PLC0415
-
-    named = builtin_catalog().resolve_vendor_id(_FORTIGATE_PUBLISHED)
-
-    assert named is not None
-    assert named.published_for == "Fortinet: FortiGate IKE implementation"
-    assert [ref.source_id for ref in named.source_refs] == [
-        "ike-scan-vendor-ids",
-        "strongswan-isakmp-vendor",
-    ]
-
-
-def test_one_reply_carrying_both_values_reports_both_in_order() -> None:
-    response = parse_ike_scan_output(
-        IKEMode.IKEV1_MAIN,
-        text=_main_mode_reply(_UNATTRIBUTED_SAMPLE, _FORTIGATE_PUBLISHED),
-    )
-
-    assert response.vendor_ids == (_UNATTRIBUTED_SAMPLE, _FORTIGATE_PUBLISHED)
+    assert response.vendor_id_lengths == (16, 16)
+    assert response == parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=second)
 
 
 def test_vendor_ids_stay_inside_the_result_model_bounds() -> None:
@@ -244,17 +194,59 @@ def test_vendor_ids_stay_inside_the_result_model_bounds() -> None:
         MAX_IKE_VENDOR_ID_OCTETS,
         MAX_IKE_VENDOR_IDS,
     )
-    from qureddy.scanners.ike.parser import bounded_vendor_ids  # noqa: PLC0415
 
     longest = "ab" * MAX_IKE_VENDOR_ID_OCTETS
-    flood = [f"{number:08x}" for number in range(MAX_IKE_VENDOR_IDS + 5)]
+    flood = ["ff"] * (MAX_IKE_VENDOR_IDS + 5)
+    text = _main_mode_reply("", longest, longest + "ab", "AB12", "ab12", *flood)
+    response = parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=text)
 
-    assert bounded_vendor_ids(["", longest, longest + "ab", "AB12", "ab12"]) == (longest, "ab12")
-    assert bounded_vendor_ids(flood) == tuple(flood[:MAX_IKE_VENDOR_IDS])
+    assert response.vendor_id_lengths == (MAX_IKE_VENDOR_ID_OCTETS, 2, 2) + (1,) * (
+        MAX_IKE_VENDOR_IDS - 3
+    )
 
 
-def test_a_vendor_id_with_a_half_octet_is_left_out() -> None:
-    """``VID=`` followed by an odd number of hex digits is not a whole payload body."""
-    response = parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=_main_mode_reply("abc"))
+@pytest.mark.parametrize("value", ["abc", "ab-z", "ab00!", "a" * 513, "abzz"])
+def test_incomplete_vendor_id_body_is_left_out(value: str) -> None:
+    """A valid prefix of a malformed field cannot establish a payload length."""
+    response = parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=_main_mode_reply(value))
 
-    assert response.vendor_ids == ()
+    assert response.vendor_id_lengths == ()
+
+
+def test_unbound_reply_discards_vendor_id_lengths() -> None:
+    text = _main_mode_reply("aabb").replace("0123456789abcdef", "0000000000000000")
+    response = parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=text)
+    assert response.status is IKEParseStatus.UNBOUND
+    assert response.vendor_id_lengths == ()
+
+
+def test_vendor_annotation_cannot_create_or_change_protocol_evidence() -> None:
+    """Only the non-vendor portion of a reply can supply evidence of negotiation."""
+    silent = parse_ike_scan_output(IKEMode.IKEV2, text="VID=0102 (Handshake returned)")
+    assert silent.status is IKEParseStatus.NO_RESPONSE
+    assert silent.vendor_id_lengths == ()
+    response = parse_ike_scan_output(
+        IKEMode.IKEV2, text="IKEv2 SA_INIT Handshake returned\nVID=0102 (Encr=AES)"
+    )
+    assert response.status is IKEParseStatus.RESPONDED
+    assert response.vendor_id_lengths == (2,)
+    assert response.encryption == ()
+    assert response.responder_notify is None
+
+
+@pytest.mark.parametrize(
+    "conflict",
+    [
+        "flags=0x08",
+        "SPIr=0000000000000000",
+        "CKY-R=0000000000000000",
+        "Handshake returned",
+        "Notify=CONFLICT",
+    ],
+)
+def test_vendor_redaction_cannot_upgrade_an_unbound_reply(conflict: str) -> None:
+    """A malformed line may contain a disqualifying marker after the vendor field."""
+    text = f"IKEv2 SA_INIT Handshake returned VID=0102 {conflict}"
+    response = parse_ike_scan_output(IKEMode.IKEV2, text=text)
+    assert response.status is IKEParseStatus.UNBOUND
+    assert response.vendor_id_lengths == ()

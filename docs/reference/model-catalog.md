@@ -123,7 +123,7 @@ base class to find all three record types.
 | [`Capability`](../../src/qureddy/core/contracts.py) (enum) | — | — |
 | [`CapabilityFormat`](../../src/qureddy/cli/capabilities.py) (enum) | — | — |
 | [`CatalogCompileError`](../../src/qureddy/core/crypto_catalog/compiler.py) | — | — |
-| [`CatalogDefinition`](../../src/qureddy/core/crypto_catalog/models.py) | `AlgorithmSpec[]`, `NistPublication`, `NistRecord`, `ProtocolEntry[]`, `SourceRecord[]`, `VendorId[]` | — |
+| [`CatalogDefinition`](../../src/qureddy/core/crypto_catalog/models.py) | `AlgorithmSpec[]`, `NistPublication`, `NistRecord`, `ProtocolEntry[]`, `SourceRecord[]` | — |
 | [`CatalogModel`](../../src/qureddy/core/crypto_catalog/models.py) | — | — |
 | [`CatalogReceipt`](../../src/qureddy/core/crypto_catalog/models.py) | — | `DigestScope` |
 | [`CbomError`](../../src/qureddy/core/errors.py) | — | — |
@@ -148,7 +148,7 @@ base class to find all three record types.
 | [`Confidence`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
 | [`CoverageReceipt`](../../src/qureddy/core/coverage.py) | — | `CoverageState`, `FailureCategory` |
 | [`CoverageState`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
-| [`CryptoCatalogSnapshot`](../../src/qureddy/core/crypto_catalog/snapshot.py) | `AlgorithmSpec[]`, `CatalogReceipt`, `NistPublication[]`, `NistRecord[]`, `ProtocolEntry[]`, `VendorId[]` | `ComponentRole[]` |
+| [`CryptoCatalogSnapshot`](../../src/qureddy/core/crypto_catalog/snapshot.py) | `AlgorithmSpec[]`, `CatalogReceipt`, `NistPublication[]`, `NistRecord[]`, `ProtocolEntry[]` | `ComponentRole[]` |
 | [`CryptoClassificationStatus`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
 | [`CryptoMetadata`](../../src/qureddy/core/crypto_metadata.py) | — | `CryptoClassificationStatus` |
 | [`CryptoPrimitive`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
@@ -314,7 +314,6 @@ base class to find all three record types.
 | [`ToolPolicy`](../../src/qureddy/core/contracts.py) (enum) | — | — |
 | [`UsageDecision`](../../src/qureddy/core/crypto_catalog/evaluation.py) | `NistPhase`, `NistStatus[]` | — |
 | [`ValidatorRecord`](../../src/qureddy/core/dns.py) | — | — |
-| [`VendorId`](../../src/qureddy/core/crypto_catalog/models.py) | `SourceRef[]` | — |
 | [`WalletScanner`](../../src/qureddy/scanners/wallet/scanner.py) | — | — |
 | [`_AlgorithmFields`](../../src/qureddy/scanners/tls/_evidence.py) | — | — |
 | [`_BoundedCapture`](../../src/qureddy/scanners/common/process.py) | — | — |

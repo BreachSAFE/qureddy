@@ -555,6 +555,7 @@ fields, see [metadata](#3-metadata).
 | `qureddy:scan.coverage` | per collector receipt | Collector, runtime, scope, state and reason. Attempted TLS legacy sweeps include `duration_ms` outside deterministic mode. |
 | `qureddy:ike.<version>.udp.installed-<index>.*` | [Installed IPsec sessions](../scans/ike.md#21-read-an-installed-session) | Each matching ESP Child SA has a separate evidence reference, selected IKE and ESP policies and available packet counters. |
 | `qureddy:ike.<mode>.<transport>.<attempt>.*` | IKE scans | Each attempt retains its report evidence ID, outcome, transport, probe state, attempt number, return code and probe identity. A notification adds its name, evidence reference and numeric code when available. Reproducible output omits duration. |
+| `qureddy:ike.<mode>.<transport>.<attempt>.vendor_id.*` | IKE responses with [retained lengths](../architecture/data-model.md#proposed-decision-for-ike-vendor-id-retention) | `count` gives the retained payload count. `<index>.length_octets` gives each body length, numbered from 1 in reply order. |
 | `qureddy:scan.protocol_identifiers` | when recorded | Namespaced identifiers from assets, evidence and findings, values use `namespace:value` and are joined with `\|` |
 | `qureddy:scan.id` | per-run | unique scan id |
 | `qureddy:scan.total_attempts` | per-run | probe attempts including transient retries and one attempt per legacy protocol sweep per runtime |

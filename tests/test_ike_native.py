@@ -324,9 +324,9 @@ def test_environment_switch_disables_the_native_pass(monkeypatch: pytest.MonkeyP
     assert isinstance(configured_native(), NativeIkeAdapter)
 
 
-def test_parse_keeps_each_vendor_id_payload_body() -> None:
+def test_parse_counts_vendor_id_octets_without_the_header_or_body() -> None:
     """Payload type 43, RFC 7296 section 3.12, follows the SA in the chain."""
-    vendor = bytes.fromhex("8299031757a36082c6a621de00000000")
+    vendor = b"another-opaque-id"
     sa = bytearray(_selection())
     sa[0] = 43
     body = bytes(sa) + struct.pack("!BBH", 0, 0, 4 + len(vendor)) + vendor
@@ -334,18 +334,19 @@ def test_parse_keeps_each_vendor_id_payload_body() -> None:
     probe = native.parse_response(_header(33, body), 19, None, sent_spi=_INITIATOR)
 
     assert probe.response.status is IKEParseStatus.RESPONDED
-    assert probe.response.vendor_ids == (vendor.hex(),)
+    assert probe.response.vendor_id_lengths == (len(vendor),)
+    assert vendor.hex() not in repr(probe)
 
 
 def test_parse_reports_no_vendor_id_when_the_responder_sends_none() -> None:
     probe = native.parse_response(_header(33, _selection()), 19, None, sent_spi=_INITIATOR)
 
-    assert probe.response.vendor_ids == ()
+    assert probe.response.vendor_id_lengths == ()
 
 
-def test_parse_reports_a_repeated_vendor_id_once() -> None:
-    """Both acquisition paths normalise through bounded_vendor_ids."""
-    vendor = bytes.fromhex("1d6e178f6c2c0be284985465450fe9d4")
+def test_parse_counts_repeated_vendor_id_payloads() -> None:
+    """Counting payloads does not require comparing or storing their bodies."""
+    vendor = b"opaque-sample-id"
     payload = struct.pack("!BBH", 43, 0, 4 + len(vendor)) + vendor
     last = struct.pack("!BBH", 0, 0, 4 + len(vendor)) + vendor
     sa = bytearray(_selection())
@@ -355,12 +356,12 @@ def test_parse_reports_a_repeated_vendor_id_once() -> None:
         _header(33, bytes(sa) + payload + last), 19, None, sent_spi=_INITIATOR
     )
 
-    assert probe.response.vendor_ids == (vendor.hex(),)
+    assert probe.response.vendor_id_lengths == (len(vendor), len(vendor))
 
 
 def test_an_unbound_reply_carries_no_vendor_ids() -> None:
-    """A reply the scanner refuses as bound evidence names no publication either."""
-    vendor = bytes.fromhex("1d6e178f6c2c0be284985465450fe9d4")
+    """An unbound reply cannot supply Vendor ID metadata."""
+    vendor = b"opaque-sample-id"
     sa = bytearray(_selection())
     sa[0] = 43
     body = bytes(sa) + struct.pack("!BBH", 0, 0, 4 + len(vendor)) + vendor
@@ -370,4 +371,24 @@ def test_an_unbound_reply_carries_no_vendor_ids() -> None:
     )
 
     assert probe.response.status is IKEParseStatus.UNBOUND
-    assert probe.response.vendor_ids == ()
+    assert probe.response.vendor_id_lengths == ()
+
+
+def test_vendor_id_lengths_agree_across_parsers_at_both_limits() -> None:
+    """Only complete bodies in the accepted range consume a slot."""
+    from qureddy.scanners.ike.parser import parse_ike_scan_output  # noqa: PLC0415
+    from qureddy.scanners.ike.types import IKEMode  # noqa: PLC0415
+
+    lengths = (0, 257, 256, 1, 1, *range(2, 39))
+    text = "IKEv2 SA_INIT Handshake returned\n" + "".join(f"VID={'ab' * n}\n" for n in lengths)
+    parsed = parse_ike_scan_output(IKEMode.IKEV2, text=text)
+    sa = bytearray(_selection())
+    sa[0] = 43
+    for index, length in enumerate(lengths, start=1):
+        sa.extend(struct.pack("!BBH", 0 if index == len(lengths) else 43, 0, length + 4))
+        sa.extend(b"\xab" * length)
+    probe = native.parse_response(_header(33, bytes(sa)), 19, None, sent_spi=_INITIATOR)
+
+    assert (
+        parsed.vendor_id_lengths == probe.response.vendor_id_lengths == (256, 1, 1, *range(2, 31))
+    )

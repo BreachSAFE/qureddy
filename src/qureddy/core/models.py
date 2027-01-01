@@ -28,7 +28,7 @@ from qureddy.core.email_score import EmailScore, finding_score
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401
 from qureddy.core.evaluation import PostureAxes as PostureAxes  # noqa: PLC0414
 from qureddy.core.evaluation import ScanInterpretation as ScanInterpretation  # noqa: PLC0414, TC001
-from qureddy.core.ike_vendor_id import MAX_IKE_VENDOR_IDS, IkeVendorIdHex
+from qureddy.core.ike_vendor_id import MAX_IKE_VENDOR_IDS, IkeVendorIdLength
 from qureddy.core.nist_levels import NistLevels  # noqa: TC001
 from qureddy.core.probe_models import ExternalToolDependency as ExternalToolDependency  # noqa: PLC0414
 from qureddy.core.probe_models import OpenSSLDependency as OpenSSLDependency  # noqa: PLC0414
@@ -185,7 +185,7 @@ class Evidence(BaseModel):
     ike_installed: IkeInstalledSession | None = _optional_metadata_field()
     ike_notify_code: int | None = _optional_metadata_field(ge=0, le=65535)
     ike_group_id: int | None = _optional_metadata_field(ge=0, le=65535)
-    ike_vendor_ids: tuple[IkeVendorIdHex, ...] = Field(
+    ike_vendor_id_lengths: tuple[IkeVendorIdLength, ...] = Field(
         default_factory=tuple, max_length=MAX_IKE_VENDOR_IDS, exclude_if=operator.not_
     )
     probe_result: ProbeResult | None = None
@@ -202,12 +202,14 @@ class Evidence(BaseModel):
     )
 
     @model_validator(mode="after")
-    def _validate_certificate(self) -> Evidence:
+    def _validate_observation(self) -> Evidence:
+        if self.ike_vendor_id_lengths and (
+            self.protocol != "ike" or self.evidence_type != "ike.mode.responded"
+        ):
+            raise ValueError("Vendor ID lengths require an IKE mode response")
         self._validate_tls_identity()
-        public = self.certificate
-        if public is None:
-            return self
-        self._validate_signature(public)
+        if self.certificate is not None:
+            self._validate_signature(self.certificate)
         return self
 
     def _validate_tls_identity(self) -> None:

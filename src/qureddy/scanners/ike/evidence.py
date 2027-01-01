@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from qureddy.core.algorithm_profile import classify_key_exchange, modp_group_bits
 from qureddy.core.ciphers import transport_nist_level
-from qureddy.core.crypto_catalog.builtin import builtin_catalog
 from qureddy.core.ids import new_id
 from qureddy.core.models import (
     Confidence,
@@ -136,38 +135,9 @@ def _mode_evidence(
         return_code=probe.return_code,
         duration_ms=probe.duration_ms,
         probe_identity=probe.probe_identity,
-        ike_vendor_ids=response.vendor_ids,
-        notes=(*probe.context_notes, *_vendor_notes(response.vendor_ids)),
+        ike_vendor_id_lengths=response.vendor_id_lengths,
+        notes=probe.context_notes,
     )
-
-
-#: Vendor ID payloads describe the reply as a whole, so they belong to the mode record.
-_VENDOR_NOTE = "vendor_id="
-
-
-def _context_only(notes: tuple[str, ...]) -> tuple[str, ...]:
-    """Give a transform row the probe context and leave the Vendor ID notes on the mode record.
-
-    A transform row's identity hash covers its notes. Copying Vendor ID notes
-    onto it would change the identity of every negotiated algorithm whenever the
-    peer changes a Vendor ID, with the cryptography unchanged.
-    """
-    return tuple(note for note in notes if not note.startswith(_VENDOR_NOTE))
-
-
-def _vendor_notes(values: tuple[str, ...]) -> tuple[str, ...]:
-    """Report each Vendor ID payload and what the catalog's sources publish it for.
-
-    RFC 7296 section 3.12. The peer chooses these bytes, so the note says what
-    the value is published for and leaves the peer's product unstated.
-    """
-    catalog = builtin_catalog()
-    notes = []
-    for value in values:
-        named = catalog.resolve_vendor_id(value)
-        label = f" (published for {named.published_for})" if named else ""
-        notes.append(f"{_VENDOR_NOTE}{value}{label}")
-    return tuple(notes)
 
 
 def _reported_transforms(
@@ -235,7 +205,7 @@ def algorithm_evidence(
             return_code=mode.return_code,
             duration_ms=mode.duration_ms,
             probe_identity=mode.probe_identity,
-            notes=(_selection_note(mode), *_context_only(mode.notes)),
+            notes=(_selection_note(mode), *mode.notes),
         )
         for evidence_type, group_id, name in transforms
     ]
