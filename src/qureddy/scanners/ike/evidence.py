@@ -135,7 +135,8 @@ def _mode_evidence(
         return_code=probe.return_code,
         duration_ms=probe.duration_ms,
         probe_identity=probe.probe_identity,
-        notes=probe.context_notes,
+        # RFC 7296 section 3.12. The body names software or a capability.
+        notes=(*probe.context_notes, *(f"vendor_id={value}" for value in response.vendor_ids)),
     )
 
 

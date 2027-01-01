@@ -139,3 +139,30 @@ def test_conflicting_or_repeated_reply_cannot_prove_protocol_support(
     assert reply.status is IKEParseStatus.UNBOUND
     assert not reply.encryption
     assert not reply.dh_groups
+
+
+def test_vendor_ids_are_kept_as_the_responder_sent_them() -> None:
+    """RFC 7296 section 3.12: each payload body names software or a capability."""
+    response = parse_ike_scan_output(
+        IKEMode.IKEV1_MAIN,
+        text=(
+            "lab\tMain Mode Handshake returned\n"
+            "\tHDR=(CKY-R=0123456789abcdef)\n"
+            "\tSA=(Enc=3DES Hash=SHA1 Group=2:modp1024 Auth=PSK)\n"
+            "\tVID=09002689dfd6b712 (XAUTH)\n"
+            "\tVID=AFCAD71368A1F1C96B8696FC77570100 (Dead Peer Detection v1.0)\n"
+            "\tVID=09002689dfd6b712 (XAUTH)\n"
+        ),
+    )
+
+    assert response.status is IKEParseStatus.RESPONDED
+    assert response.vendor_ids == ("09002689dfd6b712", "afcad71368a1f1c96b8696fc77570100")
+
+
+def test_a_reply_without_vendor_ids_reports_none() -> None:
+    response = parse_ike_scan_output(
+        IKEMode.IKEV1_MAIN,
+        text="lab\tMain Mode Handshake returned\n\tSA=(Enc=3DES Hash=SHA1 Group=2:modp1024)",
+    )
+
+    assert response.vendor_ids == ()

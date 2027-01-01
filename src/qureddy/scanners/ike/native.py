@@ -29,6 +29,7 @@ from qureddy.scanners.ike._packet import (
     _NOTIFY_NO_PROPOSAL,
     _P_NOTIFY,
     _P_SA,
+    _P_VENDOR_ID,
     _PAYLOAD_HEADER_LEN,
     _PORT_NAT_T,
     _PROPOSAL_HEADER_LEN,
@@ -205,6 +206,7 @@ class _Selection:
     groups: tuple[tuple[int, str], ...] = ()
     additional: dict[int, int] | None = None
     notifies: tuple[int, ...] = ()
+    vendor_ids: tuple[str, ...] = ()
 
 
 def _walk_payloads(data: bytes, first_payload: int) -> _Selection:
@@ -220,6 +222,7 @@ def _walk_payloads(data: bytes, first_payload: int) -> _Selection:
     groups: list[tuple[int, str]] = []
     found: dict[int, int] = {}
     notifies: list[int] = []
+    vendor_ids: list[str] = []
     offset, current = _HEADER_LEN, first_payload
     while current and offset + _PAYLOAD_HEADER_LEN <= len(data):
         nxt_p, _, plen = struct.unpack("!BBH", data[offset : offset + 4])
@@ -227,11 +230,21 @@ def _walk_payloads(data: bytes, first_payload: int) -> _Selection:
             break
         if current == _P_NOTIFY:
             _collect_notify(data, offset, notifies)
+        if current == _P_VENDOR_ID:
+            vendor_ids.append(data[offset + _PAYLOAD_HEADER_LEN : offset + plen].hex())
         if current == _P_SA and offset + _PROPOSAL_HEADER_LEN <= len(data):
             _walk_transforms(data, offset, encr, prf, integ, groups, found)
         offset += plen
         current = nxt_p
-    return _Selection(tuple(encr), tuple(prf), tuple(integ), tuple(groups), found, tuple(notifies))
+    return _Selection(
+        tuple(encr),
+        tuple(prf),
+        tuple(integ),
+        tuple(groups),
+        found,
+        tuple(notifies),
+        tuple(vendor_ids),
+    )
 
 
 def parse_response(
@@ -269,6 +282,7 @@ def parse_response(
             prf=selection.prf,
             integrity=selection.integrity,
             transforms_offered=len(_BASE_TRANSFORMS) + 1 + (additional is not None),
+            vendor_ids=selection.vendor_ids,
         ),
     )
 

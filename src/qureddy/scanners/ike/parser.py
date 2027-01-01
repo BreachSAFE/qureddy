@@ -28,6 +28,7 @@ class ParsedIKEResponse:
     notify_code: int | None = None
     main_sa: str | None = None
     selected_ikev2_group: int | None = None
+    vendor_ids: tuple[str, ...] = ()
 
     @property
     def protocol_version(self) -> str:
@@ -47,6 +48,8 @@ _PRF = re.compile(r"(?:Prf|Hash)=([A-Za-z0-9_.+\-]+)")
 _INTEGRITY = re.compile(r"Integ=([A-Za-z0-9_.+\-]+)")
 _TRANSFORM_COUNT = re.compile(r"\((\d+) transforms?\)", re.IGNORECASE)
 _MAX_NOTIFY_CODE = 65535
+#: ``ike-scan`` prints each Vendor ID payload body as ``VID=<hex>``.
+_VENDOR_ID = re.compile(r"\bVID=([0-9a-fA-F]{8,512})\b")
 _ZERO_RESPONDER_COOKIE = re.compile(r"\bCKY-R\s*=\s*0{16}\b", re.IGNORECASE)
 _ZERO_RESPONDER_SPI = re.compile(r"\bSPIr\s*=\s*0{16}\b", re.IGNORECASE)
 _IKEV2_FLAGS = re.compile(r"\bflags\s*=\s*0x([0-9a-f]{2})\b", re.IGNORECASE)
@@ -166,4 +169,5 @@ def parse_ike_scan_output(
         transforms_offered=int(count.group(1)) if count is not None else None,
         identity_exposed=_identity_exposed(mode, text),
         main_sa=selection,
+        vendor_ids=tuple(dict.fromkeys(value.lower() for value in _VENDOR_ID.findall(text))),
     )

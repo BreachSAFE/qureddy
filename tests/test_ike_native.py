@@ -322,3 +322,22 @@ def test_environment_switch_disables_the_native_pass(monkeypatch: pytest.MonkeyP
     assert configured_native() is None
     monkeypatch.setenv("QUREDDY_NATIVE_IKE", "1")
     assert isinstance(configured_native(), NativeIkeAdapter)
+
+
+def test_parse_keeps_each_vendor_id_payload_body() -> None:
+    """Payload type 43, RFC 7296 section 3.12, follows the SA in the chain."""
+    vendor = bytes.fromhex("8299031757a36082c6a621de00000000")
+    sa = bytearray(_selection())
+    sa[0] = 43
+    body = bytes(sa) + struct.pack("!BBH", 0, 0, 4 + len(vendor)) + vendor
+
+    probe = native.parse_response(_header(33, body), 19, None, sent_spi=_INITIATOR)
+
+    assert probe.response.status is IKEParseStatus.RESPONDED
+    assert probe.response.vendor_ids == (vendor.hex(),)
+
+
+def test_parse_reports_no_vendor_id_when_the_responder_sends_none() -> None:
+    probe = native.parse_response(_header(33, _selection()), 19, None, sent_spi=_INITIATOR)
+
+    assert probe.response.vendor_ids == ()
