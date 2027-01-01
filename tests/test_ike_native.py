@@ -341,3 +341,33 @@ def test_parse_reports_no_vendor_id_when_the_responder_sends_none() -> None:
     probe = native.parse_response(_header(33, _selection()), 19, None, sent_spi=_INITIATOR)
 
     assert probe.response.vendor_ids == ()
+
+
+def test_parse_reports_a_repeated_vendor_id_once() -> None:
+    """Both acquisition paths normalise through bounded_vendor_ids."""
+    vendor = bytes.fromhex("1d6e178f6c2c0be284985465450fe9d4")
+    payload = struct.pack("!BBH", 43, 0, 4 + len(vendor)) + vendor
+    last = struct.pack("!BBH", 0, 0, 4 + len(vendor)) + vendor
+    sa = bytearray(_selection())
+    sa[0] = 43
+
+    probe = native.parse_response(
+        _header(33, bytes(sa) + payload + last), 19, None, sent_spi=_INITIATOR
+    )
+
+    assert probe.response.vendor_ids == (vendor.hex(),)
+
+
+def test_an_unbound_reply_carries_no_vendor_ids() -> None:
+    """A reply the scanner refuses as bound evidence names no publication either."""
+    vendor = bytes.fromhex("1d6e178f6c2c0be284985465450fe9d4")
+    sa = bytearray(_selection())
+    sa[0] = 43
+    body = bytes(sa) + struct.pack("!BBH", 0, 0, 4 + len(vendor)) + vendor
+
+    probe = native.parse_response(
+        _header(33, body, responder=bytes(8)), 19, None, sent_spi=_INITIATOR
+    )
+
+    assert probe.response.status is IKEParseStatus.UNBOUND
+    assert probe.response.vendor_ids == ()

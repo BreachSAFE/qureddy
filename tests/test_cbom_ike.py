@@ -253,3 +253,66 @@ def test_external_tool_provenance_preserves_path_only_when_nondeterministic(
     assert properties["qureddy:collector.path"] == "ike-scan"
     deterministic = tool_dependency_properties(dependency, reproducible=True)
     assert [item.name for item in deterministic] == ["qureddy:collector.role"]
+
+
+def test_vendor_id_properties_state_what_the_value_is_published_for(result: ScanResult) -> None:
+    """The peer chooses the bytes, so the CBOM cites the publication and every source."""
+    from qureddy.output.cbom_ike_metadata import _vendor_id_values  # noqa: PLC0415
+
+    row = result.evidence[0].model_copy(
+        update={"ike_vendor_ids": ("1d6e178f6c2c0be284985465450fe9d4", "00112233")}
+    )
+
+    assert list(_vendor_id_values(row)) == [
+        ("vendor_id.1", "1d6e178f6c2c0be284985465450fe9d4"),
+        ("vendor_id.1.published_for", "Fortinet: FortiGate IKE implementation"),
+        ("vendor_id.1.source.1", "ike-scan-vendor-ids"),
+        ("vendor_id.1.source.2", "strongswan-isakmp-vendor"),
+        ("vendor_id.2", "00112233"),
+    ]
+
+
+def test_vendor_id_notes_report_publication_and_leave_the_product_unstated() -> None:
+    from qureddy.scanners.ike.evidence import _vendor_notes  # noqa: PLC0415
+
+    assert _vendor_notes(("1d6e178f6c2c0be284985465450fe9d4", "00112233")) == (
+        "vendor_id=1d6e178f6c2c0be284985465450fe9d4"
+        " (published for Fortinet: FortiGate IKE implementation)",
+        "vendor_id=00112233",
+    )
+
+
+@pytest.mark.parametrize("bad", [("ABCD",), ("abc",), ("",), ("zz",), ("ab" * 257,), ("ab",) * 33])
+def test_evidence_rejects_vendor_ids_outside_the_bounds(
+    result: ScanResult, bad: tuple[str, ...]
+) -> None:
+    from pydantic import ValidationError  # noqa: PLC0415
+
+    from qureddy.core.models import Evidence  # noqa: PLC0415
+
+    fields = result.evidence[0].model_dump()
+
+    with pytest.raises(ValidationError):
+        Evidence.model_validate({**fields, "ike_vendor_ids": bad})
+    assert Evidence.model_validate({**fields, "ike_vendor_ids": ("ab12",)}).ike_vendor_ids == (
+        "ab12",
+    )
+
+
+def test_transform_rows_leave_vendor_id_notes_on_the_mode_record(result: ScanResult) -> None:
+    """A changed Vendor ID must leave every transform row's identity unchanged."""
+    from qureddy.scanners.ike.evidence import _vendor_notes, algorithm_evidence  # noqa: PLC0415
+
+    mode = next(row for row in result.evidence if row.evidence_type.startswith("ike.mode."))
+    transforms = (("ike.encryption", None, "AES-256"),)
+    plain = algorithm_evidence(mode, transforms)
+    with_vendor = algorithm_evidence(
+        mode.model_copy(
+            update={"notes": (*mode.notes, *_vendor_notes(("1d6e178f6c2c0be284985465450fe9d4",)))}
+        ),
+        transforms,
+    )
+
+    assert [row.notes for row in with_vendor] == [row.notes for row in plain]
+    assert plain
+    assert plain[0].notes

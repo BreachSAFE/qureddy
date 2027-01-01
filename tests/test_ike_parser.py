@@ -180,34 +180,35 @@ def test_the_catalog_names_a_vendor_id_by_prefix() -> None:
     assert catalog.resolve_vendor_id("09002689dfd6b712") is None
 
 
-# Vendor ID values seen in Fortinet work. The first is published by two pinned
-# sources and the catalog names it. The second is the sample body used in
-# tests/test_ike_native.py; it stays in this list as an observed value while a
-# citable source for it is pending, so the scan reports it as raw hex.
+# Vendor ID values under test. The first is published for FortiGate by two
+# pinned sources, so the catalog names it. The second is the sample body in
+# tests/test_ike_native.py: both pinned sources omit it, so its origin is
+# unattributed here and a scan reports it as raw hex.
 _FORTIGATE_PUBLISHED = "1d6e178f6c2c0be284985465450fe9d4"
-_FORTIGATE_UNSOURCED = "8299031757a36082c6a621de00000000"
-_FORTINET_VENDOR_IDS = (
+_UNATTRIBUTED_SAMPLE = "8299031757a36082c6a621de00000000"
+_VENDOR_ID_CASES = (
     (_FORTIGATE_PUBLISHED, "fortinet.fortigate"),
-    (_FORTIGATE_UNSOURCED, None),
+    (_UNATTRIBUTED_SAMPLE, None),
 )
 
 
-@pytest.mark.parametrize(("value", "catalog_id"), _FORTINET_VENDOR_IDS)
-def test_each_fortinet_vendor_id_is_kept_and_named_only_when_sourced(
+def _main_mode_reply(*vendor_ids: str) -> str:
+    lines = "".join(f"\tVID={value}\n" for value in vendor_ids)
+    return (
+        "lab\tMain Mode Handshake returned\n"
+        "\tHDR=(CKY-R=0123456789abcdef)\n"
+        "\tSA=(Enc=AES Hash=SHA2-256 Group=14:modp2048 Auth=PSK)\n" + lines
+    )
+
+
+@pytest.mark.parametrize(("value", "catalog_id"), _VENDOR_ID_CASES)
+def test_each_listed_vendor_id_is_kept_and_named_only_when_sourced(
     value: str, catalog_id: str | None
 ) -> None:
     """Every listed value survives parsing; the catalog names the sourced ones."""
     from qureddy.core.crypto_catalog.builtin import builtin_catalog  # noqa: PLC0415
 
-    response = parse_ike_scan_output(
-        IKEMode.IKEV1_MAIN,
-        text=(
-            "lab\tMain Mode Handshake returned\n"
-            "\tHDR=(CKY-R=0123456789abcdef)\n"
-            "\tSA=(Enc=AES Hash=SHA2-256 Group=14:modp2048 Auth=PSK)\n"
-            f"\tVID={value.upper()}\n"
-        ),
-    )
+    response = parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=_main_mode_reply(value.upper()))
     named = builtin_catalog().resolve_vendor_id(value.upper())
 
     assert response.vendor_ids == (value,)
@@ -221,23 +222,39 @@ def test_the_fortigate_entry_cites_two_pinned_sources() -> None:
     named = builtin_catalog().resolve_vendor_id(_FORTIGATE_PUBLISHED)
 
     assert named is not None
-    assert (named.vendor, named.capability) == ("Fortinet", "FortiGate IKE responder")
+    assert named.published_for == "Fortinet: FortiGate IKE implementation"
     assert [ref.source_id for ref in named.source_refs] == [
         "ike-scan-vendor-ids",
         "strongswan-isakmp-vendor",
     ]
 
 
-def test_one_reply_carrying_both_fortinet_values_reports_both_in_order() -> None:
+def test_one_reply_carrying_both_values_reports_both_in_order() -> None:
     response = parse_ike_scan_output(
         IKEMode.IKEV1_MAIN,
-        text=(
-            "lab\tMain Mode Handshake returned\n"
-            "\tHDR=(CKY-R=0123456789abcdef)\n"
-            "\tSA=(Enc=AES Hash=SHA2-256 Group=14:modp2048 Auth=PSK)\n"
-            f"\tVID={_FORTIGATE_UNSOURCED}\n"
-            f"\tVID={_FORTIGATE_PUBLISHED}\n"
-        ),
+        text=_main_mode_reply(_UNATTRIBUTED_SAMPLE, _FORTIGATE_PUBLISHED),
     )
 
-    assert response.vendor_ids == (_FORTIGATE_UNSOURCED, _FORTIGATE_PUBLISHED)
+    assert response.vendor_ids == (_UNATTRIBUTED_SAMPLE, _FORTIGATE_PUBLISHED)
+
+
+def test_vendor_ids_stay_inside_the_result_model_bounds() -> None:
+    """The peer chooses count and length; the parser keeps what Evidence accepts."""
+    from qureddy.core.ike_vendor_id import (  # noqa: PLC0415
+        MAX_IKE_VENDOR_ID_OCTETS,
+        MAX_IKE_VENDOR_IDS,
+    )
+    from qureddy.scanners.ike.parser import bounded_vendor_ids  # noqa: PLC0415
+
+    longest = "ab" * MAX_IKE_VENDOR_ID_OCTETS
+    flood = [f"{number:08x}" for number in range(MAX_IKE_VENDOR_IDS + 5)]
+
+    assert bounded_vendor_ids(["", longest, longest + "ab", "AB12", "ab12"]) == (longest, "ab12")
+    assert bounded_vendor_ids(flood) == tuple(flood[:MAX_IKE_VENDOR_IDS])
+
+
+def test_a_vendor_id_with_a_half_octet_is_left_out() -> None:
+    """``VID=`` followed by an odd number of hex digits is not a whole payload body."""
+    response = parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=_main_mode_reply("abc"))
+
+    assert response.vendor_ids == ()

@@ -2,7 +2,7 @@
   "$schema": "https://breachsafe.io/schemas/breachsafe-crypto-registry.v1.schema.json",
   "schema_version": "1",
   "registry_id": "breachsafe.crypto",
-  "registry_version": "2027.01.01.4",
+  "registry_version": "2027.01.01.5",
   "sources": [
     {
       "id": "nist",
@@ -397,7 +397,7 @@
       "title": "strongSwan IKEv1 Vendor ID table",
       "release": "b969ce45d05c2905fa0d2fd53f0dead351dc72f7",
       "sha256": "6e3a402ec5ac55af2f237963c4d84ca4f255e1229a957b90514b4e997a280e29",
-      "kind": "registry",
+      "kind": "source-code",
       "license": "GPL-2.0-or-later",
       "retrieved": "2027-01-01",
       "verified": true
@@ -17063,7 +17063,7 @@
       "id": "fortinet.fortigate",
       "value": "1d6e178f6c2c0be284985465450fe9d4",
       "vendor": "Fortinet",
-      "capability": "FortiGate IKE responder",
+      "capability": "FortiGate IKE implementation",
       "sent_by": "either",
       "source_refs": [
         {

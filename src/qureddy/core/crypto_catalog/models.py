@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import operator
 import re
 from datetime import date, datetime
 from enum import StrEnum
@@ -12,6 +13,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from qureddy.core.crypto_catalog.guidance import NistRecord, NistReference  # noqa: TC001 -- Pydantic resolves both fields at runtime.
+from qureddy.core.crypto_catalog.vendor_ids import vendor_id_conflict
 
 _STABLE_ID = r"^[a-z][a-z0-9_.-]{0,127}$"
 _SHA256 = r"^[0-9a-f]{64}$"
@@ -366,6 +368,15 @@ class VendorId(CatalogModel):
     sent_by: Literal["initiator", "responder", "either"]
     source_refs: tuple[SourceRef, ...] = Field(min_length=1, max_length=32)
 
+    @property
+    def published_for(self) -> str:
+        """Say what the sources publish this value for.
+
+        The peer chooses the bytes it sends, so a match reports a published
+        value and leaves the peer's product unproven.
+        """
+        return f"{self.vendor}: {self.capability}"
+
 
 class CatalogDefinition(CatalogModel):
     """Source-neutral input compiled into an immutable runtime snapshot."""
@@ -381,7 +392,18 @@ class CatalogDefinition(CatalogModel):
     sources: tuple[SourceRecord, ...] = Field(min_length=1, max_length=1024)
     algorithms: tuple[AlgorithmSpec, ...] = Field(min_length=1, max_length=16384)
     protocol_entries: tuple[ProtocolEntry, ...] = Field(min_length=1, max_length=65536)
-    ike_vendor_ids: tuple[VendorId, ...] = Field(default=(), max_length=4096)
+    # Left out of a dump when empty, so a definition without Vendor IDs keeps the
+    # canonical digest it had before this field existed.
+    ike_vendor_ids: tuple[VendorId, ...] = Field(
+        default=(), max_length=4096, exclude_if=operator.not_
+    )
+
+    @model_validator(mode="after")
+    def _vendor_ids_name_each_body_once(self) -> CatalogDefinition:
+        """Reject a repeated identifier and a value that is a prefix of another."""
+        if conflict := vendor_id_conflict(self.ike_vendor_ids):
+            raise ValueError(conflict)
+        return self
 
 
 class CatalogReceipt(CatalogModel):

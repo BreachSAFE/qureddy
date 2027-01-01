@@ -28,6 +28,7 @@ from qureddy.core.email_score import EmailScore, finding_score
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401
 from qureddy.core.evaluation import PostureAxes as PostureAxes  # noqa: PLC0414
 from qureddy.core.evaluation import ScanInterpretation as ScanInterpretation  # noqa: PLC0414, TC001
+from qureddy.core.ike_vendor_id import MAX_IKE_VENDOR_IDS, IkeVendorIdHex
 from qureddy.core.nist_levels import NistLevels  # noqa: TC001
 from qureddy.core.probe_models import ExternalToolDependency as ExternalToolDependency  # noqa: PLC0414
 from qureddy.core.probe_models import OpenSSLDependency as OpenSSLDependency  # noqa: PLC0414
@@ -184,7 +185,9 @@ class Evidence(BaseModel):
     ike_installed: IkeInstalledSession | None = _optional_metadata_field()
     ike_notify_code: int | None = _optional_metadata_field(ge=0, le=65535)
     ike_group_id: int | None = _optional_metadata_field(ge=0, le=65535)
-    ike_vendor_ids: tuple[str, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
+    ike_vendor_ids: tuple[IkeVendorIdHex, ...] = Field(
+        default_factory=tuple, max_length=MAX_IKE_VENDOR_IDS, exclude_if=operator.not_
+    )
     probe_result: ProbeResult | None = None
     failure_category: FailureCategory | None = None
     confidence: Confidence = Confidence.HIGH

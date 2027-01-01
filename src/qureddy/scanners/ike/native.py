@@ -45,7 +45,7 @@ from qureddy.scanners.ike._packet import (
     available_methods,
     build_sa_init,
 )
-from qureddy.scanners.ike.parser import ParsedIKEResponse
+from qureddy.scanners.ike.parser import ParsedIKEResponse, bounded_vendor_ids
 from qureddy.scanners.ike.types import IKEMode, IKEParseStatus
 
 __all__ = ["LocalProbeError", "NativeProbe", "available_methods", "parse_response", "probe"]
@@ -243,7 +243,7 @@ def _walk_payloads(data: bytes, first_payload: int) -> _Selection:
         tuple(groups),
         found,
         tuple(notifies),
-        tuple(vendor_ids),
+        bounded_vendor_ids(vendor_ids),
     )
 
 
@@ -274,16 +274,23 @@ def parse_response(
         responder_spi=spi.hex() if established else None,
         additional_accepted=(selection.additional or {}).get(_T_ADDKE1) if established else None,
         status_notifies=selection.notifies if established else (),
-        response=ParsedIKEResponse(
-            mode=IKEMode.IKEV2,
-            status=IKEParseStatus.RESPONDED if established else IKEParseStatus.UNBOUND,
-            dh_groups=selection.groups,
-            encryption=selection.encryption,
-            prf=selection.prf,
-            integrity=selection.integrity,
-            transforms_offered=len(_BASE_TRANSFORMS) + 1 + (additional is not None),
-            vendor_ids=selection.vendor_ids,
-        ),
+        response=_selection_response(selection, additional, established=established),
+    )
+
+
+def _selection_response(
+    selection: _Selection, additional: int | None, *, established: bool
+) -> ParsedIKEResponse:
+    """Report the selection. A reply refused as bound evidence names no Vendor ID publication."""
+    return ParsedIKEResponse(
+        mode=IKEMode.IKEV2,
+        status=IKEParseStatus.RESPONDED if established else IKEParseStatus.UNBOUND,
+        dh_groups=selection.groups,
+        encryption=selection.encryption,
+        prf=selection.prf,
+        integrity=selection.integrity,
+        transforms_offered=len(_BASE_TRANSFORMS) + 1 + (additional is not None),
+        vendor_ids=selection.vendor_ids if established else (),
     )
 
 

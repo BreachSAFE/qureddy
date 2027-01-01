@@ -6,10 +6,15 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from qureddy.core.ike import REJECTION, notification_rule
+from qureddy.core.ike_vendor_id import MAX_IKE_VENDOR_ID_OCTETS, MAX_IKE_VENDOR_IDS
 from qureddy.scanners.ike.selection import main_reply
 from qureddy.scanners.ike.types import IKEMode, IKEParseStatus
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,8 +53,8 @@ _PRF = re.compile(r"(?:Prf|Hash)=([A-Za-z0-9_.+\-]+)")
 _INTEGRITY = re.compile(r"Integ=([A-Za-z0-9_.+\-]+)")
 _TRANSFORM_COUNT = re.compile(r"\((\d+) transforms?\)", re.IGNORECASE)
 _MAX_NOTIFY_CODE = 65535
-#: ``ike-scan`` prints each Vendor ID payload body as ``VID=<hex>``.
-_VENDOR_ID = re.compile(r"\bVID=([0-9a-fA-F]{8,512})\b")
+#: ``ike-scan`` prints each Vendor ID payload body as ``VID=<hex>``, whole octets.
+_VENDOR_ID = re.compile(r"\bVID=((?:[0-9a-fA-F]{2})+)\b")
 _ZERO_RESPONDER_COOKIE = re.compile(r"\bCKY-R\s*=\s*0{16}\b", re.IGNORECASE)
 _ZERO_RESPONDER_SPI = re.compile(r"\bSPIr\s*=\s*0{16}\b", re.IGNORECASE)
 _IKEV2_FLAGS = re.compile(r"\bflags\s*=\s*0x([0-9a-f]{2})\b", re.IGNORECASE)
@@ -135,9 +140,16 @@ def _unbound_reply(mode: IKEMode, text: str) -> bool:
     )
 
 
-def _vendor_ids(text: str) -> tuple[str, ...]:
-    """Keep each Vendor ID payload body once, in the order the responder sent them."""
-    return tuple(dict.fromkeys(value.lower() for value in _VENDOR_ID.findall(text)))
+def bounded_vendor_ids(values: Iterable[str]) -> tuple[str, ...]:
+    """Keep each Vendor ID body once, in the order sent, inside the result model's bounds.
+
+    Both acquisition paths call this, so ``ike-scan`` text and a native datagram
+    yield the same tuple for the same reply. An empty body and a body longer than
+    the bound are dropped; bodies past the count bound are dropped.
+    """
+    limit = 2 * MAX_IKE_VENDOR_ID_OCTETS
+    kept = dict.fromkeys(value.lower() for value in values if 0 < len(value) <= limit)
+    return tuple(kept)[:MAX_IKE_VENDOR_IDS]
 
 
 def parse_ike_scan_output(
@@ -174,5 +186,5 @@ def parse_ike_scan_output(
         transforms_offered=int(count.group(1)) if count is not None else None,
         identity_exposed=_identity_exposed(mode, text),
         main_sa=selection,
-        vendor_ids=_vendor_ids(text),
+        vendor_ids=bounded_vendor_ids(_VENDOR_ID.findall(text)),
     )
