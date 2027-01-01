@@ -47,7 +47,7 @@ examples and the detailed flow.
 | --- | --- |
 | [Reading a QuScore](reporting/read-quscore.svg) | [QuScore™ for TLS, SSH, IKEv1, email, certificates and DNS](../reports/quscore.md#1-what-does-quscore-measure) |
 | [What a CBOM finding refers to](reporting/cbom-subjects.svg) | [CBOM design and CycloneDX interoperability](../concepts/cbom-design.md#2-the-document-shape-native-cyclonedx-throughout) |
-| [Two Markdown views of a scan](reporting/markdown-reports.svg) | [Markdown output architecture](../concepts/markdown-output-architecture.md#1-output-map) |
+| [Two Markdown views of a scan](reporting/markdown-reports.svg) | [Output projections](../architecture/report-publication.md#output-projections) |
 | [Two negotiations, two readiness results](reporting/tls-control-probes.svg) | [Posture status model](../concepts/posture-status-model.md#74-readiness-and-severity-are-different-dimensions) |
 
 ## Masterclasses
