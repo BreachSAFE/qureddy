@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""CatalogDefinition → AlgorithmSpec → NIST reference and protocol-neutral facts."""
+"""CatalogDefinition → protocol entry and BreachSAFE policy → algorithm and NIST facts."""
 
 from __future__ import annotations
 
@@ -314,6 +314,14 @@ class AlgorithmUse(CatalogModel):
     algorithm_id: StableId
 
 
+class BreachSafePolicy(CatalogModel):
+    """Scope a BreachSAFE finding severity to one operation and NIST status."""
+
+    operation: Literal["ke-initiate"]
+    status: Literal["deprecated"]
+    severity: Literal["medium", "high"]
+
+
 class ProtocolEntry(CatalogModel):
     """Exact protocol identity composed from reusable algorithms."""
 
@@ -324,11 +332,23 @@ class ProtocolEntry(CatalogModel):
     algorithms: tuple[AlgorithmUse, ...] = Field(min_length=1, max_length=16)
     source_refs: tuple[SourceRef, ...] = Field(min_length=1, max_length=32)
     ratings: tuple[Rating, ...] = Field(default_factory=tuple, max_length=8)
+    breachsafe_policy: BreachSafePolicy | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+    def severity_for(self, operation: str, status: str) -> str | None:
+        """Apply the entry policy only to the exact use and observed phase."""
+        policy = self.breachsafe_policy
+        if policy and policy.operation == operation and policy.status == status:
+            return policy.severity
+        return None
 
     @model_validator(mode="after")
     def _relationships_must_be_unambiguous(self) -> ProtocolEntry:
         """Require unique component roles and one entry rating per axis."""
         roles = tuple(use.role for use in self.algorithms)
+        if "breachsafe_policy" in self.model_fields_set and self.breachsafe_policy is None:
+            raise ValueError("a declared BreachSAFE policy must be an object")
         if len(roles) != len(set(roles)):
             raise ValueError("algorithm roles must be unique within one protocol entry")
         if not _rating_axes_are_unique(self.ratings):

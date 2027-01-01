@@ -347,11 +347,11 @@
       },
       {
         "name": "breachsafe:catalog.sha256",
-        "value": "c37f6b6c8146aede6b046c894acd766a64ef4a098d41b9673783c98aecd43652"
+        "value": "c34188d69ac0303f44c8b86b5a1d2531a90c7c6d0df97148b9730b1df7477511"
       },
       {
         "name": "breachsafe:catalog.version",
-        "value": "2027.01.01.1"
+        "value": "2027.01.01.2"
       },
       {
         "name": "qureddy:scan.completed_at",
@@ -517,7 +517,7 @@
           "bom-ref": "tool/qureddy",
           "name": "qureddy",
           "type": "application",
-          "version": "0.15.20"
+          "version": "0.15.21"
         }
       ]
     }

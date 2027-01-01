@@ -97,6 +97,13 @@ under `breachsafe:catalog.id`, `breachsafe:catalog.version` and `breachsafe:cata
 When you replay evidence, compare this digest with the original CBOM to see
 whether the renderer used the same catalog bytes.
 
+QuReddy 0.15.21 uses catalog `2027.01.01.2`. Its `ikev2-ke.19` entry sets
+`breachsafe_policy.severity` to `high` when IKEv2 selects ECDH-P-256 alone
+and [NIST](https://csrc.nist.gov/Projects/crypto-transitions/timelines#ecdh)
+classifies new key establishment (`ke-initiate`) as `deprecated` on the scan
+date. BreachSAFE sets the finding severity. [QuScore](../reports/quscore-methods.md)
+continues to use the recorded IKE evidence.
+
 For example, a TLS 1.3 session that selects `TLS_AES_128_CCM_SHA256` records
 `0x13,0x04` on the suite and links two algorithm assets, `AES-128-CCM` and
 `SHA-256`. The negotiated group and signature come from separate observations.
@@ -256,7 +263,8 @@ The separate `registry_version`
 identifies the data snapshot. Each protocol assignment requires a source
 and locator. The compiler checks three digests before replacing the JSON
 atomically. The first covers identities, aliases and facts. The second
-covers protocol assignments and their role and algorithm ID pairs. The
+covers protocol assignments, role and algorithm ID pairs, and any
+`breachsafe_policy` on each entry. The
 third covers NIST records, the source digest and each algorithm's selection
 of parameter values and usage rules. A valid signature on a document that assigns IKEv2 group 36 to
 ML-KEM-512 still fails the second check. For an intentional mapping change,

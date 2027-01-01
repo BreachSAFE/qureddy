@@ -33,9 +33,7 @@ _RFC8247_DH_REQUIREMENTS = {
     23: ("SHOULD NOT", "RFC 8247 section 2.4"),
     24: ("SHOULD NOT", "RFC 8247 section 2.4"),
 }
-# Current named classical IKEv2 groups in the pinned IANA registry. Reserved and
-# unassigned identifiers are excluded; the separately scheduled registry will own
-# this vocabulary when it lands.
+# The pinned IANA groups exclude reserved and unassigned identifiers.
 _CLASSICAL_DH_GROUPS = frozenset({1, 2, 5, *range(14, 35)})
 
 
@@ -313,14 +311,19 @@ def _pq_dh_finding(asset: Asset, matches: list[tuple[Evidence, str]]) -> Finding
 def _nist_finding(asset: Asset, records: list[Evidence], group: int, as_of: date) -> Finding | None:
     """Resolve the selected IKEv2 group against the snapshot used for the CBOM."""
     catalog = builtin_catalog()
-    parts = catalog.resolve_components(Protocol.IKE, IKEV2_KE, str(group))
-    if len(parts) != 1 or parts[0][0] is not ComponentRole.KEY_ESTABLISHMENT:
+    entry = catalog.resolve_entry(Protocol.IKE, IKEV2_KE, str(group))
+    if entry is None or len(entry.algorithms) != 1:
         return None
-    algorithm = parts[0][1]
-    decision = catalog.evaluate(algorithm, "ke-initiate", as_of=as_of)
-    phase = decision.phase
+    use = entry.algorithms[0]
+    if use.role is not ComponentRole.KEY_ESTABLISHMENT:
+        return None
+    algorithm = catalog.algorithms_by_id[use.algorithm_id]
+    operation = "ke-initiate"
+    phase = catalog.evaluate(algorithm, operation, as_of=as_of).phase
     if phase is None or phase.status not in {"deprecated", "disallowed"}:
         return None
+    severity = entry.severity_for(operation, phase.status)
+    default = Severity.HIGH if phase.status == "disallowed" else Severity.MEDIUM
     rule = "ike.kex.nist"
     fields = {"algorithm": algorithm.name, "status": phase.status}
     return _finding(
@@ -330,7 +333,7 @@ def _nist_finding(asset: Asset, records: list[Evidence], group: int, as_of: date
         finding_type="ike.kex.classical",
         title=rule_text(rule, "title", group=str(group), **fields),
         description=rule_text(rule, "observation", date=as_of.isoformat(), **fields),
-        severity=Severity.HIGH if phase.status == "disallowed" else Severity.MEDIUM,
+        severity=Severity(severity) if severity else default,
         readiness=Readiness.QUANTUM_VULNERABLE,
     )
 

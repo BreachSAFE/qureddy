@@ -287,7 +287,7 @@ def _build_receipt(
 # These anchors belong to the reader and stay independent of the incoming document.
 _GUIDANCE_SHA256 = "1a30bdca13be43a291cb9233aa3da3abe62fc69d75518acb13e66ca201f76ced"
 _IDENTITIES_SHA256 = "34ea2dea3b32f900d8805f7500ad044a96d4973317b78effc5d7800716963bad"
-_ASSIGNMENTS_SHA256 = "7a9a7a5286e7f9b840b8929b8ecbf2dee0db4ce5bb1b4af5222663b463e55172"
+_ASSIGNMENTS_SHA256 = "0c1df67f09641ed411c4ebc18ca6cbca9ae113e5b5eecfdd58cfc1f1e463491c"
 
 
 def _aliases(row: AlgorithmSpec | ProtocolEntry) -> list[tuple[str, str, bool]]:
@@ -369,12 +369,13 @@ def _check_published_profile(definition: CatalogDefinition) -> None:
             _aliases(entry),
             [r.model_dump(mode="json", exclude_unset=True) for r in entry.source_refs],
             sorted((part.role, part.algorithm_id) for part in entry.algorithms),
+            entry.breachsafe_policy.model_dump(mode="json") if entry.breachsafe_policy else None,
         )
         for entry in definition.protocol_entries
     ]
     if _profile_digest(assignments) != _ASSIGNMENTS_SHA256:
         raise CatalogCompileError(
-            "unreviewed_assignments", "protocol_entries", "identifiers or role assignments changed"
+            "unreviewed_assignments", "protocol_entries", "identifiers, roles or policy changed"
         )
 
 
