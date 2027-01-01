@@ -506,6 +506,11 @@ package_module_name_map = { "breachsafe-qureddy" = "qureddy", "cyclonedx-python-
 extend_exclude = ["scratch"]
 
 [tool.deptry.per_rule_ignores]
+# DEP001 = imported but not declared. The fallback lab under
+# docs/samples/ is copied out of the repository and run on its own, so
+# `tls13` resolves to the sibling docs/samples/tls/fallback/tls13.py.
+# It is a local module of the lab, so no distribution provides it.
+DEP001 = ["tls13"]
 # DEP002 = unused dependency. Some dev deps are CLI tools invoked by
 # CI workflow, not imported by Python code. pytest, pytest-cov, and
 # pytest-rerunfailures will satisfy themselves once src/ + tests/
