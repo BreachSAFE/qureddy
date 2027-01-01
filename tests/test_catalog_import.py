@@ -25,6 +25,15 @@ def _invalid_graphs(raw: bytes) -> Iterator[tuple[bytes, str]]:
     kem["facts"]["nist_quantum_security_level"] = 1
     yield json.dumps(invalid).encode(), "unreviewed_identities"
 
+    altered = json.loads(raw)
+    altered["nist_records"]["ml-kem"]["quantum_vulnerable"] = True
+    yield json.dumps(altered).encode(), "unreviewed_guidance"
+
+    dangling = json.loads(raw)
+    kem = next(a for a in dangling["algorithms"] if a["id"] == "ml-kem-768")
+    kem["nist_ref"]["status_indices"] = [99]
+    yield json.dumps(dangling).encode(), "invalid_guidance"
+
     wrong = json.loads(raw)
     group = next(e for e in wrong["protocol_entries"] if e["id"] == "ikev2-ke.36")
     group["algorithms"][0]["algorithm_id"] = "ml-kem-512"

@@ -40,7 +40,8 @@ _DIGEST = "0" * 64
 
 def _catalog():
     definition = CatalogDefinition(
-        schema_version="1",
+        schema_version="2",
+        nist_records={},
         registry_id="qureddy-crypto-registry",
         registry_version="fixture-1",
         sources=(

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Compile validated crypto catalog entities into immutable lookup indexes."""
+"""Published JSON → validate identities, bindings and NIST references → immutable indexes."""
 
 from __future__ import annotations
 
@@ -270,6 +270,7 @@ def _build_receipt(
 
 
 # These anchors belong to the reader and stay independent of the incoming document.
+_GUIDANCE_SHA256 = "86c466e4353a8d353a92e605a733f4d13999cf9abc9dbb324884a4fb7db99560"
 _IDENTITIES_SHA256 = "85653de066f2ddf6ad8b6becc0123ed94a69e5e4b0909ffb7dca5b3a33d740ac"
 _ASSIGNMENTS_SHA256 = "fb7ff9bbd86a055cb108584fe3d5428201ef434b7aab6a3db9259f2496b659eb"
 
@@ -280,9 +281,38 @@ def _aliases(row: AlgorithmSpec | ProtocolEntry) -> list[tuple[str, str, bool]]:
 
 
 def _profile_digest(rows: list[tuple[object, ...]]) -> str:
-    """Sort by unique stable ID and use the v1 compact UTF-8 representation."""
+    """Sort by unique stable ID and use the compact UTF-8 representation."""
     data = json.dumps(sorted(rows), sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(data.encode()).hexdigest()
+
+
+def _check_guidance(definition: CatalogDefinition, sources: Mapping[str, SourceRecord]) -> None:
+    """Bind rules, scoped references and NIST provenance independently of algorithm facts."""
+    refs = {}
+    for algorithm in definition.algorithms:
+        ref = algorithm.nist_ref
+        if ref is None:
+            continue
+        record = definition.nist_records.get(ref.record_id)
+        if record is None or max(ref.status_indices) >= len(record.status):
+            raise CatalogCompileError("invalid_guidance", algorithm.id, "missing record or rule")
+        refs[algorithm.id] = ref.model_dump(mode="json", exclude_unset=True)
+    if definition.registry_id != "qureddy.crypto":
+        return
+    records = {
+        key: record.model_dump(mode="json", by_alias=True, exclude_unset=True)
+        for key, record in definition.nist_records.items()
+    }
+    source = sources.get("nist")
+    profile: list[tuple[object, ...]] = [
+        ("records", records),
+        ("references", refs),
+        ("nist", source.sha256 if source else None),
+    ]
+    if _profile_digest(profile) != _GUIDANCE_SHA256:
+        raise CatalogCompileError(
+            "unreviewed_guidance", "nist_records", "NIST guidance or its bindings changed"
+        )
 
 
 def _check_published_profile(definition: CatalogDefinition) -> None:
@@ -343,12 +373,14 @@ def compile_catalog(
         sources,
     )
     _check_published_profile(definition)
+    _check_guidance(definition, sources)
     receipt = _build_receipt(
         definition,
         content_sha256=content_sha256,
         digest_scope=digest_scope,
     )
     return CryptoCatalogSnapshot(
+        nist_records=definition.nist_records,
         algorithms_by_id=algorithms,
         algorithm_identifiers=algorithm_identities,
         algorithm_case_policy=algorithm_policies,
