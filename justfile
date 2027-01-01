@@ -56,17 +56,23 @@ size:
 complexity:
     uv run --locked xenon --max-absolute B --max-modules A --max-average A src/qureddy
 
+# macOS exposes LibreSSL as /usr/bin/openssl. Give PATH-based tools the same
+# OpenSSL directory QuReddy validated, scoped to the invoking recipe.
+_resolve_openssl := "from qureddy.scanners.tls.openssl_probe import resolve_openssl_path; print(resolve_openssl_path(None))"
+_openssl_runtime := 'openssl=$(uv run --locked python -c ' + quote(_resolve_openssl) + ') && ' \
+    + 'export PATH="${openssl%/*}:$PATH" && [[ "$openssl" -ef "$(command -v openssl)" ]]'
+
 # Run the test suite with coverage.
 test: report-tools
-    uv run --locked pytest --cov=qureddy --cov-fail-under=90
+    {{_openssl_runtime}} && uv run --locked pytest --cov=qureddy --cov-fail-under=90
 
 # Run only hermetic tests (excludes network and local-lab suites).
 test-unit: report-tools
-    uv run --locked pytest --ignore=tests/live --ignore=tests/ike_lab --cov=qureddy --cov-fail-under=90
+    {{_openssl_runtime}} && uv run --locked pytest --ignore=tests/live --ignore=tests/ike_lab --cov=qureddy --cov-fail-under=90
 
 # Replay the QuScore controls locally or collect JUnit results in Jenkins.
 test-quscore:
-    uv run --locked --extra dev pytest --reruns=0 -q --tb=short tests/test_quscore*.py \
+    {{_openssl_runtime}} && uv run --locked --extra dev pytest --reruns=0 -q --tb=short tests/test_quscore*.py \
         --junitxml="${REPORT_DIR:-build/jenkins}/quscore.xml"
 
 # Run only live tests (network required).

@@ -193,6 +193,7 @@ class TLSScanner(Scanner[ScanTarget]):
         self,
         *,
         openssl_path: str | None = None,
+        legacy_openssl_path: str | None = None,
         retry: RetryConfig | None = None,
         starttls: StartTLSMode | None = None,
         skip_legacy_openssl: bool = False,
@@ -205,6 +206,7 @@ class TLSScanner(Scanner[ScanTarget]):
         `RetryConfig` for `--retry-on / --retries / --retry-delay`.
         """
         self._openssl_path_override = openssl_path
+        self._legacy_openssl_path = legacy_openssl_path
         self._retry = retry or RetryConfig()
         self._starttls = starttls
         self._skip_legacy_openssl = skip_legacy_openssl
@@ -246,7 +248,17 @@ class TLSScanner(Scanner[ScanTarget]):
                 name="openssl-legacy",
                 failure_category=FailureCategory.LOCAL_OPENSSL_MISSING,
             )
-        path, dependency = resolve_legacy_openssl(timeout_seconds=timeout_seconds)
+        if self._legacy_openssl_path is None:
+            path, dependency = resolve_legacy_openssl(timeout_seconds=timeout_seconds)
+        else:
+            path, dependency = resolve_legacy_openssl(
+                self._legacy_openssl_path, timeout_seconds=timeout_seconds
+            )
+            if path is None:
+                raise LocalOpenSSLMissing(
+                    "--legacy requires the absolute path of an executable OpenSSL 1.0.2u helper.",
+                    dependency=dependency,
+                )
         get_logger(__name__).info("legacy_openssl.resolved", path=path, version=dependency.version)
         return path, dependency
 

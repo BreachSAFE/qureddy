@@ -264,10 +264,10 @@ qureddy capabilities
 Confirm the reported path and look for `X25519MLKEM768: yes`.
 To check a specific binary, use `qureddy capabilities --openssl PATH`.
 
-For [certificate scans](../reference/cli/cert.md#certificate-options), pass
-the full executable path with `--openssl` if it differs from
-`/opt/openssl/bin/openssl`. The certificate scanner uses its own default
-and ignores `QUREDDY_OPENSSL`.
+For [certificate scans](../reference/cli/cert.md#certificate-options), set
+`QUREDDY_OPENSSL` to the absolute path shown by `qureddy capabilities`.
+`--openssl` overrides that setting for one scan. With both settings absent,
+the scanner uses the bundled path `/opt/openssl/bin/openssl`.
 
 ## 8. Verify the installation
 

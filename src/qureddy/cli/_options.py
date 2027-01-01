@@ -144,6 +144,10 @@ OpenSSLOpt = Annotated[
     str | None,
     typer.Option("--openssl", help=f"Path to OpenSSL 3.5.x LTS (minimum {MIN_OPENSSL_VERSION})."),
 ]
+LegacyOpenSSLOpt = Annotated[
+    str | None,
+    typer.Option("--legacy", help="Absolute path to OpenSSL 1.0.2u for TLS compatibility checks."),
+]
 SkipLegacyOpenSSLOpt = Annotated[
     bool,
     typer.Option(

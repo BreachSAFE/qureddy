@@ -24,8 +24,9 @@ qureddy scan tls [OPTIONS] TARGET
 2. [Server name and port](#server-name-and-port)
 3. [STARTTLS](#starttls)
 4. [OpenSSL and timeouts](#openssl-and-timeouts)
-5. [TLS retries](#tls-retries)
-6. [TLS assessment](#tls-assessment)
+5. [Select OpenSSL in PowerShell](#select-openssl-in-powershell)
+6. [TLS retries](#tls-retries)
+7. [TLS assessment](#tls-assessment)
 
 ## Target syntax
 
@@ -68,11 +69,40 @@ The [profile catalog](../starttls-profiles.md#3-profile-catalog) covers
 | Option | Default | Effect |
 | --- | --- | --- |
 | `--openssl PATH` | [Automatic](environment.md#openssl-selection) | Select the primary OpenSSL executable |
+| `--legacy PATH` | `QUREDDY_LEGACY_OPENSSL`, then discovery | Give the absolute path to OpenSSL 1.0.2u. An unusable explicit helper exits `3`. |
 | `--skip-legacy-openssl` | Off | Skip the [optional helper](../../concepts/legacy-openssl.md). The primary runtime still runs its own probes. |
 | `--timeout SECONDS` | `30` | Allow 1 to 300 seconds for **each** capability check, handshake, legacy probe or certificate operation |
 
 Total runtime can exceed the timeout. Use [coverage](../json-schema.md#51-coverage-receipts)
 to identify skipped or incomplete checks.
+
+### Select OpenSSL in PowerShell
+
+Each flag overrides one [environment variable](environment.md#openssl-selection)
+for the current scan. You can override either path independently.
+
+| Runtime | First choice | Second choice | With neither set |
+| --- | --- | --- | --- |
+| Primary | `--openssl` | `QUREDDY_OPENSSL` | Discover a supported OpenSSL 3.5 executable |
+| Compatibility | `--legacy` | `QUREDDY_LEGACY_OPENSSL` | Look for the optional OpenSSL 1.0.2u helper |
+
+Enter absolute executable paths, including the file name. Quoting each
+variable keeps paths containing spaces together. Read `dependencies` to see
+which executables QuReddy used.
+
+```powershell
+$target = Read-Host 'TLS host and port'
+$modern = Read-Host 'Path to OpenSSL 3.5'
+$legacy = Read-Host 'Path to OpenSSL 1.0.2u'
+$scan = qureddy scan tls $target --openssl "$modern" --legacy "$legacy" --format json | ConvertFrom-Json
+$scan.dependencies | Select-Object name, version, path, failure_category
+```
+
+An unusable primary path stops the scan with exit code `3`. A missing helper
+configured through `QUREDDY_LEGACY_OPENSSL` leaves the primary scan running
+and records `local_openssl_missing` for `openssl-legacy`. Use `--legacy` when
+the scan must include the helper. Combining it with `--skip-legacy-openssl`
+exits with code `4`.
 
 ## TLS retries
 
