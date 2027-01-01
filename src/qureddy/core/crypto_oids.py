@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from types import MappingProxyType
 
-from qureddy.core.crypto_catalog.builtin import builtin_catalog
+from qureddy.core.crypto_catalog.builtin import builtin_catalog, ssh_transport_component
 from qureddy.core.signatures import pqc_signature_oid
 
 _ALGORITHM_OIDS = MappingProxyType(
@@ -51,6 +51,9 @@ _ALGORITHM_OID_ALIASES = MappingProxyType(
 
 def algorithm_oid(name: str) -> str | None:
     """Return a verified OID for one standalone algorithm name, if available."""
+    # SSH MAC names are case-sensitive, including the OpenSSH EtM suffix.
+    if mac := ssh_transport_component("ssh.mac", name):
+        return mac[1].oid
     normalized = name.strip().casefold().replace("_", "-")
     normalized = _ALGORITHM_OID_ALIASES.get(normalized, normalized)
     return _catalog_oid(normalized) or pqc_signature_oid(name) or _ALGORITHM_OIDS.get(normalized)
