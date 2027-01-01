@@ -28,9 +28,9 @@ from qureddy.cli._errors import (
     _is_version_misplacement,
 )
 from qureddy.cli._help import (
+    _CERT_RUNTIME_GUIDE,
     _NO_WRAP_CONTEXT_SETTINGS,
     _SAMPLE_GUIDE,
-    _SAMPLE_OPENSSL,
     _SAMPLE_ROOT,
     _colorize_help_text,
 )
@@ -94,7 +94,8 @@ qureddy scan image ghcr.io/example/application:latest
 
 \b
 # {_SAMPLE_GUIDE}
-qureddy scan cert {_SAMPLE_ROOT}/certs/ml_dsa_87.pem{_SAMPLE_OPENSSL} --format cbom
+# {_CERT_RUNTIME_GUIDE}
+qureddy scan cert {_SAMPLE_ROOT}/certs/ml_dsa_87.pem --format cbom
 
 \b
 # Inspect saved DNS responses and their reported DNSSEC status offline.

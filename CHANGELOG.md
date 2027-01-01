@@ -209,6 +209,8 @@ flowchart TD
 - Nuclei exports use the finding hash as `matcher-name` so DefectDojo can
   distinguish findings across runtimes, ports and certificate files. Algorithm,
   protocol and group values remain in `extracted-results`.
+- Offline certificate scans honor `QUREDDY_OPENSSL` when `--openssl` is absent.
+  Invalid overrides stop the scan before certificate parsing (#2014).
 
 ## [0.15.21] - 2027-01-01
 

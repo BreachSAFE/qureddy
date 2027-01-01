@@ -145,12 +145,12 @@ def _candidate_paths() -> list[str]:
     return result
 
 
-def require_configured_openssl(configured: str) -> None:
+def require_configured_openssl(configured: str, *, source: str = ENV_OVERRIDE) -> None:
     """Reject implicit PATH lookup before validating an operator-supplied binary."""
     path = Path(configured)
     if not path.is_absolute() or not path.is_file() or not os.access(path, os.X_OK):
         raise LocalOpenSSLMissing(
-            f"{ENV_OVERRIDE} must identify an executable file by absolute path.",
+            f"{source} must identify an executable file by absolute path.",
             dependency=_missing_dependency(configured or None),
         )
 

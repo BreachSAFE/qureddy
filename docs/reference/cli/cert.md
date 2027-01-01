@@ -35,15 +35,17 @@ scan recursively includes extensionless files and `.pem`, `.crt`, `.cer`,
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `--openssl PATH` | `/opt/openssl/bin/openssl` | Select the executable explicitly. This command ignores `QUREDDY_OPENSSL` and skips `PATH` discovery. |
+| `--openssl PATH` | `QUREDDY_OPENSSL`, then `/opt/openssl/bin/openssl` | Select an absolute executable path for this scan. |
 | `--timeout SECONDS` | `30` | Allow 1 to 300 seconds per local OpenSSL operation |
 
-The [shared options](../cli.md#shared-scan-options) apply. From a checkout with
-`jq`, use the supported executable selected by `capabilities`.
+The [shared options](../cli.md#shared-scan-options) apply. An invalid override
+stops the scan with exit code `3`. Certificate scans skip `PATH` discovery.
+From a checkout with `jq`, select OpenSSL once for the current shell.
 
 ```sh
-openssl_path=$(qureddy capabilities --format json | jq -er '.openssl.path')
-qureddy scan cert tests/fixtures/certs/self_signed.pem --openssl "$openssl_path" --format json
+QUREDDY_OPENSSL=$(qureddy capabilities --format json | jq -er '.openssl.path')
+export QUREDDY_OPENSSL
+qureddy scan cert tests/fixtures/certs/self_signed.pem --format json
 ```
 
 ## Certificate results
