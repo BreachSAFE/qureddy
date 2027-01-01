@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="864" viewBox="0 0 1200 864" role="img" aria-labelledby="title desc" stroke-linecap="round" stroke-linejoin="round">
 <title id="title">Three handshakes and one refusal</title>
-<desc id="desc">The mixed listener on port 4443 accepted hybrid and X25519 clients. The hybrid-only listener on port 4444 accepted the hybrid client and returned fatal alert 40 in frame 79 to the X25519 client. Independent QuReddy assessments gave 689 B and 765 A respectively.</desc>
+<desc id="desc">The mixed listener on port 4443 accepted hybrid and X25519 clients. The hybrid-only listener on port 4444 accepted the hybrid client and returned fatal alert 40 in frame 85 to the X25519 client. Independent QuReddy assessments gave 689 B and 765 A respectively.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -76,7 +76,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <ellipse cx="600" cy="432" rx="786" ry="639" fill="url(#vign)"/>
 <rect width="1200" height="864" fill="url(#grid)" mask="url(#gridMask)"/>
 <text x="38" y="48" class="cap green">BREACHSAFE / QUREDDY</text>
-<text x="1162" y="48" class="cap blue" text-anchor="end">TLS-POLICY.PCAP   /   STREAMS 0–3</text>
+<text x="1162" y="48" class="cap blue" text-anchor="end">TLS-FALLBACK.PCAPNG   /   STREAMS 0–3</text>
 <text x="36" y="107" class="title">Three handshakes and one refusal</text>
 <path d="M38 138H1162" stroke="#394857" stroke-width="2"/>
 <text x="38" y="185" class="cap blue">LISTENER</text>
@@ -101,29 +101,29 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
   <use href="#left" x="745" y="31" color="#78dacc"/>
 </g>
 <g transform="translate(0 397)">
-  <text x="279" y="0" class="bytes blue">#29</text>
+  <text x="279" y="0" class="bytes blue">#31</text>
   <text x="356" y="0" class="code">X25519</text>
   <use href="#right" x="282" y="31"/>
-  <text x="743" y="0" class="bytes gold">#31</text>
+  <text x="743" y="0" class="bytes gold">#33</text>
   <text x="823" y="0" class="code gold">X25519</text>
   <use href="#left" x="745" y="31" color="#ffc069"/>
 </g>
 <g transform="translate(0 539)">
-  <text x="279" y="0" class="bytes blue">#53</text>
+  <text x="279" y="0" class="bytes blue">#57</text>
   <text x="356" y="0" class="code">X25519MLKEM768</text>
   <use href="#right" x="282" y="31"/>
-  <text x="743" y="0" class="bytes green">#55</text>
+  <text x="743" y="0" class="bytes green">#59</text>
   <text x="823" y="0" class="code green">X25519MLKEM768</text>
   <use href="#left" x="745" y="31" color="#78dacc"/>
 </g>
 <g transform="translate(0 660)">
-  <text x="279" y="0" class="bytes blue">#77</text>
+  <text x="279" y="0" class="bytes blue">#83</text>
   <text x="356" y="0" class="code">X25519</text>
   <use href="#right" x="282" y="31"/>
-  <text x="743" y="0" class="bytes red">#79</text>
+  <text x="743" y="0" class="bytes red">#85</text>
   <text x="823" y="0" class="code red">Alert 40</text>
   <use href="#left" x="745" y="31" color="#ff9184"/>
 </g>
-<text x="38" y="787" class="name">Frame 79  ·  15 03 03 00 02 02 28  ·  fatal handshake_failure</text>
+<text x="38" y="787" class="name">Frame 85  ·  15 03 03 00 02 02 28  ·  fatal handshake_failure</text>
 <text x="38" y="831" class="sub">Frame numbers come from the PCAP. QuReddy scored separate connections to each listener.</text>
 </svg>

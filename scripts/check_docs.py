@@ -26,6 +26,8 @@ ANCHOR_LINK = re.compile(r"\]\(#([^)\s]+)\)")
 PAGE_LINK = re.compile(r"\]\(((?!/)[^\s:#?)]+\.md)(?:#([^)\s]*))?\)")
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
+#: An explicit in-page target, as a figure or table caption declares it.
+HTML_ANCHOR = re.compile(r"<a\s+(?:id|name)=[\"']([^\"']+)[\"']")
 ORDERED_ITEM = re.compile(r"^\d+\.\s+\[[^]]+\]\(#[-\w.]+\)$")
 
 
@@ -78,15 +80,22 @@ def prose_lines(lines: list[str]) -> Iterator[tuple[int, str]]:
 
 
 def headings(lines: list[str]) -> set[str]:
-    """Collect rendered anchors, ignoring Markdown inside fenced code blocks."""
+    """Collect rendered anchors, ignoring Markdown inside fenced code blocks.
+
+    Headings and explicit ``<a id=...>`` targets both render as in-page
+    anchors, so a figure caption that declares its own target resolves the
+    same way a heading does.
+    """
     anchors: list[str] = []
+    explicit: set[str] = set()
     for _, line in prose_lines(lines):
         match = HEADING.match(line)
         if match:
             anchors.append(github_anchor(match.group(2)))
+        explicit.update(HTML_ANCHOR.findall(line))
 
     counts: Counter[str] = Counter()
-    rendered: set[str] = set()
+    rendered: set[str] = set(explicit)
     for anchor in anchors:
         suffix = counts[anchor]
         rendered.add(anchor if suffix == 0 else f"{anchor}-{suffix}")

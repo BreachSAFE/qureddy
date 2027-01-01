@@ -48,7 +48,7 @@ protected connection the service will accept**. Then measure how often
 requests use that connection and how long the information must stay
 confidential.
 
-[QuReddy App · Wire Trace](#qureddy-app-wire-trace) ·
+[QuReddy App · Wire Trace](../concepts/tls-threat-modern-and-future.md#24-read-the-four-connections-in-qureddy-app) ·
 [PQC lab PDF · 820 A+](../samples/tls/pqc-lab.pdf) ·
 [Cloudflare Research PDF · 600 C](../samples/tls/pq.cloudflareresearch.com.pdf) ·
 [BadSSL PDF · 398 F](../samples/tls/badssl.com.pdf) ·
@@ -97,7 +97,6 @@ confidential.
   - [B6. Enforce the policy on the server](#b6-enforce-the-policy-on-the-server)
 - [Did a downgrade occur?](#did-a-downgrade-occur)
 - [Wire evidence](#wire-evidence)
-- [QuReddy App Wire Trace](#qureddy-app-wire-trace)
 - [When a proxy stalls during negotiation](#when-a-proxy-stalls-during-negotiation)
 - [Resumption and early data](#resumption-and-early-data)
 - [Cloudflare Research and classical fallback](#cloudflare-research-and-classical-fallback)
@@ -361,7 +360,7 @@ government root certificate](https://blog.mozilla.org/security/2019/08/21/protec
 Once a device trusted that root, an intermediary had the authority to
 present substitute certificates to the browser. Researchers measured
 [interception targeting 37 of 10,000 domain names](https://censoredplanet.org/assets/Kazakhstan.pdf#page=5).
-The [measurements varied by network location](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails).
+The [measurements varied by network location](../concepts/tls-threat-modern-and-future.md#12-where-confidentiality-fails).
 A review from outside the affected network told only part of the story.
 
 **The intermediary terminated one encrypted connection and opened another.**
@@ -500,10 +499,11 @@ same ML-DSA-87 identity, negotiated the same cipher suite and completed
 a full handshake without a pre-shared key. **We changed the key
 exchange group the client offered.**
 
-The [packet capture](../samples/tls/tls-policy.pcap) records the offers
-and selections. The clients supplied the certificate verification
-results. **The lab sent no application requests.** The diagrams extend
-each handshake to show how TLS would protect a request on a monitored link.
+The [packet capture](../samples/tls/fallback/tls-fallback.pcapng) records the offers
+and selections. The lab client verifies each handshake `Finished` MAC
+and skips certificate validation. **Each completed session carried one
+request for made-up data.** The diagrams show how TLS protects that
+request on a monitored link.
 
 ### A. Hybrid key exchange protects the recording
 
@@ -589,11 +589,11 @@ whether the same service requires it.
 
 **The second client connected on its first attempt.** It verified
 the same ML-DSA-87 identity as the first client. Both connections
-used TLS 1.3 and AES-256-GCM. In the [Wire Trace packet list](#qureddy-app-wire-trace),
+used TLS 1.3 and AES-256-GCM. In the [Wire Trace packet list](../concepts/tls-threat-modern-and-future.md#24-read-the-four-connections-in-qureddy-app),
 even the two server replies have the same length, **4,152 bytes**.
 
 The difference is in the server’s selection. **Frame 7** includes
-ML-KEM in the exchange. **Frame 31** selects X25519 alone. A dashboard
+ML-KEM in the exchange. **Frame 33** selects X25519 alone. A dashboard
 tracking TLS versions, certificate validity and record ciphers would
 report the same protection for both connections.
 
@@ -616,8 +616,8 @@ permits this exposure. The observer in the diagram is part of the model.
 ### B1. The original offer excludes hybrid groups
 
 The lab operator deliberately restricted client B. Its first
-`ClientHello` in frame **29** offered only X25519. The server selected it
-in frame **31**. Here *fallback* describes a choice the server allows
+`ClientHello` in frame **31** offered only X25519. The server selected it
+in frame **33**. Here *fallback* describes a choice the server allows
 within TLS 1.3. The client made a single attempt.
 
 An older client, an approved compatibility exception and an unauthorized
@@ -643,13 +643,13 @@ A valid transcript can reflect an unauthorized client configuration.
 
 ### B4. The observer collects encrypted traffic
 
-In the [threat model](../concepts/why-hybrid-pq.md#2-where-confidentiality-fails),
+In the [threat model](../concepts/tls-threat-modern-and-future.md#12-where-confidentiality-fails),
 an adversary influences client policy before the connection and
 independently obtains a copy of the traffic. The observer sees
 ciphertext. The client’s private keys and application memory stay
 outside the observer’s control.
 
-In the [Kazakhstan measurements](../concepts/why-hybrid-pq.md#what-each-peer-observed),
+In the [Kazakhstan measurements](../concepts/tls-threat-modern-and-future.md#what-each-peer-observed),
 the intermediary became a TLS peer with access to plaintext. That
 incident left evidence at both endpoints. A passive copy can leave
 both handshake transcripts unchanged.
@@ -668,7 +668,7 @@ recordings years later.
    The hybrid connection retains an independent ML-KEM contribution
    under the assumptions in Section 3.
 
-[Older sessions using RSA key transport](../concepts/why-hybrid-pq.md#3-when-a-quantum-adversary-can-defeat-rsa-and-x25519)
+[Older sessions using RSA key transport](../concepts/tls-threat-modern-and-future.md#13-what-a-quantum-adversary-changes)
 face their own exposure when the relevant RSA key is compromised.
 An RSA signature on a certificate serves a different purpose.
 
@@ -676,7 +676,7 @@ An RSA signature on a certificate serves a different purpose.
 
 **Reject classical-only connections.** Require an approved
 post-quantum exchange wherever the service carries long-lived secrets.
-In the [four-connection experiment](../concepts/why-hybrid-pq.md#5-measuring-hybrid-enforcement-with-qureddy),
+In the [four-connection experiment](../concepts/tls-threat-modern-and-future.md#21-the-lab),
 port 4444 accepts the hybrid client and refuses the X25519-only client.
 Clients limited to X25519 lose connectivity on that listener.
 Identify them in connection logs before enforcement and assign an
@@ -708,19 +708,19 @@ the time it connected, and what did it actually offer?
    Record the first and last affected requests, the data classes they
    carried and any gaps in coverage. An alert before a request belongs
    in the compatibility assessment.
-5. **Verify the repair.** In the [second listener test](../concepts/why-hybrid-pq.md#two-listeners-four-handshakes),
+5. **Verify the repair.** In the [second listener test](../concepts/tls-threat-modern-and-future.md#21-the-lab),
    client A connected and B received alert 40. That closes the tested
    X25519-only path. Check [other permitted classical groups](#a-rejected-x25519-connection-still-leaves-a-question)
    before approving the listener.
 
 ### Wire evidence
 
-In [frames 7 and 31 of the lab capture](../concepts/why-hybrid-pq.md#read-the-serverhello-bytes),
+In [frames 7 and 33 of the lab capture](../concepts/tls-threat-modern-and-future.md#26-read-the-serverhello-bytes),
 the server selected the same protocol and cipher suite. At byte offset
 115 in these two frames, the `key_share.group` field changes from
 `11 ec` to `00 1d`. That is where the two connections part ways.
 
-| ServerHello field | Frame 7 · Hybrid | Frame 31 · Classical |
+| ServerHello field | Frame 7 · Hybrid | Frame 33 · Classical |
 | --- | --- | --- |
 | `legacy_version` | `0x0303` | `0x0303` |
 | `supported_versions` selection | `0x0304` · TLS 1.3 | `0x0304` · TLS 1.3 |
@@ -733,36 +733,6 @@ TLS 1.3 retains `0x0303` in
 The suite `TLS_AES_256_GCM_SHA384` specifies record protection and
 the hash used by the TLS key schedule. Read the group separately in
 the [IANA TLS registries](https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml).
-
-### QuReddy App Wire Trace
-
-**Four ClientHellos. Three ServerHellos.** The fourth
-connection ends in an alert. In QuReddy App, the `hello` filter shows
-seven packets from the [saved loopback capture](../samples/tls/tls-policy.pcap).
-Frame **77** is the last ClientHello, from port **41194** to **4444**.
-
-[![Wire Trace shows four ClientHellos and three ServerHellos. The last client uses port 41194.](../images/tls-wire-hellos.png)](../images/tls-wire-hellos.png)
-
-<details>
-<summary>Follow the reply to port 41194 and read the alert</summary>
-
-The `alert` filter shows the return path. In frame **79**, the listener
-on **4444** replied to **41194** on the same TCP stream.
-
-[![Wire Trace shows a single alert from port 4444 to port 41194 in frame 79.](../images/tls-wire-alert.png)](../images/tls-wire-alert.png)
-
-The decoder shows **fatal** severity and [handshake failure, code 40](https://www.rfc-editor.org/rfc/rfc9846.html#section-6.2).
-The peers failed to agree on security parameters. The alert leaves the
-specific parameter unnamed. The controlled [listener comparison](../concepts/why-hybrid-pq.md#two-listeners-four-handshakes)
-supplies that context.
-
-[![Frame 79 on TCP stream 3 shows a two-byte alert with severity 2 and description 40.](../images/tls-wire-detail.png)](../images/tls-wire-detail.png)
-
-The record header contains the [legacy version](https://www.rfc-editor.org/rfc/rfc9846.html#section-5.1)
-`0x0303`. This stream ended before the server selected a protocol version.
-Exclude it from counts of successful TLS 1.2 connections.
-
-</details>
 
 ### When a proxy stalls during negotiation
 
@@ -1117,7 +1087,7 @@ During [Cloudflare’s rollout of Automatic Key Exchange](https://blog.cloudflar
 the number of daily post-quantum connections to the origins it studied
 rose from roughly **25 billion to 45 billion**. That increase describes
 one leg of the route. To establish how a particular request traveled,
-correlate the groups on both sides of the edge. The [rollout analysis](../concepts/why-hybrid-pq.md#8-continuous-verification)
+correlate the groups on both sides of the edge. The [rollout analysis](../concepts/tls-threat-modern-and-future.md#17-continuous-verification)
 separates exchange preference, traffic volume and retry rates.
 
 1. **Client to Cloudflare.** Read `ClientTLSKeyExchangeGroup`. A
@@ -1300,7 +1270,7 @@ excluding a failed handshake.
    establishment requirements for the route.
 
 Reconcile the total against the number of distinct in-scope requests.
-Count [missing evidence](../concepts/why-hybrid-pq.md#measuring-usage-and-retest-coverage)
+Count [missing evidence](../concepts/tls-threat-modern-and-future.md#measuring-usage-and-retest-coverage)
 separately. A request with a confirmed prohibited exchange at the edge
 and an unknown origin group counts once as **exposed**. The origin
 operator still owns the gap in the log.
@@ -1342,5 +1312,5 @@ certificate. Both reports flag the same identity failure.
 
 Every sensitive request sent before enforcement keeps the protection
 it received at transmission. Track the [requests that still cross a
-classical connection](../concepts/why-hybrid-pq.md#measuring-usage-and-retest-coverage)
+classical connection](../concepts/tls-threat-modern-and-future.md#measuring-usage-and-retest-coverage)
 until the last exception closes.

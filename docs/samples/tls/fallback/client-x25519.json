@@ -1,0 +1,19 @@
+{
+  "note": "Lab-only ephemeral X25519 keys kept by lab_client.py. Each private key stands in for the result of a quantum attack on the public share in the ClientHello.",
+  "sessions": [
+    {
+      "tcp_stream": 0,
+      "listener_port": 4443,
+      "offered_group": "X25519MLKEM768",
+      "x25519_public": "7972515da484e3b68b3a69b1f3b4bab6d3c5aa9ffa1e1b6b6afa91e847f77459",
+      "x25519_private": "788857c7caab4ab3bd9b144977e1448494692fd5089c6040a3cecd1884421852"
+    },
+    {
+      "tcp_stream": 1,
+      "listener_port": 4443,
+      "offered_group": "X25519",
+      "x25519_public": "8752a2397b3ae21fc22a40fbfd82b4ef1ed69509de056649a72bf9176b595c75",
+      "x25519_private": "9834a99298999965edf8cfc6d33fb81c22abc704e02124019205d6ac54fb0273"
+    }
+  ]
+}

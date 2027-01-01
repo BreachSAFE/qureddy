@@ -363,12 +363,12 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text x="125" y="395" class="bold" style="fill:#f1f9ff">The original offer excludes hybrid groups</text>
 <text x="1146" y="394" class="note" text-anchor="end">Restricted client policy</text>
 </g>
-<text x="431" y="456" class="wire" style="fill:#59ecd4" text-anchor="middle">Frame 29  /  ClientHello</text>
+<text x="431" y="456" class="wire" style="fill:#59ecd4" text-anchor="middle">Frame 31  /  ClientHello</text>
 <text x="431" y="492" class="gold" text-anchor="middle">32 B X25519 public share</text>
 <path class="out" d="M150 512H712"/>
 <use href="#copy" y="512"/>
 <text x="858" y="527" class="label red" text-anchor="middle">OFFER</text>
-<text x="431" y="586" class="wire" style="fill:#75c2ff" text-anchor="middle">Frame 31  /  ServerHello  ·  0x1302</text>
+<text x="431" y="586" class="wire" style="fill:#75c2ff" text-anchor="middle">Frame 33  /  ServerHello  ·  0x1302</text>
 <text x="431" y="622" class="gold" text-anchor="middle">32 B X25519 public share</text>
 <path class="back" d="M713 642H151"/>
 <use href="#copy" y="642"/>
@@ -454,5 +454,5 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <rect x="42" y="1949" width="64" height="44" rx="7" fill="#61efb3"/>
 <text x="74" y="1980" class="wire" text-anchor="middle" style="font-size:27px;fill:#091723">B6</text>
 <text x="125" y="1980" class="bold">Enforce the policy on the server</text>
-<text x="1145" y="1980" class="note" text-anchor="end">Port 4444 rejects X25519 alone · Frames 77 and 79</text>
+<text x="1145" y="1980" class="note" text-anchor="end">Port 4444 rejects X25519 alone · Frames 83 and 85</text>
 </svg>

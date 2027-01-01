@@ -40,7 +40,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text x="36" y="162">Two connections to the same listener. Both clients verified the server.</text>
 <path class="line" d="M36 193H1044"/>
 <text x="36" y="241" class="tag blue">01  /  LAB CAPTURE</text>
-<text x="1044" y="241" class="tag muted" text-anchor="end">tls-policy.pcap  ·  localhost</text>
+<text x="1044" y="241" class="tag muted" text-anchor="end">tls-fallback.pcapng  ·  localhost</text>
 <use href="#client" x="100" y="286" color="#8ce3d2"/>
 <use href="#client" x="883" y="286" color="#ffd085"/>
 <use href="#server" x="493" y="315"/>
@@ -51,7 +51,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 </g>
 <g text-anchor="middle">
   <text x="343" y="302" class="tag mint">FRAMES 5 / 7</text>
-  <text x="737" y="302" class="tag gold">FRAMES 29 / 31</text>
+  <text x="737" y="302" class="tag gold">FRAMES 31 / 33</text>
   <text x="149" y="426" class="tag mint">CLIENT A</text>
   <text x="540" y="426" class="tag blue">PORT 4443</text>
   <text x="931" y="426" class="tag gold">CLIENT B</text>
