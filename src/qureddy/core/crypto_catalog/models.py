@@ -307,7 +307,10 @@ class ProtocolEntry(CatalogModel):
 class CatalogDefinition(CatalogModel):
     """Source-neutral input compiled into an immutable runtime snapshot."""
 
-    schema_version: Literal["2"]
+    schema_uri: Literal[
+        "https://breachsafe.io/schemas/breachsafe-crypto-registry.v1.schema.json"
+    ] = Field(alias="$schema")
+    schema_version: Literal["1"]
     nist_records: dict[StableId, NistRecord] = Field(max_length=1024)
     registry_id: StableId
     registry_version: ShortText

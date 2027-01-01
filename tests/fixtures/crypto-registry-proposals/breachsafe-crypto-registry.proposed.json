@@ -1,8 +1,8 @@
 {
-  "$schema": "https://qureddy.io/schemas/crypto-registry/v1/schema.json",
+  "$schema": "https://breachsafe.io/schemas/crypto-registry-proposal/v1/schema.json",
   "schema_version": "1.0.0",
   "status": "proposal",
-  "registry_id": "qureddy-crypto-registry",
+  "registry_id": "breachsafe.crypto",
   "registry_version": "2026.09.0",
   "effective_date": "2026-09-02",
   "vocabularies": {

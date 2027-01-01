@@ -68,9 +68,10 @@ def _definition() -> CatalogDefinition:
         source_refs=(_source_ref(),),
     )
     return CatalogDefinition(
-        schema_version="2",
+        schema_uri="https://breachsafe.io/schemas/breachsafe-crypto-registry.v1.schema.json",
+        schema_version="1",
         nist_records={},
-        registry_id="qureddy-crypto-registry",
+        registry_id="breachsafe.fixture",
         registry_version="fixture-1",
         sources=(_source(),),
         algorithms=(

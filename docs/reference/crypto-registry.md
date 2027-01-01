@@ -87,13 +87,13 @@ describes the graded subject.
 
 ## 4. Check a catalog or probe plan offline
 
-QuReddy loads the [packaged catalog](../../src/qureddy/data/crypto-registry.json)
+The reader loads the [BreachSAFE catalog](../../src/qureddy/data/breachsafe-crypto-registry.json)
 on first use. It resolves IKE ECP names, reported IKEv2 ML-KEM identifiers,
 registered SSH and TLS hybrids, TLS signature schemes, JOSE and COSE
 identifiers, DNSSEC signatures, DS and DANE digests and DKIM methods. The [loader](../../src/qureddy/core/crypto_catalog/builtin.py)
 binds the receipt to the SHA-256 digest of the installed JSON.
 Each QuReddy-generated CBOM records the rendering catalog in `metadata.properties`
-under `qureddy:catalog.id`, `qureddy:catalog.version` and `qureddy:catalog.sha256`.
+under `breachsafe:catalog.id`, `breachsafe:catalog.version` and `breachsafe:catalog.sha256`.
 When you replay evidence, compare this digest with the original CBOM to see
 whether the renderer used the same catalog bytes.
 
@@ -195,7 +195,7 @@ These checks make no connections. For a CLI run, use the
 ## 5. Refresh the signed catalog
 
 Maintainers can import a reviewed snapshot before building a new package.
-Ordinary builds and scans use the [checked-in JSON](../../src/qureddy/data/crypto-registry.json)
+Ordinary builds and scans use the [checked-in JSON](../../src/qureddy/data/breachsafe-crypto-registry.json)
 offline. Only a refresh needs the bundle, trusted key and approved commit.
 
 From an authenticated channel independent of the bundle, obtain the signer’s
@@ -208,7 +208,7 @@ to the directory containing these four files.
 SHA512SUMS
 SHA512SUMS.mldsa87.sig
 breachsafe-catalog-<approved-commit>.tar.gz
-crypto-registry.json
+breachsafe-crypto-registry.json
 ```
 
 Run from the QuReddy checkout with `just` and `uv` installed.
@@ -223,8 +223,10 @@ It hashes the archive without extracting it and compares the two manifest lines
 in order. Each line contains a lowercase SHA-512 digest, two spaces, the
 filename and a newline. The archive comes first and the registry second.
 
-The importer requires `registry_id` to be `qureddy.crypto`. The reader accepts
-`schema_version` equal to the string `"2"`. The separate `registry_version`
+The importer requires `registry_id` to be `breachsafe.crypto`. The reader accepts
+`schema_version` equal to the string `"1"` and validates `$schema` against
+`https://breachsafe.io/schemas/breachsafe-crypto-registry.v1.schema.json`.
+The separate `registry_version`
 identifies the data snapshot. Each protocol assignment requires a source
 and locator. The compiler checks three digests before replacing the JSON
 atomically. The first covers identities, aliases and facts. The second

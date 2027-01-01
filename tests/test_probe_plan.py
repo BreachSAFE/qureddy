@@ -40,9 +40,10 @@ _DIGEST = "0" * 64
 
 def _catalog():
     definition = CatalogDefinition(
-        schema_version="2",
+        schema_uri="https://breachsafe.io/schemas/breachsafe-crypto-registry.v1.schema.json",
+        schema_version="1",
         nist_records={},
-        registry_id="qureddy-crypto-registry",
+        registry_id="breachsafe.fixture",
         registry_version="fixture-1",
         sources=(
             SourceRecord(
@@ -127,7 +128,7 @@ def _attempt(outcome: ProbeOutcome = ProbeOutcome.OFFERED) -> ProbeAttempt:
 def test_plan_consumes_catalog_receipt_and_is_immutable() -> None:
     plan = _plan()
 
-    assert plan.registry.registry_id == "qureddy-crypto-registry"
+    assert plan.registry.registry_id == "breachsafe.fixture"
     assert plan.candidate_ids == ("tls.aes-128-gcm",)
     assert plan.transport_contract == "tls-ready-byte-stream"
     assert plan.model_dump(by_alias=True)["$schema"].endswith("probe-plan/v1/schema.json")

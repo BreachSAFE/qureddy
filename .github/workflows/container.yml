@@ -108,7 +108,7 @@ jobs:
       - name: Verify the packaged catalog offline
         run: |
           set -euo pipefail
-          expected="$(sha256sum src/qureddy/data/crypto-registry.json | cut -d' ' -f1)"
+          expected="$(sha256sum src/qureddy/data/breachsafe-crypto-registry.json | cut -d' ' -f1)"
           actual="$(docker run --rm --network none --entrypoint python qureddy-container:smoke \
             -c 'from qureddy.core.crypto_catalog.builtin import builtin_catalog; print(builtin_catalog().receipt.sha256)')"
           echo "Catalog SHA-256 expected=$expected installed=$actual"

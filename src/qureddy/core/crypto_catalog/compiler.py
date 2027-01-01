@@ -30,6 +30,9 @@ from qureddy.core.crypto_catalog.snapshot import (
     ProtocolNamespace,
 )
 
+REGISTRY_ID = "breachsafe.crypto"
+REGISTRY_FILENAME = "breachsafe-crypto-registry.json"
+
 
 class CatalogCompileError(ValueError):
     """A stable, path-addressed semantic catalog validation failure."""
@@ -297,7 +300,7 @@ def _check_guidance(definition: CatalogDefinition, sources: Mapping[str, SourceR
         if record is None or max(ref.status_indices) >= len(record.status):
             raise CatalogCompileError("invalid_guidance", algorithm.id, "missing record or rule")
         refs[algorithm.id] = ref.model_dump(mode="json", exclude_unset=True)
-    if definition.registry_id != "qureddy.crypto":
+    if definition.registry_id != REGISTRY_ID:
         return
     records = {
         key: record.model_dump(mode="json", by_alias=True, exclude_unset=True)
@@ -317,7 +320,7 @@ def _check_guidance(definition: CatalogDefinition, sources: Mapping[str, SourceR
 
 def _check_published_profile(definition: CatalogDefinition) -> None:
     """Check exact identities and assignments after validating graph references."""
-    if definition.registry_id != "qureddy.crypto":
+    if definition.registry_id != REGISTRY_ID:
         return
     identities: list[tuple[object, ...]] = []
     for spec in definition.algorithms:
@@ -393,7 +396,7 @@ def compile_catalog(
 
 def compile_published(raw: bytes) -> CryptoCatalogSnapshot:
     """Give signed imports and packaged reads one boundary and the same byte receipt."""
-    definition = CatalogDefinition.model_validate_json(raw)
-    if definition.registry_id != "qureddy.crypto":
-        raise ValueError("Expected registry_id qureddy.crypto")
+    definition = CatalogDefinition.model_validate_json(raw, by_alias=True, by_name=False)
+    if definition.registry_id != REGISTRY_ID:
+        raise ValueError(f"Expected registry_id {REGISTRY_ID}")
     return compile_catalog(definition, content_sha256=hashlib.sha256(raw).hexdigest())

@@ -6,7 +6,7 @@
   "plan_version": "2026.09.0",
   "effective_date": "2026-09-02",
   "registry_ref": {
-    "registry_id": "qureddy-crypto-registry",
+    "registry_id": "breachsafe.crypto",
     "registry_version": "2026.09.0",
     "integrity": {
       "state": "unpublished-proposal"

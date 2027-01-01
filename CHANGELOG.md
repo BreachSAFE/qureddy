@@ -209,7 +209,7 @@ flowchart TD
 
 ### Changed
 
-- QuReddy ships a local [crypto registry](src/qureddy/data/crypto-registry.json)
+- QuReddy ships a local [crypto registry](src/qureddy/data/breachsafe-crypto-registry.json)
   with 113 algorithm identities and 143 entries across nine protocol families.
   The CLI and Docker image use the same snapshot offline. Maintainers can
   verify a signed update with `just catalog-build` before packaging it.

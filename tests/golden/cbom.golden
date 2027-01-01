@@ -360,16 +360,16 @@
     },
     "properties": [
       {
-        "name": "qureddy:catalog.id",
-        "value": "qureddy.crypto"
+        "name": "breachsafe:catalog.id",
+        "value": "breachsafe.crypto"
       },
       {
-        "name": "qureddy:catalog.sha256",
-        "value": "4467c48c6fe54fbda6ebe63f5f10c0e4defcf704a5b77f316697731350abdad6"
+        "name": "breachsafe:catalog.sha256",
+        "value": "d88224e90d19b63573be86fb0b27b7015b787b50257a25acb812ba579ea58aa0"
       },
       {
-        "name": "qureddy:catalog.version",
-        "value": "2026.12.31.8"
+        "name": "breachsafe:catalog.version",
+        "value": "2026.12.31.9"
       },
       {
         "name": "qureddy:scan.completed_at",

@@ -15,14 +15,13 @@ from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA87PublicKey
 from cryptography.hazmat.primitives.serialization import load_pem_public_key
 
-from qureddy.core.crypto_catalog.compiler import compile_published
+from qureddy.core.crypto_catalog.compiler import REGISTRY_FILENAME, compile_published
 
 if TYPE_CHECKING:
     from qureddy.core.crypto_catalog import CatalogReceipt
 
 _CONTEXT = b"breachsafe-catalog-snapshot-v1"
-_REGISTRY = "crypto-registry.json"
-_TARGET = Path(__file__).resolve().parents[1] / "src" / "qureddy" / "data" / _REGISTRY
+_TARGET = Path(__file__).resolve().parents[1] / "src" / "qureddy" / "data" / REGISTRY_FILENAME
 
 
 def _verified_manifest(bundle: Path, trusted_key: Path) -> bytes:
@@ -52,14 +51,14 @@ def import_catalog(
     archive = bundle / f"breachsafe-catalog-{approved_commit}.tar.gz"
     with archive.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha512").hexdigest()
-    raw = (bundle / _REGISTRY).read_bytes()
-    expected = f"{digest}  {archive.name}\n{hashlib.sha512(raw).hexdigest()}  {_REGISTRY}\n"
+    raw = (bundle / REGISTRY_FILENAME).read_bytes()
+    expected = f"{digest}  {archive.name}\n{hashlib.sha512(raw).hexdigest()}  {REGISTRY_FILENAME}\n"
     if manifest != expected.encode("ascii"):
         raise ValueError("Catalog manifest differs from the approved filenames or file digests")
 
     catalog = compile_published(raw)
     with TemporaryDirectory(dir=destination.parent) as work:
-        staged = Path(work) / _REGISTRY
+        staged = Path(work) / REGISTRY_FILENAME
         staged.write_bytes(raw)
         staged.replace(destination)
     return catalog.receipt
@@ -77,7 +76,7 @@ def main() -> None:
     except (OSError, ValueError, UnsupportedAlgorithm) as exc:
         parser.error(str(exc))
     print(f"Imported {receipt.registry_id} {receipt.registry_version} from {args.approved_commit}")
-    print(f"{receipt.sha256}  {_REGISTRY}")
+    print(f"{receipt.sha256}  {REGISTRY_FILENAME}")
 
 
 if __name__ == "__main__":
