@@ -7,8 +7,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from qureddy.core.ike import ikev2_transform_field
 from qureddy.output.cbom_assets import (
-    POSITIVE_OBSERVATIONS,
     add_algorithm_assets,
     algorithm_ref,
     select_algorithm_by_evidence_type,
@@ -23,27 +23,6 @@ if TYPE_CHECKING:
     from qureddy.core.models import Evidence, ScanResult
 
 _SUPPORTED_IKE_VERSIONS = frozenset({"1.0", "2.0"})
-_IKE_FIELDS = {
-    "ike.cipher": "encr",
-    "ike.prf": "prf",
-    "ike.integrity": "integ",
-    "ike.dh_group": "ke",
-}
-
-
-def ikev2_transform_field(evidence: Evidence) -> str | None:
-    """Share the version and observation gate between inventory and guidance."""
-    if (
-        evidence.observation_type not in POSITIVE_OBSERVATIONS
-        or evidence.protocol != "ike"
-        or evidence.protocol_version is None
-        or _ike_version(evidence.protocol_version) != "2.0"
-        or not evidence.algorithm
-    ):
-        return None
-    if evidence.evidence_type == "ike.addke.selected":
-        return "addke"
-    return _IKE_FIELDS.get(evidence.evidence_type)
 
 
 def add_ike_transport_components(
@@ -122,7 +101,7 @@ def _ike_v2_protocol_properties(component: Any) -> dict[str, Any] | None:
 def _native_ike_transform_types(
     result: ScanResult, declared: set[Any]
 ) -> dict[str, list[dict[str, Any]]]:
-    transforms: dict[str, list[dict[str, Any]]] = {field: [] for field in _IKE_FIELDS.values()}
+    transforms: dict[str, list[dict[str, Any]]] = {}
     for evidence in result.evidence:
         item = _ike_transform_entry(evidence, declared)
         if item is not None:
@@ -137,8 +116,9 @@ def _native_ike_transform_types(
 def _append_unique_transform(
     transforms: dict[str, list[dict[str, Any]]], field: str, entry: dict[str, Any]
 ) -> None:
-    if entry not in transforms[field]:
-        transforms[field].append(entry)
+    entries = transforms.setdefault(field, [])
+    if entry not in entries:
+        entries.append(entry)
 
 
 def _ike_transform_entry(

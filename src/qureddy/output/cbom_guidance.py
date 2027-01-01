@@ -11,11 +11,11 @@ from typing import TYPE_CHECKING
 from cyclonedx.model import Property
 from cyclonedx.model.crypto import CryptoAssetType, CryptoPrimitive
 
-from qureddy.core.crypto_catalog import ComponentRole, Protocol
+from qureddy.core.crypto_catalog import Protocol
 from qureddy.core.crypto_catalog.builtin import IKEV2_KE, SSH_KEX, TLS_GROUP_NAME, builtin_catalog
+from qureddy.core.ike import ikev2_named_transform, ikev2_transform_field, ikev2_transform_oid
 from qureddy.core.vocabulary import ObservationType
 from qureddy.output.cbom_components import certificate_signature_ref
-from qureddy.output.cbom_ike import ikev2_transform_field
 
 if TYPE_CHECKING:
     from datetime import date
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
 
 
-type _IkeTransforms = dict[str, set[tuple[str, str]]]
+type _IkeTransforms = dict[str, tuple[tuple[str, AlgorithmSpec], ...]]
 
 
 def _identities(
@@ -45,11 +45,8 @@ def _identities(
     ):
         return ()  # Each constituent has its own component and usage rules.
     name = component.name
-    if keys := ike_transforms.get(name):
-        if len(keys) != 1:
-            return ()
-        namespace, value = next(iter(keys))
-        return builtin_catalog().resolve_components(Protocol.IKE, namespace, value)
+    if name in ike_transforms:
+        return ike_transforms[name]
     return _named_identities(name, crypto.oid)
 
 
@@ -159,12 +156,16 @@ def _ike_transforms(result: ScanResult) -> _IkeTransforms:
         if field in {"ke", "addke"}:
             if row.ike_group_id is None:
                 continue
-            key = (IKEV2_KE, str(row.ike_group_id))
+            parts = builtin_catalog().resolve_components(
+                Protocol.IKE, IKEV2_KE, str(row.ike_group_id)
+            )
+        elif part := ikev2_named_transform(row):
+            parts = (part,)
         else:
-            key = (f"iana-ikev2.{field}-name", row.algorithm)
-            if builtin_catalog().resolve_entry(Protocol.IKE, *key) is None:
-                continue
-        transforms.setdefault(row.algorithm, set()).add(key)
+            continue
+        # Conflicting observations for one display name remain ambiguous.
+        if transforms.setdefault(row.algorithm, parts) != parts:
+            transforms[row.algorithm] = ()
     return transforms
 
 
@@ -195,8 +196,11 @@ def add_usage_guidance(bom: Bom, result: ScanResult) -> None:
     for component in tuple(bom.components):
         bits = signer_sizes.get(component.bom_ref.value or "")
         parts = _identities(component, ike_transforms)
-        # A truncated integrity transform and its underlying MAC have distinct identities.
-        oid = parts[0][1].oid if len(parts) == 1 and parts[0][0] == ComponentRole.PRF else None
+        oid = (
+            ikev2_transform_oid(parts[0])
+            if component.name in ike_transforms and len(parts) == 1
+            else None
+        )
         properties = [
             prop
             for role, algorithm in parts
