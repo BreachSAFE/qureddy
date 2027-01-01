@@ -120,8 +120,10 @@ class TestCbomSemanticGuard:
     @pytest.mark.parametrize(
         ("name", "value"),
         [
-            ("note", "-----BEGIN DSA PRIVATE KEY-----"),
-            ("note", "-----BEGIN OPENSSH PRIVATE KEY-----"),
+            *[
+                ("note", f"-----BEGIN {prefix}PRIVATE KEY-----")
+                for prefix in ("", "DSA ", "OPENSSH ", "RSA ", "EC ", "ENCRYPTED ")
+            ],
             ("access_token", "not-a-real-token-but-still-secret"),
             ("credential", "username:password"),
             ("session_key", "session-secret-value"),

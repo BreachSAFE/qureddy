@@ -319,8 +319,13 @@ def _patch_certificate_relations(certificate: dict[str, Any]) -> None:
         certificate["relatedCryptographicAssets"] = related
 
 
-def _tls_groups_by_suite(result: ScanResult) -> dict[tuple[str, str], tuple[str, ...]]:
-    grouped: dict[tuple[str, str], set[str]] = {}
+type _SuiteValues = dict[tuple[str, str], set[str]]
+
+
+def _tls_suite_fields(result: ScanResult) -> tuple[_SuiteValues, _SuiteValues]:
+    """Index both independent observations in one pass using canonical suite names."""
+    groups: _SuiteValues = {}
+    signatures: _SuiteValues = {}
     for evidence in result.evidence:
         if (
             evidence.observation_type in POSITIVE_OBSERVATIONS
@@ -328,37 +333,19 @@ def _tls_groups_by_suite(result: ScanResult) -> dict[tuple[str, str], tuple[str,
             and evidence.protocol == "tls"
             and evidence.protocol_version is not None
             and evidence.cipher_suite is not None
-            and evidence.negotiated_group is not None
         ):
             suite_name, _ = cipher_suite_identity(evidence.cipher_suite)
-            grouped.setdefault((evidence.protocol_version, suite_name), set()).add(
-                evidence.negotiated_group
-            )
-    return {key: tuple(sorted(values)) for key, values in grouped.items()}
-
-
-def _tls_signature_schemes_by_suite(result: ScanResult) -> dict[tuple[str, str], tuple[str, ...]]:
-    grouped: dict[tuple[str, str], set[str]] = {}
-    for evidence in result.evidence:
-        if (
-            evidence.observation_type in POSITIVE_OBSERVATIONS
-            and evidence.evidence_type == "tls.negotiation"
-            and evidence.protocol == "tls"
-            and evidence.protocol_version is not None
-            and evidence.cipher_suite is not None
-            and evidence.handshake_signature is not None
-        ):
-            suite_name, _ = cipher_suite_identity(evidence.cipher_suite)
-            grouped.setdefault((evidence.protocol_version, suite_name), set()).add(
-                evidence.handshake_signature
-            )
-    return {key: tuple(sorted(values)) for key, values in grouped.items()}
+            key = (evidence.protocol_version, suite_name)
+            if evidence.negotiated_group is not None:
+                groups.setdefault(key, set()).add(evidence.negotiated_group)
+            if evidence.handshake_signature is not None:
+                signatures.setdefault(key, set()).add(evidence.handshake_signature)
+    return groups, signatures
 
 
 def patch_tls_group_fields(payload: dict[str, Any], result: ScanResult) -> None:
     """Patch TLS named groups and signature schemes into each suite."""
-    groups_by_suite = _tls_groups_by_suite(result)
-    signatures_by_suite = _tls_signature_schemes_by_suite(result)
+    groups_by_suite, signatures_by_suite = _tls_suite_fields(result)
     for component in payload.get("components", []):
         crypto = component.get("cryptoProperties", {})
         if crypto.get("assetType") != "protocol":
@@ -369,16 +356,16 @@ def patch_tls_group_fields(payload: dict[str, Any], result: ScanResult) -> None:
         version = component.get("name")
         for suite in protocol.get("cipherSuites", []):
             suite.setdefault("identifiers", [])
-            groups = groups_by_suite.get((version, suite.get("name")), ())
+            groups = groups_by_suite.get((version, suite.get("name")))
             if groups:
-                suite["tlsGroups"] = list(groups)
+                suite["tlsGroups"] = sorted(groups)
                 group_refs = {algorithm_ref(group) for group in groups}
                 suite["algorithms"] = [
                     ref for ref in suite.get("algorithms", []) if ref not in group_refs
                 ]
-            signatures = signatures_by_suite.get((version, suite.get("name")), ())
+            signatures = signatures_by_suite.get((version, suite.get("name")))
             if signatures:
-                suite["tlsSignatureSchemes"] = list(signatures)
+                suite["tlsSignatureSchemes"] = sorted(signatures)
 
 
 def patch_protocol_related_assets(

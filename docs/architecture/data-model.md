@@ -74,10 +74,14 @@ mode record owns an optional `ike_vendor_id_lengths` array. Keep the first
 32 complete bodies of 1–256 octets in wire order, counting repetitions.
 The retained count is the array length. It can undercount the wire total.
 An omitted field means there is no usable observation.
+On replay, lengths require a successful probe for the same responding
+mode, transport and attempt. Reject raw Vendor ID fields in notes or diagnostics.
 
 The native parser reads sizes from checked payload headers. For
 `ike-scan --multiline`, discard the body and its annotation before saving
-diagnostics or computing their digests. Keep no ID digest or lookup key.
+diagnostics or computing their digests. Ignore fields inside nested labels.
+After an invalid body, resume at the next top-level field. An unfinished
+label ends at the line break. Keep no ID digest or lookup key.
 The lengths share the report's lifetime and are deleted with it.
 The CBOM carries the retained count and indexed lengths under the same
 attempt and evidence reference. Transform rows, negotiation, coverage

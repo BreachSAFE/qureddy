@@ -18,6 +18,7 @@ from qureddy.core.contracts import (
     ScanSource,
     SourceKind,
 )
+from qureddy.core.ike_vendor_id import redact_vendor_ids
 from qureddy.core.logging import get_logger
 from qureddy.core.models import (
     Evidence,
@@ -29,7 +30,7 @@ from qureddy.core.models import (
 from qureddy.scanners.common.process import ProcessOutput, run_bounded
 from qureddy.scanners.ike.evidence import response_evidence as _response_evidence
 from qureddy.scanners.ike.main_capture import observe_local_main
-from qureddy.scanners.ike.parser import ParsedIKEResponse, parse_ike_scan_output, redact_vendor_ids
+from qureddy.scanners.ike.parser import ParsedIKEResponse, parse_ike_scan_output
 from qureddy.scanners.ike.psk import is_pskcrack_artifact, temporary_pskcrack_path
 from qureddy.scanners.ike.types import IKEMode, IKEParseStatus
 

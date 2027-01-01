@@ -361,6 +361,10 @@ def _check_published_profile(definition: CatalogDefinition) -> None:
         raise CatalogCompileError(
             "unreviewed_identities", "algorithms", "identities, aliases or facts changed"
         )
+    _check_published_assignments(definition)
+
+
+def _check_published_assignments(definition: CatalogDefinition) -> None:
     assignments: list[tuple[object, ...]] = [
         (
             entry.id,

@@ -205,12 +205,42 @@ def test_vendor_ids_stay_inside_the_result_model_bounds() -> None:
     )
 
 
-@pytest.mark.parametrize("value", ["abc", "ab-z", "ab00!", "a" * 513, "abzz"])
+@pytest.mark.parametrize(
+    "value",
+    ["abc", "ab-z", "ab00!", "a" * 513, "abzz", "0102 ab", "0102 (label", "ff (label VID=aa"],
+)
 def test_incomplete_vendor_id_body_is_left_out(value: str) -> None:
     """A valid prefix of a malformed field cannot establish a payload length."""
     response = parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=_main_mode_reply(value))
 
     assert response.vendor_id_lengths == ()
+
+
+@pytest.mark.parametrize(
+    ("fields", "expected"),
+    [
+        ("VID=0102 (label (v2))", (2,)),
+        ("VID=xx VID=aa", (1,)),
+        ("VID=ff (outer (label VID=abab text)) VID=1234", (1, 2)),
+        ("VID=00 (broken VID=aa\r\nVID=112233", (3,)),
+        ("VID=aa (broken)) VID=bbcc", (2,)),
+        ("VID=01 (v1) VID=1 VID=01", (1, 1)),
+        ("VID=ab " + "(" * 2048 + " VID=00 " + ")" * 2048 + " VID=aaaa", (1, 2)),
+    ],
+    ids=["nested", "bad-then-good", "embedded", "crlf", "stray-close", "odd", "deep"],
+)
+def test_vendor_field_boundaries(fields: str, expected: tuple[int, ...]) -> None:
+    """Only a field outside a label can start a new observation."""
+    response = parse_ike_scan_output(
+        IKEMode.IKEV1_MAIN, text="Main Mode Handshake returned\n\t" + fields
+    )
+    assert response.vendor_id_lengths == expected
+
+
+def test_vendor_annotations_do_not_join_independent_fields() -> None:
+    text = _main_mode_reply("ff (label) VID=0102 (label VID=aa text)", "abc", "ff")
+    response = parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=text)
+    assert response.vendor_id_lengths == (1, 2, 1)
 
 
 def test_unbound_reply_discards_vendor_id_lengths() -> None:
@@ -226,7 +256,7 @@ def test_vendor_annotation_cannot_create_or_change_protocol_evidence() -> None:
     assert silent.status is IKEParseStatus.NO_RESPONSE
     assert silent.vendor_id_lengths == ()
     response = parse_ike_scan_output(
-        IKEMode.IKEV2, text="IKEv2 SA_INIT Handshake returned\nVID=0102 (Encr=AES)"
+        IKEMode.IKEV2, text="IKEv2 SA_INIT Handshake returned\nVID=0102 (Encr=AES VID=aa label)"
     )
     assert response.status is IKEParseStatus.RESPONDED
     assert response.vendor_id_lengths == (2,)

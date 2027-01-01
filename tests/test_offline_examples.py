@@ -48,7 +48,13 @@ def test_help_uses_paths_available_in_each_distribution(
     root = "/tests/artifacts" if in_image else "tests/fixtures"
     assert f"{root}/{sample}" in run.stdout
     if sample.startswith("certs/") or not args:
-        assert ('--openssl "$(command -v openssl)"' in run.stdout) is (not in_image)
+        guide = (
+            "The image includes OpenSSL at /opt/openssl/bin/openssl."
+            if in_image
+            else "Set QUREDDY_OPENSSL to the absolute path shown by qureddy capabilities."
+        )
+        assert guide in " ".join(run.stdout.split())
+        assert "command -v openssl" not in run.stdout
     if args == ["scan", "email"]:
         assert "tests/artifacts/reports" in run.stdout
         assert "625" in run.stdout

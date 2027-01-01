@@ -17,8 +17,21 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
+      # Preserve captured renderer bytes, as required by .gitattributes.
       - id: trailing-whitespace
+        exclude: >-
+          (?x)^(
+            docs/samples/tls/pq\.cloudflareresearch\.com\.html|
+            tests/artifacts/reports/delivery\.html
+          )$
+      # Do not append bytes to saved reports or the pinned upstream schema.
       - id: end-of-file-fixer
+        exclude: >-
+          (?x)^(
+            docs/samples/tls/(breachsafe\.io\.html|pq\.cloudflareresearch\.com\.html|fallback/client-x25519\.json)|
+            tests/artifacts/reports/delivery\.html|
+            tests/conformance/schemas/cyclonedx-1\.7\.2/cryptography-defs\.schema\.json
+          )$
       - id: check-yaml
       - id: check-toml
       - id: check-added-large-files

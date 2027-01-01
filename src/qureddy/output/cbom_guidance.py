@@ -18,7 +18,7 @@ from qureddy.core.vocabulary import ObservationType
 from qureddy.output.cbom_components import certificate_signature_ref
 
 if TYPE_CHECKING:
-    from datetime import date
+    from datetime import date, datetime
 
     from cyclonedx.model.bom import Bom
     from cyclonedx.model.component import Component
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from qureddy.core.crypto_catalog import AlgorithmSpec
     from qureddy.core.crypto_catalog.evaluation import UsageDecision
     from qureddy.core.crypto_catalog.guidance import NistStatus
-    from qureddy.core.models import ScanResult
+    from qureddy.core.models import Evidence, ScanResult
 
 
 type _IkeTransforms = dict[str, tuple[tuple[str, AlgorithmSpec], ...]]
@@ -146,22 +146,24 @@ def _guidance(
     return Property(name="breachsafe:nist.guidance", value=json.dumps(data, separators=(",", ":")))
 
 
+def _ike_parts(row: Evidence) -> tuple[tuple[str, AlgorithmSpec], ...] | None:
+    """Resolve groups by numeric identity and named transforms by their namespace."""
+    field = ikev2_transform_field(row)
+    if field is None:
+        return None
+    if field in {"ke", "addke"}:
+        if row.ike_group_id is None:
+            return None
+        return builtin_catalog().resolve_components(Protocol.IKE, IKEV2_KE, str(row.ike_group_id))
+    part = ikev2_named_transform(row)
+    return (part,) if part else None
+
+
 def _ike_transforms(result: ScanResult) -> _IkeTransforms:
     """Index positive IKEv2 observations by exact namespace and wire identity."""
     transforms: _IkeTransforms = {}
     for row in result.evidence:
-        field = ikev2_transform_field(row)
-        if field is None or not row.algorithm:
-            continue
-        if field in {"ke", "addke"}:
-            if row.ike_group_id is None:
-                continue
-            parts = builtin_catalog().resolve_components(
-                Protocol.IKE, IKEV2_KE, str(row.ike_group_id)
-            )
-        elif part := ikev2_named_transform(row):
-            parts = (part,)
-        else:
+        if not row.algorithm or (parts := _ike_parts(row)) is None:
             continue
         # Conflicting observations for one display name remain ambiguous.
         if transforms.setdefault(row.algorithm, parts) != parts:
@@ -187,10 +189,14 @@ def _attach(bom: Bom, component: Component, properties: list[Property], oid: str
     bom.components.add(component)
 
 
+def _guidance_date(completed_at: datetime) -> date:
+    """Anchor guidance to the scan date without applying the rendering host's time zone."""
+    return completed_at.astimezone(UTC).date() if completed_at.tzinfo else completed_at.date()
+
+
 def add_usage_guidance(bom: Bom, result: ScanResult) -> None:
     """Keep hypothetical uses separate from observed endpoint operations."""
-    completed_at = result.scan.completed_at
-    as_of = completed_at.astimezone(UTC).date() if completed_at.tzinfo else completed_at.date()
+    as_of = _guidance_date(result.scan.completed_at)
     ike_transforms = _ike_transforms(result)
     signer_sizes = _signer_sizes(result)
     for component in tuple(bom.components):

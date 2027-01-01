@@ -5,10 +5,15 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from qureddy.core.ike import REJECTION, notification_rule
-from qureddy.core.ike_vendor_id import MAX_IKE_VENDOR_ID_OCTETS, MAX_IKE_VENDOR_IDS
+from qureddy.core.ike_vendor_id import (
+    MAX_IKE_VENDOR_ID_OCTETS,
+    MAX_IKE_VENDOR_IDS,
+    redact_vendor_ids,
+)
 from qureddy.scanners.ike.selection import main_reply
 from qureddy.scanners.ike.types import IKEMode, IKEParseStatus
 
@@ -49,12 +54,13 @@ _PRF = re.compile(r"(?:Prf|Hash)=([A-Za-z0-9_.+\-]+)")
 _INTEGRITY = re.compile(r"Integ=([A-Za-z0-9_.+\-]+)")
 _TRANSFORM_COUNT = re.compile(r"\((\d+) transforms?\)", re.IGNORECASE)
 _MAX_NOTIFY_CODE = 65535
-#: ``ike-scan`` prints each Vendor ID payload body as ``VID=<hex>``, whole octets.
+# Only a top-level VID starts a field. Scan delimiters once, including
+# line ends so a truncated annotation cannot hide the next line.
+_VENDOR_MARK = re.compile(r"(?<!\S)VID=|[()\r\n]|\Z")
 _VENDOR_ID = re.compile(
-    rf"(?<!\S)VID=((?:[0-9a-fA-F]{{2}}){{1,{MAX_IKE_VENDOR_ID_OCTETS}}})(?=\s|$)"
+    rf"VID=((?:[0-9a-fA-F]{{2}}){{1,{MAX_IKE_VENDOR_ID_OCTETS}}})"
+    r"(?:[ \t]+\([^\r\n]*\))?[ \t]*"
 )
-# Redact the entire field, including tool annotations and malformed or truncated bodies.
-_VENDOR_FIELD = re.compile(r"\bVID[ \t]*=[^\r\n]*", re.IGNORECASE | re.ASCII)
 _ZERO_RESPONDER_COOKIE = re.compile(r"\bCKY-R\s*=\s*0{16}\b", re.IGNORECASE)
 _ZERO_RESPONDER_SPI = re.compile(r"\bSPIr\s*=\s*0{16}\b", re.IGNORECASE)
 _IKEV2_FLAGS = re.compile(r"\bflags\s*=\s*0x([0-9a-f]{2})\b", re.IGNORECASE)
@@ -140,24 +146,41 @@ def _unbound_reply(mode: IKEMode, text: str) -> bool:
     )
 
 
-def redact_vendor_ids(text: str) -> str:
-    """Remove ID material before retaining any part of a multiline tool stream."""
-    return _VENDOR_FIELD.sub("VID=[redacted]", text)
-
-
 def record_vendor_id_length(lengths: list[int], octets: int) -> None:
     """Count repeated payloads individually and bound storage during both parser walks."""
     if len(lengths) < MAX_IKE_VENDOR_IDS and 0 < octets <= MAX_IKE_VENDOR_ID_OCTETS:
         lengths.append(octets)
 
 
+def _vendor_fields(text: str) -> Iterator[tuple[int, int]]:
+    """Yield disjoint field offsets. Track label depth without copying peer data."""
+    start = None
+    depth = 0
+    for mark in _VENDOR_MARK.finditer(text):
+        match mark[0]:
+            case "(":
+                depth += 1
+            case ")" if depth:
+                depth -= 1
+            case ")":
+                start = None
+            case "VID=" if depth:
+                continue
+            case _:
+                if start is not None and depth == 0:
+                    yield start, mark.start()
+                start = mark.start() if mark[0] == "VID=" else None
+                depth = 0
+
+
 def _vendor_id_lengths(text: str) -> tuple[int, ...]:
-    """Measure complete hex bodies by offset without copying their contents."""
+    """Validate one whole field at a time so a bad body cannot suppress a later ID."""
     lengths: list[int] = []
-    for match in _VENDOR_ID.finditer(text):
-        record_vendor_id_length(lengths, (match.end(1) - match.start(1)) // 2)
-        if len(lengths) == MAX_IKE_VENDOR_IDS:
-            break
+    for start, end in _vendor_fields(text):
+        if match := _VENDOR_ID.fullmatch(text, start, end):
+            record_vendor_id_length(lengths, (match.end(1) - match.start(1)) // 2)
+            if len(lengths) == MAX_IKE_VENDOR_IDS:
+                break
     return tuple(lengths)
 
 
