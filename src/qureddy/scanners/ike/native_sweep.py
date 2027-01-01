@@ -38,6 +38,7 @@ class _Sweep:
     port: int
     timeout: float
     deadline: float | None
+    openssl: str | None
     probes: list[NativeProbe] = field(default_factory=list)
     accepted: int | None = None
 
@@ -55,6 +56,7 @@ class _Sweep:
             self.host,
             self.port,
             method,
+            openssl=self.openssl,
             additional=additional,
             timeout=self.timeout,
             retries=0 if self.accepted is not None else 1,
@@ -89,6 +91,7 @@ def sweep(
     host: str,
     port: int = 500,
     *,
+    openssl: str | None = None,
     timeout: float = 4.0,
     deadline: float | None = None,
 ) -> tuple[NativeProbe, ...]:
@@ -101,7 +104,7 @@ def sweep(
     exchanges once it passes, so a silent target costs a bounded wait and the
     exchanges already sent are kept.
     """
-    state = _Sweep(host, port, timeout, deadline)
+    state = _Sweep(host, port, timeout, deadline, openssl)
     for method in _KE_SWEEP:
         if state.spent():
             break

@@ -77,7 +77,8 @@ EXIT CODES:
 \b
 0   scan completed, including silence or explicit rejection with unknown posture
 2   target probe timed out or returned malformed output
-3   ike-scan is missing or unusable
+3   ike-scan or the required native IKE runtime is unavailable.
+    Native IKE requires an absolute OpenSSL path in QUREDDY_OPENSSL.
 4   usage / configuration error
 
 Project: {PROJECT_URL}

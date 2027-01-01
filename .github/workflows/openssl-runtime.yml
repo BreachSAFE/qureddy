@@ -21,7 +21,7 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/breachsafe/qureddy-openssl-runtime
-  TAG: 3.5.8-1.0.2u
+  TAG: 3.5.10-1.0.2u
 
 jobs:
   build:

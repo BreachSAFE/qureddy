@@ -16,9 +16,9 @@ from __future__ import annotations
 
 import hashlib
 import os
-import subprocess
 import time
 from dataclasses import replace
+from functools import cached_property
 from urllib.parse import urlparse
 
 from qureddy.core.contracts import (
@@ -54,6 +54,9 @@ from qureddy.scanners.ike.native import (
 )
 from qureddy.scanners.ike.native_sweep import sweep
 from qureddy.scanners.ike.types import IKEMode, IKEParseStatus
+from qureddy.scanners.tls.openssl_probe._constants import ENV_OVERRIDE
+from qureddy.scanners.tls.openssl_probe.capability import probe_version, raise_if_unusable
+from qureddy.scanners.tls.openssl_probe.resolver import require_configured_openssl
 
 #: Reported as the tool name so provenance distinguishes a native run from an
 #: ``ike-scan`` run in the same result set.
@@ -91,31 +94,12 @@ FIRST_ATTEMPT_KEY = "first_attempt"
 _BUDGET_FACTOR = 6
 
 
-#: The scanner-wide OpenSSL override. Named here rather than imported from the
-#: TLS package so the IKE scanner does not depend on a sibling scanner; the
-#: variable is part of the CLI contract, not of either scanner.
-OPENSSL_ENV = "QUREDDY_OPENSSL"
-
-
-def _default_openssl() -> str:
-    """Resolve the OpenSSL to use, honouring the scanner-wide override.
-
-    A bare ``openssl`` is the fallback and is deliberately last: on a host with
-    several formulae installed the newest owns the unversioned symlink, so the
-    override is what keeps a probe on the pinned series.
-    """
-    return os.environ.get(OPENSSL_ENV) or "openssl"
-
-
-def _openssl_version(openssl: str) -> str | None:
-    """Return the OpenSSL version string, or None when it cannot be read."""
-    try:
-        out = subprocess.run(  # noqa: S603 - argv list, shell=False
-            [openssl, "version"], capture_output=True, text=True, check=False, timeout=10
-        ).stdout.strip()
-    except OSError, subprocess.SubprocessError:
-        return None
-    return out or None
+def _openssl_version(openssl: str) -> str:
+    """Validate the executable and linked library before recording the banner."""
+    require_configured_openssl(openssl)
+    banner, dependency = probe_version(openssl, timeout_seconds=10)
+    raise_if_unusable(dependency)
+    return banner
 
 
 def _selected_group(probe: NativeProbe) -> int | None:
@@ -206,19 +190,20 @@ class NativeIkeAdapter:
     #: Exchanges the last run sent, read by the scanner for total_attempts.
     last_probe_count = 0
 
-    def __init__(
-        self, *, openssl: str | None = None, timeout: float = 4.0, retries: int = 1
-    ) -> None:
-        """Configure the OpenSSL path, per-probe timeout and silent-probe retries."""
-        # The OpenSSL path is server-owned, matching the TLS scanner: a caller
-        # naming an executable is the primitive the tool contract forbids.
-        self._openssl = openssl or _default_openssl()
+    def __init__(self, *, timeout: float = 4.0, retries: int = 1) -> None:
+        """Defer runtime validation until a live scan requests this adapter."""
         self._timeout = timeout
         self._retries = retries
 
+    @cached_property
+    def _runtime(self) -> tuple[str, str]:
+        """Bind the operator-selected path and its version to the same scan."""
+        path = os.environ.get(ENV_OVERRIDE, "")
+        return path, _openssl_version(path)
+
     def available(self) -> bool:
         """True when at least one key exchange method can be generated locally."""
-        return bool(available_methods(self._openssl))
+        return bool(available_methods(self._runtime[0]))
 
     def version(self) -> str:
         """Report the probe's own contract version, not a third-party tool's."""
@@ -226,15 +211,12 @@ class NativeIkeAdapter:
 
     def dependency(self) -> ExternalToolDependency:
         """Describe the external runtime this backend actually uses."""
-        methods = available_methods(self._openssl)
+        path, version = self._runtime
         return ExternalToolDependency(
             name="openssl",
-            path=self._openssl,
-            # The real version. Capability is reported through the failure
-            # category, because a version string that encodes a count cannot be
-            # compared against a pinned release.
-            version=_openssl_version(self._openssl),
-            failure_category=None if methods else _EMPTY,
+            path=path,
+            version=version,
+            failure_category=None if self.available() else _EMPTY,
         )
 
     def run(self, source: ScanSource, *, timeout_seconds: int) -> IkeProbeResult:
@@ -255,6 +237,7 @@ class NativeIkeAdapter:
             probes = sweep(
                 host,
                 port,
+                openssl=self._runtime[0],
                 timeout=per_probe,
                 deadline=started + per_probe * _BUDGET_FACTOR,
             )
