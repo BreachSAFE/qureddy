@@ -1,0 +1,98 @@
+{
+  "schema_version": "1",
+  "registry_id": "breachsafe.ike-vendor-id",
+  "registry_version": "2027.01.01.1",
+  "payload_type": 43,
+  "entries": [
+    {
+      "id": "fortinet.endpoint-control",
+      "value": "b4f01ca951e9da8d0bafbbd34ad3044e",
+      "payload_type": 43,
+      "vendor": "Fortinet",
+      "product": "FortiGate or FortiClient",
+      "capability": "Endpoint Control, FortiClient registration",
+      "construction": "md5",
+      "sent_by": "initiator",
+      "exchange": "ikev1-phase1, ikev2-sa-init",
+      "preimage": "Fortinet Endpoint Control",
+      "source_id": "fortios-ike-debug",
+      "locator": "VID line printed beside its digest by `diagnose debug application ike`",
+      "basis": "MD5 of the label FortiOS printed reproduces the digest exactly.",
+      "source_indexed": false
+    },
+    {
+      "id": "fortinet.forticlient-connect-license",
+      "value": "4c53427b6d465d1b337bb755a37a7fef",
+      "payload_type": 43,
+      "vendor": "Fortinet",
+      "product": "FortiClient",
+      "capability": "FortiClient Connect licence advertisement",
+      "construction": "md5",
+      "sent_by": "initiator",
+      "exchange": "ikev1-phase1, ikev2-sa-init",
+      "preimage": "forticlient connect license",
+      "source_id": "fortios-ike-debug",
+      "locator": "VID line printed beside its digest by `diagnose debug application ike`",
+      "basis": "MD5 of the label FortiOS printed reproduces the digest exactly.",
+      "source_indexed": false
+    },
+    {
+      "id": "fortinet.forticlient-eap-extension",
+      "value": "c1dc4350476b98a429b91781914ca43e",
+      "payload_type": 43,
+      "vendor": "Fortinet",
+      "product": "FortiClient",
+      "capability": "FortiClient EAP extension, two-factor authentication",
+      "construction": "md5",
+      "sent_by": "initiator",
+      "exchange": "ikev2-sa-init",
+      "preimage": "Forticlient EAP Extension",
+      "source_id": "fortios-ike-debug",
+      "locator": "VID line printed beside its digest by `diagnose debug application ike`; the administration guide traces it as `FCT EAP 2FA extension vendor ID received` before `responder preparing SA_INIT msg`",
+      "basis": "MD5 of the label FortiOS printed reproduces the digest exactly.",
+      "source_indexed": false
+    },
+    {
+      "id": "ietf.rfc3706-dpd",
+      "value": "afcad71368a1f1c96b8696fc7757",
+      "payload_type": 43,
+      "vendor": "IETF",
+      "product": "Any RFC 3706 implementation",
+      "capability": "Dead peer detection, RFC 3706",
+      "construction": "prefix",
+      "sent_by": "either",
+      "exchange": "ikev1-phase1",
+      "trailing_bytes": "Major and minor protocol version, 1 and 0 at publication.",
+      "source_id": "rfc3706",
+      "locator": "Section 5.1, DPD Vendor ID",
+      "basis": "The RFC publishes the 14-byte HASHED_VENDOR_ID followed by MJR and MNR. No preimage is given.",
+      "source_indexed": true
+    },
+    {
+      "id": "ietf.rfc3947-nat-t",
+      "value": "4a131c81070358455c5728f20e95452f",
+      "payload_type": 43,
+      "vendor": "IETF",
+      "product": "Any RFC 3947 implementation",
+      "capability": "NAT traversal, RFC 3947",
+      "construction": "md5",
+      "sent_by": "either",
+      "exchange": "ikev1-phase1",
+      "preimage": "RFC 3947",
+      "source_id": "rfc3947",
+      "locator": "Section 3.1, Detecting Support of NAT-Traversal",
+      "basis": "The RFC states the preimage and publishes the resulting hex; MD5 of the preimage reproduces it.",
+      "source_indexed": true
+    }
+  ],
+  "pending": {
+    "fortinet.fortigate-legacy": {
+      "vendor": "Fortinet",
+      "product": "FortiGate",
+      "capability": "Unnamed, observed on IKEv1 responders",
+      "value": "1d6e178f6c2c0be284985465450fe9d4",
+      "construction": "md5",
+      "blocked_on": "No preimage found and no first-party observation. The only source located is the ike-scan `ike-vendor-ids` table, which is GPL-3.0 and cannot be copied into an Apache-2.0 consumer. Ship it once a FortiGate is observed sending it, or once Fortinet publishes the string."
+    }
+  }
+}

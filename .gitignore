@@ -149,3 +149,13 @@ Scratch/
 
 # Allure results emitted every pytest run (#360)
 .allure-results/
+
+# Local engagement evidence. A vendor debug transcript or IKE capture from a
+# customer or partner gateway carries their addresses, IKE cookies and SPIs.
+# It stays on the machine that collected it; only a derived, de-identified
+# fact reaches the tracked registry under src/qureddy/data/.
+EVIDENCE-local-only*
+*-local-only.*
+ike-debug*.log
+vendor-debug*.log
+*.ikelog
