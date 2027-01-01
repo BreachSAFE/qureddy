@@ -14,12 +14,10 @@ import time
 from dataclasses import dataclass
 
 from qureddy.scanners.ike._packet import (
-    _ADDKE_SWEEP,
     _BASE_TRANSFORMS,
     _EXCHANGE_SA_INIT,
     _FLAG_RESPONSE,
     _HEADER_LEN,
-    _KE_SWEEP,
     _NAMES_ENCR,
     _NAMES_INTEG,
     _NAMES_KE,
@@ -49,7 +47,7 @@ from qureddy.scanners.ike._packet import (
 from qureddy.scanners.ike.parser import ParsedIKEResponse
 from qureddy.scanners.ike.types import IKEMode, IKEParseStatus
 
-__all__ = ["LocalProbeError", "NativeProbe", "available_methods", "probe", "sweep"]
+__all__ = ["LocalProbeError", "NativeProbe", "available_methods", "parse_response", "probe"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -236,7 +234,7 @@ def _walk_payloads(data: bytes, first_payload: int) -> _Selection:
     return _Selection(tuple(encr), tuple(prf), tuple(integ), tuple(groups), found, tuple(notifies))
 
 
-def _parse(
+def parse_response(
     data: bytes, key_exchange: int, additional: int | None, sent_spi: bytes | None = None
 ) -> NativeProbe:
     """Read the responder's selection, or the notify explaining the refusal."""
@@ -323,7 +321,7 @@ def _resolve(host: str) -> tuple[int, str]:
     for family in (socket.AF_INET, socket.AF_INET6):
         for info in infos:
             if info[0] == family:
-                return family, info[4][0]
+                return int(family), str(info[4][0])
     raise LocalProbeError(f"no usable address for {host}")
 
 
@@ -361,37 +359,4 @@ def probe(
     data = received
     if port == _PORT_NAT_T and data[:4] == _NON_ESP_MARKER:
         data = data[4:]
-    return _parse(data, key_exchange, additional, sent_spi=packet[:8])
-
-
-def sweep(host: str, port: int = 500, *, timeout: float = 4.0) -> tuple[NativeProbe, ...]:
-    """Probe every key exchange method, then RFC 9370 additions against one that worked.
-
-    A method with no local public value is skipped rather than reported as a
-    refusal, so an unsupported local algorithm never reads as a responder fact.
-    """
-    probes: list[NativeProbe] = []
-    accepted: int | None = None
-    for method in _KE_SWEEP:
-        result = probe(host, port, method, timeout=timeout)
-        if result is None:
-            continue
-        probes.append(result)
-        if result.response.status is IKEParseStatus.RESPONDED and accepted is None:
-            accepted = method
-        # A refusal names the group to use, so follow it once rather than guess.
-        notify = result.response.responder_notify or ""
-        if accepted is None and notify.startswith("INVALID_KE_PAYLOAD:expects_group_"):
-            suggested = int(notify.rsplit("_", 1)[1])
-            if suggested not in _KE_SWEEP:
-                retry = probe(host, port, suggested, timeout=timeout)
-                if retry is not None:
-                    probes.append(retry)
-                    if retry.response.status is IKEParseStatus.RESPONDED:
-                        accepted = suggested
-    if accepted is not None:
-        for method in _ADDKE_SWEEP:
-            result = probe(host, port, accepted, additional=method, timeout=timeout)
-            if result is not None:
-                probes.append(result)
-    return tuple(probes)
+    return parse_response(data, key_exchange, additional, sent_spi=packet[:8])

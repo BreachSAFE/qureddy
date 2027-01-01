@@ -12,6 +12,18 @@ import pytest
 import typer.testing
 
 
+@pytest.fixture(autouse=True)
+def _no_native_ike_pass(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep the suite off the network.
+
+    A live IKE scan adds a native IKEv2 pass that sends real datagrams. Tests
+    stub the ike-scan subprocess, and that stub cannot intercept a probe that
+    speaks the protocol directly, so the pass is disabled for every test. A
+    test that needs it injects ``native=`` on the scanner.
+    """
+    monkeypatch.setenv("QUREDDY_NATIVE_IKE", "0")
+
+
 @pytest.fixture
 def fixed_timestamp() -> datetime:
     """A fixed UTC timestamp so models built in tests are deterministic."""

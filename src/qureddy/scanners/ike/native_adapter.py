@@ -50,8 +50,8 @@ from qureddy.scanners.ike.evidence import response_evidence
 from qureddy.scanners.ike.native import (
     LocalProbeError,
     NativeProbe,
-    sweep,
 )
+from qureddy.scanners.ike.native_sweep import sweep
 from qureddy.scanners.ike.types import IKEMode, IKEParseStatus
 
 #: Reported as the tool name so provenance distinguishes a native run from an
@@ -69,13 +69,25 @@ NATIVE_IKE_ENV = "QUREDDY_NATIVE_IKE"
 _EMPTY = FailureCategory.LOCAL_OPENSSL_MISSING
 
 #: A responder that sent a notify answered, so REJECTED carries no failure: the
-#: refusal is the observation. Only silence and an unbindable reply are faults.
+#: refusal is the observation. Silence maps to the same category the ike-scan
+#: adapter uses, so a quiet target reads `no_response` from either backend and
+#: a responder that drops one group silently does not fail the whole scan.
 _FAILURE_BY_STATUS: dict[IKEParseStatus, FailureCategory | None] = {
     IKEParseStatus.RESPONDED: None,
     IKEParseStatus.REJECTED: None,
-    IKEParseStatus.NO_RESPONSE: FailureCategory.IKE_PROBE_TIMEOUT,
+    IKEParseStatus.NO_RESPONSE: FailureCategory.IKE_TARGET_NO_RESPONSE,
     IKEParseStatus.UNBOUND: FailureCategory.IKE_OUTPUT_MALFORMED,
 }
+
+#: Source metadata key carrying the first attempt number this pass may use. The
+#: scanner sets it past the ike-scan rows for the same mode and transport, so
+#: the two backends never share a CBOM probe key.
+FIRST_ATTEMPT_KEY = "first_attempt"
+
+#: Wall-clock ceiling for one sweep, as a multiple of the per-probe timeout. A
+#: silent target costs one timeout per method, so the ceiling bounds the pass
+#: instead of letting it grow with the method list.
+_BUDGET_FACTOR = 6
 
 
 #: The scanner-wide OpenSSL override. Named here rather than imported from the
@@ -117,23 +129,25 @@ def _addke_evidence(probe: NativeProbe, asset_id: str, source: str) -> Evidence:
     ignored stays OFFERED, so a proposal is never promoted to a selection.
     """
     accepted = probe.additional_accepted
+    offered = probe.additional_key_exchange
+    name = _NAMES_KE.get(accepted) if accepted is not None else None
     return Evidence(
         id=new_id("ev"),
         asset_id=asset_id,
-        evidence_type="ike.addke.selected" if accepted else "ike.addke.not_selected",
-        observation_type=(ObservationType.NEGOTIATED if accepted else ObservationType.NOT_OFFERED),
+        evidence_type="ike.addke.selected" if name else "ike.addke.not_selected",
+        observation_type=(ObservationType.NEGOTIATED if name else ObservationType.NOT_OFFERED),
         source=source,
         protocol="ike",
         protocol_version="IKEv2",
-        algorithm=_NAMES_KE.get(accepted) if accepted else None,
-        negotiated_group=_NAMES_KE.get(accepted) if accepted else None,
+        algorithm=name,
+        negotiated_group=name,
         # High: the responder's own transform, read off the wire. The ike-scan
         # backend cannot reach this field at all, which is why its records stay
         # low-confidence.
-        confidence=Confidence.HIGH if accepted else Confidence.MEDIUM,
+        confidence=Confidence.HIGH if name else Confidence.MEDIUM,
         notes=(
-            f"addke1_offered={probe.additional_key_exchange}",
-            f"addke1_offered_name={_NAMES_KE.get(probe.additional_key_exchange, '?')}",
+            f"addke1_offered={offered}",
+            f"addke1_offered_name={_NAMES_KE.get(offered, '?') if offered is not None else '?'}",
             f"addke1_accepted={accepted if accepted is not None else 'none'}",
             f"rfc=9370 transform_type={_T_ADDKE1}",
         ),
@@ -211,16 +225,24 @@ class NativeIkeAdapter:
 
     def run(self, source: ScanSource, *, timeout_seconds: int) -> IkeProbeResult:
         """Probe one endpoint and project every exchange onto canonical Evidence."""
+        self.last_probe_count = 0
         rejection = self._reject(source)
         if rejection is not None:
             return rejection
 
         parsed = urlparse(source.locator)
+        host, port = parsed.hostname, parsed.port
+        if host is None or port is None:  # pragma: no cover - _reject already refused this
+            return self._failure(CollectionFailureKind.MALFORMED, "invalid IKE source metadata")
         asset_id = source.metadata["asset_id"]
         started = time.monotonic()
+        per_probe = min(self._timeout, timeout_seconds)
         try:
             probes = sweep(
-                parsed.hostname, parsed.port, timeout=min(self._timeout, timeout_seconds)
+                host,
+                port,
+                timeout=per_probe,
+                deadline=started + per_probe * _BUDGET_FACTOR,
             )
         except LocalProbeError as exc:
             # A fault on this host is never a statement about the responder, so
@@ -228,8 +250,9 @@ class NativeIkeAdapter:
             return self._failure(CollectionFailureKind.UNAVAILABLE, str(exc))
 
         elapsed_ms = int((time.monotonic() - started) * 1000)
-        nat_t = parsed.port == PORT_NAT_T or source.metadata.get("nat_t") == "true"
-        evidence = self._project(probes, asset_id, elapsed_ms, nat_t=nat_t)
+        nat_t = port == PORT_NAT_T or source.metadata.get("nat_t") == "true"
+        first = int(source.metadata.get(FIRST_ATTEMPT_KEY, "1"))
+        evidence = self._project(probes, asset_id, elapsed_ms, nat_t=nat_t, first=first)
         # The sweep sends one datagram per key exchange method and per
         # additional-key-exchange offer, so the count is the number of
         # exchanges attempted on the wire rather than the number of adapter
@@ -247,6 +270,7 @@ class NativeIkeAdapter:
         elapsed_ms: int,
         *,
         nat_t: bool,
+        first: int = 1,
     ) -> list[Evidence]:
         """Turn every exchange into canonical Evidence.
 
@@ -260,7 +284,7 @@ class NativeIkeAdapter:
         # mode, transport and attempt number, so leaving every probe at the
         # default of 1 collapses the whole sweep onto one key and the writer
         # rejects the duplicate.
-        for attempt, probe in enumerate(probes, start=1):
+        for attempt, probe in enumerate(probes, start=first):
             source = self._source_name(probe)
             if probe.status_notifies:
                 records.append(_intermediate_evidence(probe, asset_id, source))
@@ -317,7 +341,7 @@ class NativeIkeAdapter:
         There is no stdout or stderr to digest, so the request's own parameters
         stand in: they are what a reader needs to reproduce the exchange.
         """
-        args = (f"--key-exchange={probe.key_exchange}",)
+        args: tuple[str, ...] = (f"--key-exchange={probe.key_exchange}",)
         if probe.additional_key_exchange is not None:
             args = (*args, f"--addke1={probe.additional_key_exchange}")
         failure = _FAILURE_BY_STATUS.get(probe.response.status)
@@ -337,3 +361,8 @@ class NativeIkeAdapter:
 
     def _failure(self, kind: CollectionFailureKind, message: str) -> IkeProbeResult:
         return IkeProbeResult(failure=CollectionFailure(kind=kind, message=message))
+
+
+def configured_native() -> NativeIkeAdapter | None:
+    """Return the native pass for a live scan, or None when the environment disables it."""
+    return None if os.environ.get(NATIVE_IKE_ENV) == "0" else NativeIkeAdapter()
