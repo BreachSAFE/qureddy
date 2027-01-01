@@ -37,6 +37,7 @@ from qureddy.cli._options import (
     FormatOpt,
     FormatSelection,
     JsonLogsOpt,
+    LegacyOpenSSLOpt,
     LogOpt,
     MinSeverityOpt,
     OpenSSLOpt,
@@ -165,8 +166,8 @@ ENVIRONMENT:
 \b
 NO_COLOR                Disable ANSI color (https://no-color.org).
 QUREDDY_OPENSSL         Path to OpenSSL 3.5.x LTS. --openssl takes priority.
-QUREDDY_LEGACY_OPENSSL  Path to OpenSSL 1.0.2u (EOL) for compatibility
-                        evidence only. --skip-legacy-openssl disables it.
+QUREDDY_LEGACY_OPENSSL  Path to OpenSSL 1.0.2u for compatibility evidence.
+                        --legacy takes priority. --skip-legacy-openssl disables it.
 
 Project: {PROJECT_URL}
 """)
@@ -204,6 +205,7 @@ def scan_tls(
     sni: SniOpt = None,
     starttls: StartTLSOpt = None,
     openssl: OpenSSLOpt = None,
+    legacy: LegacyOpenSSLOpt = None,
     skip_legacy_openssl: SkipLegacyOpenSSLOpt = False,
     formats: FormatOpt = None,
     theme: ThemeOpt = "white",
@@ -223,6 +225,9 @@ def scan_tls(
     reproducible: DeprecatedReproducibleOpt = False,
 ) -> None:
     """Scan a TLS endpoint for post-quantum readiness."""
+    scanner = _build_tls_scanner(
+        openssl, legacy, skip_legacy_openssl, starttls, retry_on, retries, retry_delay
+    )
     output_format, output = select_output(formats, output, output_dir, theme=theme)
     machine_format = not is_human_output(output_dir, output_format)
     log_stream = _open_run_log(log, machine_format, verbose, json_logs=json_logs, quiet=quiet)
@@ -230,9 +235,7 @@ def scan_tls(
         exit_code = _scan_and_render(
             target=target,
             sni=sni,
-            starttls=starttls,
-            openssl=openssl,
-            skip_legacy_openssl=skip_legacy_openssl,
+            scanner=scanner,
             output_format=output_format,
             theme=theme,
             machine_format=machine_format,
@@ -241,9 +244,6 @@ def scan_tls(
             compact=compact,
             min_severity=min_severity,
             timeout=timeout,
-            retry_on=retry_on,
-            retries=retries,
-            retry_delay=retry_delay,
             verbose=verbose,
             reproducible=deterministic or reproducible,
         )
@@ -256,9 +256,7 @@ def _scan_and_render(
     *,
     target: str,
     sni: str | None,
-    starttls: StartTLSMode | None,
-    openssl: str | None,
-    skip_legacy_openssl: bool,
+    scanner: TLSScanner,
     output_format: FormatSelection,
     theme: DocumentTheme,
     machine_format: bool,
@@ -267,19 +265,12 @@ def _scan_and_render(
     compact: bool,
     min_severity: Severity | None,
     timeout: int,
-    retry_on: str | None,
-    retries: int,
-    retry_delay: float,
     verbose: int,
     reproducible: bool,
 ) -> int:
     with managed_output(output_dir, output) as output_stream:
-        retry_set = _parse_retry_args(retry_on, retries, retry_delay)
-        scan_target = _parse_cli_target(target, sni, starttls)
+        scan_target = _parse_cli_target(target, sni, scanner.starttls)
         structlog.contextvars.bind_contextvars(target=scan_target.locator)
-        scanner = _build_tls_scanner(
-            openssl, retries, retry_delay, retry_set, starttls, skip_legacy_openssl
-        )
         result, exit_code = _execute_scan(
             _select_tls_scanner(scanner, scan_target),
             scan_target,
@@ -340,15 +331,20 @@ def _render_result(
 
 def _build_tls_scanner(
     openssl: str | None,
+    legacy: str | None,
+    skip_legacy_openssl: bool,
+    starttls: StartTLSMode | None,
+    retry_on: str | None,
     retries: int,
     retry_delay: float,
-    retry_set: frozenset[FailureCategory],
-    starttls: StartTLSMode | None = None,
-    skip_legacy_openssl: bool = False,
 ) -> TLSScanner:
     """Build the configured native scanner before registry selection."""
+    if legacy is not None and skip_legacy_openssl:
+        raise typer.BadParameter("--legacy conflicts with --skip-legacy-openssl")
+    retry_set = _parse_retry_args(retry_on, retries, retry_delay)
     return TLSScanner(
         openssl_path=openssl,
+        legacy_openssl_path=legacy,
         retry=RetryConfig(retries=retries, retry_delay=retry_delay, retry_on=retry_set),
         starttls=starttls,
         skip_legacy_openssl=skip_legacy_openssl,

@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from cryptography import x509
 from cryptography.hazmat.primitives.serialization import Encoding
 
-from qureddy.core.errors import CertificateParseError, LocalOpenSSLMissing
+from qureddy.core.errors import CertificateParseError
 from qureddy.core.ids import asset_id, canonicalize_scan_result, new_id, scan_id
 from qureddy.core.models import (
     Asset,
@@ -27,7 +27,9 @@ from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.tls._cert_findings import evidence_from_certificate, findings_from_certificate
 from qureddy.scanners.tls.cert_probe import certificate_blocks, parse_certificate
+from qureddy.scanners.tls.openssl_probe._constants import ENV_OVERRIDE
 from qureddy.scanners.tls.openssl_probe.capability import probe_version, raise_if_unusable
+from qureddy.scanners.tls.openssl_probe.resolver import require_configured_openssl
 
 if TYPE_CHECKING:
     from qureddy.core.certificate import CertificateObservation
@@ -38,10 +40,12 @@ PINNED_OPENSSL_PATH = "/opt/openssl/bin/openssl"
 
 
 def _resolve_openssl(explicit: str | None) -> str:
-    """Resolve only the pinned runtime, or an explicit injected test/runtime path."""
-    path = explicit or PINNED_OPENSSL_PATH
-    if path is None or not Path(path).is_file() or not os.access(path, os.X_OK):
-        raise LocalOpenSSLMissing("no local OpenSSL binary was found for certificate parsing")
+    """Select one X.509 runtime. An invalid override must stop the scan."""
+    if explicit is not None:
+        require_configured_openssl(explicit, source="--openssl")
+        return explicit
+    path = os.environ.get(ENV_OVERRIDE, PINNED_OPENSSL_PATH)
+    require_configured_openssl(path)
     return path
 
 

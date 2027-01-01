@@ -145,12 +145,12 @@ def _candidate_paths() -> list[str]:
     return result
 
 
-def require_configured_openssl(configured: str) -> None:
+def require_configured_openssl(configured: str, *, source: str = ENV_OVERRIDE) -> None:
     """Reject implicit PATH lookup before validating an operator-supplied binary."""
     path = Path(configured)
     if not path.is_absolute() or not path.is_file() or not os.access(path, os.X_OK):
         raise LocalOpenSSLMissing(
-            f"{ENV_OVERRIDE} must identify an executable file by absolute path.",
+            f"{source} must identify an executable file by absolute path.",
             dependency=_missing_dependency(configured or None),
         )
 
@@ -172,8 +172,8 @@ def resolve_openssl_with_capability(
     explicit: str | None, *, timeout_seconds: int = 30
 ) -> tuple[str, OpenSSLDependency]:
     """Resolve and return a path plus its single canonical capability result."""
-    override = explicit or os.environ.get(ENV_OVERRIDE)
-    if override:
+    override = explicit if explicit is not None else os.environ.get(ENV_OVERRIDE)
+    if override is not None:
         if not Path(override).is_file() or not os.access(override, os.X_OK):
             raise LocalOpenSSLMissing(
                 f"openssl path is not an executable file: {override}. {_install_guidance()}",
@@ -217,23 +217,42 @@ def resolve_legacy_openssl(
     explicit: str | None = None, *, timeout_seconds: int = 30
 ) -> tuple[str | None, OpenSSLDependency]:
     """Discover the optional legacy runtime for compatibility cipher probes."""
-    override = explicit or os.environ.get(LEGACY_ENV_OVERRIDE)
-    candidates = [override] if override else _legacy_candidate_paths()
+    override = explicit if explicit is not None else os.environ.get(LEGACY_ENV_OVERRIDE)
+    candidates = [override] if override is not None else _legacy_candidate_paths()
     for candidate in candidates:
-        if not candidate or not Path(candidate).is_file() or not os.access(candidate, os.X_OK):
-            continue
-        try:
-            version_text = run_openssl([candidate, "version"], timeout_seconds=timeout_seconds)
-            match = re.search(r"^OpenSSL\s+(\d+\.\d+\.\d+[A-Za-z0-9._-]*)", version_text)
-            if match is not None and match.group(1).startswith("1.0.2"):
-                return candidate, OpenSSLDependency(
-                    name="openssl-legacy", path=candidate, version=match.group(1)
-                )
-        except QureddyError:
-            continue
+        version = _legacy_version(candidate, timeout_seconds)
+        if version == "1.0.2u":
+            return candidate, OpenSSLDependency(
+                name="openssl-legacy", path=candidate, version=version
+            )
+        if explicit is not None and version is not None:
+            raise LocalOpenSSLVersionMismatch(
+                f"--legacy received OpenSSL {version}. OpenSSL 1.0.2u is required.",
+                dependency=OpenSSLDependency(
+                    name="openssl-legacy",
+                    path=candidate,
+                    version=version,
+                    failure_category=FailureCategory.LOCAL_OPENSSL_VERSION_MISMATCH,
+                ),
+            )
     return None, OpenSSLDependency(
-        name="openssl-legacy", failure_category=FailureCategory.LOCAL_OPENSSL_MISSING
+        name="openssl-legacy",
+        path=override or None,
+        failure_category=FailureCategory.LOCAL_OPENSSL_MISSING,
     )
+
+
+def _legacy_version(candidate: str, timeout_seconds: int) -> str | None:
+    """Read the letter-suffixed OpenSSL 1.x release from an absolute executable."""
+    path = Path(candidate)
+    if not path.is_absolute() or not path.is_file() or not os.access(path, os.X_OK):
+        return None
+    try:
+        banner = run_openssl([candidate, "version"], timeout_seconds=timeout_seconds)
+    except QureddyError:
+        return None
+    match = re.match(r"OpenSSL\s+(\S+)", banner)
+    return match.group(1) if match else None
 
 
 def _legacy_candidate_paths() -> list[str]:

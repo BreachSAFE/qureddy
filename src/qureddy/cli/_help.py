@@ -26,8 +26,11 @@ _SAMPLE_GUIDE = (
     if _IN_IMAGE
     else "Examples from the repository root. See tests/artifacts/README.md."
 )
-# Certificate parsing defaults to the image's pinned path, even in a checkout.
-_SAMPLE_OPENSSL = "" if _IN_IMAGE else ' --openssl "$(command -v openssl)"'
+_CERT_RUNTIME_GUIDE = (
+    "The image includes OpenSSL at /opt/openssl/bin/openssl."
+    if _IN_IMAGE
+    else "Set QUREDDY_OPENSSL to the absolute path shown by qureddy capabilities."
+)
 _SAMPLE_REPORTS = "/tests/artifacts/reports" if _IN_IMAGE else "tests/artifacts/reports"
 
 # Issue #266: single source of truth for "-h works everywhere, and no help

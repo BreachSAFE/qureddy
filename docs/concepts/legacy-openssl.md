@@ -96,4 +96,7 @@ On macOS, the [resolver](../../src/qureddy/scanners/tls/openssl_probe/resolver.p
 looks for an architecture-specific helper in the wheel or
 [source tree](../../openssl-legacy/) before checking other local
 installations. Set `QUREDDY_LEGACY_OPENSSL` to select a specific executable.
+For one scan, `--legacy PATH` overrides that setting. Supply an absolute
+path to OpenSSL 1.0.2u. Combining `--legacy` with `--skip-legacy-openssl`
+exits before the scan starts.
 Use the end-of-life helper only for compatibility checks.
