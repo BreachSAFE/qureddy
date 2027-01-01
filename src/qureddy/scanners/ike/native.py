@@ -330,6 +330,7 @@ def probe(
     port: int,
     key_exchange: int,
     *,
+    openssl: str | None,
     additional: int | None = None,
     timeout: float = 4.0,
     retries: int = 1,
@@ -337,7 +338,9 @@ def probe(
     source_port: int = 0,
 ) -> NativeProbe | None:
     """Send one IKE_SA_INIT. Returns None when no public value exists for the method."""
-    packet = build_sa_init(key_exchange, additional)
+    if not openssl:
+        raise LocalProbeError("The OpenSSL runtime has not been validated")
+    packet = build_sa_init(key_exchange, additional, openssl=openssl)
     if packet is None:
         return None
     wire = _NON_ESP_MARKER + packet if port == _PORT_NAT_T else packet

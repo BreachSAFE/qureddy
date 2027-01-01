@@ -145,6 +145,16 @@ def _candidate_paths() -> list[str]:
     return result
 
 
+def require_configured_openssl(configured: str) -> None:
+    """Reject implicit PATH lookup before validating an operator-supplied binary."""
+    path = Path(configured)
+    if not path.is_absolute() or not path.is_file() or not os.access(path, os.X_OK):
+        raise LocalOpenSSLMissing(
+            f"{ENV_OVERRIDE} must identify an executable file by absolute path.",
+            dependency=_missing_dependency(configured or None),
+        )
+
+
 def _validate_candidate(path: str, timeout_seconds: int) -> OpenSSLDependency:
     """Use the canonical capability probe; discovery must not duplicate it."""
     # Local import breaks the capability -> resolver compatibility re-export cycle.

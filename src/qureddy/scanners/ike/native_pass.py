@@ -72,8 +72,8 @@ def run_native_pass(
 ) -> int:
     """Append the native sweep's evidence and return the exchanges it sent.
 
-    A local fault in this pass is reported through its dependency record. It
-    never changes what ike-scan observed and never fails the scan.
+    The scanner validates the local runtime before calling either adapter.
+    This pass preserves any evidence that ike-scan already returned.
     """
     if native is None:
         return 0

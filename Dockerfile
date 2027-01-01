@@ -6,7 +6,7 @@
 # capability is reproducible rather than an unverified download. The dependency
 # lock is recorded in third_party/dependencies.lock.json; refreshes arrive as
 # reviewed PRs and may be mirrored into BreachSAFE-controlled storage.
-ARG OPENSSL_RUNTIME_IMAGE=ghcr.io/breachsafe/qureddy-openssl-runtime@sha256:9bc1e912cf431dce74a45517021d3c2e3d7eb604c700f5c251f38daba23a24bb
+ARG OPENSSL_RUNTIME_IMAGE=ghcr.io/breachsafe/qureddy-openssl-runtime@sha256:37c7c048639fb273c674f127d031dea2a808a291cbdd94e01ac11d194ce6ff8a
 ARG PYTHON_RUNTIME_IMAGE=docker.io/library/python:3.15.3-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
 ARG GO_BUILD_IMAGE=docker.io/library/golang:1.26-alpine@sha256:ce864e7223ac17b1775e6fd0b4c0db580c2eb50e7953a427916379e4b92a1628
 FROM ${GO_BUILD_IMAGE} AS theia-build
@@ -58,12 +58,12 @@ COPY tests/artifacts/README.md /README.md
 
 FROM ${PYTHON_RUNTIME_IMAGE}
 
-ARG QUREDDY_VERSION=0.15.18
+ARG QUREDDY_VERSION=0.15.19
 ARG QUREDDY_SOURCE_REVISION
 ARG IKE_SCAN_VERSION=1.9.5-2
 ARG WEASYPRINT_VERSION=62.3
 ARG POPPLER_VERSION=25.03.0
-ARG OPENSSL_VERSION=3.5.8
+ARG OPENSSL_VERSION=3.5.10
 ARG THEIA_VERSION=1.1.2
 LABEL org.opencontainers.image.title="QuReddy" \
       org.opencontainers.image.description="Cryptography inventory and post-quantum readiness with QuScore, Nuclei JSONL for DefectDojo and CycloneDX CBOM export" \

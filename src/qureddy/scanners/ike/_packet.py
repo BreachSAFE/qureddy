@@ -146,7 +146,7 @@ _KE_ALGORITHMS: dict[int, tuple[str, str | None, int]] = {
 }
 
 
-def _public_value(method: int, openssl: str = "openssl") -> bytes | None:
+def _public_value(method: int, openssl: str) -> bytes | None:
     """Return an ephemeral public value for a key exchange method.
 
     The DER SubjectPublicKeyInfo wrapper varies by algorithm, so the raw value
@@ -183,7 +183,7 @@ def _public_value(method: int, openssl: str = "openssl") -> bytes | None:
     return pub[-width:]
 
 
-def available_methods(openssl: str = "openssl") -> tuple[int, ...]:
+def available_methods(openssl: str) -> tuple[int, ...]:
     """Return the key exchange methods this host can actually probe.
 
     A method OpenSSL cannot generate is excluded rather than reported as a
@@ -207,9 +207,11 @@ def _payload(next_payload: int, body: bytes) -> bytes:
     return struct.pack("!BBH", next_payload, 0, 4 + len(body)) + body
 
 
-def build_sa_init(key_exchange: int, additional: int | None = None) -> bytes | None:
+def build_sa_init(
+    key_exchange: int, additional: int | None = None, *, openssl: str
+) -> bytes | None:
     """Build one IKE_SA_INIT, or None when no public value can be produced."""
-    public = _public_value(key_exchange)
+    public = _public_value(key_exchange, openssl)
     if public is None:
         return None
     items = [*_BASE_TRANSFORMS, (_T_KE, key_exchange, None)]

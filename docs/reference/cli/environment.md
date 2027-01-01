@@ -37,7 +37,7 @@ Set paths and providers in the environment of the process that runs QuReddy. The
 
 | Variable | Purpose |
 | --- | --- |
-| `QUREDDY_OPENSSL` | TLS, capabilities and email OpenSSL path. Wallet certificate checks try it first. |
+| `QUREDDY_OPENSSL` | Required executable path for native IKE. Also selects OpenSSL for TLS, capabilities and email. Wallet certificate checks try it first. |
 | `QUREDDY_LEGACY_OPENSSL` | Select the optional TLS helper |
 | `QUREDDY_RUNTIME_DIR` | Managed TLS runtime root, normally `$HOME/.cache/qureddy` |
 
@@ -46,6 +46,12 @@ stops discovery. With neither set, QuReddy checks
 [platform candidates](../../../src/qureddy/scanners/tls/openssl_probe/resolver.py)
 including `PATH` and uses the first executable that passes the checks.
 [Offline certificates](cert.md#certificate-options) have their own default.
+
+[Native IKE](ike.md#ike-options) requires an absolute path in `QUREDDY_OPENSSL`.
+QuReddy checks the executable and any linked library version it reports before
+contacting the gateway. Missing configuration, LibreSSL or an unsupported
+version stops the scan with exit code `3` and zero attempts. The Docker image
+sets this variable. Offline session files require no local OpenSSL installation.
 
 `--skip-legacy-openssl` disables helper discovery. Otherwise, absent an
 override, QuReddy checks packaged macOS helpers, managed locations and
