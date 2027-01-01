@@ -149,7 +149,7 @@ def build_cbom_payload(
     add_scan_status_properties(bom, result, reproducible=reproducible)
     add_scan_target_metadata(bom, result, reproducible=reproducible)
     certificates = _add_observed_components(bom, result, provides_edges)
-    add_usage_guidance(bom, completed_at=result.scan.completed_at)
+    add_usage_guidance(bom, result)
     bom.register_dependency(endpoint)
     return _build_payload_with_library_gap_patches(
         bom,

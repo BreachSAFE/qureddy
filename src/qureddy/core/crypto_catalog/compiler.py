@@ -161,6 +161,15 @@ def _compile_algorithms(
     return algorithms, identities, policies
 
 
+def _digest_primitive(
+    kind: EntryKind, role: ComponentRole, primitive: CryptoPrimitive | None
+) -> bool:
+    """XOF is eligible only as the registered digest of a digest entry."""
+    if primitive is CryptoPrimitive.HASH:
+        return True
+    return (kind, role, primitive) == (EntryKind.DIGEST, ComponentRole.DIGEST, CryptoPrimitive.XOF)
+
+
 def _validate_components(
     entry: ProtocolEntry, algorithms: Mapping[str, AlgorithmSpec], path: str
 ) -> None:
@@ -182,15 +191,12 @@ def _validate_components(
                 f"{path}.algorithms[{use_index}]",
                 "signature authentication requires a signature primitive",
             )
-        if (
-            use.role
-            in {ComponentRole.EXCHANGE_HASH, ComponentRole.DIGEST, ComponentRole.INTERNAL_HASH}
-            and algorithms[use.algorithm_id].facts.primitive is not CryptoPrimitive.HASH
-            and not (
-                use.role is ComponentRole.DIGEST
-                and entry.kind is EntryKind.DIGEST
-                and algorithms[use.algorithm_id].facts.primitive is CryptoPrimitive.XOF
-            )
+        if use.role in {
+            ComponentRole.EXCHANGE_HASH,
+            ComponentRole.DIGEST,
+            ComponentRole.INTERNAL_HASH,
+        } and not _digest_primitive(
+            entry.kind, use.role, algorithms[use.algorithm_id].facts.primitive
         ):
             raise CatalogCompileError(
                 f"invalid_{use.role.value}",

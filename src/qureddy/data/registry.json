@@ -663,7 +663,7 @@
       "action": "Remove the weak group from both peers. Verify the replacement during setup and rekeying.",
       "cwe": "CWE-326",
       "description": "The gateway reported a Diffie-Hellman group that falls below current recommendations. Weak key establishment can limit the confidentiality of a VPN even when the traffic cipher is strong. A reported group alone does not establish which group protected an authenticated tunnel.",
-      "remediation": "Remove the flagged groups from both peers. For IKEv2, select a mutually supported group appropriate to the required security strength, such as ECP group 19 or 20. Check the group selected during initial setup and rekeying. Plan post-quantum migration separately.",
+      "remediation": "Remove the flagged groups from both peers. Choose a mutually supported group acceptable for new key establishment under the current NIST guidance. Verify the selection at initial setup and rekeying.",
       "references": [
         "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf#page=93",
         "https://www.rfc-editor.org/rfc/rfc8247.html#section-2.4",
@@ -684,10 +684,34 @@
         "https://breachsafe.io/cryptographic-inventory"
       ]
     },
+    "ike.kex.reported": {
+      "title": "Classical IKE group reported ({groups})",
+      "description": "The evidence identifies a classical transform. Its role in the completed exchange remains unconfirmed.",
+      "remediation": "Inspect the negotiated IKE proposal and any additional key exchanges on both peers.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9370.html#section-2"
+      ]
+    },
+    "ike.kex.nist": {
+      "cwe": "CWE-327",
+      "inherit_cwe_cvss": false,
+      "title": "IKEv2 selected {algorithm} (group {group}), {status} for new key establishment",
+      "observation": "On {date}, NIST classified {algorithm} as {status} for key establishment initiation.",
+      "description": "This assessment covers the selected key exchange. NIST evaluates recomputation of existing keys and approved hybrid constructions separately.",
+      "remediation": "Replace the selected group on both peers with a scheme acceptable for new key establishment. Verify the negotiated policy during setup and rekeying.",
+      "references": [
+        "https://csrc.nist.gov/projects/crypto-transitions",
+        "https://cwe.mitre.org/data/definitions/327.html"
+      ]
+    },
     "ike.kex.classical": {
-      "description": "The gateway reported classical Diffie-Hellman key exchange. Recorded VPN traffic may become vulnerable to future quantum decryption if the tunnel relies exclusively on classical key establishment. Check additional exchanges and rekeying for each tunnel. Site-to-site tunnels can concentrate years of business communications on one path. NIST IR 8547 §3.1.3 addresses how that exposure affects migration timing.",
+      "cwe": "CWE-327",
+      "inherit_cwe_cvss": false,
+      "title": "Classical IKE key exchange selected ({groups})",
+      "description": "Classical key establishment exposes recorded VPN traffic to future quantum decryption when the data must remain confidential through the migration period.",
       "remediation": "Prioritize VPNs carrying long-lived financial, research, backup or administrative data. Assess post-quantum key exchange support on both peers. Verify the completed exchanges for initial connections and rekeying before claiming protection.",
       "references": [
+        "https://cwe.mitre.org/data/definitions/327.html",
         "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf#page=27",
         "https://www.rfc-editor.org/rfc/rfc9370.html#section-2",
         "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf#page=16",

@@ -304,6 +304,9 @@ version and SHA-256 in the CBOM metadata.
 | `as_of` | Scan completion date in UTC |
 | `algorithm_id` and `record_id` | Exact identity and shared NIST record in the [crypto registry](crypto-registry.md) |
 | `role` | The component's function within the scheme |
+| `curve_oid` | Object identifier of the named curve, separate from the algorithm OID |
+| `rules` | Applicable registry rows with timelines, conditions and source citations |
+| `parameters` | Additional verified inputs such as the RSA signer's modulus size |
 | `by_use` | Guidance for each possible operation. A listed operation alone provides no evidence of execution. |
 | `resolution` and `missing` | Whether one rule applies and which inputs would resolve an incomplete selection |
 | `status`, `from` and `until` | Applicable phase and inclusive bounds when the rule resolves |
@@ -314,6 +317,14 @@ For example, on 2028-01-01 the pinned guidance for ECDSA P-256 gives
 `disallowed` for signing and `legacy-use` for verification. An ECDSA
 signature OID alone leaves the curve open. The reader returns
 `insufficient-parameters` and asks for `curve`.
+
+For IKEv2, QuReddy uses the selected group and the scan completion date
+to evaluate `ke-initiate`. A deprecated or disallowed selection produces
+`ike.kex.nist`. Other selected classical groups receive `ike.kex.classical`
+for long-term confidentiality risk. Both rules map to CWE-327 under
+QuReddy policy. A NIST status of `acceptable` can coexist with that
+long-term risk. An offer or a multi-input exchange alone stays under
+`ike.kex.reported` without a CWE.
 
 ### Ephemeral key material
 

@@ -37,6 +37,15 @@ class UsageDecision:
     conditions: tuple[str, ...] = ()
 
 
+def _matches_value(value: str | int, constraint: tuple[str, ...] | dict[str, int]) -> bool:
+    """Lists express allowed names. Intervals are half-open in the upstream data."""
+    if isinstance(constraint, tuple):
+        return value in constraint
+    if not isinstance(value, int):
+        return False
+    return constraint.get("gte", value) <= value < constraint.get("lt", value + 1)
+
+
 def _match(rule: NistStatus, known: Mapping[str, str | int]) -> set[str] | None:
     """Return missing inputs. A failed constraint rules the row out entirely."""
     missing: set[str] = set()
@@ -46,15 +55,21 @@ def _match(rule: NistStatus, known: Mapping[str, str | int]) -> set[str] | None:
         value = known.get(key)
         if value is None:
             missing.add(key)
-        elif isinstance(constraint, tuple):
-            if value not in constraint:
-                return None
-        elif not isinstance(value, int) or (
-            ("gte" in constraint and value < constraint["gte"])
-            or ("lt" in constraint and value >= constraint["lt"])
-        ):
+        elif not _matches_value(value, constraint):
             return None
     return missing
+
+
+def _validate_parameter(key: str, value: str | int) -> None:
+    if key in {"modulus_bits", "p_bits", "key_strength", "key_bits"}:
+        if type(value) is not int or value <= 0:
+            raise ValueError(f"Expected a positive integer for {key}")
+    elif not isinstance(value, str) or not value:
+        raise ValueError(f"Expected a name for {key}")
+
+
+def _allowed_parameters(rules: tuple[NistStatus, ...]) -> set[str]:
+    return {key for rule in rules if rule.parameters for key in rule.parameters.model_fields_set}
 
 
 def _known_parameters(
@@ -64,19 +79,48 @@ def _known_parameters(
     parameters: Mapping[str, str | int],
 ) -> dict[str, str | int]:
     known = ref.parameters.model_dump(exclude_none=True)
-    allowed = {k for rule in selected if rule.parameters for k in rule.parameters.model_fields_set}
+    allowed = _allowed_parameters(selected)
     for key, value in parameters.items():
         if key in known and known[key] != value:
             raise ValueError(f"{key} conflicts with the catalog identity")
         if key not in allowed and key not in known:
             raise ValueError(f"Unexpected parameter for {ref.record_id}/{use}: {key}")
-        if key in {"modulus_bits", "p_bits", "key_strength", "key_bits"}:
-            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-                raise ValueError(f"Expected a positive integer for {key}")
-        elif not isinstance(value, str) or not value:
-            raise ValueError(f"Expected a name for {key}")
+        _validate_parameter(key, value)
         known[key] = value
     return known
+
+
+def _active(phase: NistPhase, as_of: date) -> bool:
+    """The publisher uses inclusive dates for both endpoints."""
+    return (phase.from_date or as_of) <= as_of <= (phase.until or as_of)
+
+
+def _resolve_phase(
+    rules: tuple[NistStatus, ...], conditions: tuple[str, ...], as_of: date
+) -> UsageDecision:
+    if len(rules) != 1:
+        return UsageDecision("ambiguous", rules, conditions=conditions)
+    conditions += tuple(c.text for c in rules[0].conditions)
+    phases = [phase for phase in rules[0].timeline if _active(phase, as_of)]
+    if not phases:
+        return UsageDecision("outside-timeline", rules, conditions=conditions)
+    if len(phases) > 1:
+        return UsageDecision("ambiguous", rules, conditions=conditions)
+    return UsageDecision("resolved", rules, phase=phases[0], conditions=conditions)
+
+
+def _applicable(
+    selected: tuple[NistStatus, ...], known: Mapping[str, str | int]
+) -> tuple[tuple[NistStatus, ...], set[str]]:
+    """Discard mismatches while retaining rules that need more input."""
+    missing: set[str] = set()
+    candidates = []
+    for rule in selected:
+        absent = _match(rule, known)
+        if absent is not None:
+            candidates.append(rule)
+            missing.update(absent)
+    return tuple(candidates), missing
 
 
 def evaluate_usage(
@@ -89,14 +133,7 @@ def evaluate_usage(
     """Combine measured parameters with the binding, preserving inclusive date bounds."""
     selected = tuple(record.status[i] for i in ref.status_indices if use in record.status[i].uses)
     known = _known_parameters(ref, use, selected, parameters)
-    missing: set[str] = set()
-    candidates = []
-    for rule in selected:
-        absent = _match(rule, known)
-        if absent is not None:
-            candidates.append(rule)
-            missing.update(absent)
-    rules = tuple(candidates)
+    rules, missing = _applicable(selected, known)
     conditions = tuple(c.text for c in record.conditions)
     if not rules:
         return UsageDecision("no-applicable-rule", conditions=conditions)
@@ -104,17 +141,4 @@ def evaluate_usage(
         return UsageDecision(
             "insufficient-parameters", rules, missing=tuple(sorted(missing)), conditions=conditions
         )
-    if len(rules) != 1:
-        return UsageDecision("ambiguous", rules, conditions=conditions)
-    conditions += tuple(c.text for c in rules[0].conditions)
-    phases = [
-        phase
-        for phase in rules[0].timeline
-        if (phase.from_date is None or phase.from_date <= as_of)
-        and (phase.until is None or as_of <= phase.until)
-    ]
-    if not phases:
-        return UsageDecision("outside-timeline", rules, conditions=conditions)
-    if len(phases) > 1:
-        return UsageDecision("ambiguous", rules, conditions=conditions)
-    return UsageDecision("resolved", rules, phase=phases[0], conditions=conditions)
+    return _resolve_phase(rules, conditions, as_of)

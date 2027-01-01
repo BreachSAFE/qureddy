@@ -5,8 +5,11 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from datetime import date
 from typing import Any
 
+from qureddy.core.crypto_catalog import ComponentRole, Protocol
+from qureddy.core.crypto_catalog.builtin import IKEV2_KE, builtin_catalog
 from qureddy.core.ids import new_id
 from qureddy.core.ike import (
     DISCOURAGED_DH_GROUPS,
@@ -15,6 +18,7 @@ from qureddy.core.ike import (
     observed_ike,
     recorded_notification,
     reported_ml_kem,
+    split_classical_groups,
     weak_ike_transform,
 )
 from qureddy.core.models import Asset, Evidence, Finding, Readiness, Severity
@@ -306,19 +310,57 @@ def _pq_dh_finding(asset: Asset, matches: list[tuple[Evidence, str]]) -> Finding
     )
 
 
-def _classical_dh_finding(asset: Asset, records: list[Evidence]) -> Finding | None:
-    """Report the quantum axis for named classical IKE groups."""
-    if not records:
+def _nist_finding(asset: Asset, records: list[Evidence], group: int, as_of: date) -> Finding | None:
+    """Resolve the selected IKEv2 group against the snapshot used for the CBOM."""
+    catalog = builtin_catalog()
+    parts = catalog.resolve_components(Protocol.IKE, IKEV2_KE, str(group))
+    if len(parts) != 1 or parts[0][0] is not ComponentRole.KEY_ESTABLISHMENT:
         return None
-    identifiers = _sorted_group_identifiers(records)
+    algorithm = parts[0][1]
+    decision = catalog.evaluate(algorithm, "ke-initiate", as_of=as_of)
+    phase = decision.phase
+    if phase is None or phase.status not in {"deprecated", "disallowed"}:
+        return None
+    rule = "ike.kex.nist"
+    fields = {"algorithm": algorithm.name, "status": phase.status}
     return _finding(
         asset,
         records,
-        rule_id="ike.kex.classical",
+        rule_id=rule,
         finding_type="ike.kex.classical",
-        title=f"Classical IKE key exchange reported ({', '.join(identifiers)})",
-        description="The recorded IKE policy includes a classical Diffie-Hellman group. Review additional key exchanges and rekeying before assessing traffic protection.",
-        severity=Severity.LOW,
+        title=rule_text(rule, "title", group=str(group), **fields),
+        description=rule_text(rule, "observation", date=as_of.isoformat(), **fields),
+        severity=Severity.HIGH if phase.status == "disallowed" else Severity.MEDIUM,
+        readiness=Readiness.QUANTUM_VULNERABLE,
+    )
+
+
+def _classical_findings(
+    asset: Asset, records: list[Evidence], evidence: list[Evidence], as_of: date | None
+) -> list[Finding]:
+    """Cite each selection once, using the more specific rule when it applies."""
+    selected, reported = split_classical_groups(records, evidence)
+    findings = []
+    if reported:
+        findings.append(_group_finding(asset, reported, "ike.kex.reported"))
+    for (version, group), rows in selected.items():
+        if version == "IKEv2" and as_of and (finding := _nist_finding(asset, rows, group, as_of)):
+            findings.append(finding)
+        else:
+            findings.append(_group_finding(asset, rows, "ike.kex.classical"))
+    return findings
+
+
+def _group_finding(asset: Asset, records: list[Evidence], rule: str) -> Finding:
+    """Describe a classical selection separately from an inventory observation."""
+    return _finding(
+        asset,
+        records,
+        rule_id=rule,
+        finding_type="ike.kex.classical",
+        title=rule_text(rule, "title", groups=", ".join(_sorted_group_identifiers(records))),
+        description=rule_text(rule, "description"),
+        severity=Severity.LOW if rule == "ike.kex.classical" else Severity.INFO,
         readiness=Readiness.QUANTUM_VULNERABLE,
     )
 
@@ -355,12 +397,12 @@ def _partition_groups(
     return prohibited, discouraged, classical, post_quantum
 
 
-def _dh_findings(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
+def _dh_findings(asset: Asset, evidence: list[Evidence], as_of: date | None) -> list[Finding]:
     """Build separate quantum, weak-classical, and PQ inventory findings."""
     groups = _group_records(evidence)
     prohibited, discouraged, classical, post_quantum = _partition_groups(groups)
     candidates = (
-        _classical_dh_finding(asset, classical),
+        *_classical_findings(asset, classical, evidence, as_of),
         _weak_dh_finding(asset, prohibited + discouraged, prohibited=bool(prohibited)),
         _pq_dh_finding(asset, post_quantum),
     )
@@ -388,11 +430,13 @@ def _notify_findings(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
     ]
 
 
-def classify_ike(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
+def classify_ike(
+    asset: Asset, evidence: list[Evidence], *, as_of: date | None = None
+) -> list[Finding]:
     """Return IKE findings with classical hygiene separated from quantum posture."""
     findings = _protocol_findings(asset, evidence)
     findings.extend(_transport_findings(asset, evidence))
-    findings.extend(_dh_findings(asset, evidence))
+    findings.extend(_dh_findings(asset, evidence, as_of))
     for optional in (
         _identity_finding(asset, evidence),
         _psk_exposure_finding(asset, evidence),

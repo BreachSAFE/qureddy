@@ -4,11 +4,12 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from typing import TYPE_CHECKING
 
 from qureddy.core.crypto_catalog import ComponentRole, CryptoPrimitive, Protocol
 from qureddy.core.crypto_catalog.builtin import IKEV2_KE, builtin_catalog
-from qureddy.core.vocabulary import ObservationType
+from qureddy.core.vocabulary import IkeProbeState, ObservationType
 
 if TYPE_CHECKING:
     from qureddy.core.models import Evidence
@@ -56,6 +57,22 @@ def _v2_notification(name: str, code: int | None) -> str:
     if name == "INVALID_KE_PAYLOAD" and code in (None, 17):
         return KEY_MISMATCH
     return GENERIC
+
+
+def ike_attempt(row: Evidence) -> tuple[object, ...]:
+    """A transform belongs to one reply from the same peer on the same attempt."""
+    return (
+        row.asset_id,
+        row.source,
+        row.protocol,
+        row.protocol_version,
+        row.ike_exchange_mode,
+        row.transport,
+        row.attempt_number,
+        row.probe_identity,
+        row.probe_state,
+        row.return_code,
+    )
 
 
 def observed_ike(row: Evidence) -> bool:
@@ -113,3 +130,45 @@ def reported_ml_kem(record: Evidence) -> str | None:
     ):
         return algorithm.name
     return None
+
+
+def _selected_group(row: Evidence) -> bool:
+    """An offered transform or failed attempt cannot prove key establishment."""
+    return (
+        row.protocol == "ike"
+        and row.failure_category is None
+        and row.return_code in (None, 0)
+        and row.probe_state in (None, IkeProbeState.NEGOTIATED)
+        and row.observation_type in (ObservationType.NEGOTIATED, ObservationType.OBSERVED)
+        and bool(row.negotiated_group)
+    )
+
+
+def _attempt_groups(evidence: list[Evidence]) -> dict[tuple[object, ...], set[int | None]]:
+    """A second input to the same exchange changes the scope of standalone rules."""
+    groups: dict[tuple[object, ...], set[int | None]] = defaultdict(set)
+    for row in evidence:
+        key = ike_attempt(row)
+        if row.evidence_type == "ike.dh_group":
+            groups[key].add(row.ike_group_id)
+        session = row.ike_session or row.ike_installed
+        if session and any(t.startswith(("KE", "ML_KEM")) for t in session.ike_proposal.split("/")):
+            groups[key].add(None)  # A separate input can change the applicable NIST rule.
+    return groups
+
+
+def split_classical_groups(
+    records: list[Evidence], evidence: list[Evidence]
+) -> tuple[dict[tuple[str | None, int], list[Evidence]], list[Evidence]]:
+    """Keep observed offers and multi-input proposals out of standalone findings."""
+    groups = _attempt_groups(evidence)
+    selected: dict[tuple[str | None, int], list[Evidence]] = defaultdict(list)
+    reported: list[Evidence] = []
+    for row in records:
+        if row.ike_group_id is None:
+            continue
+        if _selected_group(row) and len(groups[ike_attempt(row)]) == 1:
+            selected[row.protocol_version, row.ike_group_id].append(row)
+        else:
+            reported.append(row)
+    return selected, reported
