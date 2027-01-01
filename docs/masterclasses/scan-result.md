@@ -101,13 +101,13 @@ the omissions that change what a document can answer.
 
 ### 1.3 Counts
 
-**51 models, 488 fields, three subtrees.**
+**53 models, 500 fields, three subtrees.**
 
 <!-- BEGIN GENERATED: result-census -->
 
 | Subtree | Models | Fields | Populated by |
 | --- | ---: | ---: | --- |
-| Core | 26 | 281 | Every scanner |
+| Core | 28 | 293 | Every scanner |
 | Mail | 18 | 151 | `scan email` |
 | DNS | 7 | 56 | `scan dns` |
 
@@ -140,7 +140,7 @@ ScanResult (9 fields, 7 required)
 ├─ dependencies[]   OpenSSLDependency (6) | ExternalToolDependency (4)
 ├─ coverage[]       CoverageReceipt (7)                  carries a default
 ├─ assets[]         Asset (16)
-├─ evidence[]       Evidence (46) ─┬─ probe_result → ProbeResult (10) → ProbeCommand (4)
+├─ evidence[]       Evidence (49) ─┬─ probe_result → ProbeResult (11) → ProbeCommand (4)
 │                                  ├─ certificate  → CertificateDetails (26) → ChainPosition (3)
 │                                  ├─ dns          → DNS subtree, 7 models
 │                                  └─ email        → mail subtree, 18 models
@@ -205,7 +205,7 @@ account.
 
 ### 3.2 Evidence
 
-46 fields, 5 required: `id`, `asset_id`, `evidence_type`, `observation_type`,
+49 fields, 5 required: `id`, `asset_id`, `evidence_type`, `observation_type`,
 `source`. One record type serves nine scanners, which is what lets a finding
 cite any observation while treating every observation the same way.
 
@@ -222,15 +222,15 @@ cite any observation while treating every observation the same way.
 | | `Asset` | `Evidence` | `Finding` |
 | --- | --- | --- | --- |
 | Answers | What was assessed | What was observed | What it means |
-| Fields | 16 | 46 | 43 |
+| Fields | 16 | 49 | 43 |
 | Required | 4 | 5 | 10 |
 | Rows, sample scan | 1 | 59 | 17 |
 | Primary key | `id` | `id` | `id` |
 | Cross-run key | `identity_hash` | `identity_hash` | `finding_hash` |
 | Parent reference | — | `asset_id` | `asset_id` |
 | Many-to-many | — | — | `evidence_ids[]` |
-| Fields unique to it | 2 | 23 | 19 |
-| Nested models | 1 | 5 | 4 |
+| Fields unique to it | 3 | 26 | 19 |
+| Nested models | 1 | 10 | 3 |
 
 <!-- END GENERATED: row-tables -->
 
@@ -323,9 +323,11 @@ from `observed` rows, because a CBOM inventories what an endpoint provides.
 
 ### 5.2 ProbeResult
 
-`ProbeResult` carries 10 fields: the command, two digests, two excerpts, a
-return code, a duration, an attempt number and a failure category. The first
-probe of the sample scan, verbatim:
+`ProbeResult` declares 11 fields and serializes 10: the command, two digests,
+two excerpts, a return code, a duration, an attempt number, a failure category
+and `ike_main_offers` for IKE probes. The eleventh, `parser_input`, is covered
+in [section 7.3](#73-excluded-field). The first probe of the sample scan,
+verbatim:
 
 ```json
 {
