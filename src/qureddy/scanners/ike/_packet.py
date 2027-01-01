@@ -176,7 +176,7 @@ def _public_value(method: int, openssl: str = "openssl") -> bytes | None:
             check=False,
             timeout=15,
         ).stdout
-    except (OSError, subprocess.SubprocessError):
+    except OSError, subprocess.SubprocessError:
         return None
     if len(pub) < width:
         return None

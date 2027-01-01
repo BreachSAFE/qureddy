@@ -100,7 +100,7 @@ def _openssl_version(openssl: str) -> str | None:
         out = subprocess.run(  # noqa: S603 - argv list, shell=False
             [openssl, "version"], capture_output=True, text=True, check=False, timeout=10
         ).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
+    except OSError, subprocess.SubprocessError:
         return None
     return out or None
 
