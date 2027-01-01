@@ -38,7 +38,7 @@ Set paths and providers in the environment of the process that runs QuReddy. The
 | Variable | Purpose |
 | --- | --- |
 | `QUREDDY_OPENSSL` | Required executable path for native IKE. Also selects OpenSSL for TLS, offline certificates, capabilities and email. Wallet certificate checks try it first. |
-| `QUREDDY_LEGACY_OPENSSL` | Select the optional TLS helper |
+| `QUREDDY_LEGACY_OPENSSL` | Set the absolute path to the optional TLS helper. `--legacy PATH` overrides this value. |
 | `QUREDDY_RUNTIME_DIR` | Managed TLS runtime root, normally `$HOME/.cache/qureddy` |
 
 For TLS, `--openssl` precedes `QUREDDY_OPENSSL`. An unusable override

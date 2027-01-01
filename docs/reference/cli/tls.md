@@ -68,6 +68,7 @@ The [profile catalog](../starttls-profiles.md#3-profile-catalog) covers
 | Option | Default | Effect |
 | --- | --- | --- |
 | `--openssl PATH` | [Automatic](environment.md#openssl-selection) | Select the primary OpenSSL executable |
+| `--legacy PATH` | `QUREDDY_LEGACY_OPENSSL`, then discovery | Give the absolute path to OpenSSL 1.0.2u. An unusable explicit helper exits `3`. |
 | `--skip-legacy-openssl` | Off | Skip the [optional helper](../../concepts/legacy-openssl.md). The primary runtime still runs its own probes. |
 | `--timeout SECONDS` | `30` | Allow 1 to 300 seconds for **each** capability check, handshake, legacy probe or certificate operation |
 
