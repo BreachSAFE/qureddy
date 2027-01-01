@@ -256,7 +256,11 @@ class NativeIkeAdapter:
         """
         per_probe_ms = elapsed_ms // max(len(probes), 1)
         records: list[Evidence] = []
-        for probe in probes:
+        # Each swept exchange is a distinct attempt. The CBOM keys a probe row by
+        # mode, transport and attempt number, so leaving every probe at the
+        # default of 1 collapses the whole sweep onto one key and the writer
+        # rejects the duplicate.
+        for attempt, probe in enumerate(probes, start=1):
             source = self._source_name(probe)
             if probe.status_notifies:
                 records.append(_intermediate_evidence(probe, asset_id, source))
@@ -267,7 +271,7 @@ class NativeIkeAdapter:
                     probe.response,
                     asset_id=asset_id,
                     source=source,
-                    probe_result=self._probe_result(probe, per_probe_ms),
+                    probe_result=self._probe_result(probe, per_probe_ms, attempt),
                     nat_t=nat_t,
                 )
             )
@@ -307,7 +311,7 @@ class NativeIkeAdapter:
             name = f"{name}:addke1={probe.additional_key_exchange}"
         return name
 
-    def _probe_result(self, probe: NativeProbe, duration_ms: int) -> ProbeResult:
+    def _probe_result(self, probe: NativeProbe, duration_ms: int, attempt: int) -> ProbeResult:
         """Record what was sent, as the subprocess adapter records its argv.
 
         There is no stdout or stderr to digest, so the request's own parameters
@@ -327,6 +331,7 @@ class NativeIkeAdapter:
             stdout_sha256=hashlib.sha256((probe.responder_spi or "").encode()).hexdigest(),
             stderr_sha256=hashlib.sha256(b"").hexdigest(),
             duration_ms=duration_ms,
+            attempt_number=attempt,
             failure_category=failure,
         )
 
