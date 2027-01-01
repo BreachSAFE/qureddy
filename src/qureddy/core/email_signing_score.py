@@ -126,8 +126,6 @@ def declared_factors(signatures: tuple[Evidence, ...]) -> list[ScoreFactor]:
         sig = row.email
         if not isinstance(sig, DKIMSignature):
             continue
-        if sig.signature_algorithm not in {"rsa-sha1", "rsa-sha256", "ed25519-sha256"}:
-            continue
         policy, _ = signing_policy(sig.signature_algorithm, sig.public_key)
         weak = policy in {"prohibited", "below_recommendation"}
         points = 0 if weak or sig.verdict == "fail" else 10

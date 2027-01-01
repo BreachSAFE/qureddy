@@ -17,6 +17,7 @@ from qureddy.output.cbom_assets import (
 from qureddy.output.cbom_findings import finding_annotations
 from qureddy.output.cbom_material import patch_material_fields
 from qureddy.output.cbom_metadata import evidence_occurrences
+from qureddy.output.cbom_protocol import _ike_version
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
@@ -437,10 +438,3 @@ def _ike_protocol_related_refs(
             if relation not in refs:
                 refs.append(relation)
     return refs
-
-
-def _ike_version(protocol_version: str) -> str:
-    """Convert the evidence spelling (``IKEv2``) to CycloneDX's bare version."""
-    if protocol_version.startswith("IKEv"):
-        return f"{protocol_version.removeprefix('IKEv')}.0"
-    return protocol_version

@@ -2,7 +2,7 @@
   "$schema": "https://breachsafe.io/schemas/breachsafe-crypto-registry.v1.schema.json",
   "schema_version": "1",
   "registry_id": "breachsafe.crypto",
-  "registry_version": "2026.12.31.10",
+  "registry_version": "2027.01.01.1",
   "sources": [
     {
       "id": "nist",
@@ -356,6 +356,28 @@
       "retrieved": "2026-12-31",
       "sha256": "9b51f2ed300e39d425813f0cfd5fa65862f93d5b0dd2a32704e8757d807a95d4",
       "license": "LicenseRef-CMVP",
+      "verified": true
+    },
+    {
+      "id": "rfc6655",
+      "uri": "https://www.rfc-editor.org/rfc/rfc6655.txt",
+      "title": "AES-CCM Cipher Suites for Transport Layer Security (TLS)",
+      "release": "2012-07",
+      "sha256": "d981a691a1bcc374ea5011b1f6b94f7ad0229e03e0845d153b7f498a5e40bd16",
+      "kind": "rfc",
+      "license": "LicenseRef-IETF-Trust",
+      "retrieved": "2026-12-31",
+      "verified": true
+    },
+    {
+      "id": "rfc9846",
+      "uri": "https://www.rfc-editor.org/rfc/rfc9846.txt",
+      "title": "The Transport Layer Security (TLS) Protocol Version 1.3",
+      "release": "2026-07",
+      "sha256": "b1bee06a814f92ca4677c85b97519be53869b2bf8edc79ade955fb51c0402b17",
+      "kind": "rfc",
+      "license": "LicenseRef-IETF-Trust",
+      "retrieved": "2026-12-31",
       "verified": true
     }
   ],
@@ -9616,6 +9638,46 @@
           3
         ]
       }
+    },
+    {
+      "id": "chacha20-poly1305",
+      "name": "CHACHA20-POLY1305",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "CHACHA20-POLY1305",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "ae"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "cdx",
+          "locator": "algorithms[family=ChaCha20].variant[pattern=ChaCha20-Poly1305]"
+        }
+      ]
+    },
+    {
+      "id": "aes-128-ccm-8",
+      "name": "AES-128-CCM-8",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-128-CCM-8",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "ae"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "rfc6655",
+          "locator": "Section 6.1"
+        }
+      ]
     }
   ],
   "protocol_entries": [
@@ -16742,6 +16804,181 @@
         {
           "source_id": "nist",
           "locator": "records[id=gcm], ikev2-encr 30"
+        }
+      ]
+    },
+    {
+      "id": "tls.cipher-suite.1301",
+      "protocol": "tls",
+      "kind": "cipher_suite",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.cipher-suite",
+          "value": "0x13,0x01"
+        },
+        {
+          "namespace": "iana-tls.cipher-suite-name",
+          "value": "TLS_AES_128_GCM_SHA256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-128-gcm"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-4, 0x13,0x01"
+        },
+        {
+          "source_id": "rfc9846",
+          "locator": "Appendix B.4"
+        }
+      ]
+    },
+    {
+      "id": "tls.cipher-suite.1302",
+      "protocol": "tls",
+      "kind": "cipher_suite",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.cipher-suite",
+          "value": "0x13,0x02"
+        },
+        {
+          "namespace": "iana-tls.cipher-suite-name",
+          "value": "TLS_AES_256_GCM_SHA384"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-256-gcm"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-4, 0x13,0x02"
+        },
+        {
+          "source_id": "rfc9846",
+          "locator": "Appendix B.4"
+        }
+      ]
+    },
+    {
+      "id": "tls.cipher-suite.1303",
+      "protocol": "tls",
+      "kind": "cipher_suite",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.cipher-suite",
+          "value": "0x13,0x03"
+        },
+        {
+          "namespace": "iana-tls.cipher-suite-name",
+          "value": "TLS_CHACHA20_POLY1305_SHA256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "chacha20-poly1305"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-4, 0x13,0x03"
+        },
+        {
+          "source_id": "rfc9846",
+          "locator": "Appendix B.4"
+        }
+      ]
+    },
+    {
+      "id": "tls.cipher-suite.1304",
+      "protocol": "tls",
+      "kind": "cipher_suite",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.cipher-suite",
+          "value": "0x13,0x04"
+        },
+        {
+          "namespace": "iana-tls.cipher-suite-name",
+          "value": "TLS_AES_128_CCM_SHA256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-128-ccm"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-4, 0x13,0x04"
+        },
+        {
+          "source_id": "rfc9846",
+          "locator": "Appendix B.4"
+        }
+      ]
+    },
+    {
+      "id": "tls.cipher-suite.1305",
+      "protocol": "tls",
+      "kind": "cipher_suite",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.cipher-suite",
+          "value": "0x13,0x05"
+        },
+        {
+          "namespace": "iana-tls.cipher-suite-name",
+          "value": "TLS_AES_128_CCM_8_SHA256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-128-ccm-8"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-4, 0x13,0x05"
+        },
+        {
+          "source_id": "rfc9846",
+          "locator": "Appendix B.4"
         }
       ]
     }

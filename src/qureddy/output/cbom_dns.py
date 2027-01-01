@@ -37,8 +37,8 @@ def _ref(asset: DNSMaterial) -> str:
 
 def dns_refs(row: DNSObservation) -> Iterator[str]:
     """Use the same identity for native occurrences and the components they reference."""
-    for signature in row.details:
-        yield algorithm_ref(signing_method(signature.algorithm))
+    for number in dict.fromkeys(sig.algorithm for sig in row.details):
+        yield algorithm_ref(signing_method(number))
     for asset in dns_materials(row):
         yield _ref(asset)
         if asset.algorithm:

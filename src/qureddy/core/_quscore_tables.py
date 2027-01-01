@@ -48,9 +48,8 @@ LEGACY_PENALTIES_OFFERED: Final[MappingProxyType[str, int]] = MappingProxyType(
 )
 
 # TLS cipher weights.
-TLS13_SUITES: Final = frozenset(
-    {"TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"}
-)
+PREFERRED_TLS13: Final = "tls.cipher-suite.1302"
+SCORED_TLS13: Final = frozenset({"tls.cipher-suite.1301", PREFERRED_TLS13, "tls.cipher-suite.1303"})
 # CNSA 2.0: AES-256 only. ChaCha20 is strong but not CNSA-approved.
 CIPHER_POINTS: Final[MappingProxyType[str, int]] = MappingProxyType(
     {

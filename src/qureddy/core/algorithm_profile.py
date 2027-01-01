@@ -12,7 +12,7 @@ from qureddy.core.crypto_catalog import AlgorithmSpec, ComponentRole, Protocol
 from qureddy.core.crypto_catalog.builtin import SSH_KEX, TLS_GROUP_NAME, builtin_catalog
 from qureddy.core.crypto_strength import classical_security_level_for_family
 from qureddy.core.protocol_identifiers import tls_group_name
-from qureddy.core.signatures import classify_pqc_signature
+from qureddy.core.signatures import pqc_signature
 
 _CLASSICAL_KEX_CURVES: tuple[tuple[re.Pattern[str], re.Pattern[str], str], ...] = (
     (
@@ -225,12 +225,14 @@ def _classify_kex_fallback(lowered: str) -> AlgorithmProfile | None:
 
 def classify_signature_algorithm(name: str) -> AlgorithmProfile | None:
     """Classify a certificate or host-key signature identifier conservatively."""
-    classified = classify_pqc_signature(name)
-    if classified is not None:
-        parameter_set, level = classified
-        family = "SLH-DSA" if parameter_set.upper().startswith("SLH-DSA") else "ML-DSA"
+    entry = pqc_signature(name)
+    if entry is not None:
+        record = builtin_catalog().nist_for(entry)
         return AlgorithmProfile(
-            "signature", level, parameter_set_identifier=parameter_set.upper(), family=family
+            "signature",
+            entry.facts.nist_quantum_security_level,
+            parameter_set_identifier=entry.name.upper(),
+            family=record.name if record else None,
         )
     return _classify_classical_signature(name.lower())
 

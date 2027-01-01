@@ -4,15 +4,16 @@
 
 Observed spelling -> registry lookup -> common name and observed identifiers.
 
-The table is keyed by the IANA two-byte codepoint. Names and aliases were
-checked against the pinned IANA TLS parameters snapshot used by the project;
-OpenSSL spellings are aliases only and never become the CycloneDX common name.
+RFC 9846 suites come from the packaged registry. The earlier suites use
+the IANA two-byte codepoint table below. OpenSSL spellings are aliases only.
 Unknown suites remain lossless and are returned without an invented identity.
 """
 
 from __future__ import annotations
 
 from types import MappingProxyType
+
+from qureddy.core.crypto_catalog.builtin import tls13_suite
 
 # (IANA common name, observed OpenSSL aliases). The key is deliberately the
 # registry codepoint so a name alias cannot silently create a second identity.
@@ -144,9 +145,6 @@ _IANA_BY_CODEPOINT = MappingProxyType(
         "0x00,0xC3": ("TLS_DHE_DSS_WITH_CAMELLIA_256_CBC_SHA256", ("DHE-DSS-CAMELLIA256-SHA256",)),
         "0x00,0xC4": ("TLS_DHE_RSA_WITH_CAMELLIA_256_CBC_SHA256", ("DHE-RSA-CAMELLIA256-SHA256",)),
         "0x00,0xC5": ("TLS_DH_anon_WITH_CAMELLIA_256_CBC_SHA256", ("ADH-CAMELLIA256-SHA256",)),
-        "0x13,0x01": ("TLS_AES_128_GCM_SHA256", ("TLS_AES_128_GCM_SHA256",)),
-        "0x13,0x02": ("TLS_AES_256_GCM_SHA384", ("TLS_AES_256_GCM_SHA384",)),
-        "0x13,0x03": ("TLS_CHACHA20_POLY1305_SHA256", ("TLS_CHACHA20_POLY1305_SHA256",)),
         "0xC0,0x01": ("TLS_ECDH_ECDSA_WITH_NULL_SHA", ()),
         "0xC0,0x02": ("TLS_ECDH_ECDSA_WITH_RC4_128_SHA", ()),
         "0xC0,0x03": ("TLS_ECDH_ECDSA_WITH_3DES_EDE_CBC_SHA", ()),
@@ -345,7 +343,7 @@ _IANA_BY_CODEPOINT = MappingProxyType(
     }
 )
 
-_BY_NAME = MappingProxyType(
+_PRE13_BY_NAME = MappingProxyType(
     {
         name: (codepoint, canonical)
         for codepoint, (canonical, aliases) in _IANA_BY_CODEPOINT.items()
@@ -356,7 +354,9 @@ _BY_NAME = MappingProxyType(
 
 def cipher_suite_identity(observed: str) -> tuple[str, tuple[str, ...]]:
     """Return ``(IANA name, identifiers)`` for one observed suite spelling."""
-    resolved = _BY_NAME.get(observed)
+    if suite := tls13_suite(observed):
+        return observed, (observed, suite.codepoint)
+    resolved = _PRE13_BY_NAME.get(observed)
     if resolved is None:
         return observed, ()
     codepoint, canonical = resolved

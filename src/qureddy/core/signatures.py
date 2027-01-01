@@ -44,6 +44,9 @@ def pqc_signature_oid(algorithm: str) -> str | None:
 def pqc_signature_standard(algorithm: str) -> str:
     """Return the FIPS document for a recognized signature family."""
     entry = pqc_signature(algorithm)
-    if entry is None:
+    catalog = builtin_catalog()
+    record = catalog.nist_for(entry) if entry else None
+    if record is None or len(record.specified_in) != 1:
         return "Unknown"
-    return "FIPS 205" if entry.id.startswith("slh-dsa-") else "FIPS 204"
+    publication = catalog.publications.get(record.specified_in[0])
+    return publication.designation if publication else "Unknown"

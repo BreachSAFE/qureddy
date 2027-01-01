@@ -13,6 +13,7 @@ from qureddy.core.quscore import (
     path_protection,
     tls_fallback,
 )
+from qureddy.core.quscore_factors import preferred_tls13_suite
 from qureddy.core.vocabulary import AxisStatus, ObservationType
 
 if TYPE_CHECKING:
@@ -43,7 +44,7 @@ def _transport_highlights(path: Evidence) -> list[str]:
             categories.append(ScoreCategory.PQ_KEX.value)
         if path.protocol_version == "TLSv1.3":
             categories.append(ScoreCategory.PROTOCOL.value)
-            if path.cipher_suite == "TLS_AES_256_GCM_SHA384":
+            if preferred_tls13_suite(path.cipher_suite):
                 categories.append(ScoreCategory.CIPHER.value)
     return categories
 

@@ -286,8 +286,8 @@ def _build_receipt(
 
 # These anchors belong to the reader and stay independent of the incoming document.
 _GUIDANCE_SHA256 = "1a30bdca13be43a291cb9233aa3da3abe62fc69d75518acb13e66ca201f76ced"
-_IDENTITIES_SHA256 = "86638ce575320acda7ec57e2d8ae2ab10cb9610c1757f1314036f583f26ebe71"
-_ASSIGNMENTS_SHA256 = "5918f2d96a567c59f0c981ecc18712aa8b05f9a5d1959695a6bc944510b170d0"
+_IDENTITIES_SHA256 = "34ea2dea3b32f900d8805f7500ad044a96d4973317b78effc5d7800716963bad"
+_ASSIGNMENTS_SHA256 = "7a9a7a5286e7f9b840b8929b8ecbf2dee0db4ce5bb1b4af5222663b463e55172"
 
 
 def _aliases(row: AlgorithmSpec | ProtocolEntry) -> list[tuple[str, str, bool]]:
