@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Typed entities shared by built-in and published crypto catalogs."""
+"""CatalogDefinition → AlgorithmSpec → NIST reference and protocol-neutral facts."""
 
 from __future__ import annotations
 
@@ -10,6 +10,8 @@ from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from qureddy.core.crypto_catalog.guidance import NistRecord, NistReference  # noqa: TC001 -- Pydantic resolves both fields at runtime.
 
 _STABLE_ID = r"^[a-z][a-z0-9_.-]{0,127}$"
 _SHA256 = r"^[0-9a-f]{64}$"
@@ -252,6 +254,7 @@ class AlgorithmSpec(CatalogModel):
     id: StableId
     name: ShortText
     identifiers: tuple[Identifier, ...] = Field(default_factory=tuple, max_length=64)
+    nist_ref: NistReference | None = None
     facts: AlgorithmFacts = Field(default_factory=AlgorithmFacts)
     fact_source_refs: tuple[SourceRef, ...] = Field(default_factory=tuple, max_length=32)
     ratings: tuple[Rating, ...] = Field(default_factory=tuple, max_length=8)
@@ -304,7 +307,8 @@ class ProtocolEntry(CatalogModel):
 class CatalogDefinition(CatalogModel):
     """Source-neutral input compiled into an immutable runtime snapshot."""
 
-    schema_version: Literal["1"]
+    schema_version: Literal["2"]
+    nist_records: dict[StableId, NistRecord] = Field(max_length=1024)
     registry_id: StableId
     registry_version: ShortText
     sources: tuple[SourceRecord, ...] = Field(min_length=1, max_length=1024)

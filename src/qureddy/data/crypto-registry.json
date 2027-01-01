@@ -1,7 +1,7 @@
 {
-  "schema_version": "1",
+  "schema_version": "2",
   "registry_id": "qureddy.crypto",
-  "registry_version": "2026.12.31.7",
+  "registry_version": "2026.12.31.8",
   "sources": [
     {
       "id": "nist",
@@ -202,6 +202,3618 @@
       "verified": true
     }
   ],
+  "nist_records": {
+    "cbc": {
+      "name": "CBC",
+      "family": "block-cipher-mode",
+      "function": "block-cipher-mode",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "sp800-38a",
+        "fips197",
+        "sp800-67-r2"
+      ],
+      "status": [
+        {
+          "uses": [
+            "encrypt",
+            "decrypt"
+          ],
+          "parameters": {
+            "block_cipher": [
+              "AES"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.2",
+                "table": "Table 3",
+                "printed_page": "12"
+              },
+              "quote": "CBC, CFB, CTR, OFB — Acceptable for AES encryption and decryption"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.1",
+                "table": "Table 2",
+                "printed_page": "11"
+              },
+              "quote": "AES-128, AES-192, AES-256 — Encryption and decryption — Acceptable"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "encrypt"
+          ],
+          "parameters": {
+            "block_cipher": [
+              "TDEA"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "disallowed"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.1",
+                "table": "Table 2",
+                "printed_page": "11"
+              },
+              "quote": "TDEA — Encryption — Disallowed"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "decrypt"
+          ],
+          "parameters": {
+            "block_cipher": [
+              "TDEA"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "legacy-use"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.2",
+                "table": "Table 3",
+                "printed_page": "12"
+              },
+              "quote": "CBC, CFB, CTR, OFB — Legacy use for TDEA decryption"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.1",
+                "table": "Table 2",
+                "printed_page": "11"
+              },
+              "quote": "TDEA — Decryption — Legacy use (a)"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "recommendation",
+              "text": "Data that was previously protected using TDEA should be re-protected using approved algorithms (e.g., AES or Ascon-AEAD128), as appropriate.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.1",
+                "table": "Table 2",
+                "printed_page": "11"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "ccm": {
+      "name": "CCM",
+      "family": "block-cipher-mode",
+      "function": "block-cipher-mode",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "sp800-38c"
+      ],
+      "status": [
+        {
+          "uses": [
+            "encrypt",
+            "decrypt"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.2",
+                "table": "Table 3",
+                "printed_page": "12"
+              },
+              "quote": "SP 800-38C — CCM — Acceptable"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.1",
+                "table": "Table 2",
+                "printed_page": "11"
+              },
+              "quote": "AES-128, AES-192, AES-256 — Encryption and decryption — Acceptable"
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "type": "note",
+          "text": "AES-CCM is also acceptable for key wrapping and unwrapping (SP 800-38F).",
+          "source": "sp800-131a-r3",
+          "locator": {
+            "section": "11",
+            "table": "Table 12",
+            "printed_page": "34"
+          }
+        }
+      ],
+      "aliases": [
+        "AES-CCM"
+      ],
+      "related": [
+        {
+          "source": "sp800-38f",
+          "note": "Approves CCM for key wrapping"
+        }
+      ],
+      "security_strength": {
+        "min": 128,
+        "max": 256
+      }
+    },
+    "ecb": {
+      "name": "ECB",
+      "family": "block-cipher-mode",
+      "function": "block-cipher-mode",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "sp800-38a",
+        "fips197",
+        "sp800-67-r2"
+      ],
+      "status": [
+        {
+          "uses": [
+            "encrypt"
+          ],
+          "parameters": {
+            "block_cipher": [
+              "AES"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "disallowed"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.2",
+                "table": "Table 3",
+                "printed_page": "12"
+              },
+              "quote": "ECB — Disallowed for AES data encryption"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "decrypt"
+          ],
+          "parameters": {
+            "block_cipher": [
+              "AES"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "legacy-use"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.2",
+                "table": "Table 3",
+                "printed_page": "12"
+              },
+              "quote": "ECB — Legacy use for AES data decryption"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "other-use"
+          ],
+          "parameters": {
+            "block_cipher": [
+              "AES"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.2",
+                "table": "Table 3",
+                "printed_page": "12"
+              },
+              "quote": "ECB — Acceptable for other AES uses explicitly permitted by NIST standards or guidance"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "conformance",
+              "text": "Only for uses explicitly permitted by other NIST standards or guidance."
+            }
+          ]
+        },
+        {
+          "uses": [
+            "encrypt"
+          ],
+          "parameters": {
+            "block_cipher": [
+              "TDEA"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "disallowed"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.1",
+                "table": "Table 2",
+                "printed_page": "11"
+              },
+              "quote": "TDEA — Encryption — Disallowed"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "decrypt"
+          ],
+          "parameters": {
+            "block_cipher": [
+              "TDEA"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "legacy-use"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.1",
+                "table": "Table 2",
+                "printed_page": "11"
+              },
+              "quote": "TDEA — Decryption — Legacy use (a)"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.2",
+                "table": "Table 3",
+                "printed_page": "12"
+              },
+              "quote": "ECB — Legacy use for TDEA decryption"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "recommendation",
+              "text": "Data that was previously protected using TDEA should be re-protected using approved algorithms (e.g., AES or Ascon-AEAD128), as appropriate.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.1",
+                "table": "Table 2",
+                "printed_page": "11"
+              }
+            }
+          ]
+        }
+      ],
+      "notes": "ECB with AES remains acceptable for other uses that NIST standards or guidance explicitly permit, including certain challenge-response protocols (SP 800-131A Rev. 3, Sec. 3.2 and Table 3)."
+    },
+    "ecdh": {
+      "name": "ECDH",
+      "family": "ecc",
+      "function": "key-agreement",
+      "quantum_vulnerable": true,
+      "specified_in": [
+        "sp800-56a-r3"
+      ],
+      "status": [
+        {
+          "uses": [
+            "ke-initiate"
+          ],
+          "parameters": {
+            "curve": [
+              "P-192",
+              "K-163",
+              "B-163"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "disallowed"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "table": "Table 6",
+                "printed_page": "22"
+              },
+              "quote": "Elliptic-curve DH and MQV — Using curves with subgroup orders shorter than 224 bits — Disallowed"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-recompute"
+          ],
+          "parameters": {
+            "curve": [
+              "P-192",
+              "K-163",
+              "B-163"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "legacy-use"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "table": "Table 6",
+                "printed_page": "22"
+              },
+              "quote": "Elliptic-curve DH and MQV — Using curves with subgroup orders shorter than 224 bits — Legacy use for recomputation"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "legacy-provenance",
+              "text": "Only to recompute keying material from a transaction whose domain parameters or curve were acceptable or deprecated at the time. Use of recomputed keying material is considered risky.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "printed_page": "23"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-initiate"
+          ],
+          "parameters": {
+            "curve": [
+              "P-224",
+              "P-256"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2027-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2028-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "table": "Table 6",
+                "printed_page": "22"
+              },
+              "quote": "Elliptic-curve DH and MQV — Using curves with subgroup orders from 224 bits to 383 bits long (e.g., P-224, P-256, and Edwards25519) — Deprecated; Disallowed after Dec. 31, 2027"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "printed_page": "23"
+              },
+              "quote": "The use of the following elliptic curves is deprecated and becomes disallowed after December 31, 2027, when executing DH and MQV key-agreement schemes: ... Elliptic curves with subgroup orders shorter than 384 bits (e.g., P-224 and P-256)."
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "2.2",
+                "table": "Table 1",
+                "printed_page": "8"
+              },
+              "quote": "Key agreement (Sec. 7): Elliptic-curve DH and MQV using curves with subgroup order shorter than 384 bits (e.g., P-224, P-256) — Deprecated. Disallowed after Dec. 31, 2027."
+            }
+          ],
+          "conditions": [
+            {
+              "type": "note",
+              "text": "After initiation is disallowed, the scheme can still be one input to an approved composite (hybrid) key-establishment technique, such as one that combines it with ML-KEM, as long as another input comes from an approved key-establishment scheme.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "9",
+                "printed_page": "26–27"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-recompute"
+          ],
+          "parameters": {
+            "curve": [
+              "P-224",
+              "P-256"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2027-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2028-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "table": "Table 6",
+                "printed_page": "22"
+              },
+              "quote": "Elliptic-curve DH and MQV — Using curves with subgroup orders from 224 bits to 383 bits long (e.g., P-224, P-256, and Edwards25519) — Deprecated; Disallowed after Dec. 31, 2027"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "2.2",
+                "table": "Table 1",
+                "printed_page": "8"
+              },
+              "quote": "Key agreement (Sec. 7): Elliptic-curve DH and MQV using curves with subgroup order shorter than 384 bits (e.g., P-224, P-256) — Deprecated. Disallowed after Dec. 31, 2027."
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-initiate"
+          ],
+          "parameters": {
+            "curve": [
+              "K-233",
+              "B-233",
+              "K-283",
+              "B-283"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2027-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2028-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "table": "Table 6",
+                "printed_page": "22"
+              },
+              "quote": "Elliptic-curve DH and MQV — Using curves with subgroup orders from 224 bits to 383 bits long (e.g., P-224, P-256, and Edwards25519) — Deprecated; Disallowed after Dec. 31, 2027"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "note",
+              "text": "After initiation is disallowed, the scheme can still be one input to an approved composite (hybrid) key-establishment technique, such as one that combines it with ML-KEM, as long as another input comes from an approved key-establishment scheme.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "9",
+                "printed_page": "26–27"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-recompute"
+          ],
+          "parameters": {
+            "curve": [
+              "K-233",
+              "B-233",
+              "K-283",
+              "B-283"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2027-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2028-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "table": "Table 6",
+                "printed_page": "22"
+              },
+              "quote": "Elliptic-curve DH and MQV — Using curves with subgroup orders from 224 bits to 383 bits long (e.g., P-224, P-256, and Edwards25519) — Deprecated; Disallowed after Dec. 31, 2027"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-initiate"
+          ],
+          "parameters": {
+            "curve": [
+              "P-384",
+              "P-521"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2028-12-31"
+            },
+            {
+              "status": "deprecated",
+              "from": "2029-01-01",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "table": "Table 6",
+                "printed_page": "22"
+              },
+              "quote": "Elliptic-curve DH and MQV — Using curves with subgroup orders of 384 bits or longer (e.g., P-384, P-521, and Edwards448) — Acceptable through Dec. 31, 2028; Deprecated after Dec. 31, 2028; Disallowed after Dec. 31, 2032"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "2.2",
+                "table": "Table 1",
+                "printed_page": "9"
+              },
+              "quote": "Key agreement (Sec. 7): Elliptic-curve DH and MQV using curves with subgroup order 384 bits or longer (e.g., P-384, P-521, Edwards448; binary and Koblitz curves are already deprecated) — Acceptable through Dec. 31, 2028. Deprecated after Dec. 31, 2028. Disallowed after Dec. 31, 2032."
+            }
+          ],
+          "conditions": [
+            {
+              "type": "note",
+              "text": "After initiation is disallowed, the scheme can still be one input to an approved composite (hybrid) key-establishment technique, such as one that combines it with ML-KEM, as long as another input comes from an approved key-establishment scheme.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "9",
+                "printed_page": "26–27"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-recompute"
+          ],
+          "parameters": {
+            "curve": [
+              "P-384",
+              "P-521"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2028-12-31"
+            },
+            {
+              "status": "deprecated",
+              "from": "2029-01-01",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "table": "Table 6",
+                "printed_page": "22"
+              },
+              "quote": "Elliptic-curve DH and MQV — Using curves with subgroup orders of 384 bits or longer (e.g., P-384, P-521, and Edwards448) — Acceptable through Dec. 31, 2028; Deprecated after Dec. 31, 2028; Disallowed after Dec. 31, 2032"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "2.2",
+                "table": "Table 1",
+                "printed_page": "9"
+              },
+              "quote": "Key agreement (Sec. 7): Elliptic-curve DH and MQV using curves with subgroup order 384 bits or longer (e.g., P-384, P-521, Edwards448; binary and Koblitz curves are already deprecated) — Acceptable through Dec. 31, 2028. Deprecated after Dec. 31, 2028. Disallowed after Dec. 31, 2032."
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "printed_page": "22"
+              },
+              "quote": "All such schemes are disallowed for initiating new key-agreement transactions after December 31, 2032, as part of the transition to quantum-resistant key establishment described in Sec. 2.1."
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-initiate"
+          ],
+          "parameters": {
+            "curve": [
+              "K-409",
+              "K-571",
+              "B-409",
+              "B-571"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "printed_page": "23"
+              },
+              "quote": "SP 800-186 ... has deprecated the following elliptic curves (specified therein): K-233, B-233, K-283, B-283, K-409, B-409, K-571, B-571."
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "printed_page": "23"
+              },
+              "quote": "These curves are permitted only for legacy use after December 31, 2032."
+            }
+          ],
+          "conditions": [
+            {
+              "type": "note",
+              "text": "After initiation is disallowed, the scheme can still be one input to an approved composite (hybrid) key-establishment technique, such as one that combines it with ML-KEM, as long as another input comes from an approved key-establishment scheme.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "9",
+                "printed_page": "26–27"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-recompute"
+          ],
+          "parameters": {
+            "curve": [
+              "K-409",
+              "K-571",
+              "B-409",
+              "B-571"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "printed_page": "23"
+              },
+              "quote": "SP 800-186 ... has deprecated the following elliptic curves (specified therein): K-233, B-233, K-283, B-283, K-409, B-409, K-571, B-571."
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "printed_page": "23"
+              },
+              "quote": "These curves are permitted only for legacy use after December 31, 2032."
+            }
+          ]
+        }
+      ],
+      "related": [
+        {
+          "source": "ir8547-r1",
+          "locator": {
+            "section": "4.1.2",
+            "table": "Table 4",
+            "printed_page": "18"
+          }
+        }
+      ]
+    },
+    "ecdsa": {
+      "name": "ECDSA",
+      "family": "ecc",
+      "function": "digital-signature",
+      "quantum_vulnerable": true,
+      "specified_in": [
+        "fips186-5",
+        "sp800-186"
+      ],
+      "status": [
+        {
+          "uses": [
+            "sign"
+          ],
+          "parameters": {
+            "curve": [
+              "P-192",
+              "K-163",
+              "B-163"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "disallowed"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "ECDSA and EdDSA generation — Using curves with subgroup orders shorter than 224 bits — Disallowed"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "15"
+              },
+              "quote": "ECDSA signature generation using curves with subgroup orders shorter than 224 bits is disallowed."
+            }
+          ]
+        },
+        {
+          "uses": [
+            "verify"
+          ],
+          "parameters": {
+            "curve": [
+              "P-192",
+              "K-163",
+              "B-163"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "legacy-use"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "ECDSA and EdDSA verification — Using curves with subgroup orders shorter than 224 bits — Legacy use"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "conformance",
+              "text": "Only for curves with 160 ≤ len(n) < 224.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "15"
+              }
+            },
+            {
+              "type": "legacy-provenance",
+              "text": "Only for signatures generated when the algorithm, curves or domain parameters, and keys were acceptable or deprecated.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "sign"
+          ],
+          "parameters": {
+            "curve": [
+              "P-224",
+              "P-256"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2027-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2028-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "ECDSA and EdDSA generation — Using curves with subgroup orders from 224 bits to 383 bits long (e.g., P-224, P-256, and Edwards25519) — Deprecated; Disallowed after Dec. 31, 2027"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "15"
+              },
+              "quote": "ECDSA and EdDSA signature generation using curves with subgroup orders shorter than 384 bits (e.g., P-224, P-256, and Edwards25519) is deprecated and becomes disallowed after December 31, 2027."
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "2.2",
+                "table": "Table 1",
+                "printed_page": "8"
+              },
+              "quote": "Digital signatures (Sec. 4): ECDSA and EdDSA using curves with subgroup order shorter than 384 bits (e.g., P-224, P-256, Edwards25519) — Deprecated. Disallowed after Dec. 31, 2027."
+            }
+          ],
+          "conditions": [
+            {
+              "type": "conformance",
+              "text": "Curves in SP 800-186, or other curves that meet FIPS 140 IG Annex C.A (Use of non-Approved Elliptic Curves). Such a curve takes the status for its security strength.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "15"
+              }
+            },
+            {
+              "type": "note",
+              "text": "After signature generation is disallowed, the algorithm can still be one component of a dual signature, as long as at least one other component algorithm is approved for signature generation.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "17"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "verify"
+          ],
+          "parameters": {
+            "curve": [
+              "P-224",
+              "P-256"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2027-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2028-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "ECDSA and EdDSA verification — Using curves with subgroup orders from 224 bits to 383 bits long (e.g., P-224, P-256, and Edwards25519) — Deprecated through Dec. 31, 2027; Legacy use after Dec. 31, 2027"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "legacy-provenance",
+              "text": "Only for signatures generated when the algorithm, curves, and keys were acceptable or deprecated.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "16"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "sign"
+          ],
+          "parameters": {
+            "curve": [
+              "K-233",
+              "B-233",
+              "K-283",
+              "B-283"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2027-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2028-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "2.2",
+                "printed_page": "7"
+              },
+              "quote": "Specify the elliptic curve (EC) algorithms that use curves with subgroup orders shorter than 384 bits, including P-224, P-256, and Edwards25519, as deprecated and become disallowed after December 31, 2027. Note all binary and Koblitz curves are already deprecated."
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "ECDSA and EdDSA generation — Using curves with subgroup orders from 224 bits to 383 bits long (e.g., P-224, P-256, and Edwards25519) — Deprecated; Disallowed after Dec. 31, 2027"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "note",
+              "text": "After signature generation is disallowed, the algorithm can still be one component of a dual signature, as long as at least one other component algorithm is approved for signature generation.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "17"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "verify"
+          ],
+          "parameters": {
+            "curve": [
+              "K-233",
+              "B-233",
+              "K-283",
+              "B-283"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2027-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2028-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "2.2",
+                "printed_page": "7"
+              },
+              "quote": "Specify the elliptic curve (EC) algorithms that use curves with subgroup orders shorter than 384 bits, including P-224, P-256, and Edwards25519, as deprecated and become disallowed after December 31, 2027. Note all binary and Koblitz curves are already deprecated."
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "ECDSA and EdDSA verification — Using curves with subgroup orders from 224 bits to 383 bits long (e.g., P-224, P-256, and Edwards25519) — Deprecated through Dec. 31, 2027; Legacy use after Dec. 31, 2027"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "legacy-provenance",
+              "text": "Only for signatures generated when the algorithm, curves, and keys were acceptable or deprecated.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "16"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "sign"
+          ],
+          "parameters": {
+            "curve": [
+              "P-384",
+              "P-521"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2028-12-31"
+            },
+            {
+              "status": "deprecated",
+              "from": "2029-01-01",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "ECDSA and EdDSA generation — Using curves with subgroup orders of 384 bits or longer (e.g., P-384, P-521, and Edwards448; binary and Koblitz curves are already deprecated) — Acceptable through Dec. 31, 2028; Deprecated after Dec. 31, 2028; Disallowed after Dec. 31, 2032"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "2.2",
+                "table": "Table 1",
+                "printed_page": "8"
+              },
+              "quote": "Digital signatures (Sec. 4): ECDSA and EdDSA using curves with subgroup order 384 bits or longer (e.g., P-384, P-521, Edwards448; binary and Koblitz curves are already deprecated) — Acceptable through Dec. 31, 2028. Deprecated after Dec. 31, 2028. Disallowed after Dec. 31, 2032."
+            }
+          ],
+          "conditions": [
+            {
+              "type": "conformance",
+              "text": "Curves in SP 800-186, or other curves that meet FIPS 140 IG Annex C.A (Use of non-Approved Elliptic Curves). Such a curve takes the status for its security strength.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "15"
+              }
+            },
+            {
+              "type": "note",
+              "text": "After signature generation is disallowed, the algorithm can still be one component of a dual signature, as long as at least one other component algorithm is approved for signature generation.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "17"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "verify"
+          ],
+          "parameters": {
+            "curve": [
+              "P-384",
+              "P-521"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2028-12-31"
+            },
+            {
+              "status": "deprecated",
+              "from": "2029-01-01",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "ECDSA and EdDSA verification — Using curves with subgroup orders of 384 bits or longer (e.g., P-384, P-521, and Edwards448) — Acceptable through Dec. 31, 2028; Deprecated Jan. 1, 2029–Dec. 31, 2032; Legacy use after Dec. 31, 2032"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "legacy-provenance",
+              "text": "Only for signatures generated when the algorithm, curves, and keys were acceptable or deprecated.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "16"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "sign"
+          ],
+          "parameters": {
+            "curve": [
+              "K-409",
+              "K-571",
+              "B-409",
+              "B-571"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "15"
+              },
+              "quote": "ECDSA and EdDSA signature generation using curves with subgroup orders of 384 bits or longer (e.g., P-384, P-521, and Edwards448) is deprecated after December 31, 2028, except that binary and Koblitz curves are already deprecated. All such curves become disallowed after December 31, 2032."
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "ECDSA and EdDSA generation — Using curves with subgroup orders of 384 bits or longer (e.g., P-384, P-521, and Edwards448; binary and Koblitz curves are already deprecated) — Acceptable through Dec. 31, 2028; Deprecated after Dec. 31, 2028; Disallowed after Dec. 31, 2032"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "note",
+              "text": "After signature generation is disallowed, the algorithm can still be one component of a dual signature, as long as at least one other component algorithm is approved for signature generation.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "17"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "verify"
+          ],
+          "parameters": {
+            "curve": [
+              "K-409",
+              "K-571",
+              "B-409",
+              "B-571"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "15"
+              },
+              "quote": "ECDSA and EdDSA signature generation using curves with subgroup orders of 384 bits or longer (e.g., P-384, P-521, and Edwards448) is deprecated after December 31, 2028, except that binary and Koblitz curves are already deprecated. All such curves become disallowed after December 31, 2032."
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "ECDSA and EdDSA verification — Using curves with subgroup orders of 384 bits or longer (e.g., P-384, P-521, and Edwards448) — Acceptable through Dec. 31, 2028; Deprecated Jan. 1, 2029–Dec. 31, 2032; Legacy use after Dec. 31, 2032"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "legacy-provenance",
+              "text": "Only for signatures generated when the algorithm, curves, and keys were acceptable or deprecated.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "16"
+              }
+            }
+          ]
+        }
+      ],
+      "related": [
+        {
+          "source": "ir8547-r1",
+          "locator": {
+            "section": "4.1.1",
+            "table": "Table 2",
+            "printed_page": "16"
+          }
+        },
+        {
+          "source": "fips140-ig",
+          "locator": {
+            "section": "Annex C.A, Annex C.K"
+          }
+        }
+      ]
+    },
+    "eddsa": {
+      "name": "EdDSA",
+      "family": "ecc",
+      "function": "digital-signature",
+      "quantum_vulnerable": true,
+      "specified_in": [
+        "fips186-5",
+        "sp800-186"
+      ],
+      "status": [
+        {
+          "uses": [
+            "sign"
+          ],
+          "parameters": {
+            "curve": [
+              "edwards25519"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2027-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2028-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "ECDSA and EdDSA generation — Using curves with subgroup orders from 224 bits to 383 bits long (e.g., P-224, P-256, and Edwards25519) — Deprecated; Disallowed after Dec. 31, 2027"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "15"
+              },
+              "quote": "ECDSA and EdDSA signature generation using curves with subgroup orders shorter than 384 bits (e.g., P-224, P-256, and Edwards25519) is deprecated and becomes disallowed after December 31, 2027."
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "2.2",
+                "table": "Table 1",
+                "printed_page": "8"
+              },
+              "quote": "Digital signatures (Sec. 4): ECDSA and EdDSA using curves with subgroup order shorter than 384 bits (e.g., P-224, P-256, Edwards25519) — Deprecated. Disallowed after Dec. 31, 2027."
+            }
+          ],
+          "conditions": [
+            {
+              "type": "note",
+              "text": "After signature generation is disallowed, the algorithm can still be one component of a dual signature, as long as at least one other component algorithm is approved for signature generation.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "17"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "verify"
+          ],
+          "parameters": {
+            "curve": [
+              "edwards25519"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2027-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2028-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "ECDSA and EdDSA verification — Using curves with subgroup orders from 224 bits to 383 bits long (e.g., P-224, P-256, and Edwards25519) — Deprecated through Dec. 31, 2027; Legacy use after Dec. 31, 2027"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "legacy-provenance",
+              "text": "Only for signatures generated when the algorithm, curves, and keys were acceptable or deprecated.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "16"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "sign"
+          ],
+          "parameters": {
+            "curve": [
+              "edwards448"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2028-12-31"
+            },
+            {
+              "status": "deprecated",
+              "from": "2029-01-01",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "ECDSA and EdDSA generation — Using curves with subgroup orders of 384 bits or longer (e.g., P-384, P-521, and Edwards448; binary and Koblitz curves are already deprecated) — Acceptable through Dec. 31, 2028; Deprecated after Dec. 31, 2028; Disallowed after Dec. 31, 2032"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "2.2",
+                "table": "Table 1",
+                "printed_page": "8"
+              },
+              "quote": "Digital signatures (Sec. 4): ECDSA and EdDSA using curves with subgroup order 384 bits or longer (e.g., P-384, P-521, Edwards448; binary and Koblitz curves are already deprecated) — Acceptable through Dec. 31, 2028. Deprecated after Dec. 31, 2028. Disallowed after Dec. 31, 2032."
+            }
+          ],
+          "conditions": [
+            {
+              "type": "note",
+              "text": "After signature generation is disallowed, the algorithm can still be one component of a dual signature, as long as at least one other component algorithm is approved for signature generation.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "17"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "verify"
+          ],
+          "parameters": {
+            "curve": [
+              "edwards448"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2028-12-31"
+            },
+            {
+              "status": "deprecated",
+              "from": "2029-01-01",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "ECDSA and EdDSA verification — Using curves with subgroup orders of 384 bits or longer (e.g., P-384, P-521, and Edwards448) — Acceptable through Dec. 31, 2028; Deprecated Jan. 1, 2029–Dec. 31, 2032; Legacy use after Dec. 31, 2032"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "legacy-provenance",
+              "text": "Only for signatures generated when the algorithm, curves, and keys were acceptable or deprecated.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "16"
+              }
+            }
+          ]
+        }
+      ],
+      "related": [
+        {
+          "source": "ir8547-r1",
+          "locator": {
+            "section": "4.1.1",
+            "table": "Table 2",
+            "printed_page": "16"
+          }
+        }
+      ]
+    },
+    "ffdh": {
+      "name": "Finite-field DH",
+      "family": "ffc",
+      "function": "key-agreement",
+      "quantum_vulnerable": true,
+      "specified_in": [
+        "sp800-56a-r3"
+      ],
+      "status": [
+        {
+          "uses": [
+            "ke-initiate"
+          ],
+          "parameters": {
+            "p_bits": {
+              "gte": 2048
+            },
+            "domain_parameters": [
+              "safe-prime"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2028-12-31"
+            },
+            {
+              "status": "deprecated",
+              "from": "2029-01-01",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "table": "Table 6",
+                "printed_page": "22"
+              },
+              "quote": "Finite field DH and MQV — Approved safe prime groups providing ≥ 112 bits of security strength; (2048-bit groups and larger) — Acceptable through Dec. 31, 2028; Deprecated after Dec. 31, 2028; Disallowed after Dec. 31, 2032"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "printed_page": "23"
+              },
+              "quote": "These finite field groups are deprecated after December 31, 2028."
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "printed_page": "23"
+              },
+              "quote": "The use of finite field DH and MQV is disallowed after December 31, 2032."
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "2.2",
+                "table": "Table 1",
+                "printed_page": "9"
+              },
+              "quote": "Key agreement (Sec. 7): Finite-field DH and MQV safe-prime groups (specified in 800-56A) providing at least 112 bits of security strength — Acceptable through Dec. 31, 2028. Deprecated after Dec. 31, 2028. Disallowed after Dec. 31, 2032."
+            }
+          ],
+          "conditions": [
+            {
+              "type": "note",
+              "text": "After initiation is disallowed, the scheme can still be one input to an approved composite (hybrid) key-establishment technique, such as one that combines it with ML-KEM, as long as another input comes from an approved key-establishment scheme.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "9",
+                "printed_page": "26–27"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-recompute"
+          ],
+          "parameters": {
+            "p_bits": {
+              "gte": 2048
+            },
+            "domain_parameters": [
+              "safe-prime"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2028-12-31"
+            },
+            {
+              "status": "deprecated",
+              "from": "2029-01-01",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "table": "Table 6",
+                "printed_page": "22"
+              },
+              "quote": "Finite field DH and MQV — Approved safe prime groups providing ≥ 112 bits of security strength; (2048-bit groups and larger) — Acceptable through Dec. 31, 2028; Deprecated after Dec. 31, 2028; Disallowed after Dec. 31, 2032"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "2.2",
+                "table": "Table 1",
+                "printed_page": "9"
+              },
+              "quote": "Key agreement (Sec. 7): Finite-field DH and MQV safe-prime groups (specified in 800-56A) providing at least 112 bits of security strength — Acceptable through Dec. 31, 2028. Deprecated after Dec. 31, 2028. Disallowed after Dec. 31, 2032."
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "printed_page": "22"
+              },
+              "quote": "All such schemes are disallowed for initiating new key-agreement transactions after December 31, 2032, as part of the transition to quantum-resistant key establishment described in Sec. 2.1."
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-initiate"
+          ],
+          "parameters": {
+            "p_bits": {
+              "gte": 2048
+            },
+            "domain_parameters": [
+              "FIPS 186-type"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "disallowed"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "table": "Table 6",
+                "printed_page": "22"
+              },
+              "quote": "Finite field DH and MQV — FIPS 186-type parameters — Disallowed"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "printed_page": "23"
+              },
+              "quote": "For FIPS 186-type domain parameters with (len(p), len(q)) = (2048, 224) or (2048, 256) (provided as parameter sets FB and FC in SP 800-56A ...), use is disallowed. However, recomputation of previously established keying material is permitted for legacy use when the applicable domain parameters were acceptable or deprecated at the time of the original transaction."
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "2.2",
+                "table": "Table 1",
+                "printed_page": "8"
+              },
+              "quote": "Key agreement (Sec. 7): Finite-field DH and MQV using FIPS 186-type parameters — Disallowed."
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-recompute"
+          ],
+          "parameters": {
+            "p_bits": {
+              "gte": 2048
+            },
+            "domain_parameters": [
+              "FIPS 186-type"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "legacy-use"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "printed_page": "23"
+              },
+              "quote": "For FIPS 186-type domain parameters with (len(p), len(q)) = (2048, 224) or (2048, 256) (provided as parameter sets FB and FC in SP 800-56A ...), use is disallowed. However, recomputation of previously established keying material is permitted for legacy use when the applicable domain parameters were acceptable or deprecated at the time of the original transaction."
+            }
+          ],
+          "conditions": [
+            {
+              "type": "legacy-provenance",
+              "text": "Only to recompute keying material from a transaction whose domain parameters or curve were acceptable or deprecated at the time. Use of recomputed keying material is considered risky.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "printed_page": "23"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-initiate"
+          ],
+          "parameters": {
+            "p_bits": {
+              "lt": 2048
+            }
+          },
+          "timeline": [
+            {
+              "status": "disallowed"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "table": "Table 6",
+                "printed_page": "22"
+              },
+              "quote": "Finite field DH and MQV — security strength <112 — Disallowed"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-recompute"
+          ],
+          "parameters": {
+            "p_bits": {
+              "lt": 2048
+            }
+          },
+          "timeline": [
+            {
+              "status": "legacy-use"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "table": "Table 6",
+                "printed_page": "22"
+              },
+              "quote": "Finite field DH and MQV — security strength <112 — Legacy use for recomputation"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "legacy-provenance",
+              "text": "Only to recompute keying material from a transaction whose domain parameters or curve were acceptable or deprecated at the time. Use of recomputed keying material is considered risky.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "7",
+                "printed_page": "23"
+              }
+            }
+          ]
+        }
+      ],
+      "related": [
+        {
+          "source": "ir8547-r1",
+          "locator": {
+            "section": "4.1.2",
+            "table": "Table 4",
+            "printed_page": "18"
+          }
+        }
+      ]
+    },
+    "gcm": {
+      "name": "GCM",
+      "family": "block-cipher-mode",
+      "function": "block-cipher-mode",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "sp800-38d"
+      ],
+      "status": [
+        {
+          "uses": [
+            "encrypt",
+            "decrypt"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.2",
+                "table": "Table 3",
+                "printed_page": "12"
+              },
+              "quote": "GCM — Acceptable"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.1",
+                "table": "Table 2",
+                "printed_page": "11"
+              },
+              "quote": "AES-128, AES-192, AES-256 — Encryption and decryption — Acceptable"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "conformance",
+              "text": "Implementations of AES-GCM shall comply with one of the scenarios in FIPS 140 IG Annex C.H (Key/IV Pair Uniqueness Requirements from SP 800-38D).",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.2",
+                "printed_page": "13"
+              }
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "type": "note",
+          "text": "AES-GCM is also acceptable for key wrapping and unwrapping (SP 800-38F).",
+          "source": "sp800-131a-r3",
+          "locator": {
+            "section": "11",
+            "table": "Table 12",
+            "printed_page": "34"
+          }
+        }
+      ],
+      "aliases": [
+        "AES-GCM"
+      ],
+      "related": [
+        {
+          "source": "fips140-ig",
+          "locator": {
+            "section": "Annex C.H"
+          }
+        },
+        {
+          "source": "sp800-38f",
+          "note": "Approves GCM for key wrapping"
+        }
+      ],
+      "security_strength": {
+        "min": 128,
+        "max": 256
+      }
+    },
+    "hmac": {
+      "name": "HMAC",
+      "family": "hmac",
+      "function": "mac",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "fips198-1"
+      ],
+      "status": [
+        {
+          "uses": [
+            "mac-generate"
+          ],
+          "parameters": {
+            "hash": [
+              "Ascon-Hash256"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "disallowed"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "14",
+                "table": "Table 15",
+                "printed_page": "40"
+              },
+              "quote": "HMAC Generation — Ascon-Hash256 — any — Disallowed"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "mac-verify"
+          ],
+          "parameters": {
+            "hash": [
+              "Ascon-Hash256"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "disallowed"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "14",
+                "table": "Table 15",
+                "printed_page": "40"
+              },
+              "quote": "HMAC Verification — Ascon-Hash256 — any — Disallowed"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "mac-generate"
+          ],
+          "parameters": {
+            "hash": [
+              "SHA-1",
+              "SHA-224",
+              "SHA-512/224",
+              "SHA3-224",
+              "SHA-256",
+              "SHA-384",
+              "SHA-512",
+              "SHA-512/256",
+              "SHA3-256",
+              "SHA3-384",
+              "SHA3-512"
+            ],
+            "key_strength": {
+              "lt": 112
+            }
+          },
+          "timeline": [
+            {
+              "status": "disallowed"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "14",
+                "table": "Table 15",
+                "printed_page": "40"
+              },
+              "quote": "HMAC Generation — SHA-1, SHA-2, SHA-3 — s < 112 — Disallowed"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "mac-verify"
+          ],
+          "parameters": {
+            "hash": [
+              "SHA-1",
+              "SHA-224",
+              "SHA-512/224",
+              "SHA3-224",
+              "SHA-256",
+              "SHA-384",
+              "SHA-512",
+              "SHA-512/256",
+              "SHA3-256",
+              "SHA3-384",
+              "SHA3-512"
+            ],
+            "key_strength": {
+              "lt": 112
+            }
+          },
+          "timeline": [
+            {
+              "status": "legacy-use"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "14",
+                "table": "Table 15",
+                "printed_page": "40"
+              },
+              "quote": "HMAC Verification — SHA-1, SHA-2, SHA-3 — s < 112 — Legacy use"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "mac-generate"
+          ],
+          "parameters": {
+            "hash": [
+              "SHA-1",
+              "SHA-224",
+              "SHA-512/224",
+              "SHA3-224"
+            ],
+            "key_strength": {
+              "gte": 112
+            }
+          },
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2030-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2031-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "14",
+                "table": "Table 15",
+                "printed_page": "40"
+              },
+              "quote": "HMAC Generation — SHA-1, SHA-224, SHA-512/224, SHA3-224 — s ≥ 112 — Deprecated through Dec. 31, 2030; Disallowed beginning Jan. 1, 2031"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "mac-verify"
+          ],
+          "parameters": {
+            "hash": [
+              "SHA-1",
+              "SHA-224",
+              "SHA-512/224",
+              "SHA3-224"
+            ],
+            "key_strength": {
+              "gte": 112
+            }
+          },
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2030-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2031-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "14",
+                "table": "Table 15",
+                "printed_page": "40"
+              },
+              "quote": "HMAC Verification — SHA-1, SHA-224, SHA-512/224, SHA3-224 — s ≥ 112 — Acceptable through Dec. 31, 2030; Legacy use beginning Jan. 1, 2031"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "mac-generate"
+          ],
+          "parameters": {
+            "hash": [
+              "SHA-256",
+              "SHA-384",
+              "SHA-512",
+              "SHA-512/256",
+              "SHA3-256",
+              "SHA3-384",
+              "SHA3-512"
+            ],
+            "key_strength": {
+              "gte": 112,
+              "lt": 128
+            }
+          },
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2030-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2031-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "14",
+                "table": "Table 15",
+                "printed_page": "40"
+              },
+              "quote": "HMAC Generation — SHA-256 ... SHA3-512 — 112 ≤ s < 128 — Acceptable through Dec. 31, 2030; Disallowed beginning Jan. 1, 2031"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "mac-verify"
+          ],
+          "parameters": {
+            "hash": [
+              "SHA-256",
+              "SHA-384",
+              "SHA-512",
+              "SHA-512/256",
+              "SHA3-256",
+              "SHA3-384",
+              "SHA3-512"
+            ],
+            "key_strength": {
+              "gte": 112,
+              "lt": 128
+            }
+          },
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2030-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2031-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "14",
+                "table": "Table 15",
+                "printed_page": "40"
+              },
+              "quote": "HMAC Verification — SHA-256 ... SHA3-512 — 112 ≤ s < 128 — Acceptable through Dec. 31, 2030; Legacy use beginning Jan. 1, 2031"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "mac-generate",
+            "mac-verify"
+          ],
+          "parameters": {
+            "hash": [
+              "SHA-256",
+              "SHA-384",
+              "SHA-512",
+              "SHA-512/256",
+              "SHA3-256",
+              "SHA3-384",
+              "SHA3-512"
+            ],
+            "key_strength": {
+              "gte": 128
+            }
+          },
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "14",
+                "table": "Table 15",
+                "printed_page": "40"
+              },
+              "quote": "HMAC Generation / Verification — SHA-256 ... SHA3-512 — s ≥ 128 — Acceptable"
+            }
+          ]
+        }
+      ]
+    },
+    "ml-dsa": {
+      "name": "ML-DSA",
+      "family": "ml-dsa",
+      "function": "digital-signature",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "fips204"
+      ],
+      "status": [
+        {
+          "uses": [
+            "sign",
+            "verify"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "ML-DSA / SLH-DSA generation and verification — Parameter sets in FIPS 204 / FIPS 205 — Acceptable"
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "type": "recommendation",
+          "text": "NIST recommends using ML-DSA-65 as the default parameter set, as it provides a large security margin at a reasonable performance cost."
+        }
+      ],
+      "related": [
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.1",
+            "table": "Table 3",
+            "printed_page": "16"
+          },
+          "note": "Post-quantum signature; 128-bit classical strength; security category 2"
+        },
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.1",
+            "table": "Table 3",
+            "printed_page": "16"
+          },
+          "note": "Post-quantum signature; 192-bit classical strength; security category 3"
+        },
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.1",
+            "table": "Table 3",
+            "printed_page": "16"
+          },
+          "note": "Post-quantum signature; 256-bit classical strength; security category 5"
+        }
+      ]
+    },
+    "ml-kem": {
+      "name": "ML-KEM",
+      "family": "ml-kem",
+      "function": "kem",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "fips203"
+      ],
+      "status": [
+        {
+          "uses": [
+            "key-establish"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "9",
+                "printed_page": "26"
+              },
+              "quote": "The use of ML-KEM with any of the approved parameter sets specified in FIPS 203 is acceptable for establishing keying material between two parties."
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "type": "recommendation",
+          "text": "NIST recommends using ML-KEM-768 as the default parameter set, as it provides a large security margin at a reasonable performance cost.",
+          "source": "fips203",
+          "locator": {
+            "section": "8",
+            "printed_page": "40"
+          }
+        }
+      ],
+      "related": [
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.2",
+            "table": "Table 5",
+            "printed_page": "17"
+          },
+          "note": "Post-quantum key establishment; 128-bit classical strength; security category 1"
+        },
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.2",
+            "table": "Table 5",
+            "printed_page": "17"
+          },
+          "note": "Post-quantum key establishment; 192-bit classical strength; security category 3"
+        },
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.2",
+            "table": "Table 5",
+            "printed_page": "17"
+          },
+          "note": "Post-quantum key establishment; 256-bit classical strength; security category 5"
+        }
+      ]
+    },
+    "rsassa-pkcs1-v1_5": {
+      "name": "RSASSA-PKCS1-v1_5",
+      "family": "rsa",
+      "function": "digital-signature",
+      "quantum_vulnerable": true,
+      "specified_in": [
+        "fips186-5"
+      ],
+      "status": [
+        {
+          "uses": [
+            "sign"
+          ],
+          "parameters": {
+            "modulus_bits": {
+              "gte": 2048
+            }
+          },
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2028-12-31"
+            },
+            {
+              "status": "deprecated",
+              "from": "2029-01-01",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "RSA generation (PKCS #1 v1.5 and PSS) — security strength ≥ 112 — Acceptable through Dec. 31, 2028; Deprecated after Dec. 31, 2028; Disallowed after Dec. 31, 2032"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "2.2",
+                "table": "Table 1",
+                "printed_page": "8"
+              },
+              "quote": "Digital signatures (Sec. 4): RSA providing at least 112 bits of security strength — Acceptable through Dec. 31, 2028. Deprecated after Dec. 31, 2028. Disallowed after Dec. 31, 2032."
+            }
+          ],
+          "conditions": [
+            {
+              "type": "conformance",
+              "text": "Signatures shall be generated using private keys and a modulus of at least 2048 bits.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4"
+              }
+            },
+            {
+              "type": "note",
+              "text": "After signature generation is disallowed, the algorithm can still be one component of a dual signature, as long as at least one other component algorithm is approved for signature generation.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "17"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "verify"
+          ],
+          "parameters": {
+            "modulus_bits": {
+              "gte": 2048
+            }
+          },
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2028-12-31"
+            },
+            {
+              "status": "deprecated",
+              "from": "2029-01-01",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "RSA verification (PKCS #1 v1.5 and PSS) — security strength ≥ 112 — Acceptable through Dec. 31, 2028; Deprecated Jan. 1, 2029–Dec. 31, 2032; Legacy use after Dec. 31, 2032"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "legacy-provenance",
+              "text": "Only for signatures generated when the algorithm, curves or domain parameters, and keys were acceptable or deprecated.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "sign"
+          ],
+          "parameters": {
+            "modulus_bits": {
+              "lt": 2048
+            }
+          },
+          "timeline": [
+            {
+              "status": "disallowed"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "RSA generation (PKCS #1 v1.5 and PSS) — security strength < 112 — Disallowed"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "verify"
+          ],
+          "parameters": {
+            "modulus_bits": {
+              "lt": 2048
+            }
+          },
+          "timeline": [
+            {
+              "status": "legacy-use"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "RSA verification (PKCS #1 v1.5 and PSS) — security strength < 112 — Legacy use"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "conformance",
+              "text": "Only when 1024 ≤ len(n) and len(n) is a multiple of 256.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "16"
+              }
+            },
+            {
+              "type": "legacy-provenance",
+              "text": "Only for signatures generated when the algorithm, curves or domain parameters, and keys were acceptable or deprecated.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4"
+              }
+            }
+          ]
+        }
+      ],
+      "related": [
+        {
+          "source": "ir8547-r1",
+          "locator": {
+            "section": "4.1.1",
+            "table": "Table 2",
+            "printed_page": "16"
+          }
+        }
+      ]
+    },
+    "rsassa-pss": {
+      "name": "RSASSA-PSS",
+      "family": "rsa",
+      "function": "digital-signature",
+      "quantum_vulnerable": true,
+      "specified_in": [
+        "fips186-5"
+      ],
+      "status": [
+        {
+          "uses": [
+            "sign"
+          ],
+          "parameters": {
+            "modulus_bits": {
+              "gte": 2048
+            }
+          },
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2028-12-31"
+            },
+            {
+              "status": "deprecated",
+              "from": "2029-01-01",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "RSA generation (PKCS #1 v1.5 and PSS) — security strength ≥ 112 — Acceptable through Dec. 31, 2028; Deprecated after Dec. 31, 2028; Disallowed after Dec. 31, 2032"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "2.2",
+                "table": "Table 1",
+                "printed_page": "8"
+              },
+              "quote": "Digital signatures (Sec. 4): RSA providing at least 112 bits of security strength — Acceptable through Dec. 31, 2028. Deprecated after Dec. 31, 2028. Disallowed after Dec. 31, 2032."
+            }
+          ],
+          "conditions": [
+            {
+              "type": "conformance",
+              "text": "Signatures shall be generated using private keys and a modulus of at least 2048 bits.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4"
+              }
+            },
+            {
+              "type": "note",
+              "text": "After signature generation is disallowed, the algorithm can still be one component of a dual signature, as long as at least one other component algorithm is approved for signature generation.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "17"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "verify"
+          ],
+          "parameters": {
+            "modulus_bits": {
+              "gte": 2048
+            }
+          },
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2028-12-31"
+            },
+            {
+              "status": "deprecated",
+              "from": "2029-01-01",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "RSA verification (PKCS #1 v1.5 and PSS) — security strength ≥ 112 — Acceptable through Dec. 31, 2028; Deprecated Jan. 1, 2029–Dec. 31, 2032; Legacy use after Dec. 31, 2032"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "legacy-provenance",
+              "text": "Only for signatures generated when the algorithm, curves or domain parameters, and keys were acceptable or deprecated.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "sign"
+          ],
+          "parameters": {
+            "modulus_bits": {
+              "lt": 2048
+            }
+          },
+          "timeline": [
+            {
+              "status": "disallowed"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "RSA generation (PKCS #1 v1.5 and PSS) — security strength < 112 — Disallowed"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "verify"
+          ],
+          "parameters": {
+            "modulus_bits": {
+              "lt": 2048
+            }
+          },
+          "timeline": [
+            {
+              "status": "legacy-use"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "RSA verification (PKCS #1 v1.5 and PSS) — security strength < 112 — Legacy use"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "conformance",
+              "text": "Only when 1024 ≤ len(n) and len(n) is a multiple of 256.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "printed_page": "16"
+              }
+            },
+            {
+              "type": "legacy-provenance",
+              "text": "Only for signatures generated when the algorithm, curves or domain parameters, and keys were acceptable or deprecated.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4"
+              }
+            }
+          ]
+        }
+      ],
+      "related": [
+        {
+          "source": "ir8547-r1",
+          "locator": {
+            "section": "4.1.1",
+            "table": "Table 2",
+            "printed_page": "16"
+          }
+        }
+      ]
+    },
+    "sha-1": {
+      "name": "SHA-1",
+      "family": "sha-1",
+      "function": "hash",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "fips180-4"
+      ],
+      "status": [
+        {
+          "uses": [
+            "sign"
+          ],
+          "timeline": [
+            {
+              "status": "disallowed"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "12",
+                "table": "Table 13",
+                "printed_page": "37"
+              },
+              "quote": "SHA-1 — Digital signature generation — Disallowed"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "verify"
+          ],
+          "timeline": [
+            {
+              "status": "legacy-use"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "12",
+                "table": "Table 13",
+                "printed_page": "37"
+              },
+              "quote": "SHA-1 — Digital signature verification — Legacy use"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "apply"
+          ],
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2030-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2031-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "12",
+                "table": "Table 13",
+                "printed_page": "37"
+              },
+              "quote": "SHA-1 — Applying cryptographic protection for non-digital-signature applications — Deprecated through December 31, 2030; Disallowed beginning January 1, 2031"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "process"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2030-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2031-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "12",
+                "table": "Table 13",
+                "printed_page": "37"
+              },
+              "quote": "SHA-1 — Processing already-protected information for non-digital-signature applications — Acceptable through December 31, 2030; Legacy use beginning January 1, 2031"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "SHA1"
+      ],
+      "related": [
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.3",
+            "table": "Table 8",
+            "printed_page": "18–19"
+          },
+          "note": "Collision strength < 80 bits; preimage strength 160 bits"
+        }
+      ]
+    },
+    "sha-224": {
+      "name": "SHA-224",
+      "family": "sha-2",
+      "function": "hash",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "fips180-4"
+      ],
+      "status": [
+        {
+          "uses": [
+            "sign",
+            "apply"
+          ],
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2030-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2031-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "12",
+                "table": "Table 13",
+                "printed_page": "37"
+              },
+              "quote": "SHA-224, SHA-512/224, SHA3-224 — Applying cryptographic protection — Deprecated through December 31, 2030; Disallowed beginning January 1, 2031"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "verify",
+            "process"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2030-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2031-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "12",
+                "table": "Table 13",
+                "printed_page": "37"
+              },
+              "quote": "SHA-224, SHA-512/224, SHA3-224 — Processing already-protected information — Acceptable through December 31, 2030; Legacy use beginning January 1, 2031"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "SHA224"
+      ],
+      "related": [
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.3",
+            "table": "Table 8",
+            "printed_page": "18–19"
+          },
+          "note": "Collision strength 112 bits; preimage strength 224 bits"
+        }
+      ]
+    },
+    "sha-256": {
+      "name": "SHA-256",
+      "family": "sha-2",
+      "function": "hash",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "fips180-4"
+      ],
+      "status": [
+        {
+          "uses": [
+            "sign",
+            "verify",
+            "apply",
+            "process"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "12",
+                "table": "Table 13",
+                "printed_page": "37"
+              },
+              "quote": "All other SHA-2 and SHA-3 hash functions — All approved uses, subject to the hash and output-length requirements of the applicable standard. — Acceptable"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "SHA256"
+      ],
+      "related": [
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.3",
+            "table": "Table 8",
+            "printed_page": "18–19"
+          },
+          "note": "Collision strength 128 bits (category 2)"
+        }
+      ]
+    },
+    "sha-384": {
+      "name": "SHA-384",
+      "family": "sha-2",
+      "function": "hash",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "fips180-4"
+      ],
+      "status": [
+        {
+          "uses": [
+            "sign",
+            "verify",
+            "apply",
+            "process"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "12",
+                "table": "Table 13",
+                "printed_page": "37"
+              },
+              "quote": "All other SHA-2 and SHA-3 hash functions — All approved uses, subject to the hash and output-length requirements of the applicable standard. — Acceptable"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "SHA384"
+      ],
+      "related": [
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.3",
+            "table": "Table 8",
+            "printed_page": "18–19"
+          },
+          "note": "Collision strength 192 bits (category 4)"
+        }
+      ]
+    },
+    "sha-512": {
+      "name": "SHA-512",
+      "family": "sha-2",
+      "function": "hash",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "fips180-4"
+      ],
+      "status": [
+        {
+          "uses": [
+            "sign",
+            "verify",
+            "apply",
+            "process"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "12",
+                "table": "Table 13",
+                "printed_page": "37"
+              },
+              "quote": "All other SHA-2 and SHA-3 hash functions — All approved uses, subject to the hash and output-length requirements of the applicable standard. — Acceptable"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "SHA512"
+      ],
+      "related": [
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.3",
+            "table": "Table 8",
+            "printed_page": "18–19"
+          },
+          "note": "Collision strength 256 bits (category 5)"
+        }
+      ]
+    },
+    "sha-512-224": {
+      "name": "SHA-512/224",
+      "family": "sha-2",
+      "function": "hash",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "fips180-4"
+      ],
+      "status": [
+        {
+          "uses": [
+            "sign",
+            "apply"
+          ],
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2030-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2031-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "12",
+                "table": "Table 13",
+                "printed_page": "37"
+              },
+              "quote": "SHA-224, SHA-512/224, SHA3-224 — Applying cryptographic protection — Deprecated through December 31, 2030; Disallowed beginning January 1, 2031"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "verify",
+            "process"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2030-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2031-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "12",
+                "table": "Table 13",
+                "printed_page": "37"
+              },
+              "quote": "SHA-224, SHA-512/224, SHA3-224 — Processing already-protected information — Acceptable through December 31, 2030; Legacy use beginning January 1, 2031"
+            }
+          ]
+        }
+      ],
+      "related": [
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.3",
+            "table": "Table 8",
+            "printed_page": "18–19"
+          },
+          "note": "Collision strength 112 bits; preimage strength 224 bits"
+        }
+      ]
+    },
+    "sha-512-256": {
+      "name": "SHA-512/256",
+      "family": "sha-2",
+      "function": "hash",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "fips180-4"
+      ],
+      "status": [
+        {
+          "uses": [
+            "sign",
+            "verify",
+            "apply",
+            "process"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "12",
+                "table": "Table 13",
+                "printed_page": "37"
+              },
+              "quote": "All other SHA-2 and SHA-3 hash functions — All approved uses, subject to the hash and output-length requirements of the applicable standard. — Acceptable"
+            }
+          ]
+        }
+      ],
+      "related": [
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.3",
+            "table": "Table 8",
+            "printed_page": "18–19"
+          },
+          "note": "Collision strength 128 bits (category 2)"
+        }
+      ]
+    },
+    "sha3-224": {
+      "name": "SHA3-224",
+      "family": "sha-3",
+      "function": "hash",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "fips202"
+      ],
+      "status": [
+        {
+          "uses": [
+            "sign",
+            "apply"
+          ],
+          "timeline": [
+            {
+              "status": "deprecated",
+              "until": "2030-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2031-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "12",
+                "table": "Table 13",
+                "printed_page": "37"
+              },
+              "quote": "SHA-224, SHA-512/224, SHA3-224 — Applying cryptographic protection — Deprecated through December 31, 2030; Disallowed beginning January 1, 2031"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "verify",
+            "process"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2030-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2031-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "12",
+                "table": "Table 13",
+                "printed_page": "37"
+              },
+              "quote": "SHA-224, SHA-512/224, SHA3-224 — Processing already-protected information — Acceptable through December 31, 2030; Legacy use beginning January 1, 2031"
+            }
+          ]
+        }
+      ],
+      "related": [
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.3",
+            "table": "Table 8",
+            "printed_page": "18–19"
+          },
+          "note": "Collision strength 112 bits; preimage strength 224 bits"
+        }
+      ]
+    },
+    "sha3-256": {
+      "name": "SHA3-256",
+      "family": "sha-3",
+      "function": "hash",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "fips202"
+      ],
+      "status": [
+        {
+          "uses": [
+            "sign",
+            "verify",
+            "apply",
+            "process"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "12",
+                "table": "Table 13",
+                "printed_page": "37"
+              },
+              "quote": "All other SHA-2 and SHA-3 hash functions — All approved uses, subject to the hash and output-length requirements of the applicable standard. — Acceptable"
+            }
+          ]
+        }
+      ],
+      "related": [
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.3",
+            "table": "Table 8",
+            "printed_page": "18–19"
+          },
+          "note": "Collision strength 128 bits (category 2)"
+        }
+      ]
+    },
+    "sha3-384": {
+      "name": "SHA3-384",
+      "family": "sha-3",
+      "function": "hash",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "fips202"
+      ],
+      "status": [
+        {
+          "uses": [
+            "sign",
+            "verify",
+            "apply",
+            "process"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "12",
+                "table": "Table 13",
+                "printed_page": "37"
+              },
+              "quote": "All other SHA-2 and SHA-3 hash functions — All approved uses, subject to the hash and output-length requirements of the applicable standard. — Acceptable"
+            }
+          ]
+        }
+      ],
+      "related": [
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.3",
+            "table": "Table 8",
+            "printed_page": "18–19"
+          },
+          "note": "Collision strength 192 bits (category 4)"
+        }
+      ]
+    },
+    "sha3-512": {
+      "name": "SHA3-512",
+      "family": "sha-3",
+      "function": "hash",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "fips202"
+      ],
+      "status": [
+        {
+          "uses": [
+            "sign",
+            "verify",
+            "apply",
+            "process"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "12",
+                "table": "Table 13",
+                "printed_page": "37"
+              },
+              "quote": "All other SHA-2 and SHA-3 hash functions — All approved uses, subject to the hash and output-length requirements of the applicable standard. — Acceptable"
+            }
+          ]
+        }
+      ],
+      "related": [
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.3",
+            "table": "Table 8",
+            "printed_page": "18–19"
+          },
+          "note": "Collision strength 256 bits (category 5)"
+        }
+      ]
+    },
+    "slh-dsa": {
+      "name": "SLH-DSA",
+      "family": "slh-dsa",
+      "function": "digital-signature",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "fips205"
+      ],
+      "status": [
+        {
+          "uses": [
+            "sign",
+            "verify"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "4",
+                "table": "Table 4",
+                "printed_page": "18"
+              },
+              "quote": "ML-DSA / SLH-DSA generation and verification — Parameter sets in FIPS 204 / FIPS 205 — Acceptable"
+            }
+          ]
+        }
+      ],
+      "related": [
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.1",
+            "table": "Table 3",
+            "printed_page": "16"
+          },
+          "note": "Security category 1"
+        },
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.1",
+            "table": "Table 3",
+            "printed_page": "16"
+          },
+          "note": "Security category 3"
+        },
+        {
+          "source": "ir8547",
+          "locator": {
+            "section": "4.1.1",
+            "table": "Table 3",
+            "printed_page": "16"
+          },
+          "note": "Security category 5"
+        }
+      ]
+    }
+  },
   "algorithms": [
     {
       "id": "ml-kem-512",
@@ -243,7 +3855,16 @@
           "source_id": "tls",
           "locator": "tls-parameters-8, value 512"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ml-kem",
+        "parameters": {
+          "parameter_set": "ML-KEM-512"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "ml-kem-768",
@@ -285,7 +3906,16 @@
           "source_id": "tls",
           "locator": "tls-parameters-8, value 513"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ml-kem",
+        "parameters": {
+          "parameter_set": "ML-KEM-768"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "ml-kem-1024",
@@ -327,7 +3957,16 @@
           "source_id": "tls",
           "locator": "tls-parameters-8, value 514"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ml-kem",
+        "parameters": {
+          "parameter_set": "ML-KEM-1024"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "ecdh-p-192",
@@ -365,7 +4004,17 @@
           "source_id": "tls",
           "locator": "tls-parameters-8, value 19"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ecdh",
+        "parameters": {
+          "curve": "P-192"
+        },
+        "status_indices": [
+          0,
+          1
+        ]
+      }
     },
     {
       "id": "ecdh-p-224",
@@ -408,7 +4057,17 @@
           "source_id": "nist",
           "locator": "parameters[id=curve].values[value=P-224]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ecdh",
+        "parameters": {
+          "curve": "P-224"
+        },
+        "status_indices": [
+          2,
+          3
+        ]
+      }
     },
     {
       "id": "ecdh-p-256",
@@ -451,7 +4110,17 @@
           "source_id": "nist",
           "locator": "parameters[id=curve].values[value=P-256]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ecdh",
+        "parameters": {
+          "curve": "P-256"
+        },
+        "status_indices": [
+          2,
+          3
+        ]
+      }
     },
     {
       "id": "ecdh-p-384",
@@ -494,7 +4163,17 @@
           "source_id": "nist",
           "locator": "parameters[id=curve].values[value=P-384]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ecdh",
+        "parameters": {
+          "curve": "P-384"
+        },
+        "status_indices": [
+          6,
+          7
+        ]
+      }
     },
     {
       "id": "ecdh-p-521",
@@ -537,7 +4216,17 @@
           "source_id": "nist",
           "locator": "parameters[id=curve].values[value=P-521]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ecdh",
+        "parameters": {
+          "curve": "P-521"
+        },
+        "status_indices": [
+          6,
+          7
+        ]
+      }
     },
     {
       "id": "ml-dsa-44",
@@ -571,7 +4260,16 @@
           "source_id": "cdx",
           "locator": "algorithms[family=ML-DSA].variant"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ml-dsa",
+        "parameters": {
+          "parameter_set": "ML-DSA-44"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "ml-dsa-65",
@@ -605,7 +4303,16 @@
           "source_id": "cdx",
           "locator": "algorithms[family=ML-DSA].variant"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ml-dsa",
+        "parameters": {
+          "parameter_set": "ML-DSA-65"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "ml-dsa-87",
@@ -639,7 +4346,16 @@
           "source_id": "cdx",
           "locator": "algorithms[family=ML-DSA].variant"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ml-dsa",
+        "parameters": {
+          "parameter_set": "ML-DSA-87"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "slh-dsa-sha2-128s",
@@ -673,7 +4389,16 @@
           "source_id": "cdx",
           "locator": "algorithms[family=SLH-DSA].variant"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "slh-dsa",
+        "parameters": {
+          "parameter_set": "SLH-DSA-SHA2-128s"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "slh-dsa-sha2-128f",
@@ -707,7 +4432,16 @@
           "source_id": "cdx",
           "locator": "algorithms[family=SLH-DSA].variant"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "slh-dsa",
+        "parameters": {
+          "parameter_set": "SLH-DSA-SHA2-128f"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "slh-dsa-sha2-192s",
@@ -741,7 +4475,16 @@
           "source_id": "cdx",
           "locator": "algorithms[family=SLH-DSA].variant"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "slh-dsa",
+        "parameters": {
+          "parameter_set": "SLH-DSA-SHA2-192s"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "slh-dsa-sha2-192f",
@@ -775,7 +4518,16 @@
           "source_id": "cdx",
           "locator": "algorithms[family=SLH-DSA].variant"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "slh-dsa",
+        "parameters": {
+          "parameter_set": "SLH-DSA-SHA2-192f"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "slh-dsa-sha2-256s",
@@ -809,7 +4561,16 @@
           "source_id": "cdx",
           "locator": "algorithms[family=SLH-DSA].variant"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "slh-dsa",
+        "parameters": {
+          "parameter_set": "SLH-DSA-SHA2-256s"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "slh-dsa-sha2-256f",
@@ -843,7 +4604,16 @@
           "source_id": "cdx",
           "locator": "algorithms[family=SLH-DSA].variant"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "slh-dsa",
+        "parameters": {
+          "parameter_set": "SLH-DSA-SHA2-256f"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "slh-dsa-shake-128s",
@@ -877,7 +4647,16 @@
           "source_id": "cdx",
           "locator": "algorithms[family=SLH-DSA].variant"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "slh-dsa",
+        "parameters": {
+          "parameter_set": "SLH-DSA-SHAKE-128s"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "slh-dsa-shake-128f",
@@ -911,7 +4690,16 @@
           "source_id": "cdx",
           "locator": "algorithms[family=SLH-DSA].variant"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "slh-dsa",
+        "parameters": {
+          "parameter_set": "SLH-DSA-SHAKE-128f"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "slh-dsa-shake-192s",
@@ -945,7 +4733,16 @@
           "source_id": "cdx",
           "locator": "algorithms[family=SLH-DSA].variant"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "slh-dsa",
+        "parameters": {
+          "parameter_set": "SLH-DSA-SHAKE-192s"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "slh-dsa-shake-192f",
@@ -979,7 +4776,16 @@
           "source_id": "cdx",
           "locator": "algorithms[family=SLH-DSA].variant"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "slh-dsa",
+        "parameters": {
+          "parameter_set": "SLH-DSA-SHAKE-192f"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "slh-dsa-shake-256s",
@@ -1013,7 +4819,16 @@
           "source_id": "cdx",
           "locator": "algorithms[family=SLH-DSA].variant"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "slh-dsa",
+        "parameters": {
+          "parameter_set": "SLH-DSA-SHAKE-256s"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "slh-dsa-shake-256f",
@@ -1047,7 +4862,16 @@
           "source_id": "cdx",
           "locator": "algorithms[family=SLH-DSA].variant"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "slh-dsa",
+        "parameters": {
+          "parameter_set": "SLH-DSA-SHAKE-256f"
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "x25519",
@@ -1135,6 +4959,16 @@
     },
     {
       "id": "sha-1",
+      "nist_ref": {
+        "record_id": "sha-1",
+        "parameters": {},
+        "status_indices": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
       "name": "SHA-1",
       "identifiers": [
         {
@@ -1163,6 +4997,14 @@
     },
     {
       "id": "sha-224",
+      "nist_ref": {
+        "record_id": "sha-224",
+        "parameters": {},
+        "status_indices": [
+          0,
+          1
+        ]
+      },
       "name": "SHA-224",
       "identifiers": [
         {
@@ -1191,6 +5033,14 @@
     },
     {
       "id": "sha-512-224",
+      "nist_ref": {
+        "record_id": "sha-512-224",
+        "parameters": {},
+        "status_indices": [
+          0,
+          1
+        ]
+      },
       "name": "SHA-512/224",
       "identifiers": [
         {
@@ -1219,6 +5069,14 @@
     },
     {
       "id": "sha3-224",
+      "nist_ref": {
+        "record_id": "sha3-224",
+        "parameters": {},
+        "status_indices": [
+          0,
+          1
+        ]
+      },
       "name": "SHA3-224",
       "identifiers": [
         {
@@ -1247,6 +5105,13 @@
     },
     {
       "id": "sha-256",
+      "nist_ref": {
+        "record_id": "sha-256",
+        "parameters": {},
+        "status_indices": [
+          0
+        ]
+      },
       "name": "SHA-256",
       "identifiers": [
         {
@@ -1275,6 +5140,13 @@
     },
     {
       "id": "sha-384",
+      "nist_ref": {
+        "record_id": "sha-384",
+        "parameters": {},
+        "status_indices": [
+          0
+        ]
+      },
       "name": "SHA-384",
       "identifiers": [
         {
@@ -1303,6 +5175,13 @@
     },
     {
       "id": "sha-512",
+      "nist_ref": {
+        "record_id": "sha-512",
+        "parameters": {},
+        "status_indices": [
+          0
+        ]
+      },
       "name": "SHA-512",
       "identifiers": [
         {
@@ -1331,6 +5210,13 @@
     },
     {
       "id": "sha-512-256",
+      "nist_ref": {
+        "record_id": "sha-512-256",
+        "parameters": {},
+        "status_indices": [
+          0
+        ]
+      },
       "name": "SHA-512/256",
       "identifiers": [
         {
@@ -1359,6 +5245,13 @@
     },
     {
       "id": "sha3-256",
+      "nist_ref": {
+        "record_id": "sha3-256",
+        "parameters": {},
+        "status_indices": [
+          0
+        ]
+      },
       "name": "SHA3-256",
       "identifiers": [
         {
@@ -1387,6 +5280,13 @@
     },
     {
       "id": "sha3-384",
+      "nist_ref": {
+        "record_id": "sha3-384",
+        "parameters": {},
+        "status_indices": [
+          0
+        ]
+      },
       "name": "SHA3-384",
       "identifiers": [
         {
@@ -1415,6 +5315,13 @@
     },
     {
       "id": "sha3-512",
+      "nist_ref": {
+        "record_id": "sha3-512",
+        "parameters": {},
+        "status_indices": [
+          0
+        ]
+      },
       "name": "SHA3-512",
       "identifiers": [
         {
@@ -1463,7 +5370,17 @@
           "source_id": "nist",
           "locator": "records[id=cbc].identifiers.oid[name=aes128-CBC]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "cbc",
+        "parameters": {
+          "block_cipher": "AES",
+          "key_bits": 128
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "aes-192-cbc",
@@ -1487,7 +5404,17 @@
           "source_id": "nist",
           "locator": "records[id=cbc].identifiers.oid[name=aes192-CBC]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "cbc",
+        "parameters": {
+          "block_cipher": "AES",
+          "key_bits": 192
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "aes-256-cbc",
@@ -1511,7 +5438,17 @@
           "source_id": "nist",
           "locator": "records[id=cbc].identifiers.oid[name=aes256-CBC]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "cbc",
+        "parameters": {
+          "block_cipher": "AES",
+          "key_bits": 256
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "des-ede3-cbc",
@@ -1535,7 +5472,17 @@
           "source_id": "nist",
           "locator": "records[id=cbc].identifiers.oid[name=des-ede3-cbc]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "cbc",
+        "parameters": {
+          "block_cipher": "TDEA"
+        },
+        "status_indices": [
+          1,
+          2
+        ]
+      }
     },
     {
       "id": "aes-128-gcm",
@@ -1559,7 +5506,16 @@
           "source_id": "nist",
           "locator": "records[id=gcm].identifiers.oid[name=aes128-GCM]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "gcm",
+        "parameters": {
+          "key_bits": 128
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "aes-192-gcm",
@@ -1583,7 +5539,16 @@
           "source_id": "nist",
           "locator": "records[id=gcm].identifiers.oid[name=aes192-GCM]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "gcm",
+        "parameters": {
+          "key_bits": 192
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "aes-256-gcm",
@@ -1607,7 +5572,16 @@
           "source_id": "nist",
           "locator": "records[id=gcm].identifiers.oid[name=aes256-GCM]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "gcm",
+        "parameters": {
+          "key_bits": 256
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "aes-128-ccm",
@@ -1631,7 +5605,16 @@
           "source_id": "nist",
           "locator": "records[id=ccm].identifiers.oid[name=aes128-CCM]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ccm",
+        "parameters": {
+          "key_bits": 128
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "aes-192-ccm",
@@ -1655,7 +5638,16 @@
           "source_id": "nist",
           "locator": "records[id=ccm].identifiers.oid[name=aes192-CCM]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ccm",
+        "parameters": {
+          "key_bits": 192
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "aes-256-ccm",
@@ -1679,7 +5671,16 @@
           "source_id": "nist",
           "locator": "records[id=ccm].identifiers.oid[name=aes256-CCM]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ccm",
+        "parameters": {
+          "key_bits": 256
+        },
+        "status_indices": [
+          0
+        ]
+      }
     },
     {
       "id": "aes-128-ecb",
@@ -1703,7 +5704,19 @@
           "source_id": "nist",
           "locator": "records[id=ecb].identifiers.oid[name=aes128-ECB]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ecb",
+        "parameters": {
+          "block_cipher": "AES",
+          "key_bits": 128
+        },
+        "status_indices": [
+          0,
+          1,
+          2
+        ]
+      }
     },
     {
       "id": "aes-192-ecb",
@@ -1727,7 +5740,19 @@
           "source_id": "nist",
           "locator": "records[id=ecb].identifiers.oid[name=aes192-ECB]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ecb",
+        "parameters": {
+          "block_cipher": "AES",
+          "key_bits": 192
+        },
+        "status_indices": [
+          0,
+          1,
+          2
+        ]
+      }
     },
     {
       "id": "aes-256-ecb",
@@ -1751,7 +5776,19 @@
           "source_id": "nist",
           "locator": "records[id=ecb].identifiers.oid[name=aes256-ECB]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ecb",
+        "parameters": {
+          "block_cipher": "AES",
+          "key_bits": 256
+        },
+        "status_indices": [
+          0,
+          1,
+          2
+        ]
+      }
     },
     {
       "id": "hmac-sha-1",
@@ -1775,7 +5812,19 @@
           "source_id": "nist",
           "locator": "records[id=hmac].identifiers.oid[name=hmacWithSHA1]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "hmac",
+        "parameters": {
+          "hash": "SHA-1"
+        },
+        "status_indices": [
+          2,
+          3,
+          4,
+          5
+        ]
+      }
     },
     {
       "id": "hmac-sha-224",
@@ -1799,7 +5848,19 @@
           "source_id": "nist",
           "locator": "records[id=hmac].identifiers.oid[name=hmacWithSHA224]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "hmac",
+        "parameters": {
+          "hash": "SHA-224"
+        },
+        "status_indices": [
+          2,
+          3,
+          4,
+          5
+        ]
+      }
     },
     {
       "id": "hmac-sha-512-224",
@@ -1823,7 +5884,19 @@
           "source_id": "nist",
           "locator": "records[id=hmac].identifiers.oid[name=hmacWithSHA512-224]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "hmac",
+        "parameters": {
+          "hash": "SHA-512/224"
+        },
+        "status_indices": [
+          2,
+          3,
+          4,
+          5
+        ]
+      }
     },
     {
       "id": "hmac-sha3-224",
@@ -1847,7 +5920,19 @@
           "source_id": "nist",
           "locator": "records[id=hmac].identifiers.oid[name=id-hmacWithSHA3-224]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "hmac",
+        "parameters": {
+          "hash": "SHA3-224"
+        },
+        "status_indices": [
+          2,
+          3,
+          4,
+          5
+        ]
+      }
     },
     {
       "id": "hmac-sha-256",
@@ -1871,7 +5956,20 @@
           "source_id": "nist",
           "locator": "records[id=hmac].identifiers.oid[name=hmacWithSHA256]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "hmac",
+        "parameters": {
+          "hash": "SHA-256"
+        },
+        "status_indices": [
+          2,
+          3,
+          6,
+          7,
+          8
+        ]
+      }
     },
     {
       "id": "hmac-sha-384",
@@ -1895,7 +5993,20 @@
           "source_id": "nist",
           "locator": "records[id=hmac].identifiers.oid[name=hmacWithSHA384]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "hmac",
+        "parameters": {
+          "hash": "SHA-384"
+        },
+        "status_indices": [
+          2,
+          3,
+          6,
+          7,
+          8
+        ]
+      }
     },
     {
       "id": "hmac-sha-512",
@@ -1919,7 +6030,20 @@
           "source_id": "nist",
           "locator": "records[id=hmac].identifiers.oid[name=hmacWithSHA512]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "hmac",
+        "parameters": {
+          "hash": "SHA-512"
+        },
+        "status_indices": [
+          2,
+          3,
+          6,
+          7,
+          8
+        ]
+      }
     },
     {
       "id": "hmac-sha-512-256",
@@ -1943,7 +6067,20 @@
           "source_id": "nist",
           "locator": "records[id=hmac].identifiers.oid[name=hmacWithSHA512-256]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "hmac",
+        "parameters": {
+          "hash": "SHA-512/256"
+        },
+        "status_indices": [
+          2,
+          3,
+          6,
+          7,
+          8
+        ]
+      }
     },
     {
       "id": "hmac-sha3-256",
@@ -1967,7 +6104,20 @@
           "source_id": "nist",
           "locator": "records[id=hmac].identifiers.oid[name=id-hmacWithSHA3-256]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "hmac",
+        "parameters": {
+          "hash": "SHA3-256"
+        },
+        "status_indices": [
+          2,
+          3,
+          6,
+          7,
+          8
+        ]
+      }
     },
     {
       "id": "hmac-sha3-384",
@@ -1991,7 +6141,20 @@
           "source_id": "nist",
           "locator": "records[id=hmac].identifiers.oid[name=id-hmacWithSHA3-384]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "hmac",
+        "parameters": {
+          "hash": "SHA3-384"
+        },
+        "status_indices": [
+          2,
+          3,
+          6,
+          7,
+          8
+        ]
+      }
     },
     {
       "id": "hmac-sha3-512",
@@ -2015,7 +6178,20 @@
           "source_id": "nist",
           "locator": "records[id=hmac].identifiers.oid[name=id-hmacWithSHA3-512]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "hmac",
+        "parameters": {
+          "hash": "SHA3-512"
+        },
+        "status_indices": [
+          2,
+          3,
+          6,
+          7,
+          8
+        ]
+      }
     },
     {
       "id": "ecdsa-with-sha224",
@@ -2039,7 +6215,23 @@
           "source_id": "nist",
           "locator": "records[id=ecdsa].identifiers.oid[name=ecdsa-with-SHA224]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ecdsa",
+        "parameters": {},
+        "status_indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      }
     },
     {
       "id": "ecdsa-with-sha256",
@@ -2063,7 +6255,23 @@
           "source_id": "nist",
           "locator": "records[id=ecdsa].identifiers.oid[name=ecdsa-with-SHA256]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ecdsa",
+        "parameters": {},
+        "status_indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      }
     },
     {
       "id": "ecdsa-with-sha384",
@@ -2087,7 +6295,23 @@
           "source_id": "nist",
           "locator": "records[id=ecdsa].identifiers.oid[name=ecdsa-with-SHA384]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ecdsa",
+        "parameters": {},
+        "status_indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      }
     },
     {
       "id": "ecdsa-with-sha512",
@@ -2111,7 +6335,23 @@
           "source_id": "nist",
           "locator": "records[id=ecdsa].identifiers.oid[name=ecdsa-with-SHA512]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ecdsa",
+        "parameters": {},
+        "status_indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      }
     },
     {
       "id": "sha256withrsaencryption",
@@ -2135,7 +6375,17 @@
           "source_id": "nist",
           "locator": "records[id=rsassa-pkcs1-v1_5].identifiers.oid[name=sha256WithRSAEncryption]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "rsassa-pkcs1-v1_5",
+        "parameters": {},
+        "status_indices": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
     },
     {
       "id": "sha384withrsaencryption",
@@ -2159,7 +6409,17 @@
           "source_id": "nist",
           "locator": "records[id=rsassa-pkcs1-v1_5].identifiers.oid[name=sha384WithRSAEncryption]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "rsassa-pkcs1-v1_5",
+        "parameters": {},
+        "status_indices": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
     },
     {
       "id": "sha512withrsaencryption",
@@ -2183,7 +6443,17 @@
           "source_id": "nist",
           "locator": "records[id=rsassa-pkcs1-v1_5].identifiers.oid[name=sha512WithRSAEncryption]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "rsassa-pkcs1-v1_5",
+        "parameters": {},
+        "status_indices": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
     },
     {
       "id": "sha1withrsaencryption",
@@ -2207,10 +6477,30 @@
           "source_id": "nist",
           "locator": "records[id=rsassa-pkcs1-v1_5].identifiers.oid[name=sha1WithRSAEncryption]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "rsassa-pkcs1-v1_5",
+        "parameters": {},
+        "status_indices": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
     },
     {
       "id": "rsa-pkcs1-1.5",
+      "nist_ref": {
+        "record_id": "rsassa-pkcs1-v1_5",
+        "parameters": {},
+        "status_indices": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
       "name": "RSA-PKCS1-1.5",
       "identifiers": [
         {
@@ -2235,6 +6525,16 @@
     },
     {
       "id": "ecdsa-p-256",
+      "nist_ref": {
+        "record_id": "ecdsa",
+        "parameters": {
+          "curve": "P-256"
+        },
+        "status_indices": [
+          2,
+          3
+        ]
+      },
       "name": "ECDSA-P-256",
       "identifiers": [
         {
@@ -2265,6 +6565,16 @@
     },
     {
       "id": "ecdsa-p-384",
+      "nist_ref": {
+        "record_id": "ecdsa",
+        "parameters": {
+          "curve": "P-384"
+        },
+        "status_indices": [
+          6,
+          7
+        ]
+      },
       "name": "ECDSA-P-384",
       "identifiers": [
         {
@@ -2295,6 +6605,16 @@
     },
     {
       "id": "ecdsa-p-521",
+      "nist_ref": {
+        "record_id": "ecdsa",
+        "parameters": {
+          "curve": "P-521"
+        },
+        "status_indices": [
+          6,
+          7
+        ]
+      },
       "name": "ECDSA-P-521",
       "identifiers": [
         {
@@ -2325,6 +6645,16 @@
     },
     {
       "id": "ed25519",
+      "nist_ref": {
+        "record_id": "eddsa",
+        "parameters": {
+          "curve": "edwards25519"
+        },
+        "status_indices": [
+          0,
+          1
+        ]
+      },
       "name": "Ed25519",
       "identifiers": [
         {
@@ -2359,6 +6689,16 @@
     },
     {
       "id": "ed448",
+      "nist_ref": {
+        "record_id": "eddsa",
+        "parameters": {
+          "curve": "edwards448"
+        },
+        "status_indices": [
+          2,
+          3
+        ]
+      },
       "name": "Ed448",
       "identifiers": [
         {
@@ -3060,7 +7400,17 @@
           "source_id": "nist",
           "locator": "records[id=rsassa-pss].identifiers.oid[name=id-RSASSA-PSS]"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "rsassa-pss",
+        "parameters": {},
+        "status_indices": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
     },
     {
       "id": "ffdhe2048",
@@ -3081,7 +7431,18 @@
           "source_id": "nist",
           "locator": "records[id=ffdh].identifiers.iana, tls-supported-group 256"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ffdh",
+        "parameters": {
+          "p_bits": 2048,
+          "domain_parameters": "safe-prime"
+        },
+        "status_indices": [
+          0,
+          1
+        ]
+      }
     },
     {
       "id": "ffdhe3072",
@@ -3102,7 +7463,18 @@
           "source_id": "nist",
           "locator": "records[id=ffdh].identifiers.iana, tls-supported-group 257"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ffdh",
+        "parameters": {
+          "p_bits": 3072,
+          "domain_parameters": "safe-prime"
+        },
+        "status_indices": [
+          0,
+          1
+        ]
+      }
     },
     {
       "id": "ffdhe4096",
@@ -3123,7 +7495,18 @@
           "source_id": "nist",
           "locator": "records[id=ffdh].identifiers.iana, tls-supported-group 258"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ffdh",
+        "parameters": {
+          "p_bits": 4096,
+          "domain_parameters": "safe-prime"
+        },
+        "status_indices": [
+          0,
+          1
+        ]
+      }
     },
     {
       "id": "ffdhe6144",
@@ -3144,7 +7527,18 @@
           "source_id": "nist",
           "locator": "records[id=ffdh].identifiers.iana, tls-supported-group 259"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ffdh",
+        "parameters": {
+          "p_bits": 6144,
+          "domain_parameters": "safe-prime"
+        },
+        "status_indices": [
+          0,
+          1
+        ]
+      }
     },
     {
       "id": "ffdhe8192",
@@ -3165,7 +7559,18 @@
           "source_id": "nist",
           "locator": "records[id=ffdh].identifiers.iana, tls-supported-group 260"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ffdh",
+        "parameters": {
+          "p_bits": 8192,
+          "domain_parameters": "safe-prime"
+        },
+        "status_indices": [
+          0,
+          1
+        ]
+      }
     },
     {
       "id": "modp-14",
@@ -3186,7 +7591,18 @@
           "source_id": "nist",
           "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 14"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ffdh",
+        "parameters": {
+          "p_bits": 2048,
+          "domain_parameters": "safe-prime"
+        },
+        "status_indices": [
+          0,
+          1
+        ]
+      }
     },
     {
       "id": "modp-15",
@@ -3207,7 +7623,18 @@
           "source_id": "nist",
           "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 15"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ffdh",
+        "parameters": {
+          "p_bits": 3072,
+          "domain_parameters": "safe-prime"
+        },
+        "status_indices": [
+          0,
+          1
+        ]
+      }
     },
     {
       "id": "modp-16",
@@ -3228,7 +7655,18 @@
           "source_id": "nist",
           "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 16"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ffdh",
+        "parameters": {
+          "p_bits": 4096,
+          "domain_parameters": "safe-prime"
+        },
+        "status_indices": [
+          0,
+          1
+        ]
+      }
     },
     {
       "id": "modp-17",
@@ -3249,7 +7687,18 @@
           "source_id": "nist",
           "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 17"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ffdh",
+        "parameters": {
+          "p_bits": 6144,
+          "domain_parameters": "safe-prime"
+        },
+        "status_indices": [
+          0,
+          1
+        ]
+      }
     },
     {
       "id": "modp-18",
@@ -3270,7 +7719,18 @@
           "source_id": "nist",
           "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 18"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ffdh",
+        "parameters": {
+          "p_bits": 8192,
+          "domain_parameters": "safe-prime"
+        },
+        "status_indices": [
+          0,
+          1
+        ]
+      }
     },
     {
       "id": "modp-1",
@@ -3291,7 +7751,18 @@
           "source_id": "nist",
           "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 1"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ffdh",
+        "parameters": {
+          "p_bits": 768,
+          "domain_parameters": "safe-prime"
+        },
+        "status_indices": [
+          4,
+          5
+        ]
+      }
     },
     {
       "id": "modp-2",
@@ -3312,7 +7783,18 @@
           "source_id": "nist",
           "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 2"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ffdh",
+        "parameters": {
+          "p_bits": 1024,
+          "domain_parameters": "safe-prime"
+        },
+        "status_indices": [
+          4,
+          5
+        ]
+      }
     },
     {
       "id": "modp-5",
@@ -3333,7 +7815,18 @@
           "source_id": "nist",
           "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 5"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ffdh",
+        "parameters": {
+          "p_bits": 1536,
+          "domain_parameters": "safe-prime"
+        },
+        "status_indices": [
+          4,
+          5
+        ]
+      }
     },
     {
       "id": "modp-22",
@@ -3354,7 +7847,18 @@
           "source_id": "nist",
           "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 22"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ffdh",
+        "parameters": {
+          "p_bits": 1024,
+          "domain_parameters": "FIPS 186-type"
+        },
+        "status_indices": [
+          4,
+          5
+        ]
+      }
     },
     {
       "id": "modp-23",
@@ -3375,7 +7879,18 @@
           "source_id": "nist",
           "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 23"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ffdh",
+        "parameters": {
+          "p_bits": 2048,
+          "domain_parameters": "FIPS 186-type"
+        },
+        "status_indices": [
+          2,
+          3
+        ]
+      }
     },
     {
       "id": "modp-24",
@@ -3396,7 +7911,18 @@
           "source_id": "nist",
           "locator": "records[id=ffdh].identifiers.iana, ikev2-ke 24"
         }
-      ]
+      ],
+      "nist_ref": {
+        "record_id": "ffdh",
+        "parameters": {
+          "p_bits": 2048,
+          "domain_parameters": "FIPS 186-type"
+        },
+        "status_indices": [
+          2,
+          3
+        ]
+      }
     }
   ],
   "protocol_entries": [

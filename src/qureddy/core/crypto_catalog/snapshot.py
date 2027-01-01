@@ -1,12 +1,13 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Own immutable lookup behavior for a compiled crypto catalog."""
+"""Compiled indexes → exact identity → shared NIST record → scoped usage rules."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
+from typing import TYPE_CHECKING
 
 from qureddy.core.crypto_catalog.models import (
     AlgorithmSpec,
@@ -18,6 +19,9 @@ from qureddy.core.crypto_catalog.models import (
     ProtocolEntry,
 )
 
+if TYPE_CHECKING:
+    from qureddy.core.crypto_catalog.guidance import NistRecord, NistStatus
+
 AlgorithmIdentity = tuple[str, str]
 ProtocolIdentity = tuple[Protocol, str, str]
 ProtocolNamespace = tuple[Protocol, str]
@@ -27,6 +31,7 @@ ProtocolNamespace = tuple[Protocol, str]
 class CryptoCatalogSnapshot:
     """Immutable indexes and receipt used by protocol classifiers."""
 
+    _nist_records: Mapping[str, NistRecord]
     _algorithms_by_id: Mapping[str, AlgorithmSpec]
     _algorithm_identifiers: Mapping[AlgorithmIdentity, AlgorithmSpec]
     _algorithm_case_policy: Mapping[str, bool]
@@ -39,6 +44,7 @@ class CryptoCatalogSnapshot:
     def __init__(
         self,
         *,
+        nist_records: Mapping[str, NistRecord],
         algorithms_by_id: Mapping[str, AlgorithmSpec],
         algorithm_identifiers: Mapping[AlgorithmIdentity, AlgorithmSpec],
         algorithm_case_policy: Mapping[str, bool],
@@ -48,6 +54,7 @@ class CryptoCatalogSnapshot:
         receipt: CatalogReceipt,
     ) -> None:
         """Freeze defensive copies of all compiled indexes and the receipt."""
+        object.__setattr__(self, "_nist_records", MappingProxyType(dict(nist_records)))
         object.__setattr__(self, "_algorithms_by_id", MappingProxyType(dict(algorithms_by_id)))
         object.__setattr__(
             self,
@@ -92,6 +99,21 @@ class CryptoCatalogSnapshot:
     def protocol_entries_by_id(self) -> Mapping[str, ProtocolEntry]:
         """Return the immutable canonical protocol-entry index."""
         return self._protocol_entries_by_id
+
+    def nist_for(self, algorithm: AlgorithmSpec) -> NistRecord | None:
+        """Return the family record for an identity owned by this snapshot."""
+        if self._algorithms_by_id.get(algorithm.id) is not algorithm:
+            raise ValueError("Algorithm belongs to a different catalog snapshot")
+        ref = algorithm.nist_ref
+        return self._nist_records[ref.record_id] if ref else None
+
+    def guidance_for(self, algorithm: AlgorithmSpec, use: str) -> tuple[NistStatus, ...]:
+        """Return only rules for the selected parameters and requested operation."""
+        record = self.nist_for(algorithm)
+        ref = algorithm.nist_ref
+        if record is None or ref is None:
+            return ()
+        return tuple(record.status[i] for i in ref.status_indices if use in record.status[i].uses)
 
     def resolve_algorithm(self, namespace: str, value: str) -> AlgorithmSpec | None:
         """Resolve an algorithm alias under its declared case policy."""

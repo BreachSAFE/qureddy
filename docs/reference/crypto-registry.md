@@ -107,6 +107,27 @@ assert group.algorithm_ids == ("ecdh-p-384",)
 assert catalog.resolve_algorithm("ike.ecp-name", "ecp384").facts.curve == "P-384"
 ```
 
+**Trace IKEv2 group 36 to NIST guidance.** The same snapshot keeps the ML-KEM
+family record and the rule selection for each parameter set. The returned
+timeline describes an operation. A score still requires observed evidence.
+
+```python
+((role, kem),) = catalog.resolve_components(Protocol.IKE, "iana-ikev2.ke", "36")
+assert role is ComponentRole.POST_QUANTUM_COMPONENT
+assert kem.name == "ML-KEM-768"
+assert kem.facts.nist_quantum_security_level == 3
+record = catalog.nist_for(kem)
+assert record is not None
+assert record.specified_in == ("fips203",)
+(rule,) = catalog.guidance_for(kem, "key-establish")
+assert rule.timeline[0].status == "acceptable"
+```
+
+`nist_for` returns the shared family record or `None` for an unresolved
+identity. `guidance_for` returns the rules for that algorithm and use, or
+an empty tuple. Check each rule's dates, conditions and parameters before
+applying it. The two bounds on a timeline phase are inclusive.
+
 The same number can identify different algorithms. The first column below
 is part of every lookup.
 
@@ -203,12 +224,13 @@ in order. Each line contains a lowercase SHA-512 digest, two spaces, the
 filename and a newline. The archive comes first and the registry second.
 
 The importer requires `registry_id` to be `qureddy.crypto`. The reader accepts
-`schema_version` equal to the string `"1"`. The separate `registry_version`
+`schema_version` equal to the string `"2"`. The separate `registry_version`
 identifies the data snapshot. Each protocol assignment requires a source
-and locator. The compiler checks two independent digests before replacing
-the JSON atomically. One covers identities, aliases and facts. The other
-covers every protocol assignment and its complete set of role and algorithm
-ID pairs. A valid signature on a document that assigns IKEv2 group 36 to
+and locator. The compiler checks three digests before replacing the JSON
+atomically. The first covers identities, aliases and facts. The second
+covers protocol assignments and their role and algorithm ID pairs. The
+third covers NIST records, the source digest and each algorithm's selection
+of parameter values and usage rules. A valid signature on a document that assigns IKEv2 group 36 to
 ML-KEM-512 still fails the second check. For an intentional mapping change,
 review the publisher evidence and update the reader with its registry. An import failure
 leaves the previous file in place and stops the build. On success, record
