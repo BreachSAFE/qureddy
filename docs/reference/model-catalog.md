@@ -116,6 +116,7 @@ base class to find all three record types.
 | [`AlgorithmUse`](../../src/qureddy/core/crypto_catalog/models.py) | — | `ComponentRole` |
 | [`Asset`](../../src/qureddy/core/models.py) | `RegistryIdentifier[]` | — |
 | [`AxisStatus`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
+| [`BreachSafePolicy`](../../src/qureddy/core/crypto_catalog/models.py) | — | — |
 | [`Builder`](../../src/qureddy/scanners/wallet/record.py) | — | — |
 | [`CAAProjection`](../../src/qureddy/core/dns_caa.py) | — | — |
 | [`CWEInfo`](../../src/qureddy/core/cwe.py) | — | — |
@@ -254,7 +255,7 @@ base class to find all three record types.
 | [`ProbeRole`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
 | [`ProcessOutput`](../../src/qureddy/scanners/common/process.py) | — | — |
 | [`Protocol`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
-| [`ProtocolEntry`](../../src/qureddy/core/crypto_catalog/models.py) | `AlgorithmUse[]`, `Identifier[]`, `Rating[]`, `SourceRef[]` | `EntryKind`, `Protocol` |
+| [`ProtocolEntry`](../../src/qureddy/core/crypto_catalog/models.py) | `AlgorithmUse[]`, `BreachSafePolicy`, `Identifier[]`, `Rating[]`, `SourceRef[]` | `EntryKind`, `Protocol` |
 | [`ProtocolScore`](../../src/qureddy/core/protocol_score.py) | `ScoreFactor[]` | — |
 | [`PublicKeyAsset`](../../src/qureddy/output/cbom_public_key.py) | — | — |
 | [`QuRating`](../../src/qureddy/core/quscore.py) (enum) | — | — |
@@ -308,6 +309,7 @@ base class to find all three record types.
 | [`TLSScanner`](../../src/qureddy/scanners/tls/scanner.py) | — | — |
 | [`TargetParseError`](../../src/qureddy/core/errors.py) | — | — |
 | [`Tls12KeyExchangePolicy`](../../src/qureddy/core/tls_kex_policy.py) | — | — |
+| [`Tls13Suite`](../../src/qureddy/core/crypto_catalog/builtin.py) | `AlgorithmSpec` | — |
 | [`ToolAdapter`](../../src/qureddy/core/contracts.py) | — | `Capability[]` |
 | [`ToolPolicy`](../../src/qureddy/core/contracts.py) (enum) | — | — |
 | [`UsageDecision`](../../src/qureddy/core/crypto_catalog/evaluation.py) | `NistPhase`, `NistStatus[]` | — |
