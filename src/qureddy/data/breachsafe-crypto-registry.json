@@ -2,7 +2,7 @@
   "$schema": "https://breachsafe.io/schemas/breachsafe-crypto-registry.v1.schema.json",
   "schema_version": "1",
   "registry_id": "breachsafe.crypto",
-  "registry_version": "2027.01.01.1",
+  "registry_version": "2027.01.01.2",
   "sources": [
     {
       "id": "nist",
@@ -9957,7 +9957,12 @@
           "source_id": "ike",
           "locator": "ikev2-parameters-8, 19"
         }
-      ]
+      ],
+      "breachsafe_policy": {
+        "operation": "ke-initiate",
+        "status": "deprecated",
+        "severity": "high"
+      }
     },
     {
       "id": "tls-supported-group.23",
