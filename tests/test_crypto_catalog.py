@@ -68,9 +68,10 @@ def _definition() -> CatalogDefinition:
         source_refs=(_source_ref(),),
     )
     return CatalogDefinition(
-        schema_version="2",
+        schema_uri="https://breachsafe.io/schemas/breachsafe-crypto-registry.v1.schema.json",
+        schema_version="1",
         nist_records={},
-        registry_id="qureddy-crypto-registry",
+        registry_id="breachsafe.fixture",
         registry_version="fixture-1",
         sources=(_source(),),
         algorithms=(
@@ -81,7 +82,6 @@ def _definition() -> CatalogDefinition:
                 facts=AlgorithmFacts(
                     primitive=CryptoPrimitive.KEY_AGREE,
                     classical_security_level=128,
-                    nist_quantum_security_level=0,
                     curve="curve25519",
                 ),
                 fact_source_refs=(_source_ref(),),
@@ -246,14 +246,14 @@ def test_models_reject_unknown_fields_and_invalid_quantum_levels() -> None:
     with pytest.raises(ValidationError, match="less_than_equal"):
         AlgorithmFacts(
             primitive=CryptoPrimitive.KEM,
-            nist_quantum_security_level=7,
+            nist_quantum_security_level=6,
         )
     assert (
         AlgorithmFacts(
             primitive=CryptoPrimitive.OTHER,
-            nist_quantum_security_level=6,
+            nist_quantum_security_level=5,
         ).nist_quantum_security_level
-        == 6
+        == 5
     )
     with pytest.raises(ValidationError, match="source URI must be absolute"):
         SourceRecord.model_validate({**_source().model_dump(), "uri": "relative/source"})

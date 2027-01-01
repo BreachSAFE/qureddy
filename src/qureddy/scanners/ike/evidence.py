@@ -43,7 +43,9 @@ def _probe_state(response: ParsedIKEResponse, probe_result: ProbeResult) -> IkeP
     if probe_result.failure_category is not None or probe_result.return_code != 0:
         return IkeProbeState.NOT_TESTABLE
     if response.status is IKEParseStatus.RESPONDED:
-        # Only the Phase 1 policy was selected. Peer authentication is unobserved.
+        # A selected proposal precedes authentication in both versions.
+        if response.protocol_version == "IKEv2" and response.selected_ikev2_group is not None:
+            return IkeProbeState.NEGOTIATED
         return (
             IkeProbeState.NEGOTIATED
             if matches_offer(response.main_sa, probe_result)
@@ -155,6 +157,8 @@ def _selection_note(mode: Evidence) -> str:
     if mode.ike_session:
         return "IKE proposal selected in the recorded strongSwan session"
     if mode.probe_state is IkeProbeState.NEGOTIATED:
+        if mode.protocol_version == "IKEv2":
+            return "IKE_SA_INIT proposal selected before authentication"
         return "Main Mode policy selection before authentication"
     return "tool-reported transform identifier"
 

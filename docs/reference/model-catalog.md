@@ -39,7 +39,7 @@ example, a reported `"not_testable"` maps to `AxisStatus.NOT_TESTABLE`.
 | `Capability` | `core.contracts` | `TLS_ENDPOINT = "tls.endpoint"`, `SSH_ENDPOINT = "ssh.endpoint"`, `SSH_PUBLIC_KEY = "ssh.public_key"`, `SSH_CONFIG = "ssh.config"`, `X509_CERTIFICATE = "x509.certificate"`, `IKE_ENDPOINT = "ike.endpoint"`, `CONTAINER_IMAGE = "container.image"`, `FILESYSTEM_DIRECTORY = "filesystem.directory"`, `WALLET_ACCOUNT = "wallet.account"` |
 | `CapabilityFormat` | `cli.capabilities` | `TEXT = "text"`, `JSON = "json"` |
 | `CollectionFailureKind` | `core.contracts` | `TIMEOUT = "timeout"`, `UNAVAILABLE = "unavailable"`, `MALFORMED = "malformed"`, `PERMISSION_DENIED = "permission_denied"`, `UNSUPPORTED = "unsupported"`, `EXECUTION = "execution"` |
-| `ComponentRole` | `core.crypto_catalog.models` | `KEY_ESTABLISHMENT = "key_establishment"`, `EXCHANGE_HASH = "exchange_hash"`, `DIGEST = "digest"`, `CONFIDENTIALITY = "confidentiality"`, `AUTHENTICATION = "authentication"`, `INTEGRITY = "integrity"`, `PRF = "prf"`, `TRADITIONAL_COMPONENT = "traditional_component"`, `POST_QUANTUM_COMPONENT = "post_quantum_component"` |
+| `ComponentRole` | `core.crypto_catalog.models` | `KEY_ESTABLISHMENT = "key_establishment"`, `INTERNAL_HASH = "internal_hash"`, `EXCHANGE_HASH = "exchange_hash"`, `DIGEST = "digest"`, `CONFIDENTIALITY = "confidentiality"`, `AUTHENTICATION = "authentication"`, `INTEGRITY = "integrity"`, `PRF = "prf"`, `TRADITIONAL_COMPONENT = "traditional_component"`, `POST_QUANTUM_COMPONENT = "post_quantum_component"` |
 | `Confidence` | `core.vocabulary` | `HIGH = "high"`, `MEDIUM = "medium"`, `LOW = "low"` |
 | `CoverageState` | `core.vocabulary` | `COMPLETE = "complete"`, `PARTIAL = "partial"`, `FAILED = "failed"`, `NOT_RUN = "not_run"` |
 | `CryptoClassificationStatus` | `core.vocabulary` | `CLASSIFIED = "classified"`, `UNCLASSIFIED = "unclassified"`, `NOT_APPLICABLE_COMPOSITE = "not_applicable_composite"`, `NOT_OBSERVED = "not_observed"` |
@@ -110,7 +110,7 @@ base class to find all three record types.
 | [`AccountDecoded`](../../src/qureddy/scanners/wallet/ethereum.py) | — | — |
 | [`AccountFacts`](../../src/qureddy/scanners/wallet/ethereum.py) | `HttpExchange[]` | — |
 | [`AddressProfile`](../../src/qureddy/scanners/wallet/profiles.py) | — | — |
-| [`AlgorithmFacts`](../../src/qureddy/core/crypto_catalog/models.py) | — | `CryptoPrimitive` |
+| [`AlgorithmFacts`](../../src/qureddy/core/crypto_catalog/models.py) | `RbgCondition` | `CryptoPrimitive` |
 | [`AlgorithmProfile`](../../src/qureddy/core/algorithm_profile.py) | — | — |
 | [`AlgorithmSpec`](../../src/qureddy/core/crypto_catalog/models.py) | `AlgorithmFacts`, `Identifier[]`, `NistReference`, `Rating[]`, `SourceRef[]` | — |
 | [`AlgorithmUse`](../../src/qureddy/core/crypto_catalog/models.py) | — | `ComponentRole` |
@@ -122,7 +122,7 @@ base class to find all three record types.
 | [`Capability`](../../src/qureddy/core/contracts.py) (enum) | — | — |
 | [`CapabilityFormat`](../../src/qureddy/cli/capabilities.py) (enum) | — | — |
 | [`CatalogCompileError`](../../src/qureddy/core/crypto_catalog/compiler.py) | — | — |
-| [`CatalogDefinition`](../../src/qureddy/core/crypto_catalog/models.py) | `AlgorithmSpec[]`, `NistRecord`, `ProtocolEntry[]`, `SourceRecord[]` | — |
+| [`CatalogDefinition`](../../src/qureddy/core/crypto_catalog/models.py) | `AlgorithmSpec[]`, `NistPublication`, `NistRecord`, `ProtocolEntry[]`, `SourceRecord[]` | — |
 | [`CatalogModel`](../../src/qureddy/core/crypto_catalog/models.py) | — | — |
 | [`CatalogReceipt`](../../src/qureddy/core/crypto_catalog/models.py) | — | `DigestScope` |
 | [`CbomError`](../../src/qureddy/core/errors.py) | — | — |
@@ -147,7 +147,7 @@ base class to find all three record types.
 | [`Confidence`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
 | [`CoverageReceipt`](../../src/qureddy/core/coverage.py) | — | `CoverageState`, `FailureCategory` |
 | [`CoverageState`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
-| [`CryptoCatalogSnapshot`](../../src/qureddy/core/crypto_catalog/snapshot.py) | `AlgorithmSpec[]`, `CatalogReceipt`, `NistRecord[]`, `ProtocolEntry[]` | `ComponentRole[]` |
+| [`CryptoCatalogSnapshot`](../../src/qureddy/core/crypto_catalog/snapshot.py) | `AlgorithmSpec[]`, `CatalogReceipt`, `NistPublication[]`, `NistRecord[]`, `ProtocolEntry[]` | `ComponentRole[]` |
 | [`CryptoClassificationStatus`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
 | [`CryptoMetadata`](../../src/qureddy/core/crypto_metadata.py) | — | `CryptoClassificationStatus` |
 | [`CryptoPrimitive`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
@@ -201,6 +201,7 @@ base class to find all three record types.
 | [`LocalOpenSSLTooOld`](../../src/qureddy/core/errors.py) | — | — |
 | [`LocalOpenSSLVersionMismatch`](../../src/qureddy/core/errors.py) | — | — |
 | [`LocalOpenSSLVersionUnreadable`](../../src/qureddy/core/errors.py) | — | — |
+| [`LocalProbeError`](../../src/qureddy/scanners/ike/native.py) | — | — |
 | [`LoopbackResolver`](../../src/qureddy/scanners/common/dns_resolver.py) | — | — |
 | [`MailDelivery`](../../src/qureddy/core/email.py) | `DKIMSignature[]` | — |
 | [`MailPolicy`](../../src/qureddy/core/email_policy.py) | — | — |
@@ -208,12 +209,14 @@ base class to find all three record types.
 | [`MailRoute`](../../src/qureddy/core/email_policy.py) | — | — |
 | [`MailSession`](../../src/qureddy/core/email_policy.py) | — | — |
 | [`MatchStatus`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
+| [`NativeIkeAdapter`](../../src/qureddy/scanners/ike/native_adapter.py) | — | — |
+| [`NativeProbe`](../../src/qureddy/scanners/ike/native.py) | `ParsedIKEResponse` | — |
 | [`NativeSSHCollector`](../../src/qureddy/collectors/native.py) | — | — |
 | [`NativeSuite`](../../src/qureddy/scanners/tls/native_selector.py) | — | — |
 | [`NativeTLSCollector`](../../src/qureddy/collectors/native.py) | — | — |
-| [`NistIr8547Transition`](../../src/qureddy/core/nist_ir_8547.py) | — | — |
 | [`NistLevels`](../../src/qureddy/core/nist_levels.py) | — | — |
 | [`NistPhase`](../../src/qureddy/core/crypto_catalog/guidance.py) | — | — |
+| [`NistPublication`](../../src/qureddy/core/crypto_catalog/models.py) | — | — |
 | [`NistRecord`](../../src/qureddy/core/crypto_catalog/guidance.py) | `NistStatus[]`, `_Condition[]`, `_Related[]`, `_Strength` | — |
 | [`NistReference`](../../src/qureddy/core/crypto_catalog/guidance.py) | `_Parameters` | — |
 | [`NistStatus`](../../src/qureddy/core/crypto_catalog/guidance.py) | `NistPhase[]`, `_Citation[]`, `_Condition[]`, `_Constraints` | — |
@@ -263,6 +266,7 @@ base class to find all three record types.
 | [`Rating`](../../src/qureddy/core/crypto_catalog/models.py) | `SourceRef[]` | `RatingAxis`, `RatingVerdict` |
 | [`RatingAxis`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
 | [`RatingVerdict`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
+| [`RbgCondition`](../../src/qureddy/core/crypto_catalog/models.py) | — | — |
 | [`Readiness`](../../src/qureddy/core/vocabulary.py) (enum) | — | — |
 | [`RegistryIdentifier`](../../src/qureddy/core/registry_identifiers.py) | — | — |
 | [`RenderIndex`](../../src/qureddy/output/index.py) | `Asset`, `Evidence`, `Finding`, `ScanResult` | — |
@@ -306,6 +310,7 @@ base class to find all three record types.
 | [`Tls12KeyExchangePolicy`](../../src/qureddy/core/tls_kex_policy.py) | — | — |
 | [`ToolAdapter`](../../src/qureddy/core/contracts.py) | — | `Capability[]` |
 | [`ToolPolicy`](../../src/qureddy/core/contracts.py) (enum) | — | — |
+| [`UsageDecision`](../../src/qureddy/core/crypto_catalog/evaluation.py) | `NistPhase`, `NistStatus[]` | — |
 | [`ValidatorRecord`](../../src/qureddy/core/dns.py) | — | — |
 | [`WalletScanner`](../../src/qureddy/scanners/wallet/scanner.py) | — | — |
 | [`_AlgorithmFields`](../../src/qureddy/scanners/tls/_evidence.py) | — | — |
@@ -344,11 +349,13 @@ base class to find all three record types.
 | [`_Request`](../../src/qureddy/scanners/email/postmaster.py) | `_Metric[]`, `_TimeQuery` | — |
 | [`_RootGroup`](../../src/qureddy/cli/main.py) | — | — |
 | [`_Row`](../../src/qureddy/scanners/email/postmaster.py) | `_Status` | — |
+| [`_Selection`](../../src/qureddy/scanners/ike/native.py) | — | — |
 | [`_Server`](../../src/qureddy/scanners/email/exchange.py) | — | — |
 | [`_Stat`](../../src/qureddy/scanners/email/postmaster.py) | `_Date` | — |
 | [`_StaticProfile`](../../src/qureddy/scanners/email/bimi_svg.py) | — | — |
 | [`_Status`](../../src/qureddy/scanners/email/postmaster.py) | — | — |
 | [`_Strength`](../../src/qureddy/core/crypto_catalog/guidance.py) | — | — |
+| [`_Sweep`](../../src/qureddy/scanners/ike/native_sweep.py) | `NativeProbe[]` | — |
 | [`_TimeQuery`](../../src/qureddy/scanners/email/postmaster.py) | `_Date[]`, `_Range[]` | — |
 | [`_UnsupportedSVGError`](../../src/qureddy/scanners/email/bimi_svg.py) | — | — |
 | [`_Verdict`](../../src/qureddy/scanners/email/postmaster.py) | `_Status` | — |

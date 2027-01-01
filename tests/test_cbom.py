@@ -51,12 +51,12 @@ class TestCycloneDx17Contract:
 
         assert payload["specVersion"] == "1.7"
         assert payload["$schema"] == "http://cyclonedx.org/schema/bom-1.7.schema.json"
-        raw = files("qureddy.data").joinpath("crypto-registry.json").read_bytes()
+        raw = files("qureddy.data").joinpath("breachsafe-crypto-registry.json").read_bytes()
         registry = json.loads(raw)
         props = {p["name"]: p["value"] for p in payload["metadata"]["properties"]}
-        assert props["qureddy:catalog.id"] == registry["registry_id"]
-        assert props["qureddy:catalog.version"] == registry["registry_version"]
-        assert props["qureddy:catalog.sha256"] == hashlib.sha256(raw).hexdigest()
+        assert props["breachsafe:catalog.id"] == registry["registry_id"]
+        assert props["breachsafe:catalog.version"] == registry["registry_version"]
+        assert props["breachsafe:catalog.sha256"] == hashlib.sha256(raw).hexdigest()
 
     def test_finding_annotation_carries_cwe_classification(self) -> None:
         result = _build_result()

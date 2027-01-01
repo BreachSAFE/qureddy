@@ -30,6 +30,9 @@ from qureddy.core.crypto_catalog.snapshot import (
     ProtocolNamespace,
 )
 
+REGISTRY_ID = "breachsafe.crypto"
+REGISTRY_FILENAME = "breachsafe-crypto-registry.json"
+
 
 class CatalogCompileError(ValueError):
     """A stable, path-addressed semantic catalog validation failure."""
@@ -158,6 +161,15 @@ def _compile_algorithms(
     return algorithms, identities, policies
 
 
+def _digest_primitive(
+    kind: EntryKind, role: ComponentRole, primitive: CryptoPrimitive | None
+) -> bool:
+    """XOF is eligible only as the registered digest of a digest entry."""
+    if primitive is CryptoPrimitive.HASH:
+        return True
+    return (kind, role, primitive) == (EntryKind.DIGEST, ComponentRole.DIGEST, CryptoPrimitive.XOF)
+
+
 def _validate_components(
     entry: ProtocolEntry, algorithms: Mapping[str, AlgorithmSpec], path: str
 ) -> None:
@@ -179,9 +191,12 @@ def _validate_components(
                 f"{path}.algorithms[{use_index}]",
                 "signature authentication requires a signature primitive",
             )
-        if (
-            use.role in {ComponentRole.EXCHANGE_HASH, ComponentRole.DIGEST}
-            and algorithms[use.algorithm_id].facts.primitive is not CryptoPrimitive.HASH
+        if use.role in {
+            ComponentRole.EXCHANGE_HASH,
+            ComponentRole.DIGEST,
+            ComponentRole.INTERNAL_HASH,
+        } and not _digest_primitive(
+            entry.kind, use.role, algorithms[use.algorithm_id].facts.primitive
         ):
             raise CatalogCompileError(
                 f"invalid_{use.role.value}",
@@ -270,9 +285,9 @@ def _build_receipt(
 
 
 # These anchors belong to the reader and stay independent of the incoming document.
-_GUIDANCE_SHA256 = "86c466e4353a8d353a92e605a733f4d13999cf9abc9dbb324884a4fb7db99560"
-_IDENTITIES_SHA256 = "85653de066f2ddf6ad8b6becc0123ed94a69e5e4b0909ffb7dca5b3a33d740ac"
-_ASSIGNMENTS_SHA256 = "fb7ff9bbd86a055cb108584fe3d5428201ef434b7aab6a3db9259f2496b659eb"
+_GUIDANCE_SHA256 = "1a30bdca13be43a291cb9233aa3da3abe62fc69d75518acb13e66ca201f76ced"
+_IDENTITIES_SHA256 = "86638ce575320acda7ec57e2d8ae2ab10cb9610c1757f1314036f583f26ebe71"
+_ASSIGNMENTS_SHA256 = "5918f2d96a567c59f0c981ecc18712aa8b05f9a5d1959695a6bc944510b170d0"
 
 
 def _aliases(row: AlgorithmSpec | ProtocolEntry) -> list[tuple[str, str, bool]]:
@@ -297,7 +312,7 @@ def _check_guidance(definition: CatalogDefinition, sources: Mapping[str, SourceR
         if record is None or max(ref.status_indices) >= len(record.status):
             raise CatalogCompileError("invalid_guidance", algorithm.id, "missing record or rule")
         refs[algorithm.id] = ref.model_dump(mode="json", exclude_unset=True)
-    if definition.registry_id != "qureddy.crypto":
+    if definition.registry_id != REGISTRY_ID:
         return
     records = {
         key: record.model_dump(mode="json", by_alias=True, exclude_unset=True)
@@ -306,6 +321,13 @@ def _check_guidance(definition: CatalogDefinition, sources: Mapping[str, SourceR
     source = sources.get("nist")
     profile: list[tuple[object, ...]] = [
         ("records", records),
+        (
+            "publications",
+            {
+                key: pub.model_dump(mode="json", exclude_unset=True)
+                for key, pub in definition.nist_publications.items()
+            },
+        ),
         ("references", refs),
         ("nist", source.sha256 if source else None),
     ]
@@ -317,7 +339,7 @@ def _check_guidance(definition: CatalogDefinition, sources: Mapping[str, SourceR
 
 def _check_published_profile(definition: CatalogDefinition) -> None:
     """Check exact identities and assignments after validating graph references."""
-    if definition.registry_id != "qureddy.crypto":
+    if definition.registry_id != REGISTRY_ID:
         return
     identities: list[tuple[object, ...]] = []
     for spec in definition.algorithms:
@@ -326,7 +348,15 @@ def _check_published_profile(definition: CatalogDefinition) -> None:
                 "uncited_identity", spec.id, "published identities require a source reference"
             )
         facts = spec.facts.model_dump(mode="json", exclude_none=True)
-        identities.append((spec.id, spec.name, _aliases(spec), facts))
+        identities.append(
+            (
+                spec.id,
+                spec.name,
+                _aliases(spec),
+                facts,
+                [r.model_dump(mode="json", exclude_unset=True) for r in spec.fact_source_refs],
+            )
+        )
     if _profile_digest(identities) != _IDENTITIES_SHA256:
         raise CatalogCompileError(
             "unreviewed_identities", "algorithms", "identities, aliases or facts changed"
@@ -337,6 +367,7 @@ def _check_published_profile(definition: CatalogDefinition) -> None:
             entry.protocol,
             entry.kind,
             _aliases(entry),
+            [r.model_dump(mode="json", exclude_unset=True) for r in entry.source_refs],
             sorted((part.role, part.algorithm_id) for part in entry.algorithms),
         )
         for entry in definition.protocol_entries
@@ -381,6 +412,7 @@ def compile_catalog(
     )
     return CryptoCatalogSnapshot(
         nist_records=definition.nist_records,
+        publications=definition.nist_publications,
         algorithms_by_id=algorithms,
         algorithm_identifiers=algorithm_identities,
         algorithm_case_policy=algorithm_policies,
@@ -393,7 +425,16 @@ def compile_catalog(
 
 def compile_published(raw: bytes) -> CryptoCatalogSnapshot:
     """Give signed imports and packaged reads one boundary and the same byte receipt."""
-    definition = CatalogDefinition.model_validate_json(raw)
-    if definition.registry_id != "qureddy.crypto":
-        raise ValueError("Expected registry_id qureddy.crypto")
+    definition = CatalogDefinition.model_validate_json(raw, by_alias=True, by_name=False)
+    if definition.registry_id != REGISTRY_ID:
+        raise ValueError(f"Expected registry_id {REGISTRY_ID}")
+    if not definition.nist_publications or any(not s.verified for s in definition.sources):
+        raise ValueError("Published catalogs require verified sources and NIST publications")
+    rows: tuple[AlgorithmSpec | ProtocolEntry, ...] = (
+        *definition.algorithms,
+        *definition.protocol_entries,
+    )
+    for row in rows:
+        if "ratings" in row.model_fields_set or not row.identifiers:
+            raise ValueError(f"Expected unrated, identified registry row {row.id}")
     return compile_catalog(definition, content_sha256=hashlib.sha256(raw).hexdigest())

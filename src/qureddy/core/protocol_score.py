@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Literal
 from pydantic import BaseModel, Field, computed_field
 
 from .ike import (
+    ike_attempt,
     observed_ike,
     recorded_notification,
     weak_ike_transform,
@@ -86,22 +87,6 @@ def _ike_response(row: Evidence) -> str | None:
     return None
 
 
-def _ike_attempt(row: Evidence) -> tuple[object, ...]:
-    """A transform belongs to one reply from the same peer on the same attempt."""
-    return (
-        row.asset_id,
-        row.source,
-        row.protocol,
-        row.protocol_version,
-        row.ike_exchange_mode,
-        row.transport,
-        row.attempt_number,
-        row.probe_identity,
-        row.probe_state,
-        row.return_code,
-    )
-
-
 def _ike_sources(evidence: Sequence[Evidence]) -> dict[str, Evidence]:
     """Retain one citation per rule. A transform alone cannot establish a response."""
     sources: dict[str, Evidence] = {}
@@ -110,14 +95,14 @@ def _ike_sources(evidence: Sequence[Evidence]) -> dict[str, Evidence]:
         if rule := _ike_response(row):
             sources.setdefault(rule, row)
             if rule in {"ike.v2.session", "ike.v2.tool_reported"}:
-                replies.add(_ike_attempt(row))
+                replies.add(ike_attempt(row))
     for row in evidence:
         if row.failure_category or row.observation_type not in (
             ObservationType.OFFERED,
             ObservationType.NEGOTIATED,
         ):
             continue
-        if _ike_attempt(row) in replies and (rule := weak_ike_transform(row)):
+        if ike_attempt(row) in replies and (rule := weak_ike_transform(row)):
             sources.setdefault(rule, row)
     return sources
 

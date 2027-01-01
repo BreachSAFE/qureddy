@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Iterator
 from importlib.resources import files
 from pathlib import Path
@@ -59,7 +60,7 @@ def test_refresh_installs_only_the_signed_compilable_bytes(tmp_path: Path) -> No
     )
     archive = bundle / f"breachsafe-catalog-{commit}.tar.gz"
     archive.write_bytes(b"opaque archive")
-    registry = bundle / "crypto-registry.json"
+    registry = bundle / "breachsafe-crypto-registry.json"
     target = tmp_path / "installed.json"
     raw = files("qureddy.data").joinpath(registry.name).read_bytes() + b"\n"
 
@@ -89,12 +90,12 @@ def test_refresh_installs_only_the_signed_compilable_bytes(tmp_path: Path) -> No
     sign(json.dumps(invalid).encode())
     with pytest.raises(ValueError, match="registry_id"):
         import_catalog(bundle, trusted, commit, target)
-    invalid["registry_id"] = "qureddy.crypto"
-    for field in ("schema_version", "source_refs"):
-        owner = invalid if field == "schema_version" else invalid["protocol_entries"][0]
+    invalid["registry_id"] = "breachsafe.crypto"
+    for field in ("$schema", "schema_version", "source_refs"):
+        owner = invalid["protocol_entries"][0] if field == "source_refs" else invalid
         saved = owner.pop(field)
         sign(json.dumps(invalid).encode())
-        with pytest.raises(ValueError, match=field):
+        with pytest.raises(ValueError, match=re.escape(field)):
             import_catalog(bundle, trusted, commit, target)
         owner[field] = saved
 

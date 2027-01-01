@@ -19,6 +19,10 @@
       "name": "AES-256-GCM",
       "properties": [
         {
+          "name": "breachsafe:nist.guidance",
+          "value": "{\"as_of\":\"2026-12-29\",\"algorithm_id\":\"aes-256-gcm\",\"record_id\":\"gcm\",\"role\":\"algorithm\",\"rules\":[{\"uses\":[\"encrypt\",\"decrypt\"],\"timeline\":[{\"status\":\"acceptable\"}],\"sources\":[{\"source\":\"sp800-131a-r3\",\"locator\":{\"section\":\"3.2\",\"table\":\"Table 3\",\"printed_page\":\"12\"},\"quote\":\"GCM \\u2014 Acceptable\"},{\"source\":\"sp800-131a-r3\",\"locator\":{\"section\":\"3.1\",\"table\":\"Table 2\",\"printed_page\":\"11\"},\"quote\":\"AES-128, AES-192, AES-256 \\u2014 Encryption and decryption \\u2014 Acceptable\"}],\"conditions\":[{\"type\":\"conformance\",\"text\":\"Implementations of AES-GCM shall comply with one of the scenarios in FIPS 140 IG Annex C.H (Key/IV Pair Uniqueness Requirements from SP 800-38D).\",\"source\":\"sp800-131a-r3\",\"locator\":{\"section\":\"3.2\",\"printed_page\":\"13\"}}]}],\"by_use\":{\"decrypt\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"conditions\":[\"AES-GCM is also acceptable for key wrapping and unwrapping (SP 800-38F).\",\"Implementations of AES-GCM shall comply with one of the scenarios in FIPS 140 IG Annex C.H (Key/IV Pair Uniqueness Requirements from SP 800-38D).\"],\"sources\":[\"sp800-131a-r3\"]},\"encrypt\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"conditions\":[\"AES-GCM is also acceptable for key wrapping and unwrapping (SP 800-38F).\",\"Implementations of AES-GCM shall comply with one of the scenarios in FIPS 140 IG Annex C.H (Key/IV Pair Uniqueness Requirements from SP 800-38D).\"],\"sources\":[\"sp800-131a-r3\"]}}}"
+        },
+        {
           "name": "qureddy:observation",
           "value": "negotiated"
         }
@@ -43,7 +47,13 @@
         "oid": "2.16.840.1.101.3.4.4.2"
       },
       "name": "ML-KEM-768",
-      "type": "cryptographic-asset"
+      "type": "cryptographic-asset",
+      "properties": [
+        {
+          "name": "breachsafe:nist.guidance",
+          "value": "{\"as_of\":\"2026-12-29\",\"algorithm_id\":\"ml-kem-768\",\"record_id\":\"ml-kem\",\"role\":\"algorithm\",\"rules\":[{\"uses\":[\"key-establish\"],\"timeline\":[{\"status\":\"acceptable\"}],\"sources\":[{\"source\":\"sp800-131a-r3\",\"locator\":{\"section\":\"9\",\"printed_page\":\"26\"},\"quote\":\"The use of ML-KEM with any of the approved parameter sets specified in FIPS 203 is acceptable for establishing keying material between two parties.\"}]}],\"by_use\":{\"key-establish\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"conditions\":[\"NIST recommends using ML-KEM-768 as the default parameter set, as it provides a large security margin at a reasonable performance cost.\"],\"sources\":[\"sp800-131a-r3\"]}}}"
+        }
+      ]
     },
     {
       "bom-ref": "crypto/key/dkim-4eb44fc5c9cdd43fc5af77eb446009c64c4d77ff0c9521b21e720d0502e1c788",
@@ -74,6 +84,10 @@
       },
       "name": "SHA-384",
       "properties": [
+        {
+          "name": "breachsafe:nist.guidance",
+          "value": "{\"as_of\":\"2026-12-29\",\"algorithm_id\":\"sha-384\",\"record_id\":\"sha-384\",\"role\":\"algorithm\",\"rules\":[{\"uses\":[\"sign\",\"verify\",\"apply\",\"process\"],\"timeline\":[{\"status\":\"acceptable\"}],\"sources\":[{\"source\":\"sp800-131a-r3\",\"locator\":{\"section\":\"12\",\"table\":\"Table 13\",\"printed_page\":\"37\"},\"quote\":\"All other SHA-2 and SHA-3 hash functions \\u2014 All approved uses, subject to the hash and output-length requirements of the applicable standard. \\u2014 Acceptable\"}]}],\"by_use\":{\"apply\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"sources\":[\"sp800-131a-r3\"]},\"process\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"sources\":[\"sp800-131a-r3\"]},\"sign\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"sources\":[\"sp800-131a-r3\"]},\"verify\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"sources\":[\"sp800-131a-r3\"]}}}"
+        },
         {
           "name": "qureddy:observation",
           "value": "negotiated"
@@ -141,40 +155,6 @@
         "oid": "1.3.101.110"
       },
       "name": "X25519",
-      "properties": [
-        {
-          "name": "qureddy:nist.ir8547.family",
-          "value": "ECDH-MQV"
-        },
-        {
-          "name": "qureddy:nist.ir8547.minimum_classical_security",
-          "value": "112"
-        },
-        {
-          "name": "qureddy:nist.ir8547.scope",
-          "value": "NIST standards and guidelines; quantum-vulnerable public-key algorithms"
-        },
-        {
-          "name": "qureddy:nist.ir8547.source",
-          "value": "https://doi.org/10.6028/NIST.IR.8547"
-        },
-        {
-          "name": "qureddy:nist.ir8547.source_locator",
-          "value": "Table 4"
-        },
-        {
-          "name": "qureddy:nist.ir8547.source_release",
-          "value": "NIST IR 8547 Final (2026-10-27)"
-        },
-        {
-          "name": "qureddy:nist.ir8547.source_status",
-          "value": "final"
-        },
-        {
-          "name": "qureddy:nist.ir8547.transition",
-          "value": "deprecated-after-2030;disallowed-after-2035"
-        }
-      ],
       "type": "cryptographic-asset"
     },
     {
@@ -328,38 +308,6 @@
       },
       "name": "rsa-sha256",
       "properties": [
-        {
-          "name": "qureddy:nist.ir8547.family",
-          "value": "RSA"
-        },
-        {
-          "name": "qureddy:nist.ir8547.minimum_classical_security",
-          "value": "112"
-        },
-        {
-          "name": "qureddy:nist.ir8547.scope",
-          "value": "NIST standards and guidelines; quantum-vulnerable public-key algorithms"
-        },
-        {
-          "name": "qureddy:nist.ir8547.source",
-          "value": "https://doi.org/10.6028/NIST.IR.8547"
-        },
-        {
-          "name": "qureddy:nist.ir8547.source_locator",
-          "value": "Table 2"
-        },
-        {
-          "name": "qureddy:nist.ir8547.source_release",
-          "value": "NIST IR 8547 Final (2026-10-27)"
-        },
-        {
-          "name": "qureddy:nist.ir8547.source_status",
-          "value": "final"
-        },
-        {
-          "name": "qureddy:nist.ir8547.transition",
-          "value": "deprecated-after-2030;disallowed-after-2035"
-        },
         {
           "name": "qureddy:signature.authentication",
           "value": "RSA-PKCS1-1.5"
@@ -529,16 +477,16 @@
     },
     "properties": [
       {
-        "name": "qureddy:catalog.id",
-        "value": "qureddy.crypto"
+        "name": "breachsafe:catalog.id",
+        "value": "breachsafe.crypto"
       },
       {
-        "name": "qureddy:catalog.sha256",
-        "value": "4de670fdec8eea584674816327a4148f3de15c075710e0c98490750f3055dd84"
+        "name": "breachsafe:catalog.sha256",
+        "value": "d88224e90d19b63573be86fb0b27b7015b787b50257a25acb812ba579ea58aa0"
       },
       {
-        "name": "qureddy:catalog.version",
-        "value": "2026.12.31.7"
+        "name": "breachsafe:catalog.version",
+        "value": "2026.12.31.9"
       },
       {
         "name": "qureddy:email.evidence/0000.dkim",
@@ -634,7 +582,7 @@
       },
       {
         "name": "qureddy:scan.display.evaluation",
-        "value": "One encrypted SMTP hop used hybrid key exchange. Saved DKIM result (pass). Domain readiness is unknown. DKIM \u00b7 RSA-2048 (rsa-sha256) \u00b7 reported. Future quantum signature forgery risk if used."
+        "value": "One encrypted SMTP hop used hybrid key exchange. Saved DKIM result (pass). Domain readiness is unknown. DKIM · RSA-2048 (rsa-sha256) · reported. Future quantum signature forgery risk if used."
       },
       {
         "name": "qureddy:scan.display.evaluation.hardening",
@@ -646,7 +594,7 @@
       },
       {
         "name": "qureddy:scan.display.evaluation.observed_facts",
-        "value": "Classical DKIM rsa-sha256, d=qureddy.test, s=delivery, RSA-2048. Imported DKIM verifier receipt \u2014 reported success. Method and key policy no_conflict. Full canonicalized body covered (no l= limit). From domain qureddy.test, exact match yes. Signer authorization is unknown. | SMTP negotiated TLSv1.3 with cipher TLS_AES_256_GCM_SHA384. | Negotiated group X25519MLKEM768 (NIST level 3). | Hybrid components X25519 (classical) and ML-KEM-768 (post-quantum). | SMTP peer certificate validation unknown. Session recorded at 2026-12-24 21:53:53.878452+00:00. | Published DMARC p=reject (domain unspecified). | An SPF record was supplied. | Receiver authentication and disposition are unknown. | End-to-end message encryption, downgrade resistance and other routes are unknown."
+        "value": "Classical DKIM rsa-sha256, d=qureddy.test, s=delivery, RSA-2048. Imported DKIM verifier receipt — reported success. Method and key policy no_conflict. Full canonicalized body covered (no l= limit). From domain qureddy.test, exact match yes. Signer authorization is unknown. | SMTP negotiated TLSv1.3 with cipher TLS_AES_256_GCM_SHA384. | Negotiated group X25519MLKEM768 (NIST level 3). | Hybrid components X25519 (classical) and ML-KEM-768 (post-quantum). | SMTP peer certificate validation unknown. Session recorded at 2026-12-24 21:53:53.878452+00:00. | Published DMARC p=reject (domain unspecified). | An SPF record was supplied. | Receiver authentication and disposition are unknown. | End-to-end message encryption, downgrade resistance and other routes are unknown."
       },
       {
         "name": "qureddy:scan.display.evaluation.protection",
@@ -658,11 +606,11 @@
       },
       {
         "name": "qureddy:scan.display.future_quantum_risk",
-        "value": "This exchange reduces future decryption risk on this hop. DKIM \u00b7 RSA-2048 (rsa-sha256) \u00b7 reported. Future quantum signature forgery risk if used."
+        "value": "This exchange reduces future decryption risk on this hop. DKIM · RSA-2048 (rsa-sha256) · reported. Future quantum signature forgery risk if used."
       },
       {
         "name": "qureddy:scan.display.overall_status",
-        "value": "One encrypted SMTP hop used hybrid key exchange. Saved DKIM result (pass). Domain readiness is unknown. DKIM \u00b7 RSA-2048 (rsa-sha256) \u00b7 reported. Future quantum signature forgery risk if used."
+        "value": "One encrypted SMTP hop used hybrid key exchange. Saved DKIM result (pass). Domain readiness is unknown. DKIM · RSA-2048 (rsa-sha256) · reported. Future quantum signature forgery risk if used."
       },
       {
         "name": "qureddy:scan.display.quantum_protection",
@@ -837,7 +785,7 @@
         "value": "email"
       }
     ],
-    "timestamp": "2026-12-31T21:42:37.787991+00:00",
+    "timestamp": "2027-01-01T01:17:32.078231+00:00",
     "tools": {
       "components": [
         {
@@ -849,7 +797,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:7b22659e-0773-4c40-a353-102255e24af0",
+  "serialNumber": "urn:uuid:8cb8adde-af6f-45d5-8254-e7d2e3178953",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
@@ -867,7 +815,7 @@
         }
       },
       "timestamp": "2026-12-29T22:23:44.312827+00:00",
-      "text": "DKIM (saved pass) \u00b7 qureddy.test \u00b7 delivery \u00b7 RSA-2048\nSaved result for one rsa-sha256 signature. reported success. DKIM policy no_conflict. The RSA key meets the RFC 8301 \u00a73.2 recommendation of at least 2048 bits. Key owner delivery._domainkey.qureddy.test. SPKI SHA-256 4eb44fc5c9cdd43fc5af77eb446009c64c4d77ff0c9521b21e720d0502e1c788. DKIM \u00b7 RSA-2048 (rsa-sha256) \u00b7 reported. Future quantum signature forgery risk if used.\nFinding reference: 544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c\nFinding hash: 544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c\nRule ID: email.dkim.signature\nFinding type: email.dkim.signature\nReadiness: unknown\nSeverity: info\nRuntime: unknown\nEvidence IDs: evidence/0000\nConfidence: medium"
+      "text": "DKIM (saved pass) · qureddy.test · delivery · RSA-2048\nSaved result for one rsa-sha256 signature. reported success. DKIM policy no_conflict. The RSA key meets the RFC 8301 §3.2 recommendation of at least 2048 bits. Key owner delivery._domainkey.qureddy.test. SPKI SHA-256 4eb44fc5c9cdd43fc5af77eb446009c64c4d77ff0c9521b21e720d0502e1c788. DKIM · RSA-2048 (rsa-sha256) · reported. Future quantum signature forgery risk if used.\nFinding reference: 544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c\nFinding hash: 544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c\nRule ID: email.dkim.signature\nFinding type: email.dkim.signature\nReadiness: unknown\nSeverity: info\nRuntime: unknown\nEvidence IDs: evidence/0000\nConfidence: medium"
     },
     {
       "bom-ref": "annotation/finding/8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce",
@@ -881,7 +829,7 @@
         }
       },
       "timestamp": "2026-12-29T22:23:44.312827+00:00",
-      "text": "SMTP session \u00b7 qureddy.test \u00b7 TLSv1.3 \u00b7 TLS_AES_256_GCM_SHA384\nOne saved SMTP session. TLSv1.3 \u00b7 TLS_AES_256_GCM_SHA384. Key exchange group X25519MLKEM768.\nFinding reference: 8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce\nFinding hash: 8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce\nRule ID: email.smtp.session\nFinding type: email.smtp.session.encrypted\nReadiness: unknown\nSeverity: info\nRuntime: unknown\nEvidence IDs: evidence/0001\nConfidence: medium"
+      "text": "SMTP session · qureddy.test · TLSv1.3 · TLS_AES_256_GCM_SHA384\nOne saved SMTP session. TLSv1.3 · TLS_AES_256_GCM_SHA384. Key exchange group X25519MLKEM768.\nFinding reference: 8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce\nFinding hash: 8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce\nRule ID: email.smtp.session\nFinding type: email.smtp.session.encrypted\nReadiness: unknown\nSeverity: info\nRuntime: unknown\nEvidence IDs: evidence/0001\nConfidence: medium"
     }
   ]
 }

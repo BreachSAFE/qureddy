@@ -122,16 +122,17 @@ class IKEScanner:
         if installed:
             evidence.extend(installed)
             dependencies += (ExternalToolDependency(name="swanctl"),)
-        findings = classify_ike(asset, evidence)
+        scan = build_scan_metadata(
+            scan_id=scan_id(subject, scanner_name=self.scanner_name),
+            started_at=started,
+            scanner_name=self.scanner_name,
+            status=status,
+            total_attempts=attempts,
+        )
+        findings = classify_ike(asset, evidence, as_of=scan.completed_at.date())
         return canonicalize_scan_result(
             ScanResult(
-                scan=build_scan_metadata(
-                    scan_id=scan_id(subject, scanner_name=self.scanner_name),
-                    started_at=started,
-                    scanner_name=self.scanner_name,
-                    status=status,
-                    total_attempts=attempts,
-                ),
+                scan=scan,
                 target=subject,
                 dependencies=dependencies,
                 assets=(asset,),

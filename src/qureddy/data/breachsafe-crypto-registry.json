@@ -1,7 +1,8 @@
 {
-  "schema_version": "2",
-  "registry_id": "qureddy.crypto",
-  "registry_version": "2026.12.31.8",
+  "$schema": "https://breachsafe.io/schemas/breachsafe-crypto-registry.v1.schema.json",
+  "schema_version": "1",
+  "registry_id": "breachsafe.crypto",
+  "registry_version": "2026.12.31.10",
   "sources": [
     {
       "id": "nist",
@@ -12,6 +13,8 @@
       "retrieved": "2026-12-31",
       "sha256": "fbe5b0f99e0afc65e5965b9a430cb20ff9899881eabc8b1f479bfec95f0b23a5",
       "license": "NIST-PD",
+      "last_modified": "2026-12-29T20:00:19Z",
+      "page_updated": "2026-12-30",
       "verified": true
     },
     {
@@ -191,6 +194,72 @@
       "verified": true
     },
     {
+      "id": "ir8547",
+      "kind": "publication",
+      "title": "NIST IR 8547",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf",
+      "release": "2026-10-27",
+      "retrieved": "2026-12-31",
+      "sha256": "3049cdfdd7c20417cf588a3d55ace6e8813982d1499502b7ef69e9593b2dc280",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "fips197",
+      "kind": "publication",
+      "title": "FIPS 197",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf",
+      "release": "2023-05-09",
+      "retrieved": "2026-12-31",
+      "sha256": "62c86eb567f13edb8f71826e985da870b04ef6381634f303cdb16e84d47becd1",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "sp800-38a",
+      "kind": "publication",
+      "title": "NIST SP 800-38A",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38a.pdf",
+      "release": "2001-12-01",
+      "retrieved": "2026-12-31",
+      "sha256": "66821162de1e7130c5fb5eedb22140d8d6d013ec51af4550bb095c2a9481a00e",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "sp800-38b",
+      "kind": "publication",
+      "title": "NIST SP 800-38B",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-38B.pdf",
+      "release": "2016-10-06",
+      "retrieved": "2026-12-31",
+      "sha256": "da9dc0f1e1f08af917caf4a831a7497cf18997b8046353af89570a812f1ec5a2",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "sp800-38d",
+      "kind": "publication",
+      "title": "NIST SP 800-38D",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf",
+      "release": "2007-11-28",
+      "retrieved": "2026-12-31",
+      "sha256": "d99f3921ccebca049e7522426553aba071dae14ec3d5b6041e8c111a6cb57bba",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "fips186-5",
+      "kind": "publication",
+      "title": "FIPS 186-5",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-5.pdf",
+      "release": "2023-02-03",
+      "retrieved": "2026-12-31",
+      "sha256": "fbb9c7c2ba442f03c57b63b43c888311903c9d0f29f89b06efdebd9b619140c5",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
       "id": "sp800-186",
       "kind": "publication",
       "title": "NIST SP 800-186",
@@ -200,9 +269,135 @@
       "sha256": "53c7cf3340528aaa0a7bbeaef947f2099568192367d4341a7d4abceb55f78432",
       "license": "NIST-PD",
       "verified": true
+    },
+    {
+      "id": "fips180-4",
+      "kind": "publication",
+      "title": "FIPS 180-4",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf",
+      "release": "2015-08-04",
+      "retrieved": "2026-12-31",
+      "sha256": "0455b406d89648d20cbde375561e19c245b9815e894164c2670772e3d54deb82",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "fips202",
+      "kind": "publication",
+      "title": "FIPS 202",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf",
+      "release": "2015-08-04",
+      "retrieved": "2026-12-31",
+      "sha256": "1592607831ff0908cc590632ce371c6c95e94025bb1a0c8ae90a4d0ec1ed025e",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "fips198-1",
+      "kind": "publication",
+      "title": "FIPS 198-1",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.198-1.pdf",
+      "release": "2008-07-16",
+      "retrieved": "2026-12-31",
+      "sha256": "67661ba1407b391c799ff407471de18f36697af51d78a777e817c067ac30da23",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "sp800-56a-r3",
+      "kind": "publication",
+      "title": "NIST SP 800-56A Rev. 3",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-56Ar3.pdf",
+      "release": "2018-04-16",
+      "retrieved": "2026-12-31",
+      "sha256": "6b315e3a91012981f9a88ad62c97ea7d4b170a7746e713f34dd29538ee46f403",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "sp800-38c",
+      "kind": "publication",
+      "title": "NIST SP 800-38C",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38c.pdf",
+      "release": "2007-07-20",
+      "retrieved": "2026-12-31",
+      "sha256": "16ec6f99424192757b5b9928a7dcf41817be3aaf85d48366740dfdf7c16db250",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "sp800-38f",
+      "kind": "publication",
+      "title": "NIST SP 800-38F",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-38F.pdf",
+      "release": "2012-12-13",
+      "retrieved": "2026-12-31",
+      "sha256": "b8b1052755448e5ff3913ea09dc9b5ae47a97886752525a0cccfa024fb072fa8",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "sp800-56b-r2",
+      "kind": "publication",
+      "title": "NIST SP 800-56B Rev. 2",
+      "uri": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-56Br2.pdf",
+      "release": "2019-03-21",
+      "retrieved": "2026-12-31",
+      "sha256": "6e70009a97f5b120487b8182a92f215acaad14585d8635ebb5ec57504d05b8f7",
+      "license": "NIST-PD",
+      "verified": true
+    },
+    {
+      "id": "fips140-ig",
+      "kind": "publication",
+      "title": "Implementation Guidance for FIPS 140-3 and the Cryptographic Module Validation Program",
+      "uri": "https://csrc.nist.gov/csrc/media/Projects/cryptographic-module-validation-program/documents/fips%20140-3/FIPS%20140-3%20IG.pdf",
+      "release": "2026-12-03",
+      "retrieved": "2026-12-31",
+      "sha256": "9b51f2ed300e39d425813f0cfd5fa65862f93d5b0dd2a32704e8757d807a95d4",
+      "license": "LicenseRef-CMVP",
+      "verified": true
     }
   ],
   "nist_records": {
+    "aes-kw": {
+      "name": "AES-KW",
+      "family": "key-wrap",
+      "function": "key-wrap",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "sp800-38f",
+        "fips197"
+      ],
+      "status": [
+        {
+          "uses": [
+            "wrap",
+            "unwrap"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "11",
+                "table": "Table 12",
+                "printed_page": "34"
+              },
+              "quote": "AES (authenticated) — Key wrapping and unwrapping — Acceptable"
+            }
+          ]
+        }
+      ],
+      "security_strength": {
+        "min": 128,
+        "max": 256
+      }
+    },
     "cbc": {
       "name": "CBC",
       "family": "block-cipher-mode",
@@ -391,6 +586,218 @@
         "min": 128,
         "max": 256
       }
+    },
+    "cmac": {
+      "name": "CMAC",
+      "family": "cmac",
+      "function": "mac",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "sp800-38b"
+      ],
+      "status": [
+        {
+          "uses": [
+            "mac-generate"
+          ],
+          "parameters": {
+            "block_cipher": [
+              "TDEA"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "disallowed"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "14",
+                "table": "Table 15",
+                "printed_page": "40"
+              },
+              "quote": "CMAC Generation — Two-key / Three-key TDEA — Disallowed"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "mac-verify"
+          ],
+          "parameters": {
+            "block_cipher": [
+              "TDEA"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "legacy-use"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "14",
+                "table": "Table 15",
+                "printed_page": "40"
+              },
+              "quote": "CMAC Verification — TDEA — Legacy use"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "mac-generate",
+            "mac-verify"
+          ],
+          "parameters": {
+            "block_cipher": [
+              "AES"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "14",
+                "table": "Table 15",
+                "printed_page": "40"
+              },
+              "quote": "CMAC Generation / Verification — AES — 128, 192, 256 — Acceptable"
+            }
+          ]
+        }
+      ]
+    },
+    "ctr": {
+      "name": "CTR",
+      "family": "block-cipher-mode",
+      "function": "block-cipher-mode",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "sp800-38a",
+        "fips197",
+        "sp800-67-r2"
+      ],
+      "status": [
+        {
+          "uses": [
+            "encrypt",
+            "decrypt"
+          ],
+          "parameters": {
+            "block_cipher": [
+              "AES"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.2",
+                "table": "Table 3",
+                "printed_page": "12"
+              },
+              "quote": "CBC, CFB, CTR, OFB — Acceptable for AES encryption and decryption"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.1",
+                "table": "Table 2",
+                "printed_page": "11"
+              },
+              "quote": "AES-128, AES-192, AES-256 — Encryption and decryption — Acceptable"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "encrypt"
+          ],
+          "parameters": {
+            "block_cipher": [
+              "TDEA"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "disallowed"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.1",
+                "table": "Table 2",
+                "printed_page": "11"
+              },
+              "quote": "TDEA — Encryption — Disallowed"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "decrypt"
+          ],
+          "parameters": {
+            "block_cipher": [
+              "TDEA"
+            ]
+          },
+          "timeline": [
+            {
+              "status": "legacy-use"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.2",
+                "table": "Table 3",
+                "printed_page": "12"
+              },
+              "quote": "CBC, CFB, CTR, OFB — Legacy use for TDEA decryption"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.1",
+                "table": "Table 2",
+                "printed_page": "11"
+              },
+              "quote": "TDEA — Decryption — Legacy use (a)"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "recommendation",
+              "text": "Data that was previously protected using TDEA should be re-protected using approved algorithms (e.g., AES or Ascon-AEAD128), as appropriate.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "3.1",
+                "table": "Table 2",
+                "printed_page": "11"
+              }
+            }
+          ]
+        }
+      ]
     },
     "ecb": {
       "name": "ECB",
@@ -2194,6 +2601,46 @@
         "max": 256
       }
     },
+    "gmac": {
+      "name": "GMAC",
+      "family": "gmac",
+      "function": "mac",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "sp800-38d"
+      ],
+      "status": [
+        {
+          "uses": [
+            "mac-generate",
+            "mac-verify"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "14",
+                "table": "Table 15",
+                "printed_page": "40"
+              },
+              "quote": "GMAC Generation and Verification — AES — 128, 192, 256 — Acceptable"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "AES-GMAC"
+      ],
+      "security_strength": {
+        "min": 128,
+        "max": 256
+      }
+    },
     "hmac": {
       "name": "HMAC",
       "family": "hmac",
@@ -2663,6 +3110,265 @@
             "printed_page": "17"
           },
           "note": "Post-quantum key establishment; 256-bit classical strength; security category 5"
+        }
+      ]
+    },
+    "rsa-ke-nonconforming": {
+      "name": "RSA key establishment not conforming to SP 800-56B",
+      "family": "rsa",
+      "function": "key-transport",
+      "quantum_vulnerable": true,
+      "status": [
+        {
+          "uses": [
+            "ke-initiate"
+          ],
+          "timeline": [
+            {
+              "status": "disallowed"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "8",
+                "table": "Table 7",
+                "printed_page": "25"
+              },
+              "quote": "Non-conformance to SP 800-56B — Any — Disallowed"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-recompute"
+          ],
+          "timeline": [
+            {
+              "status": "legacy-use"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "8",
+                "table": "Table 7",
+                "printed_page": "25"
+              },
+              "quote": "Non-conformance to SP 800-56B — Any — Legacy use for recomputation"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "legacy-provenance",
+              "text": "Only if the scheme was allowed by the FIPS 140 Implementation Guidance at the time of the original transaction.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "8"
+              }
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "type": "note",
+          "text": "SP 800-131A's non-conformance row names no scheme. RSAES-PKCS1-v1_5 key transport (PKCS #1 v1.5 encryption) is the common case: SP 800-56B does not specify it, so its identifiers are listed here."
+        }
+      ],
+      "related": [
+        {
+          "source": "fips140-ig"
+        }
+      ],
+      "specified_in": []
+    },
+    "rsa-oaep": {
+      "name": "KTS-OAEP",
+      "family": "rsa",
+      "function": "key-transport",
+      "quantum_vulnerable": true,
+      "specified_in": [
+        "sp800-56b-r2"
+      ],
+      "status": [
+        {
+          "uses": [
+            "ke-initiate"
+          ],
+          "parameters": {
+            "modulus_bits": {
+              "gte": 2048
+            }
+          },
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2028-12-31"
+            },
+            {
+              "status": "deprecated",
+              "from": "2029-01-01",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "disallowed",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "8",
+                "table": "Table 7",
+                "printed_page": "25"
+              },
+              "quote": "Key-agreement and key-transport schemes specified in SP 800-56B — security strength ≥ 112 — Acceptable through Dec. 31, 2028; Deprecated after Dec. 31, 2028; Disallowed after Dec. 31, 2032"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "2.2",
+                "table": "Table 1",
+                "printed_page": "9"
+              },
+              "quote": "Key agreement and key transport (Sec. 8): RSA using 112 bits of security or more — Acceptable through Dec. 31, 2028. Deprecated after Dec. 31, 2028. Disallowed after Dec. 31, 2032."
+            }
+          ],
+          "conditions": [
+            {
+              "type": "note",
+              "text": "After initiation is disallowed, the scheme can still be one input to an approved composite (hybrid) key-establishment technique, such as one that combines it with ML-KEM, as long as another input comes from an approved key-establishment scheme.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "9",
+                "printed_page": "26–27"
+              }
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-recompute"
+          ],
+          "parameters": {
+            "modulus_bits": {
+              "gte": 2048
+            }
+          },
+          "timeline": [
+            {
+              "status": "acceptable",
+              "until": "2028-12-31"
+            },
+            {
+              "status": "deprecated",
+              "from": "2029-01-01",
+              "until": "2032-12-31"
+            },
+            {
+              "status": "legacy-use",
+              "from": "2033-01-01"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "8",
+                "table": "Table 7",
+                "printed_page": "25"
+              },
+              "quote": "Key-agreement and key-transport schemes specified in SP 800-56B — security strength ≥ 112 — Acceptable through Dec. 31, 2028; Deprecated after Dec. 31, 2028; Disallowed after Dec. 31, 2032"
+            },
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "8",
+                "printed_page": "25"
+              },
+              "quote": "After December 31, 2032, the initiation of an RSA key-establishment transaction using these values of len(n) is disallowed; recomputation of previously established keying material remains permitted for legacy use."
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-initiate"
+          ],
+          "parameters": {
+            "modulus_bits": {
+              "lt": 2048
+            }
+          },
+          "timeline": [
+            {
+              "status": "disallowed"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "8",
+                "table": "Table 7",
+                "printed_page": "25"
+              },
+              "quote": "Key-agreement and key-transport schemes specified in SP 800-56B — security strength < 112 — Disallowed"
+            }
+          ]
+        },
+        {
+          "uses": [
+            "ke-recompute"
+          ],
+          "parameters": {
+            "modulus_bits": {
+              "lt": 2048
+            }
+          },
+          "timeline": [
+            {
+              "status": "legacy-use"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "8",
+                "table": "Table 7",
+                "printed_page": "25"
+              },
+              "quote": "Key-agreement and key-transport schemes specified in SP 800-56B — security strength < 112 — Legacy use for recomputation"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "legacy-provenance",
+              "text": "Only to recompute keying material produced during a previous RSA key-establishment transaction when len(n) = 1024 was acceptable or deprecated. Use of that keying material is considered risky.",
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "8",
+                "printed_page": "25"
+              }
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "RSAES-OAEP"
+      ],
+      "related": [
+        {
+          "source": "ir8547-r1",
+          "locator": {
+            "section": "4.1.2",
+            "table": "Table 4",
+            "printed_page": "18"
+          }
         }
       ]
     },
@@ -3751,6 +4457,96 @@
         }
       ]
     },
+    "shake128": {
+      "name": "SHAKE128",
+      "family": "sha-3",
+      "function": "xof",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "fips202"
+      ],
+      "status": [
+        {
+          "uses": [
+            "use"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "13",
+                "table": "Table 14",
+                "printed_page": "39"
+              },
+              "quote": "SHAKE128 — Acceptable"
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "type": "usage-limit",
+          "text": "When used as specified in approved cryptographic applications.",
+          "source": "sp800-131a-r3",
+          "locator": {
+            "section": "13"
+          }
+        }
+      ],
+      "security_strength": {
+        "max": 128
+      }
+    },
+    "shake256": {
+      "name": "SHAKE256",
+      "family": "sha-3",
+      "function": "xof",
+      "quantum_vulnerable": false,
+      "specified_in": [
+        "fips202"
+      ],
+      "status": [
+        {
+          "uses": [
+            "use"
+          ],
+          "timeline": [
+            {
+              "status": "acceptable"
+            }
+          ],
+          "sources": [
+            {
+              "source": "sp800-131a-r3",
+              "locator": {
+                "section": "13",
+                "table": "Table 14",
+                "printed_page": "39"
+              },
+              "quote": "SHAKE256 — Acceptable"
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "type": "usage-limit",
+          "text": "When used as specified in approved cryptographic applications.",
+          "source": "sp800-131a-r3",
+          "locator": {
+            "section": "13"
+          }
+        }
+      ],
+      "security_strength": {
+        "max": 256
+      }
+    },
     "slh-dsa": {
       "name": "SLH-DSA",
       "family": "slh-dsa",
@@ -4245,7 +5041,12 @@
       "facts": {
         "primitive": "signature",
         "nist_quantum_security_level": 2,
-        "parameter_set_identifier": "ML-DSA-44"
+        "parameter_set_identifier": "ML-DSA-44",
+        "rbg_condition": {
+          "minimum_bits": 128,
+          "full_category_bits": 192,
+          "reduced_category": 1
+        }
       },
       "fact_source_refs": [
         {
@@ -6732,6 +7533,898 @@
       ]
     },
     {
+      "id": "aes-cbc",
+      "name": "AES-CBC",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-CBC",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "block-cipher"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=cbc], block_cipher=AES"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "cbc",
+        "parameters": {
+          "block_cipher": "AES"
+        },
+        "status_indices": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "aes-ctr",
+      "name": "AES-CTR",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-CTR",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "stream-cipher"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ctr], block_cipher=AES"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "ctr",
+        "parameters": {
+          "block_cipher": "AES"
+        },
+        "status_indices": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "aes-ccm",
+      "name": "AES-CCM",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-CCM",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "ae"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ccm], block_cipher=AES"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "ccm",
+        "parameters": {
+          "block_cipher": "AES"
+        },
+        "status_indices": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "aes-gcm",
+      "name": "AES-GCM",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-GCM",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "ae"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=gcm], block_cipher=AES"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "gcm",
+        "parameters": {
+          "block_cipher": "AES"
+        },
+        "status_indices": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "aes-cmac",
+      "name": "AES-CMAC",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-CMAC",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "mac"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=cmac], block_cipher=AES"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "cmac",
+        "parameters": {
+          "block_cipher": "AES"
+        },
+        "status_indices": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "aes-gmac",
+      "name": "AES-GMAC",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-GMAC",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "mac"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=gmac], block_cipher=AES"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "gmac",
+        "parameters": {
+          "block_cipher": "AES"
+        },
+        "status_indices": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "aes-128-gmac",
+      "name": "AES-128-GMAC",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-128-GMAC",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.9"
+        }
+      ],
+      "facts": {
+        "primitive": "mac"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=gmac], key_bits=128"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "gmac",
+        "parameters": {
+          "key_bits": 128
+        },
+        "status_indices": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "aes-128-kw",
+      "name": "AES-128-KW",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-128-KW",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.5"
+        }
+      ],
+      "facts": {
+        "primitive": "key-wrap"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=aes-kw], key_bits=128"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "aes-kw",
+        "parameters": {
+          "key_bits": 128
+        },
+        "status_indices": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "aes-192-gmac",
+      "name": "AES-192-GMAC",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-192-GMAC",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.29"
+        }
+      ],
+      "facts": {
+        "primitive": "mac"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=gmac], key_bits=192"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "gmac",
+        "parameters": {
+          "key_bits": 192
+        },
+        "status_indices": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "aes-192-kw",
+      "name": "AES-192-KW",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-192-KW",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.25"
+        }
+      ],
+      "facts": {
+        "primitive": "key-wrap"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=aes-kw], key_bits=192"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "aes-kw",
+        "parameters": {
+          "key_bits": 192
+        },
+        "status_indices": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "aes-256-gmac",
+      "name": "AES-256-GMAC",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-256-GMAC",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.49"
+        }
+      ],
+      "facts": {
+        "primitive": "mac"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=gmac], key_bits=256"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "gmac",
+        "parameters": {
+          "key_bits": 256
+        },
+        "status_indices": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "aes-256-kw",
+      "name": "AES-256-KW",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "AES-256-KW",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.1.45"
+        }
+      ],
+      "facts": {
+        "primitive": "key-wrap"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=aes-kw], key_bits=256"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "aes-kw",
+        "parameters": {
+          "key_bits": 256
+        },
+        "status_indices": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "ecdsa",
+      "name": "ECDSA",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDSA",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "signature"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa]"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "ecdsa",
+        "parameters": {},
+        "status_indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      }
+    },
+    {
+      "id": "rsa-oaep",
+      "name": "RSA-OAEP",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "RSA-OAEP",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "1.2.840.113549.1.1.7"
+        }
+      ],
+      "facts": {
+        "primitive": "pke"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsa-oaep]"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "rsa-oaep",
+        "parameters": {},
+        "status_indices": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "rsaes-pkcs1-v1_5",
+      "name": "RSAES-PKCS1-v1_5",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "RSAES-PKCS1-v1_5",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "pke"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsa-ke-nonconforming]"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "rsa-ke-nonconforming",
+        "parameters": {},
+        "status_indices": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "shake128",
+      "name": "SHAKE128",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SHAKE128",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.11"
+        }
+      ],
+      "facts": {
+        "primitive": "xof"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=shake128]"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "shake128",
+        "parameters": {},
+        "status_indices": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "shake256",
+      "name": "SHAKE256",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "SHAKE256",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "oid",
+          "value": "2.16.840.1.101.3.4.2.12"
+        }
+      ],
+      "facts": {
+        "primitive": "xof"
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=shake256]"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "shake256",
+        "parameters": {},
+        "status_indices": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "ecdh-k-163",
+      "name": "ECDH-K-163",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-K-163",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "K-163",
+        "classical_security_level": 80
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh], curve=K-163"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=K-163]"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "ecdh",
+        "parameters": {
+          "curve": "K-163"
+        },
+        "status_indices": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "ecdh-b-163",
+      "name": "ECDH-B-163",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-B-163",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "B-163",
+        "classical_security_level": 80
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh], curve=B-163"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=B-163]"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "ecdh",
+        "parameters": {
+          "curve": "B-163"
+        },
+        "status_indices": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "ecdh-k-233",
+      "name": "ECDH-K-233",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-K-233",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "K-233",
+        "classical_security_level": 112
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh], curve=K-233"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=K-233]"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "ecdh",
+        "parameters": {
+          "curve": "K-233"
+        },
+        "status_indices": [
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "ecdh-b-233",
+      "name": "ECDH-B-233",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-B-233",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "B-233",
+        "classical_security_level": 112
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh], curve=B-233"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=B-233]"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "ecdh",
+        "parameters": {
+          "curve": "B-233"
+        },
+        "status_indices": [
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "ecdh-k-283",
+      "name": "ECDH-K-283",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-K-283",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "K-283",
+        "classical_security_level": 128
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh], curve=K-283"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=K-283]"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "ecdh",
+        "parameters": {
+          "curve": "K-283"
+        },
+        "status_indices": [
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "ecdh-b-283",
+      "name": "ECDH-B-283",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-B-283",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "B-283",
+        "classical_security_level": 128
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh], curve=B-283"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=B-283]"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "ecdh",
+        "parameters": {
+          "curve": "B-283"
+        },
+        "status_indices": [
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "ecdh-k-409",
+      "name": "ECDH-K-409",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-K-409",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "K-409",
+        "classical_security_level": 192
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh], curve=K-409"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=K-409]"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "ecdh",
+        "parameters": {
+          "curve": "K-409"
+        },
+        "status_indices": [
+          8,
+          9
+        ]
+      }
+    },
+    {
+      "id": "ecdh-b-409",
+      "name": "ECDH-B-409",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-B-409",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "B-409",
+        "classical_security_level": 192
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh], curve=B-409"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=B-409]"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "ecdh",
+        "parameters": {
+          "curve": "B-409"
+        },
+        "status_indices": [
+          8,
+          9
+        ]
+      }
+    },
+    {
+      "id": "ecdh-k-571",
+      "name": "ECDH-K-571",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-K-571",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "K-571",
+        "classical_security_level": 256
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh], curve=K-571"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=K-571]"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "ecdh",
+        "parameters": {
+          "curve": "K-571"
+        },
+        "status_indices": [
+          8,
+          9
+        ]
+      }
+    },
+    {
+      "id": "ecdh-b-571",
+      "name": "ECDH-B-571",
+      "identifiers": [
+        {
+          "namespace": "standard-name",
+          "value": "ECDH-B-571",
+          "case_sensitive": false
+        }
+      ],
+      "facts": {
+        "primitive": "key-agree",
+        "curve": "B-571",
+        "classical_security_level": 256
+      },
+      "fact_source_refs": [
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdh], curve=B-571"
+        },
+        {
+          "source_id": "nist",
+          "locator": "parameters[id=curve].values[value=B-571]"
+        }
+      ],
+      "nist_ref": {
+        "record_id": "ecdh",
+        "parameters": {
+          "curve": "B-571"
+        },
+        "status_indices": [
+          8,
+          9
+        ]
+      }
+    },
+    {
       "id": "p-192",
       "name": "P-192",
       "identifiers": [
@@ -8693,6 +10386,10 @@
         {
           "role": "authentication",
           "algorithm_id": "slh-dsa-sha2-256s"
+        },
+        {
+          "role": "internal_hash",
+          "algorithm_id": "sha-256"
         }
       ],
       "source_refs": [
@@ -8721,6 +10418,10 @@
         {
           "role": "authentication",
           "algorithm_id": "slh-dsa-sha2-256f"
+        },
+        {
+          "role": "internal_hash",
+          "algorithm_id": "sha-256"
         }
       ],
       "source_refs": [
@@ -9684,6 +11385,2261 @@
       ]
     },
     {
+      "id": "tls-supported-group.1",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "1"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "sect163k1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-k-163"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 1"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.3",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "3"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "sect163r2",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-b-163"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 3"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.6",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "6"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "sect233k1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-k-233"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 6"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.7",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "7"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "sect233r1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-b-233"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 7"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.9",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "9"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "sect283k1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-k-283"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 9"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.10",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "10"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "sect283r1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-b-283"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 10"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.11",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "11"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "sect409k1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-k-409"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 11"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.12",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "12"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "sect409r1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-b-409"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 12"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.13",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "13"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "sect571k1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-k-571"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 13"
+        }
+      ]
+    },
+    {
+      "id": "tls-supported-group.14",
+      "protocol": "tls",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.supported-group",
+          "value": "14"
+        },
+        {
+          "namespace": "iana-tls.group-name",
+          "value": "sect571r1",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "ecdh-b-571"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-parameters-8, 14"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-14",
+      "protocol": "cose",
+      "kind": "digest",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-14"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "digest",
+          "algorithm_id": "sha-1"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -14 SHA-1"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha-1], cose-alg -14"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-16",
+      "protocol": "cose",
+      "kind": "digest",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-16"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -16 SHA-256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha-256], cose-alg -16"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-43",
+      "protocol": "cose",
+      "kind": "digest",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-43"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -43 SHA-384"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha-384], cose-alg -43"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-44",
+      "protocol": "cose",
+      "kind": "digest",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-44"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -44 SHA-512"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha-512], cose-alg -44"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-17",
+      "protocol": "cose",
+      "kind": "digest",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-17"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -17 SHA-512/256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=sha-512-256], cose-alg -17"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-18",
+      "protocol": "cose",
+      "kind": "digest",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-18"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "digest",
+          "algorithm_id": "shake128"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -18 SHAKE128"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=shake128], cose-alg -18"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-45",
+      "protocol": "cose",
+      "kind": "digest",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-45"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "digest",
+          "algorithm_id": "shake256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -45 SHAKE256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=shake256], cose-alg -45"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.hs256",
+      "protocol": "jose",
+      "kind": "mac",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "HS256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "hmac-sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, HS256 HS256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac], jose-alg HS256"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.hs384",
+      "protocol": "jose",
+      "kind": "mac",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "HS384"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "hmac-sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, HS384 HS384"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac], jose-alg HS384"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.hs512",
+      "protocol": "jose",
+      "kind": "mac",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "HS512"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "hmac-sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, HS512 HS512"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac], jose-alg HS512"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.5",
+      "protocol": "cose",
+      "kind": "mac",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "5"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "hmac-sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, 5 HMAC 256/256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac], cose-alg 5"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.6",
+      "protocol": "cose",
+      "kind": "mac",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "6"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "hmac-sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, 6 HMAC 384/384"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac], cose-alg 6"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.7",
+      "protocol": "cose",
+      "kind": "mac",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "7"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "hmac-sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, 7 HMAC 512/512"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=hmac], cose-alg 7"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.rsa-oaep",
+      "protocol": "jose",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "RSA-OAEP"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "rsa-oaep"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-1"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, RSA-OAEP RSA-OAEP"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsa-oaep], jose-alg RSA-OAEP"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.rsa-oaep-256",
+      "protocol": "jose",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "RSA-OAEP-256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "rsa-oaep"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, RSA-OAEP-256 RSA-OAEP-256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsa-oaep], jose-alg RSA-OAEP-256"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.rsa-oaep-384",
+      "protocol": "jose",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "RSA-OAEP-384"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "rsa-oaep"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, RSA-OAEP-384 RSA-OAEP-384"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsa-oaep], jose-alg RSA-OAEP-384"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.rsa-oaep-512",
+      "protocol": "jose",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "RSA-OAEP-512"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "rsa-oaep"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, RSA-OAEP-512 RSA-OAEP-512"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsa-oaep], jose-alg RSA-OAEP-512"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-40",
+      "protocol": "cose",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-40"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "rsa-oaep"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-1"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -40 RSAES-OAEP w/ RFC 8017 default parameters"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsa-oaep], cose-alg -40"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-41",
+      "protocol": "cose",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-41"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "rsa-oaep"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -41 RSAES-OAEP w/ SHA-256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsa-oaep], cose-alg -41"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-42",
+      "protocol": "cose",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-42"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "rsa-oaep"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -42 RSAES-OAEP w/ SHA-512"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsa-oaep], cose-alg -42"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.rsa1_5",
+      "protocol": "jose",
+      "kind": "key_exchange",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "RSA1_5"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "key_establishment",
+          "algorithm_id": "rsaes-pkcs1-v1_5"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, RSA1_5 RSA1_5"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsa-ke-nonconforming], jose-alg RSA1_5"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.a128kw",
+      "protocol": "jose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "A128KW"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-128-kw"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, A128KW A128KW"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=aes-kw], jose-alg A128KW"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.a192kw",
+      "protocol": "jose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "A192KW"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-192-kw"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, A192KW A192KW"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=aes-kw], jose-alg A192KW"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.a256kw",
+      "protocol": "jose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "A256KW"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-256-kw"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, A256KW A256KW"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=aes-kw], jose-alg A256KW"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-3",
+      "protocol": "cose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-3"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-128-kw"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -3 A128KW"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=aes-kw], cose-alg -3"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-4",
+      "protocol": "cose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-4"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-192-kw"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -4 A192KW"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=aes-kw], cose-alg -4"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-5",
+      "protocol": "cose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-5"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-256-kw"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -5 A256KW"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=aes-kw], cose-alg -5"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.es256",
+      "protocol": "jose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "ES256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa-p-256"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, ES256 ES256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa], jose-alg ES256"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-7",
+      "protocol": "cose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-7"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -7 ES256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa], cose-alg -7"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-9",
+      "protocol": "cose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-9"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa-p-256"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -9 ESP256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa], cose-alg -9"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.es384",
+      "protocol": "jose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "ES384"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa-p-384"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, ES384 ES384"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa], jose-alg ES384"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-35",
+      "protocol": "cose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-35"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -35 ES384"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa], cose-alg -35"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-51",
+      "protocol": "cose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-51"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa-p-384"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -51 ESP384"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa], cose-alg -51"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.es512",
+      "protocol": "jose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "ES512"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa-p-521"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, ES512 ES512"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa], jose-alg ES512"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-36",
+      "protocol": "cose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-36"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -36 ES512"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa], cose-alg -36"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-52",
+      "protocol": "cose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-52"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ecdsa-p-521"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -52 ESP512"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ecdsa], cose-alg -52"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.ed25519",
+      "protocol": "jose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "Ed25519"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ed25519"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, Ed25519 Ed25519"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=eddsa], jose-alg Ed25519"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-19",
+      "protocol": "cose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-19"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ed25519"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -19 Ed25519"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=eddsa], cose-alg -19"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.ed448",
+      "protocol": "jose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "Ed448"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ed448"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, Ed448 Ed448"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=eddsa], jose-alg Ed448"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-53",
+      "protocol": "cose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-53"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "ed448"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -53 Ed448"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=eddsa], cose-alg -53"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.rs256",
+      "protocol": "jose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "RS256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, RS256 RS256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5], jose-alg RS256"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.rs384",
+      "protocol": "jose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "RS384"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, RS384 RS384"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5], jose-alg RS384"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.rs512",
+      "protocol": "jose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "RS512"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, RS512 RS512"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5], jose-alg RS512"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-257",
+      "protocol": "cose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-257"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -257 RS256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5], cose-alg -257"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-258",
+      "protocol": "cose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-258"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -258 RS384"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5], cose-alg -258"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-259",
+      "protocol": "cose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-259"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -259 RS512"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pkcs1-v1_5], cose-alg -259"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.ps256",
+      "protocol": "jose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "PS256"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "id-rsassa-pss"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, PS256 PS256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pss], jose-alg PS256"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.ps384",
+      "protocol": "jose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "PS384"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "id-rsassa-pss"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, PS384 PS384"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pss], jose-alg PS384"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.ps512",
+      "protocol": "jose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "PS512"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "id-rsassa-pss"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, PS512 PS512"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pss], jose-alg PS512"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-37",
+      "protocol": "cose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-37"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "id-rsassa-pss"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -37 PS256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pss], cose-alg -37"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-38",
+      "protocol": "cose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-38"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "id-rsassa-pss"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -38 PS384"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pss], cose-alg -38"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.-39",
+      "protocol": "cose",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "-39"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "id-rsassa-pss"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, -39 PS512"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pss], cose-alg -39"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.10",
+      "protocol": "cose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "10"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-128-ccm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, 10 AES-CCM-16-64-128"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ccm], cose-alg 10"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.11",
+      "protocol": "cose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "11"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-256-ccm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, 11 AES-CCM-16-64-256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ccm], cose-alg 11"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.12",
+      "protocol": "cose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "12"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-128-ccm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, 12 AES-CCM-64-64-128"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ccm], cose-alg 12"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.13",
+      "protocol": "cose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "13"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-256-ccm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, 13 AES-CCM-64-64-256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ccm], cose-alg 13"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.30",
+      "protocol": "cose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "30"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-128-ccm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, 30 AES-CCM-16-128-128"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ccm], cose-alg 30"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.31",
+      "protocol": "cose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "31"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-256-ccm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, 31 AES-CCM-16-128-256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ccm], cose-alg 31"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.32",
+      "protocol": "cose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "32"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-128-ccm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, 32 AES-CCM-64-128-128"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ccm], cose-alg 32"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.33",
+      "protocol": "cose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "33"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-256-ccm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, 33 AES-CCM-64-128-256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ccm], cose-alg 33"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.a128gcm",
+      "protocol": "jose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "A128GCM"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-128-gcm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, A128GCM A128GCM"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=gcm], jose-alg A128GCM"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.a192gcm",
+      "protocol": "jose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "A192GCM"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-192-gcm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, A192GCM A192GCM"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=gcm], jose-alg A192GCM"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.a256gcm",
+      "protocol": "jose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "A256GCM"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-256-gcm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, A256GCM A256GCM"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=gcm], jose-alg A256GCM"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.a128gcmkw",
+      "protocol": "jose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "A128GCMKW"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-128-gcm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, A128GCMKW A128GCMKW"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=gcm], jose-alg A128GCMKW"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.a192gcmkw",
+      "protocol": "jose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "A192GCMKW"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-192-gcm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, A192GCMKW A192GCMKW"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=gcm], jose-alg A192GCMKW"
+        }
+      ]
+    },
+    {
+      "id": "jose-alg.a256gcmkw",
+      "protocol": "jose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-jose.alg",
+          "value": "A256GCMKW"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-256-gcm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-jose",
+          "locator": "web-signature-encryption-algorithms, A256GCMKW A256GCMKW"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=gcm], jose-alg A256GCMKW"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.1",
+      "protocol": "cose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "1"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-128-gcm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, 1 A128GCM"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=gcm], cose-alg 1"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.2",
+      "protocol": "cose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "2"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-192-gcm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, 2 A192GCM"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=gcm], cose-alg 2"
+        }
+      ]
+    },
+    {
+      "id": "cose-alg.3",
+      "protocol": "cose",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-cose.alg",
+          "value": "3"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-256-gcm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "iana-cose",
+          "locator": "algorithms, 3 A256GCM"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=gcm], cose-alg 3"
+        }
+      ]
+    },
+    {
       "id": "x509.ml-dsa-44",
       "protocol": "certificate",
       "kind": "signature",
@@ -9954,6 +13910,10 @@
         {
           "role": "authentication",
           "algorithm_id": "slh-dsa-sha2-256s"
+        },
+        {
+          "role": "internal_hash",
+          "algorithm_id": "sha-256"
         }
       ],
       "source_refs": [
@@ -9990,6 +13950,10 @@
         {
           "role": "authentication",
           "algorithm_id": "slh-dsa-sha2-256f"
+        },
+        {
+          "role": "internal_hash",
+          "algorithm_id": "sha-256"
         }
       ],
       "source_refs": [
@@ -10241,7 +14205,11 @@
       "algorithms": [
         {
           "role": "authentication",
-          "algorithm_id": "ecdsa-with-sha224"
+          "algorithm_id": "ecdsa"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-224"
         }
       ],
       "source_refs": [
@@ -10269,7 +14237,11 @@
       "algorithms": [
         {
           "role": "authentication",
-          "algorithm_id": "ecdsa-with-sha256"
+          "algorithm_id": "ecdsa"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
         }
       ],
       "source_refs": [
@@ -10297,7 +14269,11 @@
       "algorithms": [
         {
           "role": "authentication",
-          "algorithm_id": "ecdsa-with-sha384"
+          "algorithm_id": "ecdsa"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
         }
       ],
       "source_refs": [
@@ -10325,7 +14301,11 @@
       "algorithms": [
         {
           "role": "authentication",
-          "algorithm_id": "ecdsa-with-sha512"
+          "algorithm_id": "ecdsa"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
         }
       ],
       "source_refs": [
@@ -10353,7 +14333,11 @@
       "algorithms": [
         {
           "role": "authentication",
-          "algorithm_id": "sha256withrsaencryption"
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
         }
       ],
       "source_refs": [
@@ -10381,7 +14365,11 @@
       "algorithms": [
         {
           "role": "authentication",
-          "algorithm_id": "sha384withrsaencryption"
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
         }
       ],
       "source_refs": [
@@ -10409,7 +14397,11 @@
       "algorithms": [
         {
           "role": "authentication",
-          "algorithm_id": "sha512withrsaencryption"
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
         }
       ],
       "source_refs": [
@@ -10437,7 +14429,11 @@
       "algorithms": [
         {
           "role": "authentication",
-          "algorithm_id": "sha1withrsaencryption"
+          "algorithm_id": "rsa-pkcs1-1.5"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-1"
         }
       ],
       "source_refs": [
@@ -10537,7 +14533,11 @@
       "algorithms": [
         {
           "role": "authentication",
-          "algorithm_id": "ecdsa-with-sha1"
+          "algorithm_id": "ecdsa"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-1"
         }
       ],
       "source_refs": [
@@ -11724,6 +15724,222 @@
       ]
     },
     {
+      "id": "tls.signature-name.rsa_pss_rsae_sha256",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "rsa_pss_rsae_sha256"
+        },
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0804",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "id-rsassa-pss"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, rsa_pss_rsae_sha256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pss], 0x0804"
+        }
+      ]
+    },
+    {
+      "id": "tls.signature-name.rsa_pss_rsae_sha384",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "rsa_pss_rsae_sha384"
+        },
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0805",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "id-rsassa-pss"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, rsa_pss_rsae_sha384"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pss], 0x0805"
+        }
+      ]
+    },
+    {
+      "id": "tls.signature-name.rsa_pss_rsae_sha512",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "rsa_pss_rsae_sha512"
+        },
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0806",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "id-rsassa-pss"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, rsa_pss_rsae_sha512"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pss], 0x0806"
+        }
+      ]
+    },
+    {
+      "id": "tls.signature-name.rsa_pss_pss_sha256",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "rsa_pss_pss_sha256"
+        },
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x0809",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "id-rsassa-pss"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-256"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, rsa_pss_pss_sha256"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pss], 0x0809"
+        }
+      ]
+    },
+    {
+      "id": "tls.signature-name.rsa_pss_pss_sha384",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "rsa_pss_pss_sha384"
+        },
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x080a",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "id-rsassa-pss"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-384"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, rsa_pss_pss_sha384"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pss], 0x080a"
+        }
+      ]
+    },
+    {
+      "id": "tls.signature-name.rsa_pss_pss_sha512",
+      "protocol": "tls",
+      "kind": "signature",
+      "identifiers": [
+        {
+          "namespace": "iana-tls.signature-name",
+          "value": "rsa_pss_pss_sha512"
+        },
+        {
+          "namespace": "iana-tls.signature-scheme",
+          "value": "0x080b",
+          "case_sensitive": false
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "authentication",
+          "algorithm_id": "id-rsassa-pss"
+        },
+        {
+          "role": "digest",
+          "algorithm_id": "sha-512"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "tls",
+          "locator": "tls-signaturescheme, rsa_pss_pss_sha512"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=rsassa-pss], 0x080b"
+        }
+      ]
+    },
+    {
       "id": "ike.ikev2-prf.prf_hmac_sha1",
       "protocol": "ike",
       "kind": "prf",
@@ -11746,7 +15962,7 @@
       "source_refs": [
         {
           "source_id": "ike",
-          "locator": "ikev2-parameters-6, PRF_HMAC_SHA1"
+          "locator": "ikev2-parameters-6, 2 PRF_HMAC_SHA1"
         },
         {
           "source_id": "nist",
@@ -11777,7 +15993,7 @@
       "source_refs": [
         {
           "source_id": "ike",
-          "locator": "ikev2-parameters-7, AUTH_HMAC_SHA1_96"
+          "locator": "ikev2-parameters-7, 2 AUTH_HMAC_SHA1_96"
         },
         {
           "source_id": "nist",
@@ -11808,7 +16024,7 @@
       "source_refs": [
         {
           "source_id": "ike",
-          "locator": "ikev2-parameters-7, AUTH_HMAC_SHA1_160"
+          "locator": "ikev2-parameters-7, 7 AUTH_HMAC_SHA1_160"
         },
         {
           "source_id": "nist",
@@ -11839,7 +16055,7 @@
       "source_refs": [
         {
           "source_id": "ike",
-          "locator": "ikev2-parameters-6, PRF_HMAC_SHA2_256"
+          "locator": "ikev2-parameters-6, 5 PRF_HMAC_SHA2_256"
         },
         {
           "source_id": "nist",
@@ -11870,7 +16086,7 @@
       "source_refs": [
         {
           "source_id": "ike",
-          "locator": "ikev2-parameters-6, PRF_HMAC_SHA2_384"
+          "locator": "ikev2-parameters-6, 6 PRF_HMAC_SHA2_384"
         },
         {
           "source_id": "nist",
@@ -11901,7 +16117,7 @@
       "source_refs": [
         {
           "source_id": "ike",
-          "locator": "ikev2-parameters-6, PRF_HMAC_SHA2_512"
+          "locator": "ikev2-parameters-6, 7 PRF_HMAC_SHA2_512"
         },
         {
           "source_id": "nist",
@@ -11932,7 +16148,7 @@
       "source_refs": [
         {
           "source_id": "ike",
-          "locator": "ikev2-parameters-7, AUTH_HMAC_SHA2_256_128"
+          "locator": "ikev2-parameters-7, 12 AUTH_HMAC_SHA2_256_128"
         },
         {
           "source_id": "nist",
@@ -11963,7 +16179,7 @@
       "source_refs": [
         {
           "source_id": "ike",
-          "locator": "ikev2-parameters-7, AUTH_HMAC_SHA2_384_192"
+          "locator": "ikev2-parameters-7, 13 AUTH_HMAC_SHA2_384_192"
         },
         {
           "source_id": "nist",
@@ -11994,13 +16210,681 @@
       "source_refs": [
         {
           "source_id": "ike",
-          "locator": "ikev2-parameters-7, AUTH_HMAC_SHA2_512_256"
+          "locator": "ikev2-parameters-7, 14 AUTH_HMAC_SHA2_512_256"
         },
         {
           "source_id": "nist",
           "locator": "records[id=hmac], ikev2-integ 14"
         }
       ]
+    },
+    {
+      "id": "ike.ikev2-prf.prf_aes128_cmac",
+      "protocol": "ike",
+      "kind": "prf",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.prf",
+          "value": "8"
+        },
+        {
+          "namespace": "iana-ikev2.prf-name",
+          "value": "PRF_AES128_CMAC"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "prf",
+          "algorithm_id": "aes-cmac"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-6, 8 PRF_AES128_CMAC"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=cmac], ikev2-prf 8"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-integ.auth_aes_cmac_96",
+      "protocol": "ike",
+      "kind": "integrity",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.integ",
+          "value": "8"
+        },
+        {
+          "namespace": "iana-ikev2.integ-name",
+          "value": "AUTH_AES_CMAC_96"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "aes-cmac"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-7, 8 AUTH_AES_CMAC_96"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=cmac], ikev2-integ 8"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-encr.encr_null_auth_aes_gmac",
+      "protocol": "ike",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.encr",
+          "value": "21"
+        },
+        {
+          "namespace": "iana-ikev2.encr-name",
+          "value": "ENCR_NULL_AUTH_AES_GMAC"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "aes-gmac"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-5, 21 ENCR_NULL_AUTH_AES_GMAC"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=gmac], ikev2-encr 21"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-integ.auth_aes_128_gmac",
+      "protocol": "ike",
+      "kind": "integrity",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.integ",
+          "value": "9"
+        },
+        {
+          "namespace": "iana-ikev2.integ-name",
+          "value": "AUTH_AES_128_GMAC"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "aes-128-gmac"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-7, 9 AUTH_AES_128_GMAC"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=gmac], ikev2-integ 9"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-integ.auth_aes_192_gmac",
+      "protocol": "ike",
+      "kind": "integrity",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.integ",
+          "value": "10"
+        },
+        {
+          "namespace": "iana-ikev2.integ-name",
+          "value": "AUTH_AES_192_GMAC"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "aes-192-gmac"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-7, 10 AUTH_AES_192_GMAC"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=gmac], ikev2-integ 10"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-integ.auth_aes_256_gmac",
+      "protocol": "ike",
+      "kind": "integrity",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.integ",
+          "value": "11"
+        },
+        {
+          "namespace": "iana-ikev2.integ-name",
+          "value": "AUTH_AES_256_GMAC"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "integrity",
+          "algorithm_id": "aes-256-gmac"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-7, 11 AUTH_AES_256_GMAC"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=gmac], ikev2-integ 11"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-encr.encr_aes_cbc",
+      "protocol": "ike",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.encr",
+          "value": "12"
+        },
+        {
+          "namespace": "iana-ikev2.encr-name",
+          "value": "ENCR_AES_CBC"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-cbc"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-5, 12 ENCR_AES_CBC"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=cbc], ikev2-encr 12"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-encr.encr_3des",
+      "protocol": "ike",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.encr",
+          "value": "3"
+        },
+        {
+          "namespace": "iana-ikev2.encr-name",
+          "value": "ENCR_3DES"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "des-ede3-cbc"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-5, 3 ENCR_3DES"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=cbc], ikev2-encr 3"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-encr.encr_aes_ctr",
+      "protocol": "ike",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.encr",
+          "value": "13"
+        },
+        {
+          "namespace": "iana-ikev2.encr-name",
+          "value": "ENCR_AES_CTR"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-ctr"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-5, 13 ENCR_AES_CTR"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ctr], ikev2-encr 13"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-encr.encr_aes_ccm_8",
+      "protocol": "ike",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.encr",
+          "value": "14"
+        },
+        {
+          "namespace": "iana-ikev2.encr-name",
+          "value": "ENCR_AES_CCM_8"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-ccm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-5, 14 ENCR_AES_CCM_8"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ccm], ikev2-encr 14"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-encr.encr_aes_ccm_12",
+      "protocol": "ike",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.encr",
+          "value": "15"
+        },
+        {
+          "namespace": "iana-ikev2.encr-name",
+          "value": "ENCR_AES_CCM_12"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-ccm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-5, 15 ENCR_AES_CCM_12"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ccm], ikev2-encr 15"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-encr.encr_aes_ccm_16",
+      "protocol": "ike",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.encr",
+          "value": "16"
+        },
+        {
+          "namespace": "iana-ikev2.encr-name",
+          "value": "ENCR_AES_CCM_16"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-ccm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-5, 16 ENCR_AES_CCM_16"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ccm], ikev2-encr 16"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-encr.encr_aes_ccm_8_iiv",
+      "protocol": "ike",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.encr",
+          "value": "29"
+        },
+        {
+          "namespace": "iana-ikev2.encr-name",
+          "value": "ENCR_AES_CCM_8_IIV"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-ccm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-5, 29 ENCR_AES_CCM_8_IIV"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=ccm], ikev2-encr 29"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-encr.encr_aes_gcm_8",
+      "protocol": "ike",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.encr",
+          "value": "18"
+        },
+        {
+          "namespace": "iana-ikev2.encr-name",
+          "value": "ENCR_AES_GCM_8"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-gcm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-5, 18 ENCR_AES_GCM_8"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=gcm], ikev2-encr 18"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-encr.encr_aes_gcm_12",
+      "protocol": "ike",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.encr",
+          "value": "19"
+        },
+        {
+          "namespace": "iana-ikev2.encr-name",
+          "value": "ENCR_AES_GCM_12"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-gcm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-5, 19 ENCR_AES_GCM_12"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=gcm], ikev2-encr 19"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-encr.encr_aes_gcm_16",
+      "protocol": "ike",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.encr",
+          "value": "20"
+        },
+        {
+          "namespace": "iana-ikev2.encr-name",
+          "value": "ENCR_AES_GCM_16"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-gcm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-5, 20 ENCR_AES_GCM_16"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=gcm], ikev2-encr 20"
+        }
+      ]
+    },
+    {
+      "id": "ike.ikev2-encr.encr_aes_gcm_16_iiv",
+      "protocol": "ike",
+      "kind": "cipher",
+      "identifiers": [
+        {
+          "namespace": "iana-ikev2.encr",
+          "value": "30"
+        },
+        {
+          "namespace": "iana-ikev2.encr-name",
+          "value": "ENCR_AES_GCM_16_IIV"
+        }
+      ],
+      "algorithms": [
+        {
+          "role": "confidentiality",
+          "algorithm_id": "aes-gcm"
+        }
+      ],
+      "source_refs": [
+        {
+          "source_id": "ike",
+          "locator": "ikev2-parameters-5, 30 ENCR_AES_GCM_16_IIV"
+        },
+        {
+          "source_id": "nist",
+          "locator": "records[id=gcm], ikev2-encr 30"
+        }
+      ]
     }
-  ]
+  ],
+  "nist_publications": {
+    "fips140-ig": {
+      "designation": "FIPS 140-3 Implementation Guidance",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/projects/cryptographic-module-validation-program/fips-140-3-ig-announcements",
+      "source_id": "fips140-ig"
+    },
+    "fips180-4": {
+      "designation": "FIPS 180-4",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/pubs/fips/180-4/upd1/final",
+      "published": "2015-08-04",
+      "source_id": "fips180-4"
+    },
+    "fips186-5": {
+      "designation": "FIPS 186-5",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/pubs/fips/186-5/final",
+      "published": "2023-02-03",
+      "source_id": "fips186-5"
+    },
+    "fips197": {
+      "designation": "FIPS 197",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/pubs/fips/197/final",
+      "published": "2023-05-09",
+      "source_id": "fips197"
+    },
+    "fips198-1": {
+      "designation": "FIPS 198-1",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/pubs/fips/198-1/final",
+      "published": "2008-07-16",
+      "source_id": "fips198-1"
+    },
+    "fips202": {
+      "designation": "FIPS 202",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/pubs/fips/202/final",
+      "published": "2015-08-04",
+      "source_id": "fips202"
+    },
+    "fips203": {
+      "designation": "FIPS 203",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/pubs/fips/203/final",
+      "published": "2024-08-13",
+      "source_id": "fips"
+    },
+    "fips204": {
+      "designation": "FIPS 204",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/pubs/fips/204/final",
+      "published": "2024-08-13",
+      "source_id": "fips204"
+    },
+    "fips205": {
+      "designation": "FIPS 205",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/pubs/fips/205/final",
+      "published": "2024-08-13",
+      "source_id": "fips205"
+    },
+    "ir8547": {
+      "designation": "NIST IR 8547",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "published": "2026-10-27",
+      "source_id": "ir8547"
+    },
+    "ir8547-r1": {
+      "designation": "NIST IR 8547 Rev. 1",
+      "resolution": "publisher-metadata-only"
+    },
+    "sp800-131a-r3": {
+      "designation": "NIST SP 800-131A Rev. 3",
+      "resolution": "publisher-metadata-only"
+    },
+    "sp800-186": {
+      "designation": "NIST SP 800-186",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/pubs/sp/800/186/final",
+      "published": "2023-02-03",
+      "source_id": "sp800-186"
+    },
+    "sp800-38a": {
+      "designation": "NIST SP 800-38A",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/pubs/sp/800/38/a/final",
+      "published": "2001-12-01",
+      "source_id": "sp800-38a"
+    },
+    "sp800-38b": {
+      "designation": "NIST SP 800-38B",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/pubs/sp/800/38/b/upd1/final",
+      "published": "2016-10-06",
+      "source_id": "sp800-38b"
+    },
+    "sp800-38c": {
+      "designation": "NIST SP 800-38C",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/pubs/sp/800/38/c/upd1/final",
+      "published": "2007-07-20",
+      "source_id": "sp800-38c"
+    },
+    "sp800-38d": {
+      "designation": "NIST SP 800-38D",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/pubs/sp/800/38/d/final",
+      "published": "2007-11-28",
+      "source_id": "sp800-38d"
+    },
+    "sp800-38f": {
+      "designation": "NIST SP 800-38F",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/pubs/sp/800/38/f/final",
+      "published": "2012-12-13",
+      "source_id": "sp800-38f"
+    },
+    "sp800-56a-r3": {
+      "designation": "NIST SP 800-56A Rev. 3",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/pubs/sp/800/56/a/r3/final",
+      "published": "2018-04-16",
+      "source_id": "sp800-56a-r3"
+    },
+    "sp800-56b-r2": {
+      "designation": "NIST SP 800-56B Rev. 2",
+      "resolution": "local",
+      "url": "https://csrc.nist.gov/pubs/sp/800/56/b/r2/final",
+      "published": "2019-03-21",
+      "source_id": "sp800-56b-r2"
+    },
+    "sp800-67-r2": {
+      "designation": "NIST SP 800-67 Rev. 2",
+      "resolution": "publisher-link",
+      "url": "https://csrc.nist.gov/pubs/sp/800/67/r2/final",
+      "published": "2017-11-17"
+    }
+  }
 }

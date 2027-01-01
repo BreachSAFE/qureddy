@@ -51,6 +51,10 @@
       "name": "AES-256-GCM",
       "properties": [
         {
+          "name": "breachsafe:nist.guidance",
+          "value": "{\"as_of\":\"2026-04-26\",\"algorithm_id\":\"aes-256-gcm\",\"record_id\":\"gcm\",\"role\":\"algorithm\",\"rules\":[{\"uses\":[\"encrypt\",\"decrypt\"],\"timeline\":[{\"status\":\"acceptable\"}],\"sources\":[{\"source\":\"sp800-131a-r3\",\"locator\":{\"section\":\"3.2\",\"table\":\"Table 3\",\"printed_page\":\"12\"},\"quote\":\"GCM \\u2014 Acceptable\"},{\"source\":\"sp800-131a-r3\",\"locator\":{\"section\":\"3.1\",\"table\":\"Table 2\",\"printed_page\":\"11\"},\"quote\":\"AES-128, AES-192, AES-256 \\u2014 Encryption and decryption \\u2014 Acceptable\"}],\"conditions\":[{\"type\":\"conformance\",\"text\":\"Implementations of AES-GCM shall comply with one of the scenarios in FIPS 140 IG Annex C.H (Key/IV Pair Uniqueness Requirements from SP 800-38D).\",\"source\":\"sp800-131a-r3\",\"locator\":{\"section\":\"3.2\",\"printed_page\":\"13\"}}]}],\"by_use\":{\"decrypt\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"conditions\":[\"AES-GCM is also acceptable for key wrapping and unwrapping (SP 800-38F).\",\"Implementations of AES-GCM shall comply with one of the scenarios in FIPS 140 IG Annex C.H (Key/IV Pair Uniqueness Requirements from SP 800-38D).\"],\"sources\":[\"sp800-131a-r3\"]},\"encrypt\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"conditions\":[\"AES-GCM is also acceptable for key wrapping and unwrapping (SP 800-38F).\",\"Implementations of AES-GCM shall comply with one of the scenarios in FIPS 140 IG Annex C.H (Key/IV Pair Uniqueness Requirements from SP 800-38D).\"],\"sources\":[\"sp800-131a-r3\"]}}}"
+        },
+        {
           "name": "qureddy:observation",
           "value": "negotiated"
         }
@@ -75,6 +79,12 @@
         "oid": "2.16.840.1.101.3.4.4.2"
       },
       "name": "ML-KEM-768",
+      "properties": [
+        {
+          "name": "breachsafe:nist.guidance",
+          "value": "{\"as_of\":\"2026-04-26\",\"algorithm_id\":\"ml-kem-768\",\"record_id\":\"ml-kem\",\"role\":\"algorithm\",\"rules\":[{\"uses\":[\"key-establish\"],\"timeline\":[{\"status\":\"acceptable\"}],\"sources\":[{\"source\":\"sp800-131a-r3\",\"locator\":{\"section\":\"9\",\"printed_page\":\"26\"},\"quote\":\"The use of ML-KEM with any of the approved parameter sets specified in FIPS 203 is acceptable for establishing keying material between two parties.\"}]}],\"by_use\":{\"key-establish\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"conditions\":[\"NIST recommends using ML-KEM-768 as the default parameter set, as it provides a large security margin at a reasonable performance cost.\"],\"sources\":[\"sp800-131a-r3\"]}}}"
+        }
+      ],
       "type": "cryptographic-asset"
     },
     {
@@ -93,6 +103,10 @@
       },
       "name": "SHA-384",
       "properties": [
+        {
+          "name": "breachsafe:nist.guidance",
+          "value": "{\"as_of\":\"2026-04-26\",\"algorithm_id\":\"sha-384\",\"record_id\":\"sha-384\",\"role\":\"algorithm\",\"rules\":[{\"uses\":[\"sign\",\"verify\",\"apply\",\"process\"],\"timeline\":[{\"status\":\"acceptable\"}],\"sources\":[{\"source\":\"sp800-131a-r3\",\"locator\":{\"section\":\"12\",\"table\":\"Table 13\",\"printed_page\":\"37\"},\"quote\":\"All other SHA-2 and SHA-3 hash functions \\u2014 All approved uses, subject to the hash and output-length requirements of the applicable standard. \\u2014 Acceptable\"}]}],\"by_use\":{\"apply\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"sources\":[\"sp800-131a-r3\"]},\"process\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"sources\":[\"sp800-131a-r3\"]},\"sign\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"sources\":[\"sp800-131a-r3\"]},\"verify\":{\"resolution\":\"resolved\",\"status\":\"acceptable\",\"sources\":[\"sp800-131a-r3\"]}}}"
+        },
         {
           "name": "qureddy:observation",
           "value": "negotiated"
@@ -180,38 +194,6 @@
       },
       "name": "X25519",
       "properties": [
-        {
-          "name": "qureddy:nist.ir8547.family",
-          "value": "ECDH-MQV"
-        },
-        {
-          "name": "qureddy:nist.ir8547.minimum_classical_security",
-          "value": "112"
-        },
-        {
-          "name": "qureddy:nist.ir8547.scope",
-          "value": "NIST standards and guidelines; quantum-vulnerable public-key algorithms"
-        },
-        {
-          "name": "qureddy:nist.ir8547.source",
-          "value": "https://doi.org/10.6028/NIST.IR.8547"
-        },
-        {
-          "name": "qureddy:nist.ir8547.source_locator",
-          "value": "Table 4"
-        },
-        {
-          "name": "qureddy:nist.ir8547.source_release",
-          "value": "NIST IR 8547 Final (2026-10-27)"
-        },
-        {
-          "name": "qureddy:nist.ir8547.source_status",
-          "value": "final"
-        },
-        {
-          "name": "qureddy:nist.ir8547.transition",
-          "value": "deprecated-after-2030;disallowed-after-2035"
-        },
         {
           "name": "qureddy:observation",
           "value": "negotiated"
@@ -360,16 +342,16 @@
     },
     "properties": [
       {
-        "name": "qureddy:catalog.id",
-        "value": "qureddy.crypto"
+        "name": "breachsafe:catalog.id",
+        "value": "breachsafe.crypto"
       },
       {
-        "name": "qureddy:catalog.sha256",
-        "value": "4467c48c6fe54fbda6ebe63f5f10c0e4defcf704a5b77f316697731350abdad6"
+        "name": "breachsafe:catalog.sha256",
+        "value": "e80093ca2c7b7b1a8e53f3149b4adfeebaf8763c7e2318cc2ca1443680a98384"
       },
       {
-        "name": "qureddy:catalog.version",
-        "value": "2026.12.31.8"
+        "name": "breachsafe:catalog.version",
+        "value": "2026.12.31.10"
       },
       {
         "name": "qureddy:scan.completed_at",

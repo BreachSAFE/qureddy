@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""``qureddy:``-namespaced ``metadata.properties`` emitters for the CBOM.
+"""CBOM metadata for the BreachSAFE catalog and the scan that used it.
 
 Local runtime → tool provenance
 Scan and target → metadata properties, including signature observations
@@ -198,9 +198,9 @@ def _add_provenance_properties(bom: Bom, result: ScanResult) -> None:
     """Identify the rendering catalog separately from the scanner build."""
     receipt = builtin_catalog().receipt
     pairs = [
-        ("qureddy:catalog.id", receipt.registry_id),
-        ("qureddy:catalog.version", receipt.registry_version),
-        ("qureddy:catalog.sha256", receipt.sha256),
+        ("breachsafe:catalog.id", receipt.registry_id),
+        ("breachsafe:catalog.version", receipt.registry_version),
+        ("breachsafe:catalog.sha256", receipt.sha256),
     ]
     if result.scan.provenance is not None:
         provenance = result.scan.provenance

@@ -54,7 +54,7 @@ def _is_ike_rejection(row: Evidence) -> bool:
 
 def _classical_reason(rules: set[str], evidence: list[Evidence]) -> str:
     """A classical offer alone cannot establish selection."""
-    if "ike.kex.classical" not in rules:
+    if rules.isdisjoint({"ike.kex.classical", "ike.kex.nist", "ike.kex.reported"}):
         return "classical_kex_negotiated"
     return (
         "ike_classical_kex_selected" if negotiated_group(evidence) else "ike_classical_kex_offered"

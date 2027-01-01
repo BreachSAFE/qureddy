@@ -24,7 +24,7 @@ Directory and image scans return [Theia’s CBOM](cli/artifacts.md#directory-inp
 6. [Cryptographic assets](#6-cryptographic-assets)
    - [Algorithms](#algorithms)
    - [Security levels and identifiers](#security-levels-and-identifiers)
-     - [NIST IR 8547 transition properties](#nist-ir-8547-transition-properties)
+     - [NIST guidance by operation](#nist-guidance-by-operation)
    - [Ephemeral key material](#ephemeral-key-material)
    - [Protocols](#protocols)
    - [Certificate](#certificate)
@@ -292,30 +292,45 @@ When a registry Object Identifier is known for an algorithm, it belongs at
 inside `algorithmProperties`; composite suites and constructions without one
 unambiguous OID remain without an OID.
 
-#### NIST IR 8547 transition properties
+#### NIST guidance by operation
 
-For a standalone, observed public-key algorithm whose family and measured
-classical strength match [NIST IR 8547](https://doi.org/10.6028/NIST.IR.8547) Table 2 (digital signatures) or Table 4
-(key establishment), QuReddy adds source-qualified producer properties to the
-algorithm component. These are properties, not new CycloneDX native fields:
+Each `breachsafe:nist.guidance` property holds a JSON string for one
+algorithm and role. A signature scheme can contribute separate properties
+for authentication and its digest. Read the values against the catalog
+version and SHA-256 in the CBOM metadata.
 
-| Property | Meaning |
+| Key | Meaning |
 | --- | --- |
-| `qureddy:nist.ir8547.transition` | The source schedule `deprecated-after-2030;disallowed-after-2035`; it is not a current status or a blanket organizational deadline. |
-| `qureddy:nist.ir8547.family` | The matched source family, such as `ECDSA`, `EdDSA`, `RSA`, `ECDH-MQV`, or `DH-MQV`. |
-| `qureddy:nist.ir8547.minimum_classical_security` | The table-row threshold used for the match, in bits. |
-| `qureddy:nist.ir8547.source` / `source_release` / `source_locator` | The final NIST publication, release date, and table locator. |
-| `qureddy:nist.ir8547.source_status` | `final`. |
-| `qureddy:nist.ir8547.scope` | `NIST standards and guidelines; quantum-vulnerable public-key algorithms`. |
+| `as_of` | Scan completion date in UTC |
+| `algorithm_id` and `record_id` | Exact identity and shared NIST record in the [crypto registry](crypto-registry.md) |
+| `role` | The component's function within the scheme |
+| `curve_oid` | Object identifier of the named curve, separate from the algorithm OID |
+| `rules` | Applicable registry rows with timelines, conditions and source citations |
+| `parameters` | Additional verified inputs such as the RSA signer's modulus size |
+| `by_use` | Guidance for each possible operation. A listed operation alone provides no evidence of execution. |
+| `resolution` and `missing` | Whether one rule applies and which inputs would resolve an incomplete selection |
+| `status`, `from` and `until` | Applicable phase and inclusive bounds when the rule resolves |
+| `conditions` and `sources` | Remaining requirements and publication IDs in `nist_publications` |
+| `rbg_condition` | Generator strength required to claim a parameter set's category |
 
-The final report says the 2030–2035 window applies under NIST standards and
-guidelines to the listed quantum-vulnerable public-key families at their stated
-strength thresholds. It also describes earlier, separate federal deadlines and
-states that migration timelines vary by use case. QuReddy therefore does not
-emit `approved`, `pqc-approved`, a current status, or a transition property for
-a hybrid, an unmeasured RSA/DH strength, or an algorithm outside those tables.
-The final publication supersedes the [initial public draft](https://doi.org/10.6028/NIST.IR.8547.ipd);
-that historical draft caveat is kept in this reference rather than repeated on every component.
+For example, on 2028-01-01 the pinned guidance for ECDSA P-256 gives
+`disallowed` for signing and `legacy-use` for verification. An ECDSA
+signature OID alone leaves the curve open. The reader returns
+`insufficient-parameters` and asks for `curve`.
+
+For IKEv2, QuReddy uses the selected group and the scan completion date
+to evaluate `ke-initiate`. A deprecated or disallowed selection produces
+`ike.kex.nist`. Other selected classical groups receive `ike.kex.classical`
+for long-term confidentiality risk. Both rules map to CWE-327 under
+QuReddy policy. A NIST status of `acceptable` can coexist with that
+long-term risk. An offer produces `ike.kex.reported`. An additional selection
+produces `ike.kex.multiple` with unknown readiness. Both leave the CWE empty.
+
+The native IKEv2 report records the primary group in `ikev2TransformTypes.ke`.
+For an additional selection, follow `relatedCryptographicAssets` to the
+algorithm and read `addke1.group`, `addke1.algorithm` and `addke1.evidence_id`
+under the same attempt in CBOM metadata. An IKE_SA_INIT selection precedes
+authentication and completion of the additional exchange.
 
 ### Ephemeral key material
 
