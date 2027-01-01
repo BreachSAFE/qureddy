@@ -26,7 +26,7 @@ AES-256-GCM on every connection. Authentication and key exchange are
 decided separately, and only the second one protects a recording.
 
 > [!IMPORTANT]
-> **TWO BYTES DECIDE IT.** 
+> **TWO BYTES DECIDE IT.**
 >
 > At offset **115** of the ServerHello, the server names the group it
 > agreed to. Everything else in these two
@@ -62,39 +62,37 @@ ours.
 
 ## Contents
 
-**[Part 1 · The threat and the decision](#part-1-the-threat-and-the-decision)**
+1. [Part 1 · The threat and the decision](#part-1--the-threat-and-the-decision)
+   - [1.1 What a recording keeps](#11-what-a-recording-keeps)
+   - [1.2 Where confidentiality fails](#12-where-confidentiality-fails)
+     - [Passive collection on carrier networks](#passive-collection-on-carrier-networks)
+     - [HTTPS interception in Kazakhstan](#https-interception-in-kazakhstan)
+     - [What each peer observed](#what-each-peer-observed)
+   - [1.3 What a quantum adversary changes](#13-what-a-quantum-adversary-changes)
+     - [Two keys, two different failures](#two-keys-two-different-failures)
+     - [What forward secrecy covers](#what-forward-secrecy-covers)
+     - [Which sessions remain confidential](#which-sessions-remain-confidential)
+   - [1.4 How to establish the scope of exposure](#14-how-to-establish-the-scope-of-exposure)
+     - [What a TLS metadata archive reveals](#what-a-tls-metadata-archive-reveals)
+     - [Which requests crossed an exposed connection?](#which-requests-crossed-an-exposed-connection)
+   - [1.5 TLS termination and the origin connection](#15-tls-termination-and-the-origin-connection)
+   - [1.6 Migration and acceptance criteria](#16-migration-and-acceptance-criteria)
+   - [1.7 Continuous verification](#17-continuous-verification)
+     - [Measuring usage and retest coverage](#measuring-usage-and-retest-coverage)
+     - [Detecting a policy regression](#detecting-a-policy-regression)
+2. [Part 2 · The same thing on the wire](#part-2--the-same-thing-on-the-wire)
+   - [2.1 The lab](#21-the-lab)
+   - [2.2 The hybrid session, step by step](#22-the-hybrid-session-step-by-step)
+   - [2.3 The classical session, step by step](#23-the-classical-session-step-by-step)
+   - [2.4 Read the four connections in QuReddy App](#24-read-the-four-connections-in-qureddy-app)
+   - [2.5 Open the recorded X25519 session](#25-open-the-recorded-x25519-session)
+   - [2.6 Read the ServerHello bytes](#26-read-the-serverhello-bytes)
+     - [Where the visible handshake ends](#where-the-visible-handshake-ends)
+     - [Compare the saved handshakes in TShark](#compare-the-saved-handshakes-in-tshark)
 
-- [1.1 What a recording keeps](#11-what-a-recording-keeps)
-- [1.2 Where confidentiality fails](#12-where-confidentiality-fails)
-  - [Passive collection on carrier networks](#passive-collection-on-carrier-networks)
-  - [HTTPS interception in Kazakhstan](#https-interception-in-kazakhstan)
-  - [What each peer observed](#what-each-peer-observed)
-- [1.3 What a quantum adversary changes](#13-what-a-quantum-adversary-changes)
-  - [Two keys, two different failures](#two-keys-two-different-failures)
-  - [What forward secrecy covers](#what-forward-secrecy-covers)
-  - [Which sessions remain confidential](#which-sessions-remain-confidential)
-- [1.4 How to establish the scope of exposure](#14-how-to-establish-the-scope-of-exposure)
-  - [What a TLS metadata archive reveals](#what-a-tls-metadata-archive-reveals)
-  - [Which requests crossed an exposed connection?](#which-requests-crossed-an-exposed-connection)
-- [1.5 TLS termination and the origin connection](#15-tls-termination-and-the-origin-connection)
-- [1.6 Migration and acceptance criteria](#16-migration-and-acceptance-criteria)
-- [1.7 Continuous verification](#17-continuous-verification)
-  - [Measuring usage and retest coverage](#measuring-usage-and-retest-coverage)
-  - [Detecting a policy regression](#detecting-a-policy-regression)
-**[Part 2 · The same thing on the wire](#part-2-the-same-thing-on-the-wire)**
+## Part 1 · The threat and the decision
 
-- [2.1 The lab](#21-the-lab)
-- [2.2 The hybrid session, step by step](#22-the-hybrid-session-step-by-step)
-- [2.3 The classical session, step by step](#23-the-classical-session-step-by-step)
-- [2.4 Read the four connections in QuReddy App](#24-read-the-four-connections-in-qureddy-app)
-- [2.5 Open the recorded X25519 session](#25-open-the-recorded-x25519-session)
-- [2.6 Read the ServerHello bytes](#26-read-the-serverhello-bytes)
-  - [Where the visible handshake ends](#where-the-visible-handshake-ends)
-  - [Compare the saved handshakes in TShark](#compare-the-saved-handshakes-in-tshark)
-
-# Part 1 · The threat and the decision
-
-## 1.1 What a recording keeps
+### 1.1 What a recording keeps
 
 A passive observer can copy encrypted traffic while both endpoints
 report success. The copy keeps the exchange the peers negotiated at the
@@ -108,15 +106,15 @@ classical exchange failed?
 > | | Threat | Evidence on this page |
 > | --- | --- | --- |
 > | **Today** | An interceptor or a tap copies the traffic | [1.2](#12-where-confidentiality-fails), measured by others |
-> | **Later** | A quantum adversary opens what was copied | [Part 2](#part-2-the-same-thing-on-the-wire), measured by us |
+> | **Later** | A quantum adversary opens what was copied | [Part 2](#part-2--the-same-thing-on-the-wire), measured by us |
 >
 > The second clock runs on recordings the first one already made.
 
-[Part 2](#part-2-the-same-thing-on-the-wire) answers the question on the
+[Part 2](#part-2--the-same-thing-on-the-wire) answers the question on the
 wire, with a lab capture and the keys we recovered from it. Part 1 sets
 out what the answer costs a service owner.
 
-## 1.2 Where confidentiality fails
+### 1.2 Where confidentiality fails
 
 **A passive observer and a TLS intermediary leave different evidence.**
 The first can retain ciphertext while the client still authenticates
@@ -135,7 +133,7 @@ paths with the restricted client in the last row.
 | TLS interception | The client authenticates the intermediary. A new handshake reaches the origin. | Compare the client’s verified chain and peer with the expected deployment. Correlate both connections at the terminating proxy. |
 | Restricted client | The original `ClientHello` offers a smaller set of groups. | Compare the captured offer with the approved client build, effective policy and change history. An X25519 selection alone cannot establish coercion. |
 
-### Passive collection on carrier networks
+#### Passive collection on carrier networks
 
 The [European Court of Human Rights, §§18, 36 and 290](https://hudoc.echr.coe.int/eng?i=001-210078)
 describes cross-border fiber collection in Sweden. A separate
@@ -144,7 +142,7 @@ documents state-sponsored packet collection from selected ISP customer
 networks. The fiber branch above models the access boundary. Our lab
 capture contains only local client and server traffic.
 
-### HTTPS interception in Kazakhstan
+#### HTTPS interception in Kazakhstan
 
 In Kazakhstan, [ISPs instructed customers
 to install a government root certificate](https://blog.mozilla.org/security/2019/08/21/protecting-our-users-in-kazakhstan/).
@@ -163,7 +161,7 @@ triggered interception. [Figure 3](https://censoredplanet.org/assets/Kazakhstan.
 shows a four-day pause. An external probe or a measurement during the
 pause could have missed an affected path.
 
-### What each peer observed
+#### What each peer observed
 
 The intermediary established **two TLS sessions**. The client saw a
 substituted certificate. The research server received a different
@@ -188,7 +186,7 @@ change made at the client before the handshake leaves both transcripts
 consistent. If the application itself is compromised, it can expose
 plaintext before encryption or after decryption even over hybrid TLS.
 
-## 1.3 What a quantum adversary changes
+### 1.3 What a quantum adversary changes
 
 An organization can retire a server while **years of recorded traffic**
 remain in an adversary’s archive. Each recording preserves the exchange
@@ -199,7 +197,7 @@ for future decryption. [NIST urges faster migration for high-risk systems](https
 The timing of a quantum capability remains uncertain. The exposure begins
 with the **first recording** that will still have value when it arrives.
 
-### Two keys, two different failures
+#### Two keys, two different failures
 
 > [!WARNING]
 > **A BROKEN SIGNING KEY AND A BROKEN EXCHANGE KEY COST YOU DIFFERENT THINGS.**
@@ -231,7 +229,7 @@ to an **impostor** even over hybrid key exchange.
 > Data encrypted *separately by the application* retains that additional
 > protection.
 
-### What forward secrecy covers
+#### What forward secrecy covers
 
 **Forward secrecy limits the damage from later theft of a long-term
 authentication key.** After both peers erase their ephemeral private
@@ -256,7 +254,7 @@ connection, which says who used ML-KEM. Then test the listener with a
 **classical-only client**, which says whether the next client can omit
 it.
 
-### Which sessions remain confidential
+#### Which sessions remain confidential
 
 Use the negotiated exchange to classify a recording. The TLS 1.2 rows
 describe the protocol. Frames 7 and 33 are our lab handshakes, and the
@@ -293,7 +291,7 @@ Prioritize the archive and the live service separately. Use the
 **certificate chains and handshake signatures** to identify which services
 will need new credentials and which clients will need new trust anchors.
 
-## 1.4 How to establish the scope of exposure
+### 1.4 How to establish the scope of exposure
 
 **One classical handshake. How many sensitive requests crossed it?**
 Our [lab trace](#24-read-the-four-connections-in-qureddy-app) gives an exact
@@ -319,7 +317,7 @@ The delay still left intelligence analysts with material worth translating.
 
 </details>
 
-### What a TLS metadata archive reveals
+#### What a TLS metadata archive reveals
 
 The [NDSS interception study](https://www.icir.org/vern/papers/tls-interception-ndss17.pdf#page=4) examined
 **4.36 billion connections** to a Firefox update
@@ -336,7 +334,7 @@ include security products that terminate TLS. A mismatch can flag
 possible interception. Attributing it to a particular actor requires
 independent evidence. Each percentage belongs to its own population.
 
-### Which requests crossed an exposed connection?
+#### Which requests crossed an exposed connection?
 
 | Evidence retained | Defensible conclusion | Missing evidence |
 | --- | --- | --- |
@@ -355,7 +353,7 @@ during the compromise window in the investigation. Retain timestamps,
 route IDs and policy revisions. Exclude payloads, session secrets and
 authentication tokens from the inventory.
 
-## 1.5 TLS termination and the origin connection
+### 1.5 TLS termination and the origin connection
 
 A reverse proxy acts as a TLS server on the inbound connection and a
 TLS client on the outbound connection. The two sessions can select
@@ -386,7 +384,7 @@ request without opening an origin connection. In Cloudflare logs,
 also covers a fetch whose exchange is unknown. Confirm whether a fetch
 occurred before assigning a missing origin record to the incident.
 
-## 1.6 Migration and acceptance criteria
+### 1.6 Migration and acceptance criteria
 
 **Approve key establishment and authentication independently.** In
 the [Cloudflare Research PDF](../samples/tls/pq.cloudflareresearch.com.pdf),
@@ -419,7 +417,7 @@ the listener refused X25519 and scored **710 B+**. The client still
 could not verify the chain. Keep the trust decision open until an
 intended client authenticates the service.
 
-## 1.7 Continuous verification
+### 1.7 Continuous verification
 
 **Cloudflare reported that 99.2% of its post-quantum TLS 1.3
 connections to the studied origins completed without a retry.** An
@@ -443,7 +441,7 @@ post-quantum groups separately from hybrid groups. To estimate
 the effect on confidential data, switch the unit from handshakes
 to requests.
 
-### Measuring usage and retest coverage
+#### Measuring usage and retest coverage
 
 | Signal | Numerator | Denominator |
 | --- | --- | --- |
@@ -458,7 +456,7 @@ A request with one prohibited classical leg and one unknown leg counts
 as **exposed**. It also contributes to the *missing evidence* rate.
 Count distinct request IDs when combining the two metrics.
 
-### Detecting a policy regression
+#### Detecting a policy regression
 
 Treat a **newly accepted prohibited group** as a regression even if the
 primary handshake still selects X25519MLKEM768. Repeat both controls
@@ -471,13 +469,13 @@ hybrid checks gives **2 of 2**. Counting listeners that also refused
 the X25519-only client gives **1 of 2**. The second measure identifies
 the policy difference that the first one misses.
 
-# Part 2 · The same thing on the wire
+## Part 2 · The same thing on the wire
 
 Every number in Part 1 came from one loopback capture. This part shows
 the lab that produced it, the two sessions side by side, and the keys
 we recovered from the recording.
 
-## 2.1 The lab
+### 2.1 The lab
 
 One server answers both kinds of client, and a packet capture keeps
 everything it says.
@@ -530,7 +528,7 @@ Sections A and B follow those two sessions. Later we
 [read one of their requests](#25-open-the-recorded-x25519-session) from
 the recording.
 
-## 2.2 The hybrid session, step by step
+### 2.2 The hybrid session, step by step
 
 In frame 7, the server selects one group that combines two mechanisms.
 [Figure 10](#fig-10) follows that session from the offer to the recording.
@@ -570,7 +568,7 @@ still protects this exchange, assuming secure implementations, symmetric cryptog
 and ML-KEM. [RFC 9958 §13.1](https://www.rfc-editor.org/rfc/rfc9958.html#section-13.1)
 describes the hybrid confidentiality property.
 
-## 2.3 The classical session, step by step
+### 2.3 The classical session, step by step
 
 In our lab, we configured the client to offer **X25519 alone**. The handshake
 succeeded. The server still presented its **ML-DSA-87** certificate.
@@ -611,7 +609,7 @@ records in a complete capture of this session lose confidentiality. We
 **B6 · Server enforcement.** The listener on **port 4444** rejected
 the X25519-only client in frame 85, before it could send application data.
 
-## 2.4 Read the four connections in QuReddy App
+### 2.4 Read the four connections in QuReddy App
 
 **Four ClientHellos, three ServerHellos.** Where did the fourth
 connection end? These screenshots follow our [saved lab capture](../samples/tls/fallback/tls-fallback.pcapng)
@@ -664,7 +662,7 @@ The [lab configuration](#21-the-lab) explains why the fourth
 connection failed. To establish who authorized the client’s group list, review
 [the client policy and change history](../masterclasses/tls-security.md#did-a-downgrade-occur).
 
-## 2.5 Open the recorded X25519 session
+### 2.5 Open the recorded X25519 session
 
 [Step B5](#23-the-classical-session-step-by-step) claimed that a
 recording of an X25519-only session loses its confidentiality. Here we
@@ -805,7 +803,7 @@ each run.
 
 </details>
 
-## 2.6 Read the ServerHello bytes
+### 2.6 Read the ServerHello bytes
 
 [Download the four-stream PCAP](../samples/tls/fallback/tls-fallback.pcapng).
 All four connections used the server name `localhost`. The
@@ -846,7 +844,7 @@ only the 32-byte X25519 share. These lengths measure *public material*.
 The [IANA registries](https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml)
 identify the groups and cipher suite.
 
-### Where the visible handshake ends
+#### Where the visible handshake ends
 
 In frame 7, offset 1,239 starts a compatibility `ChangeCipherSpec`
 record. The next five bytes at offset 1,245 are `17 03 03 00 17`.
@@ -870,7 +868,7 @@ requests, so counting the label would overstate them.
 does not identify the cause. The known listener policy, single-group
 offers and successful hybrid control isolate the difference here.
 
-### Compare the saved handshakes in TShark
+#### Compare the saved handshakes in TShark
 
 Run this offline from the repository root. Group IDs appear in decimal.
 `4588` is X25519MLKEM768 and `29` is X25519.
