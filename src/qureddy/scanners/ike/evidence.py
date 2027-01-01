@@ -136,6 +136,7 @@ def _mode_evidence(
         return_code=probe.return_code,
         duration_ms=probe.duration_ms,
         probe_identity=probe.probe_identity,
+        ike_vendor_ids=response.vendor_ids,
         notes=(*probe.context_notes, *_vendor_notes(response.vendor_ids)),
     )
 

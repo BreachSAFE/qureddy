@@ -184,6 +184,7 @@ class Evidence(BaseModel):
     ike_installed: IkeInstalledSession | None = _optional_metadata_field()
     ike_notify_code: int | None = _optional_metadata_field(ge=0, le=65535)
     ike_group_id: int | None = _optional_metadata_field(ge=0, le=65535)
+    ike_vendor_ids: tuple[str, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
     probe_result: ProbeResult | None = None
     failure_category: FailureCategory | None = None
     confidence: Confidence = Confidence.HIGH
