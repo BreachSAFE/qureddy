@@ -144,6 +144,16 @@ def _selected_group(row: Evidence) -> bool:
     )
 
 
+def _includes_additional_exchange(row: Evidence) -> bool:
+    """Both native records and stored proposals can carry an extra exchange."""
+    if row.evidence_type == "ike.addke.selected":
+        return True
+    session = row.ike_session or row.ike_installed
+    return bool(
+        session and any(t.startswith(("KE", "ML_KEM")) for t in session.ike_proposal.split("/"))
+    )
+
+
 def _attempt_groups(evidence: list[Evidence]) -> dict[tuple[object, ...], set[int | None]]:
     """A second input to the same exchange changes the scope of standalone rules."""
     groups: dict[tuple[object, ...], set[int | None]] = defaultdict(set)
@@ -151,24 +161,38 @@ def _attempt_groups(evidence: list[Evidence]) -> dict[tuple[object, ...], set[in
         key = ike_attempt(row)
         if row.evidence_type == "ike.dh_group":
             groups[key].add(row.ike_group_id)
-        session = row.ike_session or row.ike_installed
-        if session and any(t.startswith(("KE", "ML_KEM")) for t in session.ike_proposal.split("/")):
-            groups[key].add(None)  # A separate input can change the applicable NIST rule.
+        if _includes_additional_exchange(row):
+            groups[key].add(None)
     return groups
+
+
+def _additional_selections(primary: list[Evidence], evidence: list[Evidence]) -> list[Evidence]:
+    """Cite the selected additional groups alongside their primary selections."""
+    attempts = {ike_attempt(row) for row in primary}
+    return [
+        row
+        for row in evidence
+        if row.evidence_type == "ike.addke.selected" and ike_attempt(row) in attempts
+    ]
 
 
 def split_classical_groups(
     records: list[Evidence], evidence: list[Evidence]
-) -> tuple[dict[tuple[str | None, int], list[Evidence]], list[Evidence]]:
+) -> tuple[dict[tuple[str | None, int], list[Evidence]], list[Evidence], list[Evidence]]:
     """Keep observed offers and multi-input proposals out of standalone findings."""
     groups = _attempt_groups(evidence)
     selected: dict[tuple[str | None, int], list[Evidence]] = defaultdict(list)
     reported: list[Evidence] = []
+    multiple: list[Evidence] = []
     for row in records:
         if row.ike_group_id is None:
             continue
-        if _selected_group(row) and len(groups[ike_attempt(row)]) == 1:
-            selected[row.protocol_version, row.ike_group_id].append(row)
-        else:
+        if not _selected_group(row):
             reported.append(row)
-    return selected, reported
+        elif len(groups[ike_attempt(row)]) > 1:
+            multiple.append(row)
+        else:
+            selected[row.protocol_version, row.ike_group_id].append(row)
+    if multiple:
+        multiple.extend(_additional_selections(multiple, evidence))
+    return selected, reported, multiple

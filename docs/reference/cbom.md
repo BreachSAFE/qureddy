@@ -323,8 +323,14 @@ to evaluate `ke-initiate`. A deprecated or disallowed selection produces
 `ike.kex.nist`. Other selected classical groups receive `ike.kex.classical`
 for long-term confidentiality risk. Both rules map to CWE-327 under
 QuReddy policy. A NIST status of `acceptable` can coexist with that
-long-term risk. An offer or a multi-input exchange alone stays under
-`ike.kex.reported` without a CWE.
+long-term risk. An offer produces `ike.kex.reported`. An additional selection
+produces `ike.kex.multiple` with unknown readiness. Both leave the CWE empty.
+
+The native IKEv2 report records the primary group in `ikev2TransformTypes.ke`.
+For an additional selection, follow `relatedCryptographicAssets` to the
+algorithm and read `addke1.group`, `addke1.algorithm` and `addke1.evidence_id`
+under the same attempt in CBOM metadata. An IKE_SA_INIT selection precedes
+authentication and completion of the additional exchange.
 
 ### Ephemeral key material
 

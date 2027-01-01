@@ -14,7 +14,7 @@ from qureddy.scanners.ike.types import IKEMode, IKEParseStatus
 
 @dataclass(frozen=True, slots=True)
 class ParsedIKEResponse:
-    """Responder facts read directly from one completed ``ike-scan`` output."""
+    """Responder facts from one exchange. Native selections retain their verified group."""
 
     mode: IKEMode
     status: IKEParseStatus
@@ -27,6 +27,7 @@ class ParsedIKEResponse:
     responder_notify: str | None = None
     notify_code: int | None = None
     main_sa: str | None = None
+    selected_ikev2_group: int | None = None
 
     @property
     def protocol_version(self) -> str:

@@ -18,6 +18,7 @@ import hashlib
 import os
 import subprocess
 import time
+from dataclasses import replace
 from urllib.parse import urlparse
 
 from qureddy.core.contracts import (
@@ -117,28 +118,41 @@ def _openssl_version(openssl: str) -> str | None:
     return out or None
 
 
-def _addke_evidence(probe: NativeProbe, asset_id: str, source: str) -> Evidence:
-    """Record whether the responder selected an additional key exchange.
+def _selected_group(probe: NativeProbe) -> int | None:
+    """Require a single matching primary group before attributing a native selection."""
+    response = probe.response
+    if response.mode is not IKEMode.IKEV2 or response.status is not IKEParseStatus.RESPONDED:
+        return None
+    if not probe.responder_spi or not probe.responder_spi.strip("0"):
+        return None
+    if len(response.dh_groups) != 1 or response.dh_groups[0][0] != probe.key_exchange:
+        return None
+    if probe.additional_accepted not in (None, 0, probe.additional_key_exchange):
+        return None
+    return probe.key_exchange
 
-    RFC 9370 section 3 requires a responder that supports ADDKE to select one of
-    the algorithms offered for any ADDKE type present, and NONE is a legal
-    selection. An echoed transform is therefore the only positive evidence of
-    support, and its absence is a measured fact rather than a gap.
 
-    The record is NEGOTIATED only when a transform came back. An offer that was
-    ignored stays OFFERED, so a proposal is never promoted to a selection.
-    """
+def _addke_evidence(probe: NativeProbe, mode: Evidence) -> Evidence:
+    """Bind an extra selection to the same attempt. Completion requires separate evidence."""
     accepted = probe.additional_accepted
     offered = probe.additional_key_exchange
-    name = _NAMES_KE.get(accepted) if accepted is not None else None
+    name = _NAMES_KE.get(accepted, str(accepted)) if accepted else None
     return Evidence(
         id=new_id("ev"),
-        asset_id=asset_id,
+        asset_id=mode.asset_id,
         evidence_type="ike.addke.selected" if name else "ike.addke.not_selected",
         observation_type=(ObservationType.NEGOTIATED if name else ObservationType.NOT_OFFERED),
-        source=source,
+        source=mode.source,
         protocol="ike",
-        protocol_version="IKEv2",
+        protocol_version=mode.protocol_version,
+        ike_exchange_mode=mode.ike_exchange_mode,
+        transport=mode.transport,
+        attempt_number=mode.attempt_number,
+        probe_identity=mode.probe_identity,
+        probe_state=mode.probe_state,
+        return_code=mode.return_code,
+        duration_ms=mode.duration_ms,
+        ike_group_id=accepted if name else None,
         algorithm=name,
         negotiated_group=name,
         # High: the responder's own transform, read off the wire. The ike-scan
@@ -274,9 +288,8 @@ class NativeIkeAdapter:
     ) -> list[Evidence]:
         """Turn every exchange into canonical Evidence.
 
-        The post-quantum records come first and are independent of the shared
-        projection: RFC 9242 support and an RFC 9370 selection are facts about
-        the exchange itself, and the shared builder has no concept of either.
+        The primary selection precedes any additional group. Both belong
+        to the same attempt, even when the same group recurs in a later reply.
         """
         per_probe_ms = elapsed_ms // max(len(probes), 1)
         records: list[Evidence] = []
@@ -286,19 +299,19 @@ class NativeIkeAdapter:
         # rejects the duplicate.
         for attempt, probe in enumerate(probes, start=first):
             source = self._source_name(probe)
+            selected = _selected_group(probe)
+            rows = response_evidence(
+                replace(probe.response, selected_ikev2_group=selected),
+                asset_id=asset_id,
+                source=source,
+                probe_result=self._probe_result(probe, per_probe_ms, attempt),
+                nat_t=nat_t,
+            )
+            records.extend(rows)
             if probe.status_notifies:
                 records.append(_intermediate_evidence(probe, asset_id, source))
-            if probe.additional_key_exchange is not None:
-                records.append(_addke_evidence(probe, asset_id, source))
-            records.extend(
-                response_evidence(
-                    probe.response,
-                    asset_id=asset_id,
-                    source=source,
-                    probe_result=self._probe_result(probe, per_probe_ms, attempt),
-                    nat_t=nat_t,
-                )
-            )
+            if selected is not None and probe.additional_key_exchange is not None:
+                records.append(_addke_evidence(probe, rows[0]))
         return records
 
     def _reject(self, source: ScanSource) -> IkeProbeResult | None:

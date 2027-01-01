@@ -99,6 +99,7 @@ _SPECIALIZED_EVIDENCE_TYPES = frozenset(
         "tls.legacy.cipher",
         "ike.cipher",
         "ike.dh_group",
+        "ike.addke.selected",
         "ike.prf",
         "ike.integrity",
     }

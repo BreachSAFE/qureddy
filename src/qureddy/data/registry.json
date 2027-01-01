@@ -692,6 +692,14 @@
         "https://www.rfc-editor.org/rfc/rfc9370.html#section-2"
       ]
     },
+    "ike.kex.multiple": {
+      "title": "Multiple IKE key exchanges selected ({groups})",
+      "description": "The proposal includes additional key exchange material. The selection alone leaves the completed exchange and its protection level unresolved.",
+      "remediation": "Confirm each selected exchange completed and contributed to the authenticated session on both peers.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9370.html#section-3"
+      ]
+    },
     "ike.kex.nist": {
       "cwe": "CWE-327",
       "inherit_cwe_cvss": false,

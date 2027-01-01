@@ -153,11 +153,9 @@ def _ike_groups(result: ScanResult) -> dict[str, set[int]]:
     """Resolve IANA numbers even when a tool uses its own spelling."""
     groups: dict[str, set[int]] = {}
     for row in result.evidence:
-        if (row.protocol, row.protocol_version, row.evidence_type) != (
-            "ike",
-            "IKEv2",
-            "ike.dh_group",
-        ):
+        if (row.protocol, row.protocol_version) != ("ike", "IKEv2"):
+            continue
+        if row.evidence_type not in {"ike.dh_group", "ike.addke.selected"}:
             continue
         if row.algorithm and row.ike_group_id is not None:
             groups.setdefault(row.algorithm, set()).add(row.ike_group_id)

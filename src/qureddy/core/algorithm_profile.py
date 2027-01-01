@@ -177,7 +177,9 @@ def _classify_classical_kex(lowered: str) -> AlgorithmProfile | None:
     # RFC 9846 §4.3.7 and RFC 7919 Appendix A. Read a modulus size only from
     # a registered group. RFC 5480 §2.1.1.1 identifies the named curve aliases.
     if lowered.startswith("ecp"):
-        return _curve_profile(builtin_catalog().resolve_algorithm("ike.ecp-name", lowered))
+        # Native evidence spells the same registry alias ECP-256, swanctl uses ecp256.
+        alias = lowered.replace("ecp-", "ecp", 1)
+        return _curve_profile(builtin_catalog().resolve_algorithm("ike.ecp-name", alias))
     registered = tls_group_name(lowered)
     if registered and registered.startswith("ffdhe"):
         return _finite_field_profile(int(registered.removeprefix("ffdhe")))

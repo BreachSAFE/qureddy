@@ -201,6 +201,7 @@ base class to find all three record types.
 | [`LocalOpenSSLTooOld`](../../src/qureddy/core/errors.py) | — | — |
 | [`LocalOpenSSLVersionMismatch`](../../src/qureddy/core/errors.py) | — | — |
 | [`LocalOpenSSLVersionUnreadable`](../../src/qureddy/core/errors.py) | — | — |
+| [`LocalProbeError`](../../src/qureddy/scanners/ike/native.py) | — | — |
 | [`LoopbackResolver`](../../src/qureddy/scanners/common/dns_resolver.py) | — | — |
 | [`MailDelivery`](../../src/qureddy/core/email.py) | `DKIMSignature[]` | — |
 | [`MailPolicy`](../../src/qureddy/core/email_policy.py) | — | — |
@@ -208,6 +209,8 @@ base class to find all three record types.
 | [`MailRoute`](../../src/qureddy/core/email_policy.py) | — | — |
 | [`MailSession`](../../src/qureddy/core/email_policy.py) | — | — |
 | [`MatchStatus`](../../src/qureddy/core/crypto_catalog/models.py) (enum) | — | — |
+| [`NativeIkeAdapter`](../../src/qureddy/scanners/ike/native_adapter.py) | — | — |
+| [`NativeProbe`](../../src/qureddy/scanners/ike/native.py) | `ParsedIKEResponse` | — |
 | [`NativeSSHCollector`](../../src/qureddy/collectors/native.py) | — | — |
 | [`NativeSuite`](../../src/qureddy/scanners/tls/native_selector.py) | — | — |
 | [`NativeTLSCollector`](../../src/qureddy/collectors/native.py) | — | — |
@@ -346,11 +349,13 @@ base class to find all three record types.
 | [`_Request`](../../src/qureddy/scanners/email/postmaster.py) | `_Metric[]`, `_TimeQuery` | — |
 | [`_RootGroup`](../../src/qureddy/cli/main.py) | — | — |
 | [`_Row`](../../src/qureddy/scanners/email/postmaster.py) | `_Status` | — |
+| [`_Selection`](../../src/qureddy/scanners/ike/native.py) | — | — |
 | [`_Server`](../../src/qureddy/scanners/email/exchange.py) | — | — |
 | [`_Stat`](../../src/qureddy/scanners/email/postmaster.py) | `_Date` | — |
 | [`_StaticProfile`](../../src/qureddy/scanners/email/bimi_svg.py) | — | — |
 | [`_Status`](../../src/qureddy/scanners/email/postmaster.py) | — | — |
 | [`_Strength`](../../src/qureddy/core/crypto_catalog/guidance.py) | — | — |
+| [`_Sweep`](../../src/qureddy/scanners/ike/native_sweep.py) | `NativeProbe[]` | — |
 | [`_TimeQuery`](../../src/qureddy/scanners/email/postmaster.py) | `_Date[]`, `_Range[]` | — |
 | [`_UnsupportedSVGError`](../../src/qureddy/scanners/email/bimi_svg.py) | — | — |
 | [`_Verdict`](../../src/qureddy/scanners/email/postmaster.py) | `_Status` | — |

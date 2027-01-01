@@ -46,7 +46,7 @@ def add_ike_transport_components(
         bom,
         result,
         provides_edges,
-        select=_select_ike_algorithm("ike.dh_group"),
+        select=_select_ike_algorithm("ike.dh_group", "ike.addke.selected"),
         algorithm_properties=key_exchange_algorithm_properties,
     )
 

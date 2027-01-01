@@ -164,7 +164,7 @@ def _v2_finding(asset: Asset, rows: list[Evidence]) -> Finding:
         rows,
         rule_id=rule,
         finding_type="ike.session" if recorded else "ike.responder.tool_reported",
-        title="IKEv2 Child SA established" if recorded else "IKEv2 responder detected by ike-scan",
+        title="IKEv2 Child SA established" if recorded else rule_text(rule, "headline"),
         description=rule_text(rule, "description"),
         severity=Severity.INFO,
         readiness=Readiness.UNKNOWN,
@@ -339,10 +339,12 @@ def _classical_findings(
     asset: Asset, records: list[Evidence], evidence: list[Evidence], as_of: date | None
 ) -> list[Finding]:
     """Cite each selection once, using the more specific rule when it applies."""
-    selected, reported = split_classical_groups(records, evidence)
+    selected, reported, multiple = split_classical_groups(records, evidence)
     findings = []
     if reported:
         findings.append(_group_finding(asset, reported, "ike.kex.reported"))
+    if multiple:
+        findings.append(_group_finding(asset, multiple, "ike.kex.multiple"))
     for (version, group), rows in selected.items():
         if version == "IKEv2" and as_of and (finding := _nist_finding(asset, rows, group, as_of)):
             findings.append(finding)
@@ -352,16 +354,17 @@ def _classical_findings(
 
 
 def _group_finding(asset: Asset, records: list[Evidence], rule: str) -> Finding:
-    """Describe a classical selection separately from an inventory observation."""
+    """An additional selection leaves the completed exchange unresolved."""
+    multiple = rule == "ike.kex.multiple"
     return _finding(
         asset,
         records,
         rule_id=rule,
-        finding_type="ike.kex.classical",
+        finding_type=rule if multiple else "ike.kex.classical",
         title=rule_text(rule, "title", groups=", ".join(_sorted_group_identifiers(records))),
         description=rule_text(rule, "description"),
         severity=Severity.LOW if rule == "ike.kex.classical" else Severity.INFO,
-        readiness=Readiness.QUANTUM_VULNERABLE,
+        readiness=Readiness.UNKNOWN if multiple else Readiness.QUANTUM_VULNERABLE,
     )
 
 
