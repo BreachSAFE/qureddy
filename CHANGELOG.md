@@ -128,6 +128,11 @@ flowchart TD
 
 ### Added
 
+- TLS 1.3 inventories resolve the five suites in RFC 9846 to IANA codes,
+  encryption algorithms and hashes. IKEv2 reports include object identifiers
+  for recognized pseudorandom functions and explicitly sized AES transforms
+  ([#1838](https://github.com/BreachSAFE/qureddy/issues/1838),
+  [#2123](https://github.com/BreachSAFE/qureddy/pull/2123)).
 - Check a single SMTP connection with `scan email HOST:PORT`, `smtp://`
   or `smtps://`. The report separates transport from domain policy and
   message signatures (#2047).
