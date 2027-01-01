@@ -12,6 +12,7 @@ from qureddy.core.crypto_catalog.builtin import IKEV2_KE, builtin_catalog
 from qureddy.core.vocabulary import IkeProbeState, ObservationType
 
 if TYPE_CHECKING:
+    from qureddy.core.crypto_catalog import AlgorithmSpec
     from qureddy.core.models import Evidence
 
 
@@ -39,6 +40,79 @@ GENERIC = "ike.notification"
 COOKIE = "ike.cookie.challenge"
 KEY_MISMATCH = "ike.key_exchange.mismatch"
 NOTIFICATION_RULES = frozenset({REJECTION, COOKIE, KEY_MISMATCH, GENERIC})
+
+_IKEV2_TRANSFORM_FIELDS = {
+    "ike.cipher": "encr",
+    "ike.prf": "prf",
+    "ike.integrity": "integ",
+    "ike.dh_group": "ke",
+    "ike.addke.selected": "addke",
+}
+
+
+def ikev2_transform_field(row: Evidence) -> str | None:
+    """Limit IKEv2 assignments to reported transforms on positive observations."""
+    if (
+        row.protocol != "ike"
+        or row.protocol_version not in {"IKEv2", "2.0"}
+        or row.observation_type
+        not in {ObservationType.NEGOTIATED, ObservationType.OBSERVED, ObservationType.OFFERED}
+        or not row.algorithm
+    ):
+        return None
+    return _IKEV2_TRANSFORM_FIELDS.get(row.evidence_type)
+
+
+def _sized_aes(name: str) -> AlgorithmSpec | None:
+    """Resolve AES_GCM_16_256 through ENCR_AES_GCM_16 and a NIST key size."""
+    stem, _, bits = name.removeprefix("ENCR_").rpartition("_")
+    if not stem.startswith("AES_") or not bits.isdecimal():
+        return None
+    catalog = builtin_catalog()
+    parts = catalog.resolve_components(Protocol.IKE, "iana-ikev2.encr-name", f"ENCR_{stem}")
+    if len(parts) != 1 or parts[0][0] is not ComponentRole.CONFIDENTIALITY:
+        return None
+    family = parts[0][1]
+    if not family.name.startswith("AES-") or not family.nist_ref:
+        return None
+    mode = family.name.removeprefix("AES-")
+    sized = catalog.resolve_algorithm("standard-name", f"AES-{bits}-{mode}")
+    if (
+        sized
+        and sized.nist_ref
+        and sized.nist_ref.record_id == family.nist_ref.record_id
+        and str(sized.nist_ref.parameters.key_bits) == bits
+    ):
+        return sized
+    return None
+
+
+def ikev2_named_transform(row: Evidence) -> tuple[ComponentRole, AlgorithmSpec] | None:
+    """Keep transform families, explicit key sizes and truncated MACs distinct."""
+    field = ikev2_transform_field(row)
+    if field is None or field in {"ke", "addke"} or not row.algorithm:
+        return None
+    parts = builtin_catalog().resolve_components(
+        Protocol.IKE, f"iana-ikev2.{field}-name", row.algorithm
+    )
+    if parts:
+        return parts[0] if len(parts) == 1 else None
+    if row.evidence_type == "ike.cipher" and (sized := _sized_aes(row.algorithm)):
+        if (
+            row.key_bits is not None
+            and sized.nist_ref
+            and row.key_bits != sized.nist_ref.parameters.key_bits
+        ):
+            return None
+        return ComponentRole.CONFIDENTIALITY, sized
+    return None
+
+
+def ikev2_transform_oid(part: tuple[str, AlgorithmSpec] | None) -> str | None:
+    """A MAC's OID alone cannot identify a truncated integrity transform."""
+    if part and part[0] in {ComponentRole.PRF, ComponentRole.CONFIDENTIALITY}:
+        return part[1].oid
+    return None
 
 
 def notification_rule(mode: str | None, label: str | None, code: int | None) -> str:

@@ -22,13 +22,16 @@ from qureddy.core._quscore_tables import (
     LEGACY_PENALTIES_NEGOTIATED,
     LEGACY_PENALTIES_OFFERED,
     PQ_KEX_POINTS,
+    PREFERRED_TLS13,
     PROTOCOL_POINTS,
+    SCORED_TLS13,
     WEAK_CIPHER_PENALTIES_NEGOTIATED,
     WEAK_CIPHER_PENALTIES_OFFERED,
     compact_label,
 )
 from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.ciphers import weak_cipher_family
+from qureddy.core.crypto_catalog.builtin import tls13_suite
 from qureddy.core.protocol_identifiers import tls_group_name
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
 from qureddy.core.vocabulary import ObservationType
@@ -107,8 +110,24 @@ def protocol_weights(version: str, *, offered: bool = False) -> tuple[int, int]:
     return PROTOCOL_POINTS.get(version, 0), penalties.get(version, 0)
 
 
+def eligible_tls13_suite(name: str | None) -> bool:
+    """Keep inventory coverage independent of the approved scoring set."""
+    suite = tls13_suite(name)
+    return suite is not None and suite.id in SCORED_TLS13
+
+
+def preferred_tls13_suite(name: str | None) -> bool:
+    """Use the same preference for the grade ceiling and report highlight."""
+    suite = tls13_suite(name)
+    return suite is not None and suite.id == PREFERRED_TLS13
+
+
 def _cipher_name(suite: str, *, require_identity: bool) -> str | None:
     """An imported label needs an exact registry match before it can earn credit."""
+    if mapped := tls13_suite(suite):
+        if mapped.id not in SCORED_TLS13:
+            return None
+        return mapped.aead.name if mapped.aead.name in CIPHER_POINTS else None
     if require_identity:
         name, identifiers = cipher_suite_identity(suite)
         if not identifiers:

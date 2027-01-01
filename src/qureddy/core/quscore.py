@@ -27,7 +27,6 @@ from qureddy.core._quscore_evidence import (
 )
 from qureddy.core._quscore_evidence import path_protection as path_protection  # noqa: PLC0414
 from qureddy.core._quscore_tables import (
-    TLS13_SUITES,
     TLS_DEPRECATED_PENALTY,
     TLS_KEX_PENALTY,
     TLS_WEAK_PENALTY,
@@ -38,7 +37,7 @@ from qureddy.core.ciphers import weak_cipher_family
 from qureddy.core.pqc import is_pq_kem
 from qureddy.core.quscore_factors import ScoreCategory as ScoreCategory  # noqa: PLC0414 -- score API
 from qureddy.core.quscore_factors import ScoreFactor as ScoreFactor  # noqa: PLC0414 -- score API
-from qureddy.core.quscore_factors import group_name
+from qureddy.core.quscore_factors import eligible_tls13_suite, group_name, preferred_tls13_suite
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
 from qureddy.core.tls_kex_policy import tls12_key_exchange_policy
 from qureddy.core.vocabulary import AxisStatus, ObservationType, ProbeRole, StartTLSMode
@@ -272,7 +271,7 @@ def _qualified_exchange(row: Evidence) -> bool:
     group = classify_key_exchange(row.negotiated_group or "")
     return (
         row.protocol_version == "TLSv1.3"
-        and row.cipher_suite in TLS13_SUITES
+        and eligible_tls13_suite(row.cipher_suite)
         and group is not None
         and group.nist_quantum_security_level in (3, 5)
         and row.nist_quantum_security_level == group.nist_quantum_security_level
@@ -280,9 +279,8 @@ def _qualified_exchange(row: Evidence) -> bool:
 
 
 def _top_grade(row: Evidence, rows: Sequence[Evidence]) -> tuple[int, str]:
-    if (
-        compact_label(row.negotiated_group) != "MLKEM1024"
-        or row.cipher_suite != "TLS_AES_256_GCM_SHA384"
+    if compact_label(row.negotiated_group) != "MLKEM1024" or not preferred_tls13_suite(
+        row.cipher_suite
     ):
         return RATING_A_PLUS_MIN - 1, "A+ requires pure ML-KEM-1024 and AES-256-GCM."
     if not legacy_versions_rejected(row, rows):

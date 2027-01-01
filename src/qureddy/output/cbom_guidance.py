@@ -13,6 +13,7 @@ from cyclonedx.model.crypto import CryptoAssetType, CryptoPrimitive
 
 from qureddy.core.crypto_catalog import Protocol
 from qureddy.core.crypto_catalog.builtin import IKEV2_KE, SSH_KEX, TLS_GROUP_NAME, builtin_catalog
+from qureddy.core.ike import ikev2_named_transform, ikev2_transform_field, ikev2_transform_oid
 from qureddy.core.vocabulary import ObservationType
 from qureddy.output.cbom_components import certificate_signature_ref
 
@@ -28,15 +29,11 @@ if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
 
 
-def _ike_identity(groups: set[int]) -> tuple[tuple[str, AlgorithmSpec], ...]:
-    """A reused display name with conflicting groups is ambiguous."""
-    if len(groups) != 1:
-        return ()
-    return builtin_catalog().resolve_components(Protocol.IKE, IKEV2_KE, str(next(iter(groups))))
+type _IkeTransforms = dict[str, tuple[tuple[str, AlgorithmSpec], ...]]
 
 
 def _identities(
-    component: Component, ike_groups: dict[str, set[int]]
+    component: Component, ike_transforms: _IkeTransforms
 ) -> tuple[tuple[str, AlgorithmSpec], ...]:
     """Prefer an exact scheme over a generic OID that omits its curve or hash."""
     crypto = component.crypto_properties
@@ -48,8 +45,8 @@ def _identities(
     ):
         return ()  # Each constituent has its own component and usage rules.
     name = component.name
-    if groups := ike_groups.get(name):
-        return _ike_identity(groups)
+    if name in ike_transforms:
+        return ike_transforms[name]
     return _named_identities(name, crypto.oid)
 
 
@@ -149,17 +146,27 @@ def _guidance(
     return Property(name="breachsafe:nist.guidance", value=json.dumps(data, separators=(",", ":")))
 
 
-def _ike_groups(result: ScanResult) -> dict[str, set[int]]:
-    """Resolve IANA numbers even when a tool uses its own spelling."""
-    groups: dict[str, set[int]] = {}
+def _ike_transforms(result: ScanResult) -> _IkeTransforms:
+    """Index positive IKEv2 observations by exact namespace and wire identity."""
+    transforms: _IkeTransforms = {}
     for row in result.evidence:
-        if (row.protocol, row.protocol_version) != ("ike", "IKEv2"):
+        field = ikev2_transform_field(row)
+        if field is None or not row.algorithm:
             continue
-        if row.evidence_type not in {"ike.dh_group", "ike.addke.selected"}:
+        if field in {"ke", "addke"}:
+            if row.ike_group_id is None:
+                continue
+            parts = builtin_catalog().resolve_components(
+                Protocol.IKE, IKEV2_KE, str(row.ike_group_id)
+            )
+        elif part := ikev2_named_transform(row):
+            parts = (part,)
+        else:
             continue
-        if row.algorithm and row.ike_group_id is not None:
-            groups.setdefault(row.algorithm, set()).add(row.ike_group_id)
-    return groups
+        # Conflicting observations for one display name remain ambiguous.
+        if transforms.setdefault(row.algorithm, parts) != parts:
+            transforms[row.algorithm] = ()
+    return transforms
 
 
 def _signer_sizes(result: ScanResult) -> dict[str, int]:
@@ -171,9 +178,11 @@ def _signer_sizes(result: ScanResult) -> dict[str, int]:
     return sizes
 
 
-def _attach(bom: Bom, component: Component, properties: list[Property]) -> None:
+def _attach(bom: Bom, component: Component, properties: list[Property], oid: str | None) -> None:
     """Reindex the component because the library hashes its properties."""
     bom.components.remove(component)
+    if oid and component.crypto_properties and not component.crypto_properties.oid:
+        component.crypto_properties.oid = oid
     component.properties.update(properties)
     bom.components.add(component)
 
@@ -182,14 +191,20 @@ def add_usage_guidance(bom: Bom, result: ScanResult) -> None:
     """Keep hypothetical uses separate from observed endpoint operations."""
     completed_at = result.scan.completed_at
     as_of = completed_at.astimezone(UTC).date() if completed_at.tzinfo else completed_at.date()
-    ike_groups = _ike_groups(result)
+    ike_transforms = _ike_transforms(result)
     signer_sizes = _signer_sizes(result)
     for component in tuple(bom.components):
         bits = signer_sizes.get(component.bom_ref.value or "")
+        parts = _identities(component, ike_transforms)
+        oid = (
+            ikev2_transform_oid(parts[0])
+            if component.name in ike_transforms and len(parts) == 1
+            else None
+        )
         properties = [
             prop
-            for role, algorithm in _identities(component, ike_groups)
+            for role, algorithm in parts
             if (prop := _guidance(role, algorithm, as_of, bits)) is not None
         ]
-        if properties:
-            _attach(bom, component, properties)
+        if properties or oid:
+            _attach(bom, component, properties, oid)

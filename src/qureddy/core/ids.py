@@ -28,6 +28,7 @@ from qureddy.core.asset_identity import (
 )
 from qureddy.core.crypto_metadata import finding_observation_type, resolve_crypto_metadata
 from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature
+from qureddy.core.ike import ikev2_named_transform, ikev2_transform_oid
 from qureddy.core.models import Evidence, Finding
 from qureddy.core.protocol_identifiers import (
     asset_protocol_identifiers,
@@ -379,12 +380,15 @@ def _metadata_update(
     record: Evidence | Finding, observation_type: ObservationType
 ) -> dict[str, object]:
     """Resolve shared crypto metadata before identity hashing and projection."""
+    oid = record.oid
+    if oid is None and isinstance(record, Evidence) and record.protocol == "ike":
+        oid = ikev2_transform_oid(ikev2_named_transform(record))
     metadata = resolve_crypto_metadata(
         observation_type=observation_type,
         algorithm=record.algorithm,
         negotiated_group=record.negotiated_group,
         cipher_suite=_record_suite(record),
-        oid=record.oid,
+        oid=oid,
         nist_quantum_security_level=record.nist_quantum_security_level,
         classical_security_level=record.classical_security_level,
         key_bits=(record.key_bits if isinstance(record, Evidence) else record.key_size),

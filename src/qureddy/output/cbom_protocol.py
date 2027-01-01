@@ -147,11 +147,18 @@ def _protocol_component(
     )
 
 
+def _ike_version(protocol_version: str) -> str:
+    """Normalize IKE evidence and preserve already normalized versions."""
+    if protocol_version.startswith("IKEv"):
+        return f"{protocol_version.removeprefix('IKEv')}.0"
+    return protocol_version
+
+
 def _bare_protocol_version(protocol: str, protocol_version: str) -> str:
     """Return the CycloneDX bare protocol version."""
     if protocol == "tls" and protocol_version.startswith("TLSv"):
         rest = protocol_version.removeprefix("TLSv")
         return rest if "." in rest else f"{rest}.0"
-    if protocol == "ike" and protocol_version.startswith("IKEv"):
-        return f"{protocol_version.removeprefix('IKEv')}.0"
+    if protocol == "ike":
+        return _ike_version(protocol_version)
     return protocol_version

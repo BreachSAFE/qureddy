@@ -49,11 +49,15 @@ def classical_security_level_for_kex(name: str, bits: int | None) -> int | None:
 
 
 _HASH_COLLISION_BITS = {
+    "BIP340TAGGEDHASH": 128,
+    "KECCAK256": 128,
     "MD5": 64,
+    "RIPEMD160": 80,
     "SHA": 80,
     "SHA1": 80,
     "SHA224": 112,
     "SHA256": 128,
+    "SHA256D": 128,
     "SHA384": 192,
     "SHA512": 256,
     "SM3": 128,

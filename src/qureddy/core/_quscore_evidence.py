@@ -10,7 +10,6 @@ from qureddy.core._quscore_certificate import signature_label
 from qureddy.core._quscore_tables import (
     CERTIFICATE_POINTS,
     PROTOCOL_POINTS,
-    TLS13_SUITES,
     TLS_FALLBACK_PENALTY,
 )
 from qureddy.core.algorithm_profile import classify_key_exchange
@@ -19,6 +18,7 @@ from qureddy.core.protocol_identifiers import tls_group_name
 from qureddy.core.quscore_factors import (
     ScoreCategory,
     ScoreFactor,
+    eligible_tls13_suite,
     group_name,
     negotiated_factors,
     parameter_factors,
@@ -78,7 +78,7 @@ def complete_tls13(row: Evidence) -> bool:
         and row.evidence_type == "tls.negotiation"
         and row.observation_type is ObservationType.NEGOTIATED
         and row.protocol_version == "TLSv1.3"
-        and row.cipher_suite in TLS13_SUITES
+        and eligible_tls13_suite(row.cipher_suite)
         and _succeeded(row)
     )
 

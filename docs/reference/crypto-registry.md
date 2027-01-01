@@ -89,13 +89,19 @@ describes the graded subject.
 
 The reader loads the [BreachSAFE catalog](../../src/qureddy/data/breachsafe-crypto-registry.json)
 on first use. It resolves IKE ECP names, reported IKEv2 ML-KEM identifiers,
-registered SSH and TLS hybrids, TLS signature schemes, JOSE and COSE
+registered SSH and TLS hybrids, TLS 1.3 cipher suites, TLS signature schemes, JOSE and COSE
 identifiers, DNSSEC signatures, DS and DANE digests and DKIM methods. The [loader](../../src/qureddy/core/crypto_catalog/builtin.py)
 binds the receipt to the SHA-256 digest of the installed JSON.
 Each QuReddy-generated CBOM records the rendering catalog in `metadata.properties`
 under `breachsafe:catalog.id`, `breachsafe:catalog.version` and `breachsafe:catalog.sha256`.
 When you replay evidence, compare this digest with the original CBOM to see
 whether the renderer used the same catalog bytes.
+
+For example, a TLS 1.3 session that selects `TLS_AES_128_CCM_SHA256` records
+`0x13,0x04` on the suite and links two algorithm assets, `AES-128-CCM` and
+`SHA-256`. The negotiated group and signature come from separate observations.
+The [QuScore policy](../../src/qureddy/core/_quscore_tables.py) determines
+which suites can earn points.
 
 ```python
 from qureddy.core.crypto_catalog import ComponentRole, Protocol

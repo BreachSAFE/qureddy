@@ -17,6 +17,7 @@ from cyclonedx.model.crypto import AlgorithmProperties, CryptoFunction, CryptoPr
 
 from qureddy.core.ciphers import cipher_classical_bits, transport_nist_level
 from qureddy.core.ciphers import cipher_primitive as classify_cipher_primitive
+from qureddy.core.crypto_catalog.builtin import tls13_suite
 from qureddy.core.crypto_strength import hash_collision_bits
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
 
@@ -144,6 +145,13 @@ def decompose_cipher_suite(name: str) -> CipherSuiteParts | None:
     CBOM retains them losslessly as an opaque observed asset instead of
     inventing constituents (#806).
     """
+    if suite := tls13_suite(name):
+        return CipherSuiteParts(
+            key_exchange=None,
+            authentication=None,
+            cipher=suite.aead.name,
+            digest=suite.digest.name,
+        )
     canonical, _identifiers = cipher_suite_identity(name)
     if not _identifiers:
         return None
