@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import shutil
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property, partial
 from pathlib import Path
 from urllib.parse import urlparse
@@ -18,6 +18,7 @@ from qureddy.core.contracts import (
     ScanSource,
     SourceKind,
 )
+from qureddy.core.ike_vendor_id import redact_vendor_ids
 from qureddy.core.logging import get_logger
 from qureddy.core.models import (
     Evidence,
@@ -54,6 +55,19 @@ def _digest(value: bytes) -> str:
 
 def _decode(value: bytes) -> str:
     return value.decode("utf-8", errors="replace")
+
+
+def _redact_stream(stream: bytes) -> bytes:
+    """Preserve unrelated bytes, including invalid UTF-8, in the diagnostic digest."""
+    text = stream.decode("utf-8", errors="surrogateescape")
+    return redact_vendor_ids(text).encode("utf-8", errors="surrogateescape")
+
+
+def _redacted_output(output: ProcessOutput) -> ProcessOutput:
+    """Even failed and truncated invocations can contain stable identifiers."""
+    return replace(
+        output, stdout=_redact_stream(output.stdout), stderr=_redact_stream(output.stderr)
+    )
 
 
 class IkeScanAdapter:
@@ -184,12 +198,13 @@ class IkeScanAdapter:
             else:
                 output = send()
             psk_hash_exposed = psk_path is not None and is_pskcrack_artifact(psk_path)
-        text = _decode(output.stdout)
         command_args = tuple(
             "--pskcrack=<private-temp>" if arg.startswith("--pskcrack=") else arg
             for arg in argv[1:]
         )
-        response = _process_response(mode, output=output, text=text)
+        response = _process_response(mode, output=output, text=_decode(output.stdout))
+        output = _redacted_output(output)
+        text = _decode(output.stdout)
         category = _output_failure_category(
             output, response=response, binary_usable=self.version != "unknown"
         )

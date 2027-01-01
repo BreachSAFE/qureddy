@@ -67,6 +67,30 @@ what the collector ran and which records support a conclusion.
 | [`findings[].evidence_ids`](../reference/json-schema.md#9-findings) | All supporting observations in order, even if a flat export displays only one. |
 | [`summary.interpretation`](../../src/qureddy/core/evaluation.py) | Where present, `axes` separates the measured dimensions and `display.evaluation` explains the assessment. |
 
+### Proposed decision for IKE Vendor ID retention
+
+For [#563](https://github.com/BreachSAFE/qureddy/issues/563), a responding
+mode record owns an optional `ike_vendor_id_lengths` array. Keep the first
+32 complete bodies of 1–256 octets in wire order, counting repetitions.
+The retained count is the array length. It can undercount the wire total.
+An omitted field means there is no usable observation.
+On replay, lengths require a successful probe for the same responding
+mode, transport and attempt. Reject raw Vendor ID fields in notes or diagnostics.
+
+The native parser reads sizes from checked payload headers. For
+`ike-scan --multiline`, discard the body and its annotation before saving
+diagnostics or computing their digests. Ignore fields inside nested labels.
+After an invalid body, resume at the next top-level field. An unfinished
+label ends at the line break. Keep no ID digest or lookup key.
+The lengths share the report's lifetime and are deleted with it.
+The CBOM carries the retained count and indexed lengths under the same
+attempt and evidence reference. Transform rows, negotiation, coverage
+and scoring have no dependency on these lengths.
+
+Product attribution remains unknown. Enabling it requires separate
+review of independently collected lab evidence, licensing, dataset
+version, provenance, confidence and conflicting or absent matches.
+
 ## 3. How a verdict is built
 
 For TLS, SSH and IKE, the [posture calculation](../../src/qureddy/scanners/common/posture.py)

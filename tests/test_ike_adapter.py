@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import stat
 import sys
@@ -18,6 +19,7 @@ from qureddy.scanners.ike.adapter import (
     _output_failure_category,
     _process_failure,
     _process_response,
+    _redacted_output,
 )
 from qureddy.scanners.ike.evidence import response_evidence
 from qureddy.scanners.ike.execution import ProcessOutput
@@ -348,3 +350,48 @@ def test_response_evidence_covers_rejection_silence_and_identity() -> None:
         identity, asset_id="asset-1", source="fixture", probe_result=_probe(), nat_t=False
     )
     assert records[-1].evidence_type == "ike.identity_exposed"
+
+
+@pytest.mark.parametrize("exit_code", [0, 1])
+def test_vendor_id_redaction_precedes_diagnostics_and_digests(
+    tmp_path: Path, exit_code: int
+) -> None:
+    """A change confined to Vendor ID bodies must be invisible even on a tool failure."""
+    probes = []
+    for body in (b"private-a", b"private-b"):
+        marker = body.hex()
+        binary = _tool(
+            tmp_path,
+            f"""if "--version" in sys.argv:
+    print("ike-scan 1.9.5")
+    raise SystemExit
+print("IKEv2 SA_INIT Handshake returned (1 transforms) Encr=AES")
+print("VID={marker} (Private label)")
+print("vid = {marker}z", file=sys.stderr)
+raise SystemExit({exit_code})""",
+        )
+        result = IkeScanAdapter(binary).run(_source(), timeout_seconds=1)
+        mode = next(row for row in result.evidence if row.evidence_type.startswith("ike.mode."))
+        probe = mode.probe_result
+        assert probe is not None
+        retained = probe.parser_input + "".join(row.model_dump_json() for row in result.evidence)
+        assert marker not in retained
+        assert "Private label" not in retained
+        assert mode.ike_vendor_id_lengths == (() if exit_code else (len(body),))
+        assert probe.stdout_sha256 == hashlib.sha256(probe.parser_input.encode()).hexdigest()
+        assert probe.stderr_sha256 == hashlib.sha256(probe.stderr_excerpt.encode()).hexdigest()
+        probes.append((probe.stdout_sha256, probe.stderr_sha256))
+    assert probes[0] == probes[1]
+
+
+@pytest.mark.parametrize("limited", [True, False])
+def test_redaction_preserves_non_vendor_bytes_across_the_excerpt_boundary(limited: bool) -> None:
+    """Cutting the stream at byte 4096 before redaction would expose part of the body."""
+    prefix = b"\xff" + b" " * 4087
+    stderr = b"\xfegethostbyname failed\r\n"
+    stdout = prefix + b"VID=707269766163792d32313237"
+    raw = ProcessOutput(1, stdout, stderr, 1, output_limited=limited)
+    safe = _redacted_output(raw)
+    assert safe.stdout == prefix + b"VID=[redacted]"
+    assert safe.stderr == stderr
+    assert safe.output_limited is limited

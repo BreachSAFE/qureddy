@@ -6,14 +6,19 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import stat
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+from pydantic import ValidationError
 from typer.testing import CliRunner
 
 from qureddy.cli import app
+from qureddy.core.models import ScanResult
+from tests._cbom_fixtures import _render
 
 
 def _tool(
@@ -145,3 +150,95 @@ def test_cli_maps_invalid_target_to_usage_exit() -> None:
     result = CliRunner().invoke(app, ["scan", "ike", "ike://"])
     assert result.exit_code == 4
     assert "invalid target" in result.output
+
+
+@pytest.fixture(scope="module")
+def vendor_bundle(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Synthetic markers exercise privacy before and beyond the diagnostic excerpt."""
+    tmp_path = tmp_path_factory.mktemp("vendor-bundle")
+    executable = shutil.which("qureddy", path=str(Path(sys.executable).parent))
+    assert executable is not None
+    marker = b"private-sample".hex()
+    text = (
+        "Main Mode Handshake returned (1 transforms) Encr=AES Group=14:modp2048\n"
+        f"VID={marker} (private annotation)\n"
+        + "padding\n" * 520
+        + f"VID=aaBB\nVID={marker}\nVID={marker}-z"
+    )
+    report = tmp_path / "report"
+    process = subprocess.run(  # noqa: S603 - local CLI with an offline text fixture
+        [
+            executable,
+            "scan",
+            "ike",
+            "127.0.0.1",
+            "--ike-scan",
+            _tool(tmp_path, text),
+            "--no-local-sessions",
+            "--output-dir",
+            str(report),
+            "--deterministic",
+            "--json-logs",
+            "-vv",
+        ],
+        env={**os.environ, "QUREDDY_NATIVE_IKE": "0"},
+        check=True,
+        capture_output=True,
+        timeout=20,
+    )
+    for data in (process.stdout, process.stderr, *(file.read_bytes() for file in report.iterdir())):
+        assert marker.encode() not in data
+        assert b"private annotation" not in data
+    return report
+
+
+def test_vendor_id_bundle_keeps_only_ordered_lengths(vendor_bundle: Path) -> None:
+    report = vendor_bundle
+    scan = json.loads((report / "scan.json").read_bytes())
+    (mode,) = [row for row in scan["evidence"] if row["evidence_type"] == "ike.mode.responded"]
+    assert mode["ike_vendor_id_lengths"] == [14, 2, 14]
+    assert all("ike_vendor_id_lengths" not in row for row in scan["evidence"] if row is not mode)
+    cbom = json.loads((report / "scan.cdx.json").read_bytes())
+    replay = _render(ScanResult.model_validate(scan))
+    prefix = "qureddy:ike.ikev1_main.udp.1.vendor_id."
+    expected = [
+        (prefix + "1.length_octets", "14"),
+        (prefix + "2.length_octets", "2"),
+        (prefix + "3.length_octets", "14"),
+        (prefix + "count", "3"),
+    ]
+    for projection in (cbom, replay):
+        properties = [
+            (item["name"], item["value"])
+            for item in projection["metadata"]["properties"]
+            if ".vendor_id." in item["name"]
+        ]
+        assert sorted(properties) == expected
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("attempt_number", 2),
+        ("ike_exchange_mode", None),
+        ("transport", None),
+        ("transport", "nat_t"),
+        ("probe_result.return_code", 1),
+        ("probe_result", None),
+        ("probe_identity", None),
+        ("protocol_version", "IKEv2"),
+    ],
+)
+def test_replay_requires_a_matching_vendor_id_attempt(
+    vendor_bundle: Path, field: str, value: object
+) -> None:
+    saved = (vendor_bundle / "scan.json").read_bytes()
+    ScanResult.model_validate_json(saved)
+    document = json.loads(saved)
+    (mode,) = [row for row in document["evidence"] if row["evidence_type"] == "ike.mode.responded"]
+    if field == "probe_result.return_code":
+        mode["probe_result"]["return_code"] = value
+    else:
+        mode[field] = value
+    with pytest.raises(ValidationError, match="Vendor ID lengths require"):
+        ScanResult.model_validate_json(json.dumps(document))

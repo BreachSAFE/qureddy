@@ -97,7 +97,7 @@ under `breachsafe:catalog.id`, `breachsafe:catalog.version` and `breachsafe:cata
 When you replay evidence, compare this digest with the original CBOM to see
 whether the renderer used the same catalog bytes.
 
-QuReddy 0.15.21 uses catalog `2027.01.01.2`. Its `ikev2-ke.19` entry sets
+QuReddy 0.15.22 uses catalog `2027.01.01.2`. Its `ikev2-ke.19` entry sets
 `breachsafe_policy.severity` to `high` when IKEv2 selects ECDH-P-256 alone
 and [NIST](https://csrc.nist.gov/Projects/crypto-transitions/timelines#ecdh)
 classifies new key establishment (`ke-initiate`) as `deprecated` on the scan

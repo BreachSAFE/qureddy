@@ -139,3 +139,144 @@ def test_conflicting_or_repeated_reply_cannot_prove_protocol_support(
     assert reply.status is IKEParseStatus.UNBOUND
     assert not reply.encryption
     assert not reply.dh_groups
+
+
+def test_vendor_id_lengths_keep_wire_order_and_repeated_bodies() -> None:
+    """Repeated bodies count toward the payload bound even when the value is identical."""
+    response = parse_ike_scan_output(
+        IKEMode.IKEV1_MAIN,
+        text=(
+            "lab\tMain Mode Handshake returned\n"
+            "\tHDR=(CKY-R=0123456789abcdef)\n"
+            "\tSA=(Enc=3DES Hash=SHA1 Group=2:modp1024 Auth=PSK)\n"
+            "\tVID=1234567890abcdef (label A)\n"
+            "\tVID=AAAABBBBCCCCDDDDEEEEFFFF11112222 (label B)\n"
+            "\tVID=1234567890abcdef (label A)\n"
+        ),
+    )
+
+    assert response.status is IKEParseStatus.RESPONDED
+    assert response.vendor_id_lengths == (8, 16, 8)
+    assert "1234567890abcdef" not in repr(response)
+
+
+def test_a_reply_without_vendor_ids_reports_none() -> None:
+    response = parse_ike_scan_output(
+        IKEMode.IKEV1_MAIN,
+        text="lab\tMain Mode Handshake returned\n\tSA=(Enc=3DES Hash=SHA1 Group=2:modp1024)",
+    )
+
+    assert response.vendor_id_lengths == ()
+
+
+def _main_mode_reply(*vendor_ids: str) -> str:
+    lines = "".join(f"\tVID={value}\n" for value in vendor_ids)
+    return (
+        "lab\tMain Mode Handshake returned\n"
+        "\tHDR=(CKY-R=0123456789abcdef)\n"
+        "\tSA=(Enc=AES Hash=SHA2-256 Group=14:modp2048 Auth=PSK)\n" + lines
+    )
+
+
+def test_vendor_body_substitution_is_unobservable() -> None:
+    """Equal lengths must produce exactly the same response, including hidden fields."""
+    first = _main_mode_reply("AA" * 16, "BB" * 16)
+    second = _main_mode_reply("CC" * 16, "CC" * 16)
+    response = parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=first)
+
+    assert response.vendor_id_lengths == (16, 16)
+    assert response == parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=second)
+
+
+def test_vendor_ids_stay_inside_the_result_model_bounds() -> None:
+    """The peer chooses count and length; the parser keeps what Evidence accepts."""
+    from qureddy.core.ike_vendor_id import (  # noqa: PLC0415
+        MAX_IKE_VENDOR_ID_OCTETS,
+        MAX_IKE_VENDOR_IDS,
+    )
+
+    longest = "ab" * MAX_IKE_VENDOR_ID_OCTETS
+    flood = ["ff"] * (MAX_IKE_VENDOR_IDS + 5)
+    text = _main_mode_reply("", longest, longest + "ab", "AB12", "ab12", *flood)
+    response = parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=text)
+
+    assert response.vendor_id_lengths == (MAX_IKE_VENDOR_ID_OCTETS, 2, 2) + (1,) * (
+        MAX_IKE_VENDOR_IDS - 3
+    )
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["abc", "ab-z", "ab00!", "a" * 513, "abzz", "0102 ab", "0102 (label", "ff (label VID=aa"],
+)
+def test_incomplete_vendor_id_body_is_left_out(value: str) -> None:
+    """A valid prefix of a malformed field cannot establish a payload length."""
+    response = parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=_main_mode_reply(value))
+
+    assert response.vendor_id_lengths == ()
+
+
+@pytest.mark.parametrize(
+    ("fields", "expected"),
+    [
+        ("VID=0102 (label (v2))", (2,)),
+        ("VID=xx VID=aa", (1,)),
+        ("VID=ff (outer (label VID=abab text)) VID=1234", (1, 2)),
+        ("VID=00 (broken VID=aa\r\nVID=112233", (3,)),
+        ("VID=aa (broken)) VID=bbcc", (2,)),
+        ("VID=01 (v1) VID=1 VID=01", (1, 1)),
+        ("VID=ab " + "(" * 2048 + " VID=00 " + ")" * 2048 + " VID=aaaa", (1, 2)),
+    ],
+    ids=["nested", "bad-then-good", "embedded", "crlf", "stray-close", "odd", "deep"],
+)
+def test_vendor_field_boundaries(fields: str, expected: tuple[int, ...]) -> None:
+    """Only a field outside a label can start a new observation."""
+    response = parse_ike_scan_output(
+        IKEMode.IKEV1_MAIN, text="Main Mode Handshake returned\n\t" + fields
+    )
+    assert response.vendor_id_lengths == expected
+
+
+def test_vendor_annotations_do_not_join_independent_fields() -> None:
+    text = _main_mode_reply("ff (label) VID=0102 (label VID=aa text)", "abc", "ff")
+    response = parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=text)
+    assert response.vendor_id_lengths == (1, 2, 1)
+
+
+def test_unbound_reply_discards_vendor_id_lengths() -> None:
+    text = _main_mode_reply("aabb").replace("0123456789abcdef", "0000000000000000")
+    response = parse_ike_scan_output(IKEMode.IKEV1_MAIN, text=text)
+    assert response.status is IKEParseStatus.UNBOUND
+    assert response.vendor_id_lengths == ()
+
+
+def test_vendor_annotation_cannot_create_or_change_protocol_evidence() -> None:
+    """Only the non-vendor portion of a reply can supply evidence of negotiation."""
+    silent = parse_ike_scan_output(IKEMode.IKEV2, text="VID=0102 (Handshake returned)")
+    assert silent.status is IKEParseStatus.NO_RESPONSE
+    assert silent.vendor_id_lengths == ()
+    response = parse_ike_scan_output(
+        IKEMode.IKEV2, text="IKEv2 SA_INIT Handshake returned\nVID=0102 (Encr=AES VID=aa label)"
+    )
+    assert response.status is IKEParseStatus.RESPONDED
+    assert response.vendor_id_lengths == (2,)
+    assert response.encryption == ()
+    assert response.responder_notify is None
+
+
+@pytest.mark.parametrize(
+    "conflict",
+    [
+        "flags=0x08",
+        "SPIr=0000000000000000",
+        "CKY-R=0000000000000000",
+        "Handshake returned",
+        "Notify=CONFLICT",
+    ],
+)
+def test_vendor_redaction_cannot_upgrade_an_unbound_reply(conflict: str) -> None:
+    """A malformed line may contain a disqualifying marker after the vendor field."""
+    text = f"IKEv2 SA_INIT Handshake returned VID=0102 {conflict}"
+    response = parse_ike_scan_output(IKEMode.IKEV2, text=text)
+    assert response.status is IKEParseStatus.UNBOUND
+    assert response.vendor_id_lengths == ()

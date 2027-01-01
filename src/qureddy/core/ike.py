@@ -68,15 +68,20 @@ def _sized_aes(name: str) -> AlgorithmSpec | None:
     stem, _, bits = name.removeprefix("ENCR_").rpartition("_")
     if not stem.startswith("AES_") or not bits.isdecimal():
         return None
-    catalog = builtin_catalog()
-    parts = catalog.resolve_components(Protocol.IKE, "iana-ikev2.encr-name", f"ENCR_{stem}")
+    parts = builtin_catalog().resolve_components(
+        Protocol.IKE, "iana-ikev2.encr-name", f"ENCR_{stem}"
+    )
     if len(parts) != 1 or parts[0][0] is not ComponentRole.CONFIDENTIALITY:
         return None
-    family = parts[0][1]
+    return _aes_variant(parts[0][1], bits)
+
+
+def _aes_variant(family: AlgorithmSpec, bits: str) -> AlgorithmSpec | None:
+    """A sized name must cite its own family and the requested bit count."""
     if not family.name.startswith("AES-") or not family.nist_ref:
         return None
     mode = family.name.removeprefix("AES-")
-    sized = catalog.resolve_algorithm("standard-name", f"AES-{bits}-{mode}")
+    sized = builtin_catalog().resolve_algorithm("standard-name", f"AES-{bits}-{mode}")
     if (
         sized
         and sized.nist_ref
@@ -90,22 +95,24 @@ def _sized_aes(name: str) -> AlgorithmSpec | None:
 def ikev2_named_transform(row: Evidence) -> tuple[ComponentRole, AlgorithmSpec] | None:
     """Keep transform families, explicit key sizes and truncated MACs distinct."""
     field = ikev2_transform_field(row)
-    if field is None or field in {"ke", "addke"} or not row.algorithm:
+    if field in {None, "ke", "addke"} or not row.algorithm:
         return None
     parts = builtin_catalog().resolve_components(
         Protocol.IKE, f"iana-ikev2.{field}-name", row.algorithm
     )
     if parts:
         return parts[0] if len(parts) == 1 else None
-    if row.evidence_type == "ike.cipher" and (sized := _sized_aes(row.algorithm)):
-        if (
-            row.key_bits is not None
-            and sized.nist_ref
-            and row.key_bits != sized.nist_ref.parameters.key_bits
-        ):
-            return None
-        return ComponentRole.CONFIDENTIALITY, sized
-    return None
+    if row.evidence_type != "ike.cipher":
+        return None
+    return _sized_cipher(row.algorithm, row.key_bits)
+
+
+def _sized_cipher(name: str, bits: int | None) -> tuple[ComponentRole, AlgorithmSpec] | None:
+    """An explicit size in the observation must agree with the catalog variant."""
+    sized = _sized_aes(name)
+    if not sized or not sized.nist_ref or bits not in (None, sized.nist_ref.parameters.key_bits):
+        return None
+    return ComponentRole.CONFIDENTIALITY, sized
 
 
 def ikev2_transform_oid(part: tuple[str, AlgorithmSpec] | None) -> str | None:

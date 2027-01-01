@@ -35,7 +35,7 @@ import struct
 import subprocess
 
 # RFC 7296 section 3.2 payload types and section 3.1 header constants.
-_P_SA, _P_KE, _P_NONCE, _P_NOTIFY = 33, 34, 40, 41
+_P_SA, _P_KE, _P_NONCE, _P_NOTIFY, _P_VENDOR_ID = 33, 34, 40, 41, 43
 _EXCHANGE_SA_INIT = 34
 _FLAG_INITIATOR, _FLAG_RESPONSE = 0x08, 0x20
 _VERSION_2_0 = 0x20

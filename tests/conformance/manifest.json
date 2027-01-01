@@ -124,7 +124,7 @@
     "n7-secret-material": {
       "kind": "negative",
       "classification": "synthetic-negative",
-      "sha256": "8a2337a3c9f025b21b74f3706878487c50edae2f1e88657d1dd3241cbc42a4cc",
+      "sha256": "72ec66d636f7c672cf69c2761ebedf03a29f01c060adf02c64d5feb931cc1d19",
       "official_rejects": false,
       "cli_rejects": false,
       "semantic_rejects": true

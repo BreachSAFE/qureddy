@@ -131,6 +131,10 @@ flowchart TD
 
 ### Added
 
+- IKE mode evidence and CBOM metadata record bounded Vendor ID payload
+  lengths. QuReddy redacts the corresponding tool output before it saves
+  excerpts or computes digests (#563, #2127).
+
 - Check a single SMTP connection with `scan email HOST:PORT`, `smtp://`
   or `smtps://`. The report separates transport from domain policy and
   message signatures (#2047).

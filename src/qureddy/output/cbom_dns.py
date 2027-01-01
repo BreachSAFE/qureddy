@@ -98,10 +98,10 @@ def add_domain_signature(
     )
 
 
-def add_dns_components(
-    bom: Bom, result: ScanResult, refs: Mapping[str, str], provides_edges: dict[str, list[str]]
-) -> None:
-    """Material identity is independent of the number of routes that published it."""
+def _dns_inventory(
+    result: ScanResult, refs: Mapping[str, str]
+) -> tuple[set[int], dict[DNSMaterial, set[str]]]:
+    """Collect signing algorithms and source references from usable replies only."""
     sources: dict[DNSMaterial, set[str]] = defaultdict(set)
     signatures: set[int] = set()
     for item in result.evidence:
@@ -110,7 +110,14 @@ def add_dns_components(
             signatures.update(sig.algorithm for sig in item.dns.details)
             for asset in dns_materials(item.dns):
                 sources[asset].add(refs[item.id])
+    return signatures, sources
 
+
+def add_dns_components(
+    bom: Bom, result: ScanResult, refs: Mapping[str, str], provides_edges: dict[str, list[str]]
+) -> None:
+    """Material identity is independent of the number of routes that published it."""
+    signatures, sources = _dns_inventory(result, refs)
     for number in sorted(signatures):
         add_domain_signature(bom, provides_edges, number)
     _add_digests(bom, provides_edges, sources)

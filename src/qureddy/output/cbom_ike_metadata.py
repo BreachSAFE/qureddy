@@ -82,6 +82,15 @@ def _probe_values(evidence: Evidence, ref: str, *, reproducible: bool) -> Iterat
         yield "probe_identity", evidence.probe_identity or "unknown"
         if not reproducible and evidence.duration_ms is not None:
             yield "duration_ms", str(evidence.duration_ms)
+        yield from _vendor_id_values(evidence)
+
+
+def _vendor_id_values(evidence: Evidence) -> Iterator[tuple[str, str]]:
+    """Derive the count from the same ordered lengths as the mode evidence."""
+    if lengths := evidence.ike_vendor_id_lengths:
+        yield "vendor_id.count", str(len(lengths))
+        for number, octets in enumerate(lengths, start=1):
+            yield f"vendor_id.{number}.length_octets", str(octets)
 
 
 def _notification_values(evidence: Evidence, ref: str) -> Iterator[tuple[str, str]]:

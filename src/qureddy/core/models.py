@@ -12,7 +12,10 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from qureddy.core import email_policy  # noqa: TC001 -- typed verdicts for Pydantic
+from qureddy.core import (
+    email_policy,
+    ike_vendor_id,
+)
 from qureddy.core.certificate import CertificateDetails  # noqa: TC001
 from qureddy.core.certificate_identity import matches_san
 from qureddy.core.certificate_score import CertificateScore
@@ -184,6 +187,9 @@ class Evidence(BaseModel):
     ike_installed: IkeInstalledSession | None = _optional_metadata_field()
     ike_notify_code: int | None = _optional_metadata_field(ge=0, le=65535)
     ike_group_id: int | None = _optional_metadata_field(ge=0, le=65535)
+    ike_vendor_id_lengths: tuple[ike_vendor_id.IkeVendorIdLength, ...] = Field(
+        default_factory=tuple, max_length=ike_vendor_id.MAX_IKE_VENDOR_IDS, exclude_if=operator.not_
+    )
     probe_result: ProbeResult | None = None
     failure_category: FailureCategory | None = None
     confidence: Confidence = Confidence.HIGH
@@ -198,12 +204,11 @@ class Evidence(BaseModel):
     )
 
     @model_validator(mode="after")
-    def _validate_certificate(self) -> Evidence:
+    def _validate_observation(self) -> Evidence:
+        ike_vendor_id.validate_vendor_id_retention(self)
         self._validate_tls_identity()
-        public = self.certificate
-        if public is None:
-            return self
-        self._validate_signature(public)
+        if self.certificate is not None:
+            self._validate_signature(self.certificate)
         return self
 
     def _validate_tls_identity(self) -> None:

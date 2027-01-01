@@ -46,7 +46,8 @@ def _secret_material(payload: dict[str, Any]) -> None:
     payload["metadata"]["properties"].append(
         {
             "name": "note",
-            "value": "-----BEGIN PRIVATE KEY-----\nSYNTHETIC-TEST-ONLY\n-----END PRIVATE KEY-----",
+            # A PEM header alone must trigger rejection, even on truncated input.
+            "value": "-----BEGIN SYNTHETIC PRIVATE KEY-----",
         }
     )
 
