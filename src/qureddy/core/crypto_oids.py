@@ -53,9 +53,6 @@ def algorithm_oid(name: str) -> str | None:
     """Return a verified OID for one standalone algorithm name, if available."""
     normalized = name.strip().casefold().replace("_", "-")
     normalized = _ALGORITHM_OID_ALIASES.get(normalized, normalized)
-    if normalized.startswith("hmac-sha2-"):
-        digest = normalized.removeprefix("hmac-sha2-").split("-", 1)[0]
-        normalized = f"hmac-sha-{digest}"
     return _catalog_oid(normalized) or pqc_signature_oid(name) or _ALGORITHM_OIDS.get(normalized)
 
 

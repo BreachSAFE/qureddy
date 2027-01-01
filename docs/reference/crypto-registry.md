@@ -25,6 +25,7 @@ collectors, resolves algorithm names and calculates scores.
 2. [Read a protocol identifier](#2-read-a-protocol-identifier)
 3. [Interpret classification status](#3-interpret-classification-status)
 4. [Check a catalog or probe plan offline](#4-check-a-catalog-or-probe-plan-offline)
+   1. [Map protocol entries to OIDs and NIST rules](#41-map-protocol-entries-to-oids-and-nist-rules)
 5. [Refresh the signed catalog](#5-refresh-the-signed-catalog)
 
 ## 1. Trace a report field
@@ -224,6 +225,55 @@ uses the same key exchange pair with the hash determined separately by the ciphe
 
 These checks make no connections. For a CLI run, use the
 [coverage receipts](json-schema.md#51-coverage-receipts) in `scan.json`.
+
+### 4.1 Map protocol entries to OIDs and NIST rules
+
+In snapshot `2027.01.01.2`, 250 protocol entries refer to 98 of the 142
+algorithm identities. The table counts an entry in each coverage column
+only if **every component** has the indicated field. A composite method
+keeps the OIDs of its constituents on their individual components.
+
+| Registry scope | Entries | Each component has one OID | Each component has a NIST reference |
+| --- | ---: | ---: | ---: |
+| TLS | 62 | 32 | 57 |
+| IKE | 47 | 18 | 45 |
+| COSE | 44 | 35 | 44 |
+| JOSE | 31 | 24 | 31 |
+| X.509 | 29 | 20 | 27 |
+| SSH | 20 | 13 | 17 |
+| DNSSEC | 12 | 6 | 12 |
+| DKIM | 3 | 1 | 3 |
+| DANE | 2 | 2 | 2 |
+| Total | 250 | 151 | 238 |
+
+These counts describe the packaged registry. Runtime coverage depends
+on what a scanner records. A NIST reference points to usage rules.
+Applying a rule requires the operation, date and any required parameters.
+For example, `tls-supported-group.4588` has a reference for ML-KEM-768.
+The X25519 component has its own OID and lacks a NIST reference in this
+snapshot. The ML-KEM decision applies only to that component.
+
+**Trace an SSH offer.** The [IANA SSH registry](https://www.iana.org/assignments/ssh-parameters/ssh-parameters.xhtml)
+separates encryption and MAC names. QuReddy uses the name-list where
+the server advertised the algorithm to choose the lookup namespace.
+
+| Offered name | Lookup | CBOM role | Algorithm OID |
+| --- | --- | --- | --- |
+| `aes128-cbc` | `iana-ssh.cipher` · `aes128-cbc` | `confidentiality` | `2.16.840.1.101.3.4.1.2` |
+| `hmac-sha2-256-etm@openssh.com` | `iana-ssh.mac` · `hmac-sha2-256` | `integrity` | `1.2.840.113549.2.9` |
+
+The OpenSSH suffix identifies encrypt-then-MAC ordering. The CBOM keeps
+the full name and the `offered` observation. The OID describes the
+underlying [MAC](https://www.rfc-editor.org/rfc/rfc6668.html#section-2).
+Inspect the algorithm, role and NIST record in a saved SSH inventory.
+
+```sh
+jq -r '.components[] as $c | $c.properties[]?
+  | select(.name == "breachsafe:nist.guidance")
+  | (.value | fromjson) as $g
+  | [$c.name, $c.cryptoProperties.oid, $g.role, $g.algorithm_id, $g.record_id]
+  | @tsv' scan.cdx.json
+```
 
 ## 5. Refresh the signed catalog
 

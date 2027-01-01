@@ -172,6 +172,10 @@ flowchart TD
 
 ### Fixed
 
+- SSH inventories now include the registered OIDs for AES-128-CBC, AES-192-CBC
+  and AES-256-CBC. CBOM guidance identifies their confidentiality role and
+  the integrity role of HMAC-SHA2-256 and HMAC-SHA2-512. The original SSH
+  names and offer status stay in the evidence (#1838).
 - DNS reports separate controls assessed from credit earned and identify
   unresolved checks and inapplicable DANE checks. The [DNSSEC guide](docs/concepts/dnssec.md#from-dns-query-to-pdf)
   traces the report back to individual answers (#2102).

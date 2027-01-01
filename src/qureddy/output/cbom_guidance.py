@@ -12,9 +12,16 @@ from cyclonedx.model import Property
 from cyclonedx.model.crypto import CryptoAssetType, CryptoPrimitive
 
 from qureddy.core.crypto_catalog import Protocol
-from qureddy.core.crypto_catalog.builtin import IKEV2_KE, SSH_KEX, TLS_GROUP_NAME, builtin_catalog
+from qureddy.core.crypto_catalog.builtin import (
+    IKEV2_KE,
+    SSH_KEX,
+    TLS_GROUP_NAME,
+    builtin_catalog,
+    ssh_transport_component,
+)
 from qureddy.core.ike import ikev2_named_transform, ikev2_transform_field, ikev2_transform_oid
 from qureddy.core.vocabulary import ObservationType
+from qureddy.output.cbom_assets import POSITIVE_OBSERVATIONS, algorithm_ref
 from qureddy.output.cbom_components import certificate_signature_ref
 
 if TYPE_CHECKING:
@@ -198,15 +205,29 @@ def add_usage_guidance(bom: Bom, result: ScanResult) -> None:
     """Keep hypothetical uses separate from observed endpoint operations."""
     as_of = _guidance_date(result.scan.completed_at)
     ike_transforms = _ike_transforms(result)
+    ssh_transports = {
+        (algorithm_ref(row.algorithm), row.algorithm): part
+        for row in result.evidence
+        if row.protocol == "ssh"
+        and row.observation_type in POSITIVE_OBSERVATIONS
+        and row.algorithm
+        and (part := ssh_transport_component(row.evidence_type, row.algorithm))
+    }
     signer_sizes = _signer_sizes(result)
     for component in tuple(bom.components):
-        bits = signer_sizes.get(component.bom_ref.value or "")
-        parts = _identities(component, ike_transforms)
-        oid = (
-            ikev2_transform_oid(parts[0])
-            if component.name in ike_transforms and len(parts) == 1
-            else None
-        )
+        ref = component.bom_ref.value or ""
+        bits = signer_sizes.get(ref)
+        # CBOM references fold case, while SSH names are case-sensitive.
+        transport = ssh_transports.get((ref, component.name))
+        if transport is None:
+            parts = _identities(component, ike_transforms)
+            oid = (
+                ikev2_transform_oid(parts[0])
+                if component.name in ike_transforms and len(parts) == 1
+                else None
+            )
+        else:
+            parts, oid = (transport,), transport[1].oid
         properties = [
             prop
             for role, algorithm in parts

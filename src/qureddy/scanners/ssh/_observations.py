@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from qureddy.core.crypto_catalog.builtin import ssh_transport_component
 from qureddy.core.ids import new_id
 from qureddy.core.models import (
     Asset,
@@ -31,6 +32,7 @@ def ssh_offered_evidence(
 ) -> Evidence:
     """Build one OFFERED SSH evidence record from the KEXINIT probe."""
     profile = classify.classify_offered_algorithm(evidence_type, name) if name else None
+    transport = ssh_transport_component(evidence_type, name) if name else None
     return Evidence(
         id=new_id("ev"),
         asset_id=asset.id,
@@ -40,6 +42,7 @@ def ssh_offered_evidence(
         protocol="ssh",
         protocol_version="2.0",
         algorithm=name,
+        oid=transport[1].oid if transport else None,
         primitive=profile.primitive if profile is not None else None,
         parameter_set_identifier=(
             profile.parameter_set_identifier if profile is not None else None
