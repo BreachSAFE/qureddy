@@ -292,7 +292,7 @@ def test_handshake_failure_without_hygiene_evidence_is_unknown() -> None:
 
     assert interpretation.hygiene_status is HygieneStatus.UNKNOWN
     assert interpretation.axes.protocol_hygiene is AxisStatus.UNKNOWN
-    assert interpretation.display.current_hygiene == "Security hygiene could not be assessed"
+    assert interpretation.display.current_hygiene == "Hardening posture could not be assessed"
 
 
 def test_observed_legacy_hygiene_wins_over_handshake_failure() -> None:
@@ -365,7 +365,8 @@ def test_interpretation_covers_positive_and_classical_paths() -> None:
     assert hybrid_legacy.hygiene_status is HygieneStatus.ACTION_NEEDED
     assert hybrid_legacy.display.overall_status == "Hybrid PQC protection with hardening required"
     assert (
-        "Protected against harvest-now/decrypt-later" in hybrid_legacy.display.future_quantum_risk
+        "Protected against observed harvest-now/decrypt-later"
+        in hybrid_legacy.display.future_quantum_risk
     )
 
     pure = build_interpretation(
@@ -392,12 +393,9 @@ def test_pure_pq_with_classical_fallback_is_protected_but_defeasible() -> None:
     )
 
     assert interpretation.hndl_exposure is HndlExposure.PROTECTED_DEFEASIBLE
-    assert interpretation.display.future_quantum_risk == (
-        "Protected today, but a classical downgrade path remains"
-    )
-    assert interpretation.display.evaluation.hndl_risk == (
-        "Protected by observed post-quantum key exchange, but a classical downgrade path remains"
-    )
+    risk = interpretation.display.evaluation.hndl_risk
+    assert "recorded from classical sessions" in risk
+    assert interpretation.display.future_quantum_risk == risk
     assert interpretation.model_dump(mode="json")["hndl_exposure"] == "protected_defeasible"
 
 

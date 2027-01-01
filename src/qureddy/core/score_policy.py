@@ -86,14 +86,8 @@ def validate_assessment(result: ScanResult) -> None:
     score = result.summary.quscore
     if score is not None and SCORE_METHODS.get(scanner, {}).get(score.scope) != score.method:
         raise ValueError("incompatible scanner, method or scope")
-    if scanner == "tls":
-        _validate_tls(result)
-    if scanner == "ssh":
-        _validate_ssh(result)
-    if scanner == "ike":
-        _validate_ike(result)
-    if scanner == "cert":
-        _validate_certificate(result)
+    if validate := _SCANNER_VALIDATORS.get(scanner):
+        validate(result)
     if scanner == "dns" or result.target.scheme == "dns":
         _validate_dns(result)
     _validate_email(result)
@@ -128,6 +122,12 @@ def _validate_email(result: ScanResult) -> None:
     if summary.quscore is None and summary.interpretation is None:
         _reject_secondary(summary, "delivery or policy scores without a primary assessment")
         return
+    _verify_email_scores(result)
+
+
+def _verify_email_scores(result: ScanResult) -> None:
+    """Reproduce each linked score before accepting the report's explanation."""
+    summary = result.summary
     primary, policy, deliveries = email_scores(
         result.evidence, result.dkim_by_evidence(), result.findings
     )
@@ -140,3 +140,12 @@ def _validate_email(result: ScanResult) -> None:
     # A standalone explanation can deny the companion publisher grade on replay.
     if policy is not None and summary.quscore_reason != primary.limitation_for(policy):
         raise ValueError("email assessment scope differs from its linked evidence")
+
+
+# DNS and email validation additionally depend on the target and linked assessments.
+_SCANNER_VALIDATORS = {
+    "tls": _validate_tls,
+    "ssh": _validate_ssh,
+    "ike": _validate_ike,
+    "cert": _validate_certificate,
+}

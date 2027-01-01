@@ -221,6 +221,19 @@ def _inventory_level(record: Evidence) -> int | None:
     return record.nist_quantum_security_level
 
 
+def _arc_levels(evidence: list[Evidence]) -> set[int]:
+    """Collect ARC signature categories independently of the delivery TLS group."""
+    levels: set[int] = set()
+    for row in evidence:
+        if arc := observed_arc(row):
+            levels.update(
+                profile.nist_quantum_security_level
+                for sig in arc.signatures
+                if (profile := sig.profile) and profile.nist_quantum_security_level is not None
+            )
+    return levels
+
+
 def scan_nist_quantum_security_levels(evidence: list[Evidence]) -> tuple[int, ...] | None:
     """Return every observed NIST category for exchange and signature evidence.
 
@@ -231,12 +244,5 @@ def scan_nist_quantum_security_levels(evidence: list[Evidence]) -> tuple[int, ..
     Categories are deduplicated and sorted for deterministic output.
     """
     levels = {level for row in evidence if (level := _inventory_level(row)) is not None}
-    # A delivery context can hold different ARC methods and an unrelated TLS group.
-    for row in evidence:
-        if arc := observed_arc(row):
-            levels.update(
-                profile.nist_quantum_security_level
-                for sig in arc.signatures
-                if (profile := sig.profile) and profile.nist_quantum_security_level is not None
-            )
+    levels.update(_arc_levels(evidence))
     return tuple(sorted(levels)) if levels else None

@@ -4,9 +4,12 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from qureddy.core.vocabulary import ObservationType
+from qureddy.core.crypto_catalog import ComponentRole, CryptoPrimitive, Protocol
+from qureddy.core.crypto_catalog.builtin import IKEV2_KE, builtin_catalog
+from qureddy.core.vocabulary import IkeProbeState, ObservationType
 
 if TYPE_CHECKING:
     from qureddy.core.models import Evidence
@@ -56,6 +59,22 @@ def _v2_notification(name: str, code: int | None) -> str:
     return GENERIC
 
 
+def ike_attempt(row: Evidence) -> tuple[object, ...]:
+    """A transform belongs to one reply from the same peer on the same attempt."""
+    return (
+        row.asset_id,
+        row.source,
+        row.protocol,
+        row.protocol_version,
+        row.ike_exchange_mode,
+        row.transport,
+        row.attempt_number,
+        row.probe_identity,
+        row.probe_state,
+        row.return_code,
+    )
+
+
 def observed_ike(row: Evidence) -> bool:
     """A failed collection cannot establish a peer response."""
     return (
@@ -94,3 +113,86 @@ def weak_ike_transform(row: Evidence) -> str | None:
         if name in _LEGACY_ALGORITHMS:
             return "ike.transport.legacy_3des"
     return None
+
+
+def reported_ml_kem(record: Evidence) -> str | None:
+    """Only IKEv2 reports use this namespace. The finding describes a standalone ML-KEM ID."""
+    if record.protocol_version != "IKEv2" or record.ike_group_id is None:
+        return None
+    parts = builtin_catalog().resolve_components(Protocol.IKE, IKEV2_KE, str(record.ike_group_id))
+    if len(parts) != 1:
+        return None
+    role, algorithm = parts[0]
+    if (
+        role is ComponentRole.POST_QUANTUM_COMPONENT
+        and algorithm.facts.primitive is CryptoPrimitive.KEM
+        and algorithm.id.startswith("ml-kem-")
+    ):
+        return algorithm.name
+    return None
+
+
+def _selected_group(row: Evidence) -> bool:
+    """An offered transform or failed attempt cannot prove key establishment."""
+    return (
+        row.protocol == "ike"
+        and row.failure_category is None
+        and row.return_code in (None, 0)
+        and row.probe_state in (None, IkeProbeState.NEGOTIATED)
+        and row.observation_type in (ObservationType.NEGOTIATED, ObservationType.OBSERVED)
+        and bool(row.negotiated_group)
+    )
+
+
+def _includes_additional_exchange(row: Evidence) -> bool:
+    """Both native records and stored proposals can carry an extra exchange."""
+    if row.evidence_type == "ike.addke.selected":
+        return True
+    session = row.ike_session or row.ike_installed
+    return bool(
+        session and any(t.startswith(("KE", "ML_KEM")) for t in session.ike_proposal.split("/"))
+    )
+
+
+def _attempt_groups(evidence: list[Evidence]) -> dict[tuple[object, ...], set[int | None]]:
+    """A second input to the same exchange changes the scope of standalone rules."""
+    groups: dict[tuple[object, ...], set[int | None]] = defaultdict(set)
+    for row in evidence:
+        key = ike_attempt(row)
+        if row.evidence_type == "ike.dh_group":
+            groups[key].add(row.ike_group_id)
+        if _includes_additional_exchange(row):
+            groups[key].add(None)
+    return groups
+
+
+def _additional_selections(primary: list[Evidence], evidence: list[Evidence]) -> list[Evidence]:
+    """Cite the selected additional groups alongside their primary selections."""
+    attempts = {ike_attempt(row) for row in primary}
+    return [
+        row
+        for row in evidence
+        if row.evidence_type == "ike.addke.selected" and ike_attempt(row) in attempts
+    ]
+
+
+def split_classical_groups(
+    records: list[Evidence], evidence: list[Evidence]
+) -> tuple[dict[tuple[str | None, int], list[Evidence]], list[Evidence], list[Evidence]]:
+    """Keep observed offers and multi-input proposals out of standalone findings."""
+    groups = _attempt_groups(evidence)
+    selected: dict[tuple[str | None, int], list[Evidence]] = defaultdict(list)
+    reported: list[Evidence] = []
+    multiple: list[Evidence] = []
+    for row in records:
+        if row.ike_group_id is None:
+            continue
+        if not _selected_group(row):
+            reported.append(row)
+        elif len(groups[ike_attempt(row)]) > 1:
+            multiple.append(row)
+        else:
+            selected[row.protocol_version, row.ike_group_id].append(row)
+    if multiple:
+        multiple.extend(_additional_selections(multiple, evidence))
+    return selected, reported, multiple

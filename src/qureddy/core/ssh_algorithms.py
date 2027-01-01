@@ -37,10 +37,12 @@ from types import MappingProxyType
 from qureddy.core import pqc
 from qureddy.core.algorithm_profile import (
     AlgorithmProfile,
-    classify_key_exchange,
+    classify_named_kex,
     classify_signature_algorithm,
 )
 from qureddy.core.ciphers import cipher_primitive, transport_nist_level
+from qureddy.core.crypto_catalog import Protocol
+from qureddy.core.crypto_catalog.builtin import SSH_KEX
 
 # PQ KEM token/category tables live in the shared qureddy.core.pqc classifier (#330), so
 # TLS and SSH classify post-quantum groups through one structural source instead of copies.
@@ -161,13 +163,13 @@ def pq_hybrid_kex(offer_kex: tuple[str, ...]) -> tuple[str, ...]:
 
 def classify_kex(name: str) -> KexClass | None:
     """Preserve the SSH classifier API through the protocol-neutral owner."""
-    return classify_key_exchange(name)
+    return classify_named_kex(Protocol.SSH, SSH_KEX, name)
 
 
 def classify_offered_algorithm(evidence_type: str, name: str) -> AlgorithmProfile | None:
     """Classify one named SSH offer for the canonical evidence model."""
     if evidence_type in {"ssh.kex", "ssh.kex.weak"}:
-        return classify_key_exchange(name)
+        return classify_kex(name)
     if evidence_type == "ssh.hostkey":
         return classify_signature_algorithm(name)
     if evidence_type == "ssh.cipher":

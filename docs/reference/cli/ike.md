@@ -36,6 +36,10 @@ Use brackets around IPv6 addresses with a port. Omit credentials, paths, query s
 
 ## IKE options
 
+Set [`QUREDDY_OPENSSL`](environment.md#openssl-selection) to the absolute path
+of the OpenSSL executable for native IKE. QuReddy checks it before the first
+request. The Docker image supplies the path. Offline replay skips this check.
+
 Use an [IKE target](#target-syntax) with an optional UDP port (default 500).
 The [shared options](../cli.md#shared-scan-options) apply.
 

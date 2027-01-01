@@ -100,7 +100,10 @@ def _answer(owner: str) -> DNSRecord:
         (None, "unassessed"),
     ],
 )
-def test_live_logo_evidence(payload: bytes | None, expected: str) -> None:
+def test_live_logo_evidence(
+    payload: bytes | None, expected: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("QUREDDY_DNS_MODE", "system")
     with (
         patch("qureddy.scanners.email.publisher.resolve_txt", side_effect=_answer),
         patch("qureddy.scanners.email.publisher.mail_routes", return_value=()),

@@ -100,6 +100,14 @@ def _transport_rows(session: MailSession) -> list[tuple[str, object]]:
     ]
 
 
+def _session_title(item: DeliveryContext) -> str:
+    return (
+        "Message and delivery context"
+        if item.author_domain or item.message_sha256
+        else "SMTP connection"
+    )
+
+
 def _session(item: DeliveryContext, *, detail: bool) -> Table:
     """Keep the delivery, policy and contact fields independent."""
     rows: list[tuple[str, object]] = [("Author domain", item.author_domain)]
@@ -115,11 +123,7 @@ def _session(item: DeliveryContext, *, detail: bool) -> Table:
         rows.extend(_route_rows(route))
     if contacts := item.contacts:
         rows.extend(_contact_rows(contacts))
-    title = (
-        "Message and delivery context"
-        if item.author_domain or item.message_sha256
-        else "SMTP connection"
-    )
+    title = _session_title(item)
     return field_table(title, ((k, v) for k, v in rows if v is not None))
 
 

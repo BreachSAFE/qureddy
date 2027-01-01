@@ -7,40 +7,52 @@ from __future__ import annotations
 import pytest
 
 from qureddy.core.ciphers import has_weak_cipher
-from qureddy.core.quscore import calculate_quscore
+from qureddy.core.models import Evidence, ObservationType
+from qureddy.core.quscore import ScoreCategory, calculate_quscore
+from qureddy.core.vocabulary import ProbeRole
+from tests.test_quscore_bugs import _leaf, _tls_scan
+
+
+def _offer(asset: str, suite: str) -> Evidence:
+    return Evidence(
+        id=suite,
+        asset_id=asset,
+        source="fixture",
+        evidence_type="tls.legacy.cipher",
+        protocol_version="TLSv1.2",
+        observation_type=ObservationType.OFFERED,
+        cipher_suite=suite,
+    )
 
 
 @pytest.mark.parametrize(
-    ("state", "points"), [("negotiated", 140), ("offered", 112), ("not_testable", 0)]
+    "state", [ObservationType.NEGOTIATED, ObservationType.OFFERED, ObservationType.NOT_TESTABLE]
 )
-def test_tls13_probe_role_credits_only_successes(state: str, points: int) -> None:
-    """A TLS 1.3 probe can return a partial record without a parsed protocol label."""
-    result = calculate_quscore([{"observation_type": state, "probe_role": "hybrid_readiness"}])
-    assert result.protocol_points == points
-
-
-def test_legacy_offer_requires_a_supported_group_and_cipher() -> None:
-    """An unrecognized group and an unavailable handshake cannot earn points."""
-    result = calculate_quscore(
-        [
-            {
-                "observation_type": "offered",
-                "expected_group": "unrecognized",
-                "protocol_version": "TLSv1.2",
-                "cipher_suite": "AES256-GCM-SHA384",
-            },
-            {
-                "observation_type": "not_testable",
-                "expected_group": "MLKEM1024",
-                "protocol_version": "TLSv1.3",
-                "cipher_suite": "RC4-SHA",
-            },
-        ]
+def test_probe_role_cannot_supply_missing_version(state: ObservationType) -> None:
+    session = _tls_scan().evidence[0]
+    partial = session.model_copy(
+        update={
+            "protocol_version": None,
+            "probe_role": ProbeRole.HYBRID_READINESS,
+            "observation_type": state,
+        }
     )
-    assert result.protocol_points == 70
-    assert result.pq_kex_points == 0
-    assert result.cipher_points == 88
-    assert result.weak_ciphers_found == []
+    assert calculate_quscore([partial]) is None
+
+
+def test_legacy_offer_scores_the_observed_suite_only() -> None:
+    offer = _offer("endpoint", "ECDHE-RSA-AES256-GCM-SHA384")
+    failed = _offer("endpoint", "RC4-SHA").model_copy(
+        update={"observation_type": ObservationType.NOT_TESTABLE}
+    )
+    result = calculate_quscore([offer, failed])
+    assert result is not None
+    assert result.scope == "tls_offer"
+    assert [(f.category, f.points) for f in result.factors] == [
+        (ScoreCategory.PROTOCOL, 70),
+        (ScoreCategory.CIPHER, 88),
+    ]
+    assert result.weak_ciphers_found == result.pq_groups_accepted == ()
 
 
 @pytest.mark.parametrize(
@@ -53,30 +65,25 @@ def test_legacy_offer_requires_a_supported_group_and_cipher() -> None:
     ],
 )
 def test_certificate_signature_labels(algorithm: str, label: str, points: int) -> None:
-    """Only a signature on an observed leaf can earn the historical weight."""
-    bare = calculate_quscore([{"signature_algorithm": algorithm}])
-    assert bare.certificate_algorithm is None
-    assert bare.certificate_points == 0
-
-    row = {
-        "id": "leaf",
-        "asset_id": "endpoint",
-        "evidence_type": "tls.cert.signature",
-        "observation_type": "observed",
-        "certificate": {"certificate_role": "leaf", "signature_algorithm": algorithm},
-    }
-    result = calculate_quscore([row, row])
+    """Only an observed leaf can earn issuer points on a measured transport."""
+    session = _tls_scan().evidence[0]
+    leaf = _leaf(session.asset_id, algorithm)
+    assert calculate_quscore([leaf]) is None
+    result = calculate_quscore([session, leaf, leaf])
+    assert result is not None
     assert result.certificate_algorithm == label
-    assert result.certificate_points == points
+    assert [f.points for f in result.factors if f.category == ScoreCategory.CERTIFICATE] == [points]
 
 
 def test_anonymous_cipher_penalty() -> None:
-    """An anonymous suite loses the negotiated anonymous penalty."""
-    result = calculate_quscore(
-        [{"observation_type": "negotiated", "cipher_suite": "TLS_DH_anon_WITH_AES_128_CBC_SHA"}]
-    )
-    assert result.weak_ciphers_found == ["anon"]
-    assert result.legacy_penalty == -50
+    """An anonymous static DH offer exposes both cipher and exchange weaknesses."""
+    score = calculate_quscore([_offer("endpoint", "TLS_DH_anon_WITH_AES_128_CBC_SHA")])
+    assert score is not None
+    assert score.weak_ciphers_found == ("anon",)
+    assert [(f.category, f.points) for f in score.factors if f.points < 0] == [
+        (ScoreCategory.CIPHER, -35),
+        (ScoreCategory.EXPOSURE, -25),
+    ]
 
 
 @pytest.mark.parametrize(
@@ -93,43 +100,51 @@ def test_anonymous_cipher_penalty() -> None:
     ],
 )
 def test_cipher_factor_agrees_with_registry(suite: str, family: str | None) -> None:
-    """Only measured suites passing the shared classifier can earn the full bonus."""
-    score = calculate_quscore([{"observation_type": "negotiated", "cipher_suite": suite}])
+    """Inventory preserves each weak family even when a different path is scored."""
+    session = _tls_scan().evidence[0]
+    score = calculate_quscore([session, _offer(session.asset_id, suite)])
+    assert score is not None
     assert has_weak_cipher((suite,)) == bool(family)
-    assert score.weak_ciphers_found == ([family] if family else [])
-    assert score.clean_legacy_bonus == (15 if family else 30)
-    assert any(f.factor == "Zero weak ciphers" for f in score.factors) == (family is None)
+    assert score.weak_ciphers_found == ((family,) if family else ())
 
 
-def test_weak_cipher_label_counts_distinct_families() -> None:
-    """Two 3DES suites produce one deduction. RC4 adds a second family."""
-    suites = ["DES-CBC3-SHA", "ECDHE-RSA-DES-CBC3-SHA"]
-    offers = [{"observation_type": "offered", "cipher_suite": suite} for suite in suites]
-    one = calculate_quscore(offers * 6)
-    assert one.legacy_penalty == -15
-    assert any(f.factor == "1 weak cipher family" for f in one.factors)
-
-    two = calculate_quscore([*offers, {"observation_type": "offered", "cipher_suite": "RC4-SHA"}])
-    assert two.legacy_penalty == -40
-    assert any(f.factor == "2 weak cipher families" for f in two.factors)
+def test_repeated_categories_charge_once_and_keep_sources() -> None:
+    session = _tls_scan().evidence[0]
+    offers = [
+        _offer(session.asset_id, suite) for suite in ("DES-CBC3-SHA", "ECDHE-RSA-DES-CBC3-SHA")
+    ]
+    score = calculate_quscore([session, *offers])
+    assert score is not None
+    assert score == calculate_quscore([*offers[::-1], session, *offers])
+    assert score.weak_ciphers_found == ("3DES",)
+    assert [
+        (f.points, f.source) for f in score.factors if f.category == ScoreCategory.EXPOSURE
+    ] == [
+        (-35, offers[0].id),
+        (-25, offers[0].id),
+    ]
 
 
 def test_negotiated_cipher_supersedes_offer_in_either_order() -> None:
-    """A duplicate offer cannot charge a second penalty for one weakness."""
-    offer = {"observation_type": "offered", "cipher_suite": "RC4-SHA"}
-    used = {**offer, "observation_type": "negotiated"}
-    result = calculate_quscore([used, offer])
-    assert result == calculate_quscore([offer, used])
-    assert result.legacy_penalty == -50
-
-
-def test_unmeasured_legacy_support_withholds_clean_bonus() -> None:
-    """An interrupted sweep leaves cipher coverage incomplete."""
-    result = calculate_quscore(
-        [
-            {"observation_type": "negotiated", "cipher_suite": "TLS_AES_256_GCM_SHA384"},
-            {"evidence_type": "tls.legacy.protocol", "observation_type": "not_testable"},
-        ]
+    offer = _offer("endpoint", "ECDHE-RSA-DES-CBC3-SHA")
+    used = offer.model_copy(
+        update={
+            "id": "used",
+            "evidence_type": "tls.negotiation",
+            "observation_type": ObservationType.NEGOTIATED,
+        }
     )
-    assert result.clean_legacy_bonus == 0
-    assert result.cipher_points == 110
+    result = calculate_quscore([used, offer])
+    assert result is not None
+    assert result == calculate_quscore([offer, used])
+    assert result.path_source == "used"
+    assert [f.points for f in result.factors if f.points < 0] == [-35]
+
+
+def test_unmeasured_legacy_support_withholds_top_grade() -> None:
+    rows = list(_tls_scan().evidence)
+    rows[-1] = rows[-1].model_copy(update={"observation_type": ObservationType.NOT_TESTABLE})
+    score = calculate_quscore(rows)
+    assert score is not None
+    assert (score.raw_score, score.score) == (820, 799)
+    assert [f.points for f in score.factors if f.category == ScoreCategory.CIPHER] == [110]

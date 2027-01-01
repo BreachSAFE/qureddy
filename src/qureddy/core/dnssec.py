@@ -20,6 +20,8 @@ import dns.rdatatype
 from dns.rdtypes.ANY.RRSIG import RRSIG
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+from qureddy.core.crypto_catalog.builtin import dnssec_name
+
 if TYPE_CHECKING:
     from qureddy.core.dns import DNSRecord
 
@@ -28,22 +30,13 @@ DNSSEC_BOGUS_RULE = "dns.dnssec.bogus"
 
 # IANA dns-sec-alg-numbers. Use registry mnemonics even for
 # allocations newer than the pinned dnspython enums. Unknown IDs stay numeric.
-_ALGORITHMS = {
+_OTHER_MNEMONICS = {
     1: "RSAMD5",
     2: "DH",
     3: "DSA",
-    5: "RSASHA1",
     6: "DSA-NSEC3-SHA1",
-    7: "RSASHA1-NSEC3-SHA1",
-    8: "RSASHA256",
-    10: "RSASHA512",
     12: "ECC-GOST",
-    13: "ECDSAP256SHA256",
-    14: "ECDSAP384SHA384",
-    15: "ED25519",
-    16: "ED448",
     17: "SM2SM3",
-    18: "MLDSA44",
     19: "MTLMLDSA44",
     23: "ECC-GOST12",
     252: "INDIRECT",
@@ -58,7 +51,7 @@ type _Window = Literal["before_inception", "within_window", "expired", "indeterm
 
 def dnssec_algorithm(number: int) -> str:
     """Use the same registry name for a key, a delegation and a signature."""
-    return _ALGORITHMS.get(number, "unknown")
+    return dnssec_name(number, "iana-dnssec.mnemonic") or _OTHER_MNEMONICS.get(number, "unknown")
 
 
 class RRSIGDetail(BaseModel):

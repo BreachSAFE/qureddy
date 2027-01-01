@@ -47,7 +47,16 @@ def test_active_guidance_and_workflows_have_no_obsolete_python_pins() -> None:
         for name in ("AGENTS.md", "README.md", "CONTRIBUTING.md", "tests/fuzz/README.md")
     ]
     paths.extend(WORKFLOWS.glob("*.yml"))
-    for section in ("tutorials", "how-to", "engineering", "architecture"):
+    for section in (
+        "getting-started",
+        "scans",
+        "engineering",
+        "architecture",
+        "reports",
+        "concepts",
+        "reference",
+        "masterclasses",
+    ):
         guides = list((ROOT / "docs" / section).rglob("*.md"))
         assert guides, f"No Markdown guides found under docs/{section}"
         paths.extend(guides)

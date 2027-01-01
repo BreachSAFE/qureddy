@@ -107,7 +107,7 @@ Follow the [two delivery findings across the exported files](https://github.com/
 | [PDF](reports/delivery.pdf) and [HTML](reports/delivery.html) | Delivery grade, recommendation and both findings |
 | [Native JSON](reports/delivery.json) | 300 base points + 375 SMTP TLS + 20 signature + 30 DKIM coverage = 725 |
 | [CSV](reports/delivery.csv) | Two rows with 140 columns and contribution tags in `Description` |
-| [CycloneDX 1.7 CBOM](reports/delivery.cdx.json) | Six components and two finding annotations |
+| [CycloneDX 1.7 CBOM](reports/delivery.cdx.json) | Eight components and two finding annotations |
 | [JSONL](reports/delivery.jsonl) | Two finding records followed by a scan summary |
 | [Nuclei JSONL](reports/delivery.nuclei.jsonl) | Finding IDs, severity and scoped QuScore for DefectDojo |
 | [SARIF 2.1.0](reports/delivery.sarif) | Rule IDs and scan ID in the run |

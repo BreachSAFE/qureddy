@@ -7,6 +7,8 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING
 
+from qureddy.core.crypto_catalog import Protocol
+from qureddy.core.crypto_catalog.builtin import TLS_GROUP_NAME, builtin_catalog
 from qureddy.core.registry_identifiers import RegistryIdentifier
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
 
@@ -14,24 +16,11 @@ if TYPE_CHECKING:
     from qureddy.core.models import Asset, Evidence, Finding, ReportTarget
 
 
-_TLS_GROUPS = {
-    "ffdhe2048": "ffdhe2048",
-    "ffdhe3072": "ffdhe3072",
-    "ffdhe4096": "ffdhe4096",
-    "ffdhe6144": "ffdhe6144",
-    "ffdhe8192": "ffdhe8192",
+_TLS_GROUP_ALIASES = {
     "p-256": "secp256r1",
     "p-384": "secp384r1",
     "p-521": "secp521r1",
     "prime256v1": "secp256r1",
-    "secp256r1": "secp256r1",
-    "secp384r1": "secp384r1",
-    "secp521r1": "secp521r1",
-    "x25519": "x25519",
-    "x25519mlkem768": "x25519mlkem768",
-    "secp256r1mlkem768": "secp256r1mlkem768",
-    "secp384r1mlkem1024": "secp384r1mlkem1024",
-    "x448": "x448",
 }
 
 _PROTOCOL_NAMESPACES = {
@@ -103,7 +92,10 @@ def _tls_cipher_identifiers(cipher_suite: str | None) -> list[RegistryIdentifier
 
 def tls_group_name(value: str) -> str | None:
     """Resolve only complete names and aliases from the TLS supported groups registry."""
-    return _TLS_GROUPS.get(value.casefold())
+    normalized = value.casefold()
+    name = _TLS_GROUP_ALIASES.get(normalized, normalized)
+    entry = builtin_catalog().resolve_entry(Protocol.TLS, TLS_GROUP_NAME, name)
+    return name if entry is not None else None
 
 
 def _tls_group_identifier(value: str) -> RegistryIdentifier:

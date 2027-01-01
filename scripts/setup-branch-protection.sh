@@ -47,8 +47,8 @@ REQUIRED_CONTEXTS=(
   "Local release gate (ubuntu-latest)"
   "Local release gate (macos-latest)"
   "Analyze (python)"
-  "Phase 3: Integration (ubuntu-latest, OpenSSL 3.5.8)"
-  "Phase 3: Integration (macos-latest, OpenSSL 3.5.8)"
+  "Phase 3: Integration (ubuntu-latest, OpenSSL 3.5.10)"
+  "Phase 3: Integration (macos-latest, OpenSSL 3.5.10)"
 )
 
 # Build the gh api args.

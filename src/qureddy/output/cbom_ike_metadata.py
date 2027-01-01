@@ -60,6 +60,11 @@ def _probe_values(evidence: Evidence, ref: str, *, reproducible: bool) -> Iterat
     """Use the same report references for the exchange table, findings and score."""
     if evidence.evidence_type == "ike.notify":
         yield from _notification_values(evidence, ref)
+    elif evidence.evidence_type == "ike.addke.selected":
+        # CycloneDX 1.7 has only a primary KE slot. Preserve the additional role per attempt.
+        yield "addke1.group", str(evidence.ike_group_id)
+        yield "addke1.algorithm", _text(evidence.algorithm)
+        yield "addke1.evidence_id", ref
     elif evidence.evidence_type.startswith("ike.mode."):
         yield "evidence_id", ref
         yield "outcome", evidence.evidence_type.removeprefix("ike.mode.")

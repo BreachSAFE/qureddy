@@ -152,8 +152,12 @@ def _header(reports: Path) -> str:
     grade = scan["summary"]["quscore"]
     advice = scan["summary"]["interpretation"]["display"]["evaluation"]
     return (
-        f"QuReddy Report v{scan['scan']['scanner_version']} TARGET email://qureddy.test "
-        f"QUSCORE™ {grade['score']} {grade['rating']} Delivery · Limited "
+        "BREACHSAFE QUANTUM THREAT EXPOSURE REPORT QuReddy "
+        "EMAIL email://qureddy.test 2026-12-25 01:07 UTC · "
+        f"QuReddy v{scan['scan']['scanner_version']} "
+        f"EMAIL SECURITY {scan['summary']['interpretation']['headline']} "
+        "Saved evidence. No domain grade. "
+        f"QUSCORE™ {grade['score']} {grade['rating']} Delivery · Limited 300 850 "
         "READINESS unknown NIST INVENTORY 0, 3 "
         "RECOMMENDED ACTION Saved delivery only. No domain grade. "
         f"{advice['recommended_action']} {advice['hardening']}"
@@ -162,7 +166,7 @@ def _header(reports: Path) -> str:
 
 def _documents(reports: Path, header: str) -> subprocess.CompletedProcess[bytes]:
     """Only the Poppler subprocess is simulated. The optional binary is absent on some hosts."""
-    body = f"{header} FINDINGS DKIM qureddy.test"
+    body = f"{header} Findings DKIM qureddy.test"
     (reports / "report.html").write_text(
         f"<html><head><style>.findings-section {{ color: red }}</style></head>"
         f"<body><p>{body}</p></body></html>",
@@ -177,19 +181,19 @@ def _documents(reports: Path, header: str) -> subprocess.CompletedProcess[bytes]
     [
         ("email://qureddy.test", "email://qureddy.test.invalid", "target domain"),
         ("email://qureddy.test", "qureddy.test", "target domain"),
-        (" TARGET", "0 TARGET", "scanner version"),
-        (" TARGET", "-rc1 TARGET", "scanner version"),
+        (" EMAIL SECURITY", "0 EMAIL SECURITY", "scanner version"),
+        (" EMAIL SECURITY", "-rc1 EMAIL SECURITY", "scanner version"),
         ("READINESS unknown", "READINESS PQC Ready", "verdict"),
         ("READINESS unknown", "READINESS Limited PQC", "verdict"),
         ("READINESS unknown", "READINESS Not Protected", "verdict"),
-        ("QUSCORE™ ", "QUSCORE™ Ungraded QUSCORE™ ", "delivery grade"),
+        ("QUSCORE™ ", "QUSCORE™ Ungraded QUSCORE™ ", "ambiguous email report grade"),
         ("QUSCORE™ ", "QUSCORE™ 0", "delivery grade"),
         ("Saved delivery only.", "Saved message only.", "delivery scope"),
-        ("No domain grade.", "", "delivery scope"),
-        ("unknown", "unknown READINESS quantum_vulnerable", "readiness"),
+        ("Saved delivery only. No domain grade.", "Saved delivery only.", "delivery scope"),
+        ("READINESS unknown", "READINESS unknown READINESS quantum_vulnerable", "readiness"),
         ("0, 3", "0, 3, 5", "inventory levels"),
         ("0, 3", "0, 3 NIST INVENTORY 0, 3", "inventory levels"),
-        ("0, 3", "0, 3 QUSCORE™ 98 A", "delivery grade"),
+        ("0, 3", "0, 3 QUSCORE™ 98 A", "ambiguous email report grade"),
         ("0, 3", "0, 3 READINESS quantum_vulnerable", "readiness"),
     ],
 )
@@ -197,7 +201,9 @@ def test_invalid_document_fields(
     reports: Path, before: str, after: str, diagnostic: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """A correct prefix or a second field cannot mask a contradictory value in either report."""
-    extracted = _documents(reports, _header(reports).replace(before, after))
+    valid = _header(reports)
+    assert valid.count(before) == 1
+    extracted = _documents(reports, valid.replace(before, after))
     expected = rf"(?s)report\.html: .*{diagnostic}.*report\.pdf: .*{diagnostic}"
     with patch("subprocess.run", return_value=extracted), pytest.raises(ValueError, match=expected):
         validate_reports(reports)
@@ -251,9 +257,8 @@ def test_document_failures_are_independent_and_private(reports: Path) -> None:
 
 
 def test_domain_in_findings_cannot_mask_blank_target(reports: Path) -> None:
-    (reports / "report.html").write_text(
-        "<html>QuReddy Report v0.0.0<br>TARGET<br>QUSCORE unknown<br>FINDINGS qureddy.test</html>"
-    )
+    header = _header(reports).replace("email://qureddy.test", "")
+    (reports / "report.html").write_text(f"<html>{header}<br>Findings qureddy.test</html>")
     with pytest.raises(ValueError, match=r"missing target domain.*expected scanner version"):
         validate_reports(reports)
 

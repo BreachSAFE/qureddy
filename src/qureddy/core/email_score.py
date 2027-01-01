@@ -186,23 +186,27 @@ class EmailScore(BaseModel):
         if self.score is None and self.peer_validation == "fail":
             companion = policy.publisher_note() if policy else "No domain grade."
             return f"SMTP peer check failed. No numeric {self.scope} grade. {companion}"
-        if self.score is None:
-            detail = "Insufficient measurements for a numeric grade."
-        elif self.scope == "provider":
+        if self.scope == "provider" and self.score is not None:
             return self._limited("Provider evidence only. No negotiated cryptography inferred.")
-        elif self.scope == "message":
-            detail = f"Message points {self.message_points}/{MESSAGE_MAX}. SMTP excluded."
-            if self.provisional:
-                detail += " Provisional, unverified algorithm declaration."
-        elif self.smtp_tls_points is None:
-            detail = "Partial transport evidence only. No complete TLS grade."
-        elif self.raw_score != self.score:
-            detail = f"Grade capped at {self.score} for incomplete or failed authentication."
-        else:
-            detail = "One SMTP connection." if self.scope == "transport" else "Saved evidence."
+        detail = self._delivery_limit()
         if policy is not None and policy.score is not None:
             return f"{detail} DNS policy assessed separately."
         return f"{detail} No domain grade."
+
+    def _delivery_limit(self) -> str:
+        """Describe the measured subject before adding the publisher assessment."""
+        if self.score is None:
+            return "Insufficient measurements for a numeric grade."
+        if self.scope == "message":
+            detail = f"Message points {self.message_points}/{MESSAGE_MAX}. SMTP excluded."
+            if self.provisional:
+                detail += " Provisional, unverified algorithm declaration."
+            return detail
+        if self.smtp_tls_points is None:
+            return "Partial transport evidence only. No complete TLS grade."
+        if self.raw_score != self.score:
+            return f"Grade capped at {self.score} for incomplete or failed authentication."
+        return "One SMTP connection." if self.scope == "transport" else "Saved evidence."
 
     def _limited(self, subject: str) -> str:
         """An aggregate or publication alone cannot earn the highest band."""
@@ -251,6 +255,13 @@ def _components(
     return [*hop, *signing], (), None
 
 
+def _signature_policies(
+    signatures: tuple[Evidence, ...], assessments: Mapping[str, DKIMAssessment]
+) -> tuple[str, ...]:
+    """Retain only policies attached to this delivery's signatures."""
+    return tuple(sorted({assessments[ev.id].policy for ev in signatures if ev.id in assessments}))
+
+
 def _score_delivery(
     row: Evidence,
     context: DeliveryContext,
@@ -265,7 +276,6 @@ def _score_delivery(
     scope = delivery_scope(context, complete_tls=complete_tls, signing_factors=bool(signing))
     factors, gaps, alternatives = _components(row, context, scope, hop, signing, signatures)
     claims = [ev.email for ev in signatures if isinstance(ev.email, DKIMSignature)]
-    policies = {assessments[ev.id].policy for ev in signatures if ev.id in assessments}
     return EmailScore(
         method="email-policy-v3" if scope == "policy" else "email-v2",
         scope=scope,
@@ -277,7 +287,7 @@ def _score_delivery(
         peer_validation=(session.certificate_validation or "unknown") if session else "unreported",
         dkim=signing_state(context, claims),
         signature_methods=tuple(sorted({sig.signature_algorithm for sig in claims})),
-        signature_policies=tuple(sorted(policies)),
+        signature_policies=_signature_policies(signatures, assessments),
     )
 
 

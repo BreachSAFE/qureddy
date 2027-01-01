@@ -65,7 +65,11 @@ def test_failed_peer_without_tls_grade_stays_primary(tmp_path: Path, provider: b
     text = " ".join(stream.getvalue().split())
     assert "QuScore Adverse · SMTP transport" in text
     assert "TLS peer check fail" in text
-    assert "Resolve the SMTP peer certificate validation failure" in text
+    assert result.summary.interpretation is not None
+    action = result.summary.interpretation.recommended_action
+    assert "certificate chain" in action
+    assert "verification enabled" in action
+    assert action in text
     assert "Policy QuScore 750 (A) · Email policy" in text
 
 

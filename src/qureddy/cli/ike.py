@@ -44,6 +44,7 @@ from qureddy.core.registry import CollectorRegistry
 from qureddy.core.targets import parse_ike_target
 from qureddy.scanners.ike import IkeScanAdapter, IKEScanner
 from qureddy.scanners.ike.main_capture import check_local_main
+from qureddy.scanners.ike.native_adapter import configured_native
 from qureddy.scanners.ike.strongswan import read_sessions
 
 _SCAN_IKE_EPILOG = _colorize_help_text(f"""\
@@ -76,7 +77,8 @@ EXIT CODES:
 \b
 0   scan completed, including silence or explicit rejection with unknown posture
 2   target probe timed out or returned malformed output
-3   ike-scan is missing or unusable
+3   ike-scan or the required native IKE runtime is unavailable.
+    Native IKE requires an absolute OpenSSL path in QUREDDY_OPENSSL.
 4   usage / configuration error
 
 Project: {PROJECT_URL}
@@ -122,6 +124,8 @@ def _select_ike_scanner(
         nat_t=nat_t,
         sessions=sessions,
         local_sessions=local_sessions,
+        # A transcript replay is offline, so it carries no live pass.
+        native=None if logs else configured_native(),
     )
     selected = CollectorRegistry([scanner]).select_scanner(
         ScanSource(kind=SourceKind.ENDPOINT, protocol="ike", locator=target.locator)

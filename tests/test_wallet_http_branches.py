@@ -244,8 +244,10 @@ def test_cli_wallet_target_helpers_cover_chain_detection_and_rejection() -> None
 
 
 def test_scan_wallet_assembles_real_local_chain_evidence() -> None:
-    summary = {"chain_stats": {"tx_count": 0, "funded_txo_count": 0, "funded_txo_sum": 0}}
-    with _endpoint(_reply(summary), _reply([])) as base, _setting(indexer.ESPLORA_URL_ENV, base):
+    with (
+        _endpoint(_reply(_address_summary()), _reply([])) as base,
+        _setting(indexer.ESPLORA_URL_ENV, base),
+    ):
         target = ScanTarget(
             original_input="1BoatSLRHtKNngkd Kid",  # normalized only by the caller
             host="127.0.0.1",
@@ -256,6 +258,7 @@ def test_scan_wallet_assembles_real_local_chain_evidence() -> None:
             locator="btc://127.0.0.1:443",
         )
         result = WalletScanner().scan(target, timeout_seconds=2)
+    assert result.scan.status == "completed"
     assert result.scan.scanner_name == "wallet"
     assert result.target.subject == "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
     assert any(f.finding_type == "script.type" for f in result.findings)

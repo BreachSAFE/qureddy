@@ -25,6 +25,7 @@ collectors, resolves algorithm names and calculates scores.
 2. [Read a protocol identifier](#2-read-a-protocol-identifier)
 3. [Interpret classification status](#3-interpret-classification-status)
 4. [Check a catalog or probe plan offline](#4-check-a-catalog-or-probe-plan-offline)
+5. [Refresh the signed catalog](#5-refresh-the-signed-catalog)
 
 ## 1. Trace a report field
 
@@ -86,10 +87,112 @@ describes the graded subject.
 
 ## 4. Check a catalog or probe plan offline
 
-The Python APIs below validate caller-supplied data. The CLI does not
-load the [proposed registry](https://github.com/BreachSAFE/qureddy/blob/e9c3ec99fcd5348861865751e9259c2d03c3a5e3/docs/architecture/examples/qureddy-crypto-registry.proposed.json)
-or the [proposed TLS plan](https://github.com/BreachSAFE/qureddy/blob/e9c3ec99fcd5348861865751e9259c2d03c3a5e3/docs/architecture/examples/tls-weak-ciphers-probe-plan.proposed.json).
-Those files are design examples.
+The reader loads the [BreachSAFE catalog](../../src/qureddy/data/breachsafe-crypto-registry.json)
+on first use. It resolves IKE ECP names, reported IKEv2 ML-KEM identifiers,
+registered SSH and TLS hybrids, TLS signature schemes, JOSE and COSE
+identifiers, DNSSEC signatures, DS and DANE digests and DKIM methods. The [loader](../../src/qureddy/core/crypto_catalog/builtin.py)
+binds the receipt to the SHA-256 digest of the installed JSON.
+Each QuReddy-generated CBOM records the rendering catalog in `metadata.properties`
+under `breachsafe:catalog.id`, `breachsafe:catalog.version` and `breachsafe:catalog.sha256`.
+When you replay evidence, compare this digest with the original CBOM to see
+whether the renderer used the same catalog bytes.
+
+```python
+from qureddy.core.crypto_catalog import ComponentRole, Protocol
+from qureddy.core.crypto_catalog.builtin import builtin_catalog
+
+catalog = builtin_catalog()
+group = catalog.classify(Protocol.IKE, "iana-ikev2.ke", "20")
+assert group.algorithm_ids == ("ecdh-p-384",)
+assert catalog.resolve_algorithm("ike.ecp-name", "ecp384").facts.curve == "P-384"
+```
+
+**Trace IKEv2 group 36 to NIST guidance.** The same snapshot keeps the ML-KEM
+family record and the rule selection for each parameter set. The returned
+timeline describes an operation. A score still requires observed evidence.
+
+```python
+((role, kem),) = catalog.resolve_components(Protocol.IKE, "iana-ikev2.ke", "36")
+assert role is ComponentRole.POST_QUANTUM_COMPONENT
+assert kem.name == "ML-KEM-768"
+assert kem.facts.nist_quantum_security_level == 3
+record = catalog.nist_for(kem)
+assert record is not None
+assert record.specified_in == ("fips203",)
+(rule,) = catalog.guidance_for(kem, "key-establish")
+assert rule.timeline[0].status == "acceptable"
+```
+
+`nist_for` returns the shared family record or `None` for an unresolved
+identity. `guidance_for` returns the rules for that algorithm and use, or
+an empty tuple. Check each rule's dates, conditions and parameters before
+applying it. The two bounds on a timeline phase are inclusive.
+
+Use `evaluate` for a date and operation. Provide measured values for
+constraints the identifier leaves open. The result retains the selected
+rules, their citations and any remaining conditions.
+
+```python
+from datetime import date
+
+scheme = catalog.algorithms_by_id["id-rsassa-pss"]
+decision = catalog.evaluate(
+    scheme, "verify", as_of=date(2028, 1, 1), parameters={"modulus_bits": 3072}
+)
+for rule in decision.rules:
+    for citation in rule.sources:
+        print(catalog.publications[citation.source].designation)
+```
+
+Omitting `modulus_bits` returns `insufficient-parameters`. The phase is
+absent until one rule applies. For ML-DSA-44, `implementation_category`
+also requires the observed strength of the approved random bit generator.
+
+The same number can identify different algorithms. The first column below
+is part of every lookup.
+
+| Namespace | Value | Resolved identity |
+| --- | --- | --- |
+| `iana-dnssec.ds-digest` | 1 | SHA-1 |
+| `iana-dane.matching-type` | 1 | SHA-256 |
+| `iana-dnssec.algorithm` | 18 | ML-DSA-44 |
+| `iana-tls.signature-scheme` | 0x0904 | ML-DSA-44 |
+| `iana-jose.alg` | ML-DSA-44 | ML-DSA-44 |
+| `iana-cose.alg` | -48 | ML-DSA-44 |
+
+```python
+parts = catalog.resolve_components(Protocol.DKIM, "dkim.signature", "ed25519-sha256")
+assert [(role.value, a.name) for role, a in parts] == [
+    ("authentication", "Ed25519"), ("digest", "SHA-256")
+]
+```
+
+The email CBOM keeps both names on the signature component. A DKIM declaration
+identifies the method. The verification result belongs to the individual message.
+For SMTP, the [DANE association](cli/dns.md) identifies a digest,
+while a peer match needs certificate evidence and validated DNS data.
+
+In the [recorded IKEv2 session](../../tests/fixtures/ike-discovery/strongswan-v2.txt),
+`ECP_384` appears in the selected proposal. QuReddy preserves `ecp384` in the
+inventory and adds `P-384` and 192 bits of classical security to its CBOM
+component. An identifier in a tool response alone leaves selection unconfirmed.
+
+An SSH server can advertise `mlkem1024nistp384-sha384` in its key exchange
+offer. The CBOM records the method as offered. Its `dependsOn` links point
+to ECDH P-384, ML-KEM-1024 and SHA-384. The property
+`qureddy:component.exchange_hash` identifies the SHA-384 reference.
+The endpoint's `provides` list includes only independently observed assets.
+
+```python
+ssh = dict(catalog.resolve_components(Protocol.SSH, "iana-ssh.kex", "mlkem1024nistp384-sha384"))
+tls = dict(catalog.resolve_components(Protocol.TLS, "iana-tls.supported-group", "4589"))
+assert ssh.pop(ComponentRole.EXCHANGE_HASH).name == "SHA-384"
+assert ssh == tls
+```
+
+[SSH](https://www.rfc-editor.org/rfc/rfc10042.html#section-2.3.2) specifies
+the hash in the method name. [TLS](https://www.rfc-editor.org/rfc/rfc10024.html)
+uses the same key exchange pair with the hash determined separately by the cipher suite.
 
 - [`compile_catalog(definition)`](../../src/qureddy/core/crypto_catalog/compiler.py)
   builds an immutable snapshot from a [`CatalogDefinition`](../../src/qureddy/core/crypto_catalog/models.py).
@@ -108,3 +211,50 @@ Those files are design examples.
 
 These checks make no connections. For a CLI run, use the
 [coverage receipts](json-schema.md#51-coverage-receipts) in `scan.json`.
+
+## 5. Refresh the signed catalog
+
+Maintainers can import a reviewed snapshot before building a new package.
+Ordinary builds and scans use the [checked-in JSON](../../src/qureddy/data/breachsafe-crypto-registry.json)
+offline. Only a refresh needs the bundle, trusted key and approved commit.
+
+From an authenticated channel independent of the bundle, obtain the signer’s
+ML-DSA-87 public key in PEM format and the approved 40-character lowercase
+Git commit ID for the catalog. Keep the key outside the bundle. Set
+`TRUSTED_KEY` to its path, `APPROVED_COMMIT` to the full ID and `BUNDLE`
+to the directory containing these four files.
+
+```text
+SHA512SUMS
+SHA512SUMS.mldsa87.sig
+breachsafe-catalog-<approved-commit>.tar.gz
+breachsafe-crypto-registry.json
+```
+
+Run from the QuReddy checkout with `just` and `uv` installed.
+
+```sh
+just catalog-build "$BUNDLE" "$TRUSTED_KEY" "$APPROVED_COMMIT"
+```
+
+The [importer](../../scripts/import_crypto_catalog.py) verifies the signature
+over the exact `SHA512SUMS` bytes with context `breachsafe-catalog-snapshot-v1`.
+It hashes the archive without extracting it and compares the two manifest lines
+in order. Each line contains a lowercase SHA-512 digest, two spaces, the
+filename and a newline. The archive comes first and the registry second.
+
+The importer requires `registry_id` to be `breachsafe.crypto`. The reader accepts
+`schema_version` equal to the string `"1"` and validates `$schema` against
+`https://breachsafe.io/schemas/breachsafe-crypto-registry.v1.schema.json`.
+The separate `registry_version`
+identifies the data snapshot. Each protocol assignment requires a source
+and locator. The compiler checks three digests before replacing the JSON
+atomically. The first covers identities, aliases and facts. The second
+covers protocol assignments and their role and algorithm ID pairs. The
+third covers NIST records, the source digest and each algorithm's selection
+of parameter values and usage rules. A valid signature on a document that assigns IKEv2 group 36 to
+ML-KEM-512 still fails the second check. For an intentional mapping change,
+review the publisher evidence and update the reader with its registry. An import failure
+leaves the previous file in place and stops the build. On success, record
+the printed version, approved commit and SHA-256 of the installed bytes.
+The recipe then runs `uv build`. Review the JSON diff before committing.

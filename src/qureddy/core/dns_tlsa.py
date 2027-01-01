@@ -9,12 +9,15 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from qureddy.core.crypto_catalog import Protocol
+from qureddy.core.crypto_catalog.builtin import digest_name
+from qureddy.core.dns_inventory import digest_size_bytes
+
 # RFC 6698 §§2.1 and 2.2. The first three fields are unsigned octets. Whitespace
 # may split the hexadecimal association data. Matching type 0 contains raw data.
 _OCTET_MAX = 255
 _Octet = Annotated[int, Field(strict=True, ge=0, le=_OCTET_MAX)]
-# IANA TLSA Matching Types -> digest name and encoded length in hexadecimal.
-_MATCHING_TYPES = {1: ("SHA-256", 64), 2: ("SHA-512", 128)}
+_MATCHING_TYPE_NS = "iana-dane.matching-type"
 _TLSA = re.compile(
     r"([0-9]{1,3})[ \t]+([0-9]{1,3})[ \t]+([0-9]{1,3})[ \t]+([A-Fa-f0-9][A-Fa-f0-9 \t]*)"
 )
@@ -32,14 +35,17 @@ class TLSAAssociation(BaseModel):
 
     @model_validator(mode="after")
     def _check_length(self) -> TLSAAssociation:
-        if len(self.association_digest) != _MATCHING_TYPES[self.matching_type][1]:
+        if len(self.association_digest) != 2 * digest_size_bytes(self.hash_algorithm):
             raise ValueError("TLSA digest length contradicts the matching type")
         return self
 
     @property
     def hash_algorithm(self) -> str:
         """Return the declared TLSA matching algorithm, independent of peer verification."""
-        return _MATCHING_TYPES[self.matching_type][0]
+        name = digest_name(Protocol.DANE, _MATCHING_TYPE_NS, self.matching_type)
+        if name is None:
+            raise ValueError("Unknown TLSA digest")
+        return name
 
     @property
     def smtp_usable(self) -> bool:
@@ -56,7 +62,7 @@ def parse_tlsa(value: str) -> TLSAAssociation | Literal["malformed", "unsupporte
     digest = "".join(match[4].split())
     if max(usage, selector, matching) > _OCTET_MAX or len(digest) % 2:
         return "malformed"
-    if matching not in _MATCHING_TYPES:
+    if digest_name(Protocol.DANE, _MATCHING_TYPE_NS, matching) is None:
         return "unsupported"
     try:
         return TLSAAssociation(

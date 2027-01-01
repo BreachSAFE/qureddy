@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Paul Volosen <paulvolosen@gmail.com>
+# SPDX-FileCopyrightText: 2026 Paul Volosen
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Detect the leaf certificate's issuer signature algorithm (PQC vs classical).
 
@@ -35,8 +35,8 @@ import re
 from dataclasses import dataclass
 
 from qureddy.core.signatures import (
-    PQC_SIGNATURES,
     classify_pqc_signature,
+    pqc_signature,
     pqc_signature_standard,
 )
 
@@ -93,15 +93,14 @@ def parse_certificate_signature(x509_text: str) -> CertSignature:
     if match is None:
         return CertSignature()
     raw = match.group("alg")
-    pqc = PQC_SIGNATURES.get(raw.upper())
+    pqc = pqc_signature(raw)
     if pqc is None:
         # Recognized format but a classical (or unknown) algorithm: report it, not PQC.
         return CertSignature(raw_algorithm=raw, is_post_quantum=False)
-    name, oid, level = pqc
     return CertSignature(
         raw_algorithm=raw,
         is_post_quantum=True,
-        canonical_name=name,
-        oid=oid,
-        nist_level=level,
+        canonical_name=pqc.name,
+        oid=pqc.oid,
+        nist_level=pqc.facts.nist_quantum_security_level,
     )

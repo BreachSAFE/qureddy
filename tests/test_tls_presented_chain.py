@@ -12,8 +12,9 @@ from pathlib import Path
 import pytest
 
 from qureddy.cli._render import _render_projection_files
-from qureddy.core.quscore import calculate_quscore
+from qureddy.core.quscore import ScoreCategory, calculate_quscore
 from qureddy.core.targets import parse_target
+from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.tls._evidence import build_asset
 from qureddy.scanners.tls._presented_chain import parse_presented_certificates, presented_chain
 from qureddy.scanners.tls.scanner import TLSScanner
@@ -105,12 +106,25 @@ def test_served_chain_roundtrip(tmp_path: Path, include_root: bool, openssl: str
     assert captured[1].public_key_bits == 384
     # The subject key size must not be attributed to the issuer signature.
     assert evidence[0].key_bits is None
-    score = calculate_quscore([item.model_dump(mode="json") for item in evidence])
-    assert (score.certificate_algorithm, score.certificate_points) == ("ECDSA-384", 40)
+    assert calculate_quscore(evidence) is None
+    session = result.evidence[0].model_copy(update={"asset_id": evidence[0].asset_id})
+    score = calculate_quscore([session, *evidence])
+    assert score is not None
+    assert score.certificate_algorithm == "ECDSA-384"
+    issuer = [f for f in score.factors if f.category == ScoreCategory.CERTIFICATE]
+    assert [(f.points, f.source) for f in issuer] == [(40, evidence[0].id)]
     assert all(f.finding_type != "tls.cert.classical_signature_weak" for f in findings)
     assert sum(f.rule_id == "tls.cert.signature_algorithm" for f in findings) == len(names)
     files = _render_projection_files(
-        result.model_copy(update={"evidence": tuple(evidence), "findings": findings}),
+        result.model_copy(
+            update={
+                "evidence": tuple(evidence),
+                "findings": findings,
+                "summary": build_scan_summary(
+                    target, list(findings), list(evidence), None, protocol="tls"
+                ),
+            }
+        ),
         reproducible=True,
         compact=False,
     )

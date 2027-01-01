@@ -52,22 +52,19 @@ def _is_ike_rejection(row: Evidence) -> bool:
     return row.evidence_type == "ike.mode.rejected" or recorded_notification(row) == REJECTION
 
 
-def reason_codes(
-    findings: list[Finding],
-    evidence: list[Evidence],
-    failure_category: FailureCategory | None,
-    *,
-    signals: PostureSignals | None = None,
-) -> tuple[str, ...]:
-    """Return deterministic machine-readable reasons for the posture result."""
-    signals = signals or derive_signals(findings, evidence)
-    classical_reason = "classical_kex_negotiated"
-    if any(f.rule_id == "ike.kex.classical" for f in findings):
-        classical_reason = (
-            "ike_classical_kex_selected"
-            if negotiated_group(evidence)
-            else "ike_classical_kex_offered"
-        )
+def _classical_reason(rules: set[str], evidence: list[Evidence]) -> str:
+    """A classical offer alone cannot establish selection."""
+    if rules.isdisjoint({"ike.kex.classical", "ike.kex.nist", "ike.kex.reported"}):
+        return "classical_kex_negotiated"
+    return (
+        "ike_classical_kex_selected" if negotiated_group(evidence) else "ike_classical_kex_offered"
+    )
+
+
+def _observation_codes(
+    signals: PostureSignals, evidence: list[Evidence], rules: set[str]
+) -> list[str]:
+    """Emit positive observations first to preserve report ordering."""
     candidates = (
         (signals.hybrid, "hybrid_pqc_observed"),
         (signals.pure_pq, "pure_pq_observed"),
@@ -76,7 +73,7 @@ def reason_codes(
             signals.hybrid_failed and not any((signals.hybrid, signals.pure_pq)),
             "hybrid_probe_failed",
         ),
-        (signals.classical_kex, classical_reason),
+        (signals.classical_kex, _classical_reason(rules, evidence)),
         (signals.classical_certificate, "classical_certificate_signature"),
         (any(row.tls_name_matches is False for row in evidence), "tls_name_mismatch"),
         (any(row.tls_chain_error for row in evidence), "tls_chain_verification_failed"),
@@ -87,12 +84,23 @@ def reason_codes(
             "classical_wallet_signature_observed",
         ),
     )
-    codes = [code for present, code in candidates if present]
+    return [code for present, code in candidates if present]
+
+
+def reason_codes(
+    findings: list[Finding],
+    evidence: list[Evidence],
+    failure_category: FailureCategory | None,
+    *,
+    signals: PostureSignals | None = None,
+) -> tuple[str, ...]:
+    """Return deterministic machine-readable reasons for the posture result."""
+    signals = signals or derive_signals(findings, evidence)
+    rules = {f.rule_id for f in findings}
+    codes = _observation_codes(signals, evidence, rules)
     if failure_category is not None:
         codes.append(failure_category.value)
-    elif any(
-        f.rule_id == "ike.proposal.rejected" for f in findings
-    ) and _all_ike_proposals_rejected(evidence):
+    elif "ike.proposal.rejected" in rules and _all_ike_proposals_rejected(evidence):
         codes.append("ike_all_proposals_rejected")
     # Informational rows (such as wallet address encoding) cannot negate a verdict.
     if not codes and _only_informational(findings):

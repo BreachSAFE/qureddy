@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Paul Volosen <paulvolosen@gmail.com>
+# SPDX-FileCopyrightText: 2026 Paul Volosen
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Generated input checks for the certificate-signature classifier (issue #86)."""
 

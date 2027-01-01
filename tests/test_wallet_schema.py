@@ -144,9 +144,9 @@ class TestGoldenBytesAreUnchanged:
     def test_schema_version_is_unchanged(self) -> None:
         golden = json.loads(GOLDEN_JSON.read_text(encoding="utf-8"))
         rendered = _rendered_json(_build_result())
-        assert rendered["schema_version"] == "qureddy.scan.v1"
+        assert rendered["schema_version"] == "qureddy.scan.v2"
         assert rendered["schema_version"] == golden["schema_version"]
-        assert _make_scan_result().schema_version == "qureddy.scan.v1"
+        assert _make_scan_result().schema_version == "qureddy.scan.v2"
 
 
 class TestRoundTrip:

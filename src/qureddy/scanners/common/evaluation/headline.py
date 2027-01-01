@@ -31,6 +31,11 @@ def ike_priority(
     rule, row = selected
     if rule in NOTIFICATION_RULES:
         return _ike_reply_priority(rule, evidence, codes) if eligible else None
+    return _ike_exposure_priority(rule, row)
+
+
+def _ike_exposure_priority(rule: str, row: Evidence) -> tuple[str, str, str | None]:
+    """Use the selected observation to describe the exposed group."""
     action = "action" if rule in {"ike.v1.present", "ike.dh.weak"} else "remediation"
     summary = None
     if rule == "ike.dh.weak":
@@ -89,18 +94,22 @@ def tls_priority(
             "Clients using this trust store cannot authenticate the server with the supplied chain.",
         )
     if signals.weak_algorithm:
-        if any(
-            item.rule_id == "tls.transport.weak"
-            and weak_cipher_family(item.algorithm or "") == "3DES"
-            for item in findings
-        ):
-            return (
-                "The server still accepts 3DES",
-                "Disable 3DES and require TLS 1.3 with hybrid key exchange.",
-                "Sessions using 3DES fall below NIST requirements for new encryption.",
-            )
-        return None
+        return _weak_cipher_priority(findings)
     return _hybrid_priority(signals, evidence)
+
+
+def _weak_cipher_priority(findings: list[Finding]) -> tuple[str, str, str] | None:
+    """Only name 3DES when a transport finding identifies the family."""
+    if any(
+        item.rule_id == "tls.transport.weak" and weak_cipher_family(item.algorithm or "") == "3DES"
+        for item in findings
+    ):
+        return (
+            "The server still accepts 3DES",
+            "Disable 3DES and require TLS 1.3 with hybrid key exchange.",
+            "Sessions using 3DES fall below NIST requirements for new encryption.",
+        )
+    return None
 
 
 def _hybrid_priority(
@@ -117,6 +126,13 @@ def _hybrid_priority(
             None,
             "A future quantum computer could forge classical signatures used to verify the server.",
         )
+    return _x25519_priority(signals, evidence)
+
+
+def _x25519_priority(
+    signals: PostureSignals, evidence: list[Evidence]
+) -> tuple[str, str, str] | None:
+    """Describe the classical alternative only for the matching hybrid group."""
     if signals.classical_alternative != "X25519":
         return None
     hybrid = negotiated_pq_groups(evidence).get("X25519MLKEM768")

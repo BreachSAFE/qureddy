@@ -53,7 +53,9 @@ cert_roles() {
             $assets[$ref] | {
                 ref: $ref, name, facts: .cryptoProperties.algorithmProperties,
                 readiness: values_for("qureddy:readiness"), severity: values_for("qureddy:severity"),
-                transition: values_for("qureddy:nist.ir8547.transition")
+                signers: [values_for("breachsafe:nist.guidance")[] | fromjson |
+                     select(.role == "authentication" and .by_use.sign.resolution == "resolved") |
+                     .parameters.modulus_bits]
             };
         if ($assets | length) != (.components | length)
         then error("Duplicate component ref") else . end |
@@ -81,10 +83,10 @@ check_rsa_signatures() {
                  .name != "sha256WithRSAEncryption" or .facts.primitive != "signature")
         then error("Expected SHA-256 with RSA on both roots")
         elif $small.signature.facts.classicalSecurityLevel != 112 or
-             $small.signature.transition != ["deprecated-after-2030;disallowed-after-2035"]
-        then error("Incorrect RSA-2048 strength or transition")
-        elif ($large.signature.facts | has("classicalSecurityLevel")) or $large.signature.transition != []
-        then error("RSA-4096 inherited a strength or transition")
+             $small.signature.signers != [2048]
+        then error("Incorrect RSA-2048 strength or signer attribution")
+        elif ($large.signature.facts | has("classicalSecurityLevel")) or $large.signature.signers != [4096]
+        then error("Incorrect RSA-4096 strength or signer attribution")
         else true end
     ' "$work/$1.roles.json" >/dev/null ||
         die "$1 #2039 failed RSA signer checks"

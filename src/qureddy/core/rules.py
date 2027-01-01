@@ -117,6 +117,15 @@ def _merge_text(observed: str | None, guidance: str) -> str:
     return " ".join(parts)
 
 
+def _rule_references(key: str, links: object) -> list[str]:
+    """Check registry data before merging it with collected citations."""
+    if not isinstance(links, list) or not all(
+        isinstance(link, str) and link.strip() for link in links
+    ):
+        raise ValueError(f"Invalid references for {key}")
+    return links
+
+
 def guidance_fields(finding: Finding, *, asset_protocol: str) -> dict[str, object]:
     """Merge citations for every registered rule before deciding who owns the wording."""
     key = finding.rule_id
@@ -124,12 +133,11 @@ def guidance_fields(finding: Finding, *, asset_protocol: str) -> dict[str, objec
     if not rule:
         return {}
     links = rule.get("references", [])
-    if not isinstance(links, list) or not all(
-        isinstance(link, str) and link.strip() for link in links
-    ):
-        raise ValueError(f"Invalid references for {key}")
+    references = _rule_references(key, links)
     fields: dict[str, object] = {
-        "references": tuple(dict.fromkeys(link.strip() for link in (*finding.references, *links))),
+        "references": tuple(
+            dict.fromkeys(link.strip() for link in (*finding.references, *references))
+        ),
     }
     if finding.finding_hash:
         return fields
@@ -140,7 +148,7 @@ def guidance_fields(finding: Finding, *, asset_protocol: str) -> dict[str, objec
         return fields
     if asset_protocol in _SCANNER_WORDING:
         return fields
-    if not links:
+    if not references:
         raise ValueError(f"Missing references for {key}")
     action = rule_text(key, "remediation")
     fields["description"] = _merge_text(finding.description, description_for_rule(key))

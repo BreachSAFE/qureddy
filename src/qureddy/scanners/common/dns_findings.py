@@ -81,6 +81,19 @@ def _verdict(record: DNSObservation, *, resolved: bool) -> tuple[_Origin, str, s
     return "reported", "DNSSEC bogus reported", detail
 
 
+def _delegation_sources(
+    score: DNSScore, evidence: tuple[Evidence, ...], name: str
+) -> tuple[str, ...]:
+    """Link an insecure MX to the delegation records for the same owner."""
+    if score.outcome != "insecure_mx" or score.delegation != "parent_missing":
+        return ()
+    return tuple(
+        e.id
+        for e in evidence
+        if e.dns and e.dns.name == name and e.dns.rrtype in INVENTORY_QUESTIONS
+    )
+
+
 def policy_findings(score: DNSScore, evidence: Iterable[Evidence]) -> Iterator[Finding]:
     """Report the measured cause once, linked to the same record as the score."""
     evidence = tuple(evidence)
@@ -94,13 +107,7 @@ def policy_findings(score: DNSScore, evidence: Iterable[Evidence]) -> Iterator[F
     row = item.dns
     if row is None or factor.points != 0 or not score.remediation:
         raise ValueError("DNS policy finding requires a measured gap and its source record")
-    supporting: tuple[str, ...] = ()
-    if score.outcome == "insecure_mx" and score.delegation == "parent_missing":
-        supporting = tuple(
-            e.id
-            for e in evidence
-            if e.dns and e.dns.name == row.name and e.dns.rrtype in INVENTORY_QUESTIONS
-        )
+    supporting = _delegation_sources(score, evidence, row.name)
     yield Finding(
         id=f"{DNS_POLICY}-{item.id}",
         asset_id=item.asset_id,
@@ -149,15 +156,17 @@ def dns_findings(
             continue
         if claim := _claim(record, resolved=resolved):
             yield _finding(item, f"{record.rrtype} {record.name}", *claim)
-        elif (
-            record.name == recipient
-            and record.publication
-            and record.publication.control == "spf"
-            and record.publication.state == "broad_pass"
-        ):
-            yield _broad_spf(item, record.name)
-        elif record.name == recipient and record.rrtype == "CAA" and record.usable_response:
-            yield from _caa_findings(item, record)
+        elif record.name == recipient:
+            yield from _recipient_findings(item, record)
+
+
+def _recipient_findings(item: Evidence, record: DNSObservation) -> Iterator[Finding]:
+    """Keep direct recipient publications separate from related DNS questions."""
+    publication = record.publication
+    if publication and (publication.control, publication.state) == ("spf", "broad_pass"):
+        yield _broad_spf(item, record.name)
+    elif record.rrtype == "CAA" and record.usable_response:
+        yield from _caa_findings(item, record)
 
 
 def _caa_findings(item: Evidence, record: DNSObservation) -> Iterator[Finding]:

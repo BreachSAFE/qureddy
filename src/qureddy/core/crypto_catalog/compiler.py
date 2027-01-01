@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Compile validated crypto catalog entities into immutable lookup indexes."""
+"""Published JSON → validate identities, bindings and NIST references → immutable indexes."""
 
 from __future__ import annotations
 
@@ -13,7 +13,10 @@ from qureddy.core.crypto_catalog.models import (
     AlgorithmSpec,
     CatalogDefinition,
     CatalogReceipt,
+    ComponentRole,
+    CryptoPrimitive,
     DigestScope,
+    EntryKind,
     Identifier,
     ProtocolEntry,
     Rating,
@@ -26,6 +29,9 @@ from qureddy.core.crypto_catalog.snapshot import (
     ProtocolIdentity,
     ProtocolNamespace,
 )
+
+REGISTRY_ID = "breachsafe.crypto"
+REGISTRY_FILENAME = "breachsafe-crypto-registry.json"
 
 
 class CatalogCompileError(ValueError):
@@ -155,6 +161,50 @@ def _compile_algorithms(
     return algorithms, identities, policies
 
 
+def _digest_primitive(
+    kind: EntryKind, role: ComponentRole, primitive: CryptoPrimitive | None
+) -> bool:
+    """XOF is eligible only as the registered digest of a digest entry."""
+    if primitive is CryptoPrimitive.HASH:
+        return True
+    return (kind, role, primitive) == (EntryKind.DIGEST, ComponentRole.DIGEST, CryptoPrimitive.XOF)
+
+
+def _validate_components(
+    entry: ProtocolEntry, algorithms: Mapping[str, AlgorithmSpec], path: str
+) -> None:
+    """Reject dangling component IDs and invalid exchange hash roles before indexing."""
+    for use_index, use in enumerate(entry.algorithms):
+        if use.algorithm_id not in algorithms:
+            raise CatalogCompileError(
+                "unresolved_algorithm_reference",
+                f"{path}.algorithms[{use_index}].algorithm_id",
+                f"algorithm {use.algorithm_id!r} does not exist",
+            )
+        if (
+            entry.kind is EntryKind.SIGNATURE
+            and use.role is ComponentRole.AUTHENTICATION
+            and algorithms[use.algorithm_id].facts.primitive is not CryptoPrimitive.SIGNATURE
+        ):
+            raise CatalogCompileError(
+                "invalid_signature",
+                f"{path}.algorithms[{use_index}]",
+                "signature authentication requires a signature primitive",
+            )
+        if use.role in {
+            ComponentRole.EXCHANGE_HASH,
+            ComponentRole.DIGEST,
+            ComponentRole.INTERNAL_HASH,
+        } and not _digest_primitive(
+            entry.kind, use.role, algorithms[use.algorithm_id].facts.primitive
+        ):
+            raise CatalogCompileError(
+                f"invalid_{use.role.value}",
+                f"{path}.algorithms[{use_index}]",
+                "a digest role must resolve to a hash primitive",
+            )
+
+
 def _compile_protocol_entries(
     definition: CatalogDefinition,
     algorithms: Mapping[str, AlgorithmSpec],
@@ -177,13 +227,9 @@ def _compile_protocol_entries(
             code="duplicate_protocol_entry_id",
             path=f"{path}.id",
         )
-        for use_index, use in enumerate(entry.algorithms):
-            if use.algorithm_id not in algorithms:
-                raise CatalogCompileError(
-                    "unresolved_algorithm_reference",
-                    f"{path}.algorithms[{use_index}].algorithm_id",
-                    f"algorithm {use.algorithm_id!r} does not exist",
-                )
+        _validate_components(entry, algorithms, path)
+        for ref_index, ref in enumerate(entry.source_refs):
+            _validate_source_ref(sources, ref, path=f"{path}.source_refs[{ref_index}]")
         _validate_ratings(sources, entry.ratings, path=path)
         for identifier_index, identifier in enumerate(entry.identifiers):
             identifier_path = f"{path}.identifiers[{identifier_index}]"
@@ -238,6 +284,100 @@ def _build_receipt(
     )
 
 
+# These anchors belong to the reader and stay independent of the incoming document.
+_GUIDANCE_SHA256 = "1a30bdca13be43a291cb9233aa3da3abe62fc69d75518acb13e66ca201f76ced"
+_IDENTITIES_SHA256 = "86638ce575320acda7ec57e2d8ae2ab10cb9610c1757f1314036f583f26ebe71"
+_ASSIGNMENTS_SHA256 = "5918f2d96a567c59f0c981ecc18712aa8b05f9a5d1959695a6bc944510b170d0"
+
+
+def _aliases(row: AlgorithmSpec | ProtocolEntry) -> list[tuple[str, str, bool]]:
+    """Keep the exact spelling and effective case policy in the reviewed profile."""
+    return sorted((i.namespace, i.value, i.case_sensitive) for i in row.identifiers)
+
+
+def _profile_digest(rows: list[tuple[object, ...]]) -> str:
+    """Sort by unique stable ID and use the compact UTF-8 representation."""
+    data = json.dumps(sorted(rows), sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(data.encode()).hexdigest()
+
+
+def _check_guidance(definition: CatalogDefinition, sources: Mapping[str, SourceRecord]) -> None:
+    """Bind rules, scoped references and NIST provenance independently of algorithm facts."""
+    refs = {}
+    for algorithm in definition.algorithms:
+        ref = algorithm.nist_ref
+        if ref is None:
+            continue
+        record = definition.nist_records.get(ref.record_id)
+        if record is None or max(ref.status_indices) >= len(record.status):
+            raise CatalogCompileError("invalid_guidance", algorithm.id, "missing record or rule")
+        refs[algorithm.id] = ref.model_dump(mode="json", exclude_unset=True)
+    if definition.registry_id != REGISTRY_ID:
+        return
+    records = {
+        key: record.model_dump(mode="json", by_alias=True, exclude_unset=True)
+        for key, record in definition.nist_records.items()
+    }
+    source = sources.get("nist")
+    profile: list[tuple[object, ...]] = [
+        ("records", records),
+        (
+            "publications",
+            {
+                key: pub.model_dump(mode="json", exclude_unset=True)
+                for key, pub in definition.nist_publications.items()
+            },
+        ),
+        ("references", refs),
+        ("nist", source.sha256 if source else None),
+    ]
+    if _profile_digest(profile) != _GUIDANCE_SHA256:
+        raise CatalogCompileError(
+            "unreviewed_guidance", "nist_records", "NIST guidance or its bindings changed"
+        )
+
+
+def _check_published_profile(definition: CatalogDefinition) -> None:
+    """Check exact identities and assignments after validating graph references."""
+    if definition.registry_id != REGISTRY_ID:
+        return
+    identities: list[tuple[object, ...]] = []
+    for spec in definition.algorithms:
+        if not spec.fact_source_refs:
+            raise CatalogCompileError(
+                "uncited_identity", spec.id, "published identities require a source reference"
+            )
+        facts = spec.facts.model_dump(mode="json", exclude_none=True)
+        identities.append(
+            (
+                spec.id,
+                spec.name,
+                _aliases(spec),
+                facts,
+                [r.model_dump(mode="json", exclude_unset=True) for r in spec.fact_source_refs],
+            )
+        )
+    if _profile_digest(identities) != _IDENTITIES_SHA256:
+        raise CatalogCompileError(
+            "unreviewed_identities", "algorithms", "identities, aliases or facts changed"
+        )
+    assignments: list[tuple[object, ...]] = [
+        (
+            entry.id,
+            entry.protocol,
+            entry.kind,
+            _aliases(entry),
+            [r.model_dump(mode="json", exclude_unset=True) for r in entry.source_refs],
+            sorted((part.role, part.algorithm_id) for part in entry.algorithms),
+        )
+        for entry in definition.protocol_entries
+    ]
+    if _profile_digest(assignments) != _ASSIGNMENTS_SHA256:
+        raise CatalogCompileError(
+            "unreviewed_assignments", "protocol_entries", "identifiers or role assignments changed"
+        )
+
+
 def compile_catalog(
     definition: CatalogDefinition,
     *,
@@ -263,12 +403,16 @@ def compile_catalog(
         algorithms,
         sources,
     )
+    _check_published_profile(definition)
+    _check_guidance(definition, sources)
     receipt = _build_receipt(
         definition,
         content_sha256=content_sha256,
         digest_scope=digest_scope,
     )
     return CryptoCatalogSnapshot(
+        nist_records=definition.nist_records,
+        publications=definition.nist_publications,
         algorithms_by_id=algorithms,
         algorithm_identifiers=algorithm_identities,
         algorithm_case_policy=algorithm_policies,
@@ -277,3 +421,20 @@ def compile_catalog(
         protocol_case_policy=protocol_policies,
         receipt=receipt,
     )
+
+
+def compile_published(raw: bytes) -> CryptoCatalogSnapshot:
+    """Give signed imports and packaged reads one boundary and the same byte receipt."""
+    definition = CatalogDefinition.model_validate_json(raw, by_alias=True, by_name=False)
+    if definition.registry_id != REGISTRY_ID:
+        raise ValueError(f"Expected registry_id {REGISTRY_ID}")
+    if not definition.nist_publications or any(not s.verified for s in definition.sources):
+        raise ValueError("Published catalogs require verified sources and NIST publications")
+    rows: tuple[AlgorithmSpec | ProtocolEntry, ...] = (
+        *definition.algorithms,
+        *definition.protocol_entries,
+    )
+    for row in rows:
+        if "ratings" in row.model_fields_set or not row.identifiers:
+            raise ValueError(f"Expected unrated, identified registry row {row.id}")
+    return compile_catalog(definition, content_sha256=hashlib.sha256(raw).hexdigest())

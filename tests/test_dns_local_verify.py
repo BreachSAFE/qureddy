@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import time
+from unittest.mock import patch
 
 import dns.flags
 import dns.message
@@ -16,7 +17,10 @@ import dns.rrset
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+from qureddy.scanners.common.dns_query import resolve_record
+from qureddy.scanners.common.dns_resolver import LoopbackResolver
 from qureddy.scanners.common.dns_verify import verify_local_answer
+from tests._dns_optout import CHILD, signed_responder
 
 _ZONE = dns.name.from_text("lab.test.")
 _NAME = dns.name.from_text("_dmarc.lab.test.")
@@ -109,3 +113,25 @@ def test_wildcard_requires_closest_encloser_proof() -> None:
     rows = dns.rrset.from_text(_NAME, 60, "IN", "TXT", _TXT)
     answer = _answer(rows, signature)
     assert verify_local_answer(answer, zone="lab.test", dnskey=key) == "indeterminate"
+
+
+@pytest.mark.parametrize("case", ["valid", "wrong-span-signature", "untrusted-key", "no-optout"])
+def test_signed_denial_is_bound_to_its_parent_and_transaction(case: str) -> None:
+    """Replay DNS messages in memory. Only a verified denial can mark the child insecure."""
+    questions: list[str] = []
+    reply = signed_responder(case, questions)
+    local = LoopbackResolver(None, {"port": 853, "validator_name": "resolver.example"})
+
+    def exchange(request: dns.message.Message, host: str, **kwargs: object) -> dns.message.Message:
+        assert (host, kwargs["server_hostname"]) == ("127.0.0.1", "resolver.example")
+        return dns.message.from_wire(reply(request).to_wire())
+
+    with patch("dns.query.tls", side_effect=exchange):
+        first = resolve_record(CHILD, "TXT", local)
+        cached = resolve_record(CHILD, "TXT", local)
+    assert first.status == cached.status == "answer"
+    assert first.dnssec == cached.dnssec == ("insecure" if case == "valid" else "indeterminate")
+    assert first.optout_span == cached.optout_span == (CHILD if case == "valid" else None)
+    assert questions.count("example. IN DNSKEY") == (0 if case == "no-optout" else 1)
+    assert first.ds_queries == (CHILD,)
+    assert cached.denial_attempts == 0

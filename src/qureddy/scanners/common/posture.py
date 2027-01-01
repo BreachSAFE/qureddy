@@ -187,7 +187,7 @@ def _protocol_axis(
         AxisStatus.NOT_TESTABLE
         if not_testable
         else AxisStatus.ACTION_NEEDED
-        if signals.protocol_action_needed or signals.legacy_protocol or signals.weak_algorithm
+        if any((signals.protocol_action_needed, signals.legacy_protocol, signals.weak_algorithm))
         else AxisStatus.UNKNOWN
         if _has_unresolved_probe_failure(signals)
         else AxisStatus.ACCEPTABLE
@@ -208,9 +208,7 @@ def _hndl_exposure(
     by_protocol = protocol_hndl_exposure(protocol=protocol, not_testable=not_testable)
     if by_protocol is not None:
         return by_protocol
-    if hybrid:
-        return HndlExposure.PROTECTED_DEFEASIBLE if classical else HndlExposure.PROTECTED
-    if pure_pq:
+    if hybrid or pure_pq:
         return HndlExposure.PROTECTED_DEFEASIBLE if classical else HndlExposure.PROTECTED
     if classical:
         return HndlExposure.AT_RISK
@@ -228,12 +226,14 @@ def _hygiene_status(
         return HygieneStatus.UNKNOWN
     if signals.hygiene_weak:
         return HygieneStatus.WEAK
-    if (
-        signals.legacy_protocol
-        or signals.classical_kex
-        or signals.authentication_classical
-        or signals.downgrade_action_needed
-        or signals.protocol_action_needed
+    if any(
+        (
+            signals.legacy_protocol,
+            signals.classical_kex,
+            signals.authentication_classical,
+            signals.downgrade_action_needed,
+            signals.protocol_action_needed,
+        )
     ):
         return HygieneStatus.ACTION_NEEDED
     if _has_unresolved_probe_failure(signals):

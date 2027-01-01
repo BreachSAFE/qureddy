@@ -161,11 +161,11 @@ def _check_nuclei(scan: ScanResult, events: list[dict[str, Any]]) -> None:
 
 
 def test_scored_tls_without_findings(tmp_path: Path) -> None:
-    """The complete handshake control scores 850 without manufacturing a finding."""
+    """The complete handshake control scores 820 without manufacturing a finding."""
     scan = _tls_scan()
     assert not scan.findings
     assert scan.summary.quscore is not None
-    assert scan.summary.quscore.score == 850
+    assert scan.summary.quscore.score == 820
     _check_saved_reports(scan, tmp_path)
 
 
@@ -193,7 +193,12 @@ def test_ssh_offers_keep_their_scope_and_direction(tmp_path: Path, group: str) -
 
 def test_absent_score_omits_assessment_fields(tmp_path: Path) -> None:
     """A result without score or explanation has no QuScore metadata."""
-    scan = canonicalize_scan_result(_build_result())
+    base = _build_result()
+    unmeasured = tuple(row.model_copy(update={"cipher_suite": None}) for row in base.evidence)
+    summary = base.summary.model_copy(update={"quscore": None, "quscore_reason": None})
+    scan = canonicalize_scan_result(
+        base.model_copy(update={"evidence": unmeasured, "summary": summary})
+    )
     assert not scan.summary.quscore_metadata()
     _check_saved_reports(scan, tmp_path)
 

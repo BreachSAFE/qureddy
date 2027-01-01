@@ -8,6 +8,7 @@ import io
 
 import pytest
 
+from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.certificate import CertificateDetails
 from qureddy.core.models import Evidence, ObservationType, ScanResult
 from qureddy.core.quscore import QuScoreResult, ScoreCategory, calculate_quscore
@@ -47,6 +48,8 @@ def _tls_scan(
     """Reconstruct the #1451 loopback session and its three negative protocol probes."""
     scan = _build_result()
     asset = scan.assets[0].id
+    group_profile = classify_key_exchange(group)
+    assert group_profile is not None
     session = Evidence(
         id="session",
         asset_id=asset,
@@ -55,6 +58,7 @@ def _tls_scan(
         observation_type=ObservationType.NEGOTIATED,
         protocol_version="TLSv1.3",
         negotiated_group=group,
+        nist_quantum_security_level=group_profile.nist_quantum_security_level,
         cipher_suite=suite,
         handshake_signature=signature,
     )
@@ -74,7 +78,7 @@ def _tls_scan(
     return scan.model_copy(update={"evidence": tuple(rows), "findings": (), "summary": summary})
 
 
-def test_full_certificate_evidence_850_control() -> None:
+def test_full_certificate_evidence_820_control() -> None:
     """#1450 credits the observed leaf exactly once on the same handshake evidence."""
     scan = _tls_scan()
     score = scan.summary.quscore
@@ -83,13 +87,14 @@ def test_full_certificate_evidence_850_control() -> None:
     assert (factor.source, factor.points, score.score, score.rating.value) == (
         "leaf",
         90,
-        850,
+        820,
         "A+",
     )
     rows = [row for row in scan.evidence if row.id != "leaf"]
     missing = build_scan_summary(scan.target, [], rows, None, protocol="tls").quscore
     assert isinstance(missing, QuScoreResult)
-    assert (missing.certificate_points, missing.score) == (0, 760)
+    assert (missing.certificate_algorithm, missing.score, missing.rating) == (None, 730, None)
+    assert all(f.category != ScoreCategory.CERTIFICATE for f in missing.factors)
 
 
 def _assert_reports(scan: ScanResult, score: int, grade: str) -> None:
@@ -101,52 +106,55 @@ def _assert_reports(scan: ScanResult, score: int, grade: str) -> None:
     assert props["qureddy:scan.quscore_rating"] == grade
     rich = io.StringIO()
     render_rich4(scan, stream=rich)
-    lines = [line.split() for line in rich.getvalue().splitlines() if "QuScore" in line]
-    assert lines == [["QuScore", str(score), f"({grade})"]]
+    assert f"{score} ({grade}) · Alternate TLS probe" in rich.getvalue()
 
 
 def test_full_cnsa20_aplus_control() -> None:
-    """#1451 retains A+ for a complete qualifying session under the QuScore policy."""
-    _assert_reports(_tls_scan(), 850, "A+")
+    """#1451 requires a full qualifying session and a completed legacy sweep."""
+    _assert_reports(_tls_scan(), 820, "A+")
 
 
 @pytest.mark.parametrize(
-    ("changes", "raw"),
+    ("changes", "raw", "score", "grade"),
     [
-        ({"group": "MLKEM768"}, 800),
-        ({"suite": "TLS_AES_128_GCM_SHA256"}, 815),
-        ({"signature": "ML-DSA-65"}, 825),
+        ({"group": "MLKEM768"}, 770, 770, "A"),
+        ({"suite": "TLS_AES_128_GCM_SHA256"}, 785, 785, "A"),
+        ({"signature": "ML-DSA-65"}, 795, 749, "B+"),
+        ({"group": "SecP384r1MLKEM1024"}, 815, 799, "A"),
     ],
 )
-def test_ineligible_session_reports_capped_grade(changes: dict[str, str], raw: int) -> None:
-    """High component totals alone cannot satisfy the policy for A+."""
+def test_ineligible_session_reports_capped_grade(
+    changes: dict[str, str], raw: int, score: int, grade: str
+) -> None:
+    """The four factor values and the eligibility ceiling are separate decisions."""
     scan = _tls_scan(**changes)
     assert scan.summary.quscore is not None
     assert scan.summary.quscore.raw_score == raw
-    _assert_reports(scan, 799, "A")
+    _assert_reports(scan, score, grade)
 
 
 def test_disconnected_factors_cannot_prove_an_aplus_session() -> None:
-    """Retain the original four flat inputs as a negative control for #1451."""
-    score = calculate_quscore(
-        [
-            {"negotiated_group": "MLKEM1024", "observation_type": "negotiated"},
-            {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
-            {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
-            {"signature_algorithm": "ML-DSA-87"},
-        ]
-    )
-    assert (score.raw_score, score.score, score.rating.value) == (760, 760, "A")
-    assert score.certificate_points == 0
+    """A group, protocol, suite and leaf need an attributable transport path."""
+    session, leaf, *_ = _tls_scan().evidence
+    rows = [
+        session.model_copy(update={"id": "group", "protocol_version": None, "cipher_suite": None}),
+        session.model_copy(
+            update={"id": "protocol", "negotiated_group": None, "cipher_suite": None}
+        ),
+        session.model_copy(
+            update={"id": "cipher", "negotiated_group": None, "protocol_version": None}
+        ),
+        leaf,
+    ]
+    assert calculate_quscore(rows) is None
 
 
 def test_tls_only_evidence_control() -> None:
-    """#1454 leaves the grade absent until a measured TLS suite earns the bonus."""
-    base = calculate_quscore([])
-    assert (base.score, base.clean_legacy_bonus) == (300, 0)
+    """A transport without a leaf has a subtotal and no grade."""
     scan = _build_result()
     empty = build_scan_summary(scan.target, [], [], None, protocol="tls")
-    assert "quscore" not in empty.model_dump(mode="json")
+    assert empty.quscore is None
     measured = build_scan_summary(scan.target, [], list(scan.evidence), None, protocol="tls")
     assert isinstance(measured.quscore, QuScoreResult)
-    assert measured.quscore.clean_legacy_bonus == 30
+    assert (measured.quscore.status, measured.quscore.rating) == ("provisional", None)
+    assert measured.quscore.raw_score == 300 + sum(f.points for f in measured.quscore.factors)

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, NamedTuple
 
-from qureddy.core.algorithm_profile import modp_group_bits
+from qureddy.core.algorithm_profile import classify_key_exchange, modp_group_bits
 from qureddy.core.ciphers import transport_nist_level
 from qureddy.core.ids import new_id
 from qureddy.core.models import (
@@ -43,7 +43,9 @@ def _probe_state(response: ParsedIKEResponse, probe_result: ProbeResult) -> IkeP
     if probe_result.failure_category is not None or probe_result.return_code != 0:
         return IkeProbeState.NOT_TESTABLE
     if response.status is IKEParseStatus.RESPONDED:
-        # Only the Phase 1 policy was selected. Peer authentication is unobserved.
+        # A selected proposal precedes authentication in both versions.
+        if response.protocol_version == "IKEv2" and response.selected_ikev2_group is not None:
+            return IkeProbeState.NEGOTIATED
         return (
             IkeProbeState.NEGOTIATED
             if matches_offer(response.main_sa, probe_result)
@@ -155,6 +157,8 @@ def _selection_note(mode: Evidence) -> str:
     if mode.ike_session:
         return "IKE proposal selected in the recorded strongSwan session"
     if mode.probe_state is IkeProbeState.NEGOTIATED:
+        if mode.protocol_version == "IKEv2":
+            return "IKE_SA_INIT proposal selected before authentication"
         return "Main Mode policy selection before authentication"
     return "tool-reported transform identifier"
 
@@ -162,6 +166,12 @@ def _selection_note(mode: Evidence) -> str:
 def _algorithm_evidence(response: ParsedIKEResponse, mode: Evidence) -> list[Evidence]:
     """Bind transforms to the mode record that supplied them."""
     return algorithm_evidence(mode, _reported_transforms(response))
+
+
+def _group_primitive(name: str) -> str | None:
+    """Use the same named group profile as the CBOM, even for an offered transform."""
+    profile = classify_key_exchange(name)
+    return profile.primitive if profile else None
 
 
 def algorithm_evidence(
@@ -182,6 +192,7 @@ def algorithm_evidence(
             negotiated_group=name if selected and group_id is not None else None,
             confidence=Confidence.MEDIUM if selected else Confidence.LOW,
             ike_group_id=group_id,
+            primitive=_group_primitive(name) if group_id is not None else None,
             nist_quantum_security_level=transport_nist_level(
                 name, evidence_type.removeprefix("ike.")
             ),

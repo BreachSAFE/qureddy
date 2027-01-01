@@ -2,13 +2,8 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Degraded-subprocess paths in the legacy TLS cipher sweep (issue #109, #246).
 
-Covers legacy_probe.py:175-180, 212, 214, 251, 297-298 -- the timeout /
-missing-binary handling in `_run_openssl`, the "we don't know" (timed-out)
-versus "confirmed empty" distinction in `_candidate_ciphers`, the nonzero /
-empty candidate list, and the mid-sweep handshake timeout that must mark the
-whole protocol result `probe_incomplete` rather than a clean negative.
-
-Hermetic: `subprocess.run` is injected; no OpenSSL binary and no network.
+A local command failure or timeout leaves coverage incomplete. The injected
+subprocess results exercise the error paths without an OpenSSL process.
 """
 
 from __future__ import annotations
@@ -72,14 +67,12 @@ def test_unlaunchable_openssl_raises_local_openssl_broken() -> None:
         _probe()
 
 
-def test_nonzero_candidate_exit_is_confirmed_empty_not_incomplete() -> None:
-    """A clean nonzero exit (or empty stdout) from `openssl ciphers` is a
-    confirmed "no candidates" answer, not a timeout (legacy_probe.py:213-214):
-    offered False AND probe_incomplete False."""
+def test_failed_enumeration_cannot_confirm_remote_rejection() -> None:
+    """A local ciphers command failure leaves protocol coverage incomplete."""
     with patch(_RUN, return_value=_completed(1)):
         result = _probe()
     assert result.offered is False
-    assert result.probe_incomplete is False
+    assert result.probe_incomplete is True
 
 
 def test_handshake_timeout_mid_sweep_marks_incomplete() -> None:
