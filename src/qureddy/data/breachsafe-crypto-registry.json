@@ -2,7 +2,7 @@
   "$schema": "https://breachsafe.io/schemas/breachsafe-crypto-registry.v1.schema.json",
   "schema_version": "1",
   "registry_id": "breachsafe.crypto",
-  "registry_version": "2027.01.01.3",
+  "registry_version": "2027.01.01.4",
   "sources": [
     {
       "id": "nist",
@@ -378,6 +378,28 @@
       "kind": "rfc",
       "license": "LicenseRef-IETF-Trust",
       "retrieved": "2026-12-31",
+      "verified": true
+    },
+    {
+      "id": "ike-scan-vendor-ids",
+      "uri": "https://raw.githubusercontent.com/royhills/ike-scan/1.9.5/ike-vendor-ids",
+      "title": "ike-scan known Vendor ID patterns",
+      "release": "1.9.5",
+      "sha256": "cd00102526b6bc1ece60fb6740e12b38a5e7fe37eeb16ecc41300564d80e716b",
+      "kind": "registry",
+      "license": "GPL-3.0-or-later",
+      "retrieved": "2027-01-01",
+      "verified": true
+    },
+    {
+      "id": "strongswan-isakmp-vendor",
+      "uri": "https://raw.githubusercontent.com/strongswan/strongswan/b969ce45d05c2905fa0d2fd53f0dead351dc72f7/src/libcharon/sa/ikev1/tasks/isakmp_vendor.c",
+      "title": "strongSwan IKEv1 Vendor ID table",
+      "release": "b969ce45d05c2905fa0d2fd53f0dead351dc72f7",
+      "sha256": "6e3a402ec5ac55af2f237963c4d84ca4f255e1229a957b90514b4e997a280e29",
+      "kind": "registry",
+      "license": "GPL-2.0-or-later",
+      "retrieved": "2027-01-01",
       "verified": true
     },
     {
@@ -17034,6 +17056,23 @@
         {
           "source_id": "rfc3706",
           "locator": "Section 5.1"
+        }
+      ]
+    },
+    {
+      "id": "fortinet.fortigate",
+      "value": "1d6e178f6c2c0be284985465450fe9d4",
+      "vendor": "Fortinet",
+      "capability": "FortiGate IKE responder",
+      "sent_by": "either",
+      "source_refs": [
+        {
+          "source_id": "ike-scan-vendor-ids",
+          "locator": "FortiGate pattern, line 735"
+        },
+        {
+          "source_id": "strongswan-isakmp-vendor",
+          "locator": "vendor_ids[] entry \"Fortigate\", lines 172-173"
         }
       ]
     }

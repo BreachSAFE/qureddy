@@ -347,11 +347,11 @@
       },
       {
         "name": "breachsafe:catalog.sha256",
-        "value": "86817b8e6f557896a1083fea52951badb52bad7d693bd78b6d29f22b416e6f89"
+        "value": "b703079b8fcfabb7c56914202575d4c263c20d93ca0c300262f00d74f0934992"
       },
       {
         "name": "breachsafe:catalog.version",
-        "value": "2027.01.01.3"
+        "value": "2027.01.01.4"
       },
       {
         "name": "qureddy:scan.completed_at",
