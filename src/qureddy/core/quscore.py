@@ -25,6 +25,9 @@ from qureddy.core._quscore_evidence import (
     standalone_tls,
     tls_observation,
 )
+from qureddy.core._quscore_evidence import (
+    confirmed_protocol_offer as confirmed_protocol_offer,  # noqa: PLC0414
+)
 from qureddy.core._quscore_evidence import path_protection as path_protection  # noqa: PLC0414
 from qureddy.core._quscore_tables import (
     TLS_DEPRECATED_PENALTY,

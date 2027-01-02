@@ -143,6 +143,8 @@ flowchart TD
 
 ### Changed
 
+- TLS assessments name the confirmed TLS 1.0 and TLS 1.1 offers. Mixed
+  handshakes retain the hybrid key exchange recommendation (#2087).
 - DNS reports distinguish direct publication units, assessment coverage
   and the full DNS grade. Quantum readiness is outside DNS policy scope.
   CBOMs identify the DNS scoring policy and Markdown includes collector coverage.

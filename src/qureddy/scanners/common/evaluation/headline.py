@@ -10,13 +10,17 @@ from qureddy.core.ciphers import weak_cipher_family
 from qureddy.core.ike import NOTIFICATION_RULES, REJECTION
 from qureddy.core.models import AxisStatus, PqcSupport
 from qureddy.core.protocol_score import ike_exposure_source
-from qureddy.core.quscore import negotiated_pq_groups
+from qureddy.core.quscore import confirmed_protocol_offer, negotiated_pq_groups
 from qureddy.core.rules import rule_text
+from qureddy.core.vocabulary import DEPRECATED_TLS_VERSIONS
+from qureddy.scanners.common.finding_types import FINDING_TYPE_LEGACY_PROTOCOL_OFFERED
 from qureddy.scanners.common.signature_posture import signature_only_ciso_text
 
 if TYPE_CHECKING:
     from qureddy.core.models import Evidence, Finding, PostureAxes
     from qureddy.scanners.common.evaluation.facts import PostureSignals
+
+_TLS13_UNAVAILABLE = ("TLS 1.3 key exchange unavailable.", "Review TLS 1.3 support and re-scan.")
 
 
 def ike_priority(
@@ -95,7 +99,51 @@ def tls_priority(
         )
     if signals.weak_algorithm:
         return _weak_cipher_priority(findings)
-    return _hybrid_priority(signals, evidence)
+    hybrid = _hybrid_priority(signals, evidence)
+    if signals.legacy_protocol and (versions := _legacy_versions(findings, evidence)):
+        return _legacy_priority(versions, hybrid, codes)
+    return hybrid
+
+
+def _legacy_priority(
+    versions: str, hybrid: tuple[str, str | None, str] | None, codes: tuple[str, ...]
+) -> tuple[str, str | None, str]:
+    """Keep the primary migration advice and scope hardening to the verified versions."""
+    rule = FINDING_TYPE_LEGACY_PROTOCOL_OFFERED
+    hardening = rule_text(rule, "action", protocol=versions)
+    if hybrid:
+        headline, action, impact = hybrid
+        return headline, action, f"{impact} {hardening}"
+    action = _TLS13_UNAVAILABLE[1] if "tls13_not_offered" in codes else None
+    return rule_text(rule, "headline", protocol=versions), action, hardening
+
+
+def _legacy_versions(findings: list[Finding], evidence: list[Evidence]) -> str:
+    """Join each finding to its own offer before collapsing repeated runtime checks."""
+    offers = {
+        (row.id, row.asset_id, row.runtime, row.protocol_version)
+        for row in evidence
+        if confirmed_protocol_offer(row)
+    }
+    matched = {
+        (finding.asset_id, finding.protocol_version)
+        for finding in findings
+        if finding.rule_id == FINDING_TYPE_LEGACY_PROTOCOL_OFFERED and finding.protocol == "tls"
+        for ref in finding.evidence_ids
+        if (ref, finding.asset_id, finding.runtime, finding.protocol_version) in offers
+    }
+    return _version_labels(matched)
+
+
+def _version_labels(matched: set[tuple[str, str | None]]) -> str:
+    """A single headline cannot combine observations from separate services."""
+    assets = {asset for asset, _ in matched}
+    if len(assets) != 1:
+        return ""
+    (asset,) = assets
+    return " and ".join(
+        label for key, label in DEPRECATED_TLS_VERSIONS.items() if (asset, key) in matched
+    )
 
 
 def _weak_cipher_priority(findings: list[Finding]) -> tuple[str, str, str] | None:
@@ -142,9 +190,7 @@ def _x25519_priority(
         "Long-term confidentiality is at risk",
         "Require hybrid key exchange for data that must remain confidential for years. "
         "Verify client compatibility, then disable classical-only connections.",
-        "The server accepts hybrid TLS 1.3, standalone X25519 and legacy TLS."
-        if signals.legacy_protocol
-        else "The server accepts both hybrid TLS 1.3 and standalone X25519.",
+        "The server accepts both hybrid TLS 1.3 and standalone X25519.",
     )
 
 
@@ -167,11 +213,11 @@ def assessment_headline(
             "Remove weak algorithms and re-scan the endpoint.",
         )
     if "tls13_not_offered" in reasons:
-        return "TLS 1.3 key exchange unavailable.", "Review TLS 1.3 support and re-scan."
+        return _TLS13_UNAVAILABLE
     if "hybrid_pqc_observed" in reasons and "deprecated_protocol_observed" in reasons:
         return (
             "Hybrid PQC is available, but legacy protocol exposure remains.",
-            "Disable TLS 1.0/1.1 and re-scan the endpoint.",
+            "Verify which legacy protocol the endpoint accepts before disabling it.",
         )
     if _inconclusive_hybrid(reasons, has_positive_evidence, axes.pqc_support):
         return (

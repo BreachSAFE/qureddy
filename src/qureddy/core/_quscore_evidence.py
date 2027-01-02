@@ -71,6 +71,17 @@ def _succeeded(row: Evidence) -> bool:
     )
 
 
+def confirmed_protocol_offer(row: Evidence) -> bool:
+    """A completed protocol sweep must identify the asset and the probing runtime."""
+    return (
+        row.evidence_type == "tls.legacy.protocol"
+        and row.observation_type is ObservationType.OFFERED
+        and tls_observation(row)
+        and _succeeded(row)
+        and bool(row.asset_id.strip() and (row.runtime or "").strip())
+    )
+
+
 def complete_tls13(row: Evidence) -> bool:
     """Only a successful TLS handshake can demonstrate a second working path."""
     return (

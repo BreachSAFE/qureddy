@@ -5,6 +5,10 @@
 from __future__ import annotations
 
 from enum import Enum
+from types import MappingProxyType
+
+# One ordered vocabulary for the legacy sweep and the assessment it supports.
+DEPRECATED_TLS_VERSIONS = MappingProxyType({"TLSv1": "TLS 1.0", "TLSv1.1": "TLS 1.1"})
 
 
 class ObservationType(str, Enum):
