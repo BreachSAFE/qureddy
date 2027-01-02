@@ -134,14 +134,16 @@ def handler(origin: Endpoint | None) -> type[BaseHTTPRequestHandler]:
     return LabHandler
 
 
-def identity(cert: Path, key: Path, *, expired: bool) -> None:
+def identity(
+    cert: Path, key: Path, *, expired: bool, openssl: str = "/opt/openssl/bin/openssl"
+) -> None:
     """Issue an explicit end-entity certificate for this loopback service."""
     validity = (
         ["-not_before", "20200101000000Z", "-not_after", "20200102000000Z"]
         if expired
         else ["-days", "1"]
     )
-    command = ["/opt/openssl/bin/openssl", "req", "-x509", "-newkey", "ML-DSA-87", "-noenc"]
+    command = [openssl, "req", "-x509", "-newkey", "ML-DSA-87", "-noenc"]
     command.extend(["-keyout", str(key), "-out", str(cert), "-subj", "/CN=localhost"])
     for extension in (
         "subjectAltName=DNS:localhost,IP:127.0.0.1",
@@ -170,12 +172,19 @@ def listener(
     ctx.set_groups(group)
     ctx.load_cert_chain(cert, key)
     key.unlink()
+    with serve(ctx, origin) as port:
+        yield Endpoint(port, cert, group)
+
+
+@contextmanager
+def serve(ctx: ssl.SSLContext, origin: Endpoint | None = None) -> Iterator[int]:
+    """Keep a loopback socket bound while the lab or the documentation CLI uses it."""
     with ThreadingHTTPServer((LOOPBACK, 0), handler(origin)) as server:
         server.socket = ctx.wrap_socket(server.socket, server_side=True)
         thread = Thread(target=server.serve_forever, args=(0.05,), daemon=True)
         thread.start()
         try:
-            yield Endpoint(server.server_port, cert, group)
+            yield server.server_port
         finally:
             server.shutdown()
             thread.join()

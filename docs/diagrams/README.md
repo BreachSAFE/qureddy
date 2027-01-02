@@ -26,6 +26,10 @@ The maps below trace a scan through the application and into a report.
 
 ## QuScore examples
 
+[![Three TLS group policies on a single listener.](../samples/tls/policy/comparison.svg)](../masterclasses/tls-security.md#6-from-post-quantum-support-to-enforcement)
+
+The December 2026 comparison below spans three different listeners.
+
 [![BadSSL scored 398 F, Cloudflare’s PQ test endpoint 600 C and the local PQC lab 820 A+.](reporting/read-quscore.svg)](reporting/read-quscore.svg)
 
 Open a report, then [check the arithmetic](../reports/quscore.md#4-what-do-the-reports-show).

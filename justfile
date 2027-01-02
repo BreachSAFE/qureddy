@@ -131,6 +131,7 @@ hooks:
 # Validate documentation structure and Markdown style locally. This target is
 # intentionally local: QuReddy does not spend hosted-runner credits on docs.
 docs:
+    uv run --locked --extra dev python -m scripts.refresh_examples --check
     uv run --locked python scripts/check_docs.py
     npm exec --yes --package markdownlint-cli2@0.23.2 -- markdownlint-cli2
 
@@ -138,6 +139,11 @@ docs:
 dockerhub-readme:
     mkdir -p dist/dockerhub
     uv run --locked python -m scripts.dockerhub_readme > dist/dockerhub/README.md
+
+# Scan one loopback listener under three TLS policies, or reuse saved bundles.
+[positional-arguments]
+refresh-examples *args:
+    uv run --locked --extra dev python -m scripts.refresh_examples "$@"
 
 # Explicit manual release step. Publish only the overview and verify its public bytes.
 publish-dockerhub-readme: dockerhub-readme

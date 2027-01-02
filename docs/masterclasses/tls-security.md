@@ -777,7 +777,7 @@ in early data. Review the final application outcome alongside any retry.
 The lab gave us control over both ends of the connection. A public
 listener gives us a narrower view. We can establish what it accepted
 from a particular client and compare that with what it accepted from
-another. Three saved assessments show how far that evidence reaches.
+another. Three assessments from December 29 and 30, 2026, show how far that evidence reaches.
 
 | Assessment | Question | Decisive evidence |
 | --- | --- | --- |
@@ -918,7 +918,7 @@ cannot distinguish those three outcomes.
 
 </details>
 
-The [full-page lab report](#reading-the-ml-kem-1024-lab-report)
+The [archived lab report](../samples/tls/pqc-lab.pdf)
 separates ML-KEM-1024 key establishment from ML-DSA-87 authentication.
 The certificates in both public reports carried classical signatures.
 Both assessments also recorded 3DES support on separate connections.
@@ -998,49 +998,52 @@ An RSA certificate alone cannot tell you which suite succeeded.
 
 ## 6. From post-quantum support to enforcement
 
-Comparing three services changes several variables at once. To
-isolate enforcement, we returned to one lab listener and changed
-its group policy. An operator testing only the hybrid client would
-have missed the result.
+<!-- begin tls-policy:lab -->
 
-The hybrid client negotiated X25519MLKEM768 under both policies.
-**QuScore rose from 689 to 765 because the server began
-refusing the X25519-only client.** The address, port, certificate,
-trust configuration and cipher stayed fixed. All seven coverage
-checks completed in each run.
+**Would a client offering only X25519 still connect?** The first two scans
+both negotiated `X25519MLKEM768`. Refusing the X25519-only client
+changed the score from **689 B** to **765 A**.
 
-| Listener policy | Selected group | X25519-only control | QuScore and PDF | Inventory |
-| --- | --- | --- | ---: | --- |
-| Hybrid preferred, X25519 allowed | `X25519MLKEM768` | Negotiated | [**689 B**](../samples/tls/hybrid-optional.pdf) | [CBOM](../samples/tls/hybrid-optional.cdx.json) |
-| Hybrid required | `X25519MLKEM768` | Rejected | [**765 A**](../samples/tls/hybrid-required.pdf) | [CBOM](../samples/tls/hybrid-required.cdx.json) |
-| Pure ML-KEM required | `ML-KEM-1024` | Rejected | [**820 A+**](../samples/tls/pqc-lab.pdf) | [CBOM](../samples/tls/pqc-lab.cdx.json) |
+[![TLS key exchange and the X25519 control for each policy.](../samples/tls/policy/comparison.svg)](../samples/tls/policy/comparison.svg)
 
-- **689 → 765.** Accepting X25519 alone cost 30 points and triggered
-  the [B ceiling](../reports/quscore-methods.md#why-735-points-can-produce-689-b),
-  bringing 735 down to 689. Requiring the hybrid group removed both
-  adjustments.
-- **765 → 820.** The third run changed the exchange itself. QuReddy
-  awarded ML-KEM-1024 180 points in place of 125 for the hybrid group.
-  That 55-point difference reflects the scoring policy.
+| Listener policy | X25519 alone | QuScore and PDF | Inspect this scan |
+| --- | --- | ---: | --- |
+| Hybrid preferred | Accepted | [**689 B**](../samples/tls/policy/optional.pdf) | [CLI](../samples/tls/policy/optional.svg) · [Page 1](../samples/tls/policy/optional.png) · [CBOM](../samples/tls/policy/optional.cdx.json) · [Nuclei](../samples/tls/policy/optional.nuclei.jsonl) · [HTML](../samples/tls/policy/optional.html) |
+| Hybrid required | Rejected | [**765 A**](../samples/tls/policy/required.pdf) | [CLI](../samples/tls/policy/required.svg) · [Page 1](../samples/tls/policy/required.png) · [CBOM](../samples/tls/policy/required.cdx.json) · [Nuclei](../samples/tls/policy/required.nuclei.jsonl) · [HTML](../samples/tls/policy/required.html) |
+| Pure ML-KEM | Rejected | [**820 A+**](../samples/tls/policy/pure.pdf) | [CLI](../samples/tls/policy/pure.svg) · [Page 1](../samples/tls/policy/pure.png) · [CBOM](../samples/tls/policy/pure.cdx.json) · [Nuclei](../samples/tls/policy/pure.nuclei.jsonl) · [HTML](../samples/tls/policy/pure.html) |
+
+[Recorded 2027-01-02 UTC](../samples/tls/policy/captures.json) with QuReddy 0.15.23.
+All three scans used the same listener, ML-DSA-87 certificate and AES-256-GCM cipher.
+The hybrid scores use the primary session. The pure ML-KEM score uses an alternate probe.
+
+| TLS lab | Signed contributions | Raw | Ceiling | QuScore |
+| --- | --- | ---: | ---: | ---: |
+| Hybrid preferred | 300 + 125 + 140 + 110 + 90 - 30 | 735 | 689 | **689 B** |
+| Hybrid required | 300 + 125 + 140 + 110 + 90 | 765 | 850 | **765 A** |
+| Pure ML-KEM | 300 + 180 + 140 + 110 + 90 | 820 | 850 | **820 A+** |
+
+With hybrid preferred, the listener accepted X25519 alone (`evidence/0006`).
+That cost **30 points**. The fallback ceiling reduced
+the raw score of **735** to **689 B**.
+Both hybrid runs earned **125 points** for key exchange.
+The ML-KEM-1024 exchange earned **180**.
+
+<!-- end tls-policy:lab -->
 
 ### Reading the ML-KEM-1024 lab report
 
-[![Page one of the local TLS lab PDF. QuScore 820 A+, ML-KEM-1024 key establishment, X25519 rejected and ML-DSA-87 handshake and certificate signatures.](../images/pqc-lab-pdf.png)](../samples/tls/pqc-lab.pdf)
+<!-- begin tls-policy:trace -->
 
-[Open the full PDF](../samples/tls/pqc-lab.pdf) ·
-[Inspect the CycloneDX inventory](../samples/tls/pqc-lab.cdx.json)
+[![First page of the ML-KEM-1024 report, 820 A+.](../samples/tls/policy/pure.png)](../samples/tls/policy/pure.pdf)
 
-1. **Post-quantum exchange · `evidence/0005`.** The TLS 1.3 handshake
-   selected ML-KEM-1024 for key establishment. AES-256-GCM protected
-   application records. The handshake signature used ML-DSA-87.
-2. **Classical fallback · `evidence/0006`.** The server explicitly
-   rejected the standalone X25519 control. A timeout would leave this
-   question open. The report also records rejection of TLS 1.0–1.2.
-3. **Certificate and trust · `evidence/0013`.** The leaf public key and
-   issuer signature both used ML-DSA-87. The scanner trusted the local
-   certificate for these runs and verified `localhost`. Compare the leaf
-   SHA-256 fingerprint across all three PDFs to confirm the certificate
-   stayed fixed.
+1. **Exchange · `evidence/0005`.** The TLS 1.3 handshake used ML-KEM-1024 for key
+   establishment, AES-256-GCM for records and ML-DSA-87 for authentication.
+2. **Control · `evidence/0006`.** The listener rejected the X25519-only client.
+   A timeout would leave that question open.
+3. **Certificate · `evidence/0013`.** The scanner verified the local certificate
+   for `localhost`. Compare its SHA-256 fingerprint across the three PDFs.
+
+<!-- end tls-policy:trace -->
 
 ### Where a TLS policy takes effect
 

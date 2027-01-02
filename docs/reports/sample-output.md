@@ -9,7 +9,7 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Reports](README.md)
 
-The [current BadSSL PDF](../samples/tls/badssl.com.pdf) shows **398 (F)**
+The [QuReddy 0.15.12 BadSSL PDF](../samples/tls/badssl.com.pdf) shows **398 (F)**
 and 22 findings. [Check the scoring calculation](quscore.md#badssl-398-f)
 and [open the matching CBOM](../samples/tls/badssl.com.cdx.json).
 
@@ -37,7 +37,18 @@ coverage bonus. [Download the import files](../samples/badssl/) or
 
 ## 1. Read QuScore and findings
 
-The [current export](../samples/tls/badssl.com.nuclei.jsonl) and the
+<!-- begin tls-policy:exports -->
+
+[![The hybrid-required CLI assessment scored 765 A.](../samples/tls/policy/required.svg)](../samples/tls/policy/required.pdf)
+
+[CLI](../samples/tls/policy/required.svg) · [PDF page one](../samples/tls/policy/required.png) · [HTML](../samples/tls/policy/required.html) · [CBOM for Kryptonite](../samples/tls/policy/required.cdx.json) · [Nuclei for DefectDojo](../samples/tls/policy/required.nuclei.jsonl)
+
+QuReddy 0.15.23 recorded **7 findings** in this hybrid-required run.
+[Compare all three policies](../masterclasses/tls-security.md#6-from-post-quantum-support-to-enforcement).
+
+<!-- end tls-policy:exports -->
+
+The [December 2026 BadSSL export](../samples/tls/badssl.com.nuclei.jsonl) and the
 [DefectDojo import](../samples/badssl/scan.nuclei.jsonl) contain the same
 22 finding hashes. The grade changed because the scoring method changed.
 From the repository root, compare the identifiers in both files.

@@ -98,6 +98,9 @@ accepted X25519 alone on a separate connection (−30). Deprecated TLS,
 
 ### 1.1 Compare cryptographic exposure
 
+These reports record what each listener accepted on December 29 and 30, 2026.
+[Compare three policies on one listener](#12-measure-a-configuration-change) to isolate the effect of key exchange.
+
 [![TLS QuScore ranges and three results. BadSSL scored 398 F, Cloudflare’s PQ test endpoint 600 C and the local PQC lab 820 A+.](docs/diagrams/reporting/read-quscore.svg)](docs/reports/quscore.md#4-what-do-the-reports-show)
 
 | Open the PDF | What QuReddy measured | Inspect the evidence |
@@ -109,6 +112,31 @@ accepted X25519 alone on a separate connection (−30). Deprecated TLS,
 [See how the three scores were calculated](docs/reports/quscore.md#4-what-do-the-reports-show).
 
 ### 1.2 Measure a configuration change
+
+<!-- begin tls-policy:overview -->
+
+**Would a client offering only X25519 still connect?** The first two scans
+both negotiated `X25519MLKEM768`. Refusing the X25519-only client
+changed the score from **689 B** to **765 A**.
+
+[![TLS key exchange and the X25519 control for each policy.](docs/samples/tls/policy/comparison.svg)](docs/samples/tls/policy/comparison.svg)
+
+| Listener policy | X25519 alone | QuScore and PDF | Inspect this scan |
+| --- | --- | ---: | --- |
+| Hybrid preferred | Accepted | [**689 B**](docs/samples/tls/policy/optional.pdf) | [CLI](docs/samples/tls/policy/optional.svg) · [Page 1](docs/samples/tls/policy/optional.png) · [CBOM](docs/samples/tls/policy/optional.cdx.json) · [Nuclei](docs/samples/tls/policy/optional.nuclei.jsonl) · [HTML](docs/samples/tls/policy/optional.html) |
+| Hybrid required | Rejected | [**765 A**](docs/samples/tls/policy/required.pdf) | [CLI](docs/samples/tls/policy/required.svg) · [Page 1](docs/samples/tls/policy/required.png) · [CBOM](docs/samples/tls/policy/required.cdx.json) · [Nuclei](docs/samples/tls/policy/required.nuclei.jsonl) · [HTML](docs/samples/tls/policy/required.html) |
+| Pure ML-KEM | Rejected | [**820 A+**](docs/samples/tls/policy/pure.pdf) | [CLI](docs/samples/tls/policy/pure.svg) · [Page 1](docs/samples/tls/policy/pure.png) · [CBOM](docs/samples/tls/policy/pure.cdx.json) · [Nuclei](docs/samples/tls/policy/pure.nuclei.jsonl) · [HTML](docs/samples/tls/policy/pure.html) |
+
+[Recorded 2027-01-02 UTC](docs/samples/tls/policy/captures.json) with QuReddy 0.15.23.
+All three scans used the same listener, ML-DSA-87 certificate and AES-256-GCM cipher.
+The hybrid scores use the primary session. The pure ML-KEM score uses an alternate probe.
+
+<!-- end tls-policy:overview -->
+
+[Follow the score calculation](docs/reports/quscore.md#apply-deductions-and-grade-limits) · [Reproduce the lab](docs/engineering/examples.md#9-refresh-the-tls-examples)
+
+<details>
+<summary>Archived PostgreSQL comparison with the earlier scoring method</summary>
 
 **Hybrid key exchange earned 85 additional points.** In this archived
 PostgreSQL comparison, we scanned the same listener before and after adding
@@ -136,6 +164,8 @@ With [ML-KEM-1024 as the only group](docs/reports/sample-output.md#postgresql-ov
 the same listener earned **850 (A+)**.
 
 [Compare the two CLI reports and their CBOMs](docs/reference/starttls-profiles.md#32-postgresql-comparison) · [How QuScore works](docs/reports/quscore.md)
+
+</details>
 
 ## 2. Quick start
 
