@@ -8,8 +8,17 @@ Build provenance and scan timing → run metadata shared by all reports.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    ValidationInfo,
+    model_serializer,
+)
 
 from qureddy import __version__ as _version
 from qureddy.core.vocabulary import FailureCategory  # noqa: TC001
@@ -51,7 +60,19 @@ class ExternalToolDependency(BaseModel):
     failure_category: FailureCategory | None = None
 
 
-RuntimeDependency = OpenSSLDependency | ExternalToolDependency
+def _runtime_dependency(value: object, info: ValidationInfo) -> object:
+    """Use the owning scanner to disambiguate saved dependencies without TLS capability fields."""
+    scan = info.data.get("scan") if info.data else None
+    # IKE records both ike-scan and its OpenSSL adapter as external tools.
+    # A certificate import can have an identical OpenSSL record with a different role.
+    if isinstance(value, dict) and isinstance(scan, ScanMetadata) and scan.scanner_name == "ike":
+        return ExternalToolDependency.model_validate(value)
+    return value
+
+
+RuntimeDependency = Annotated[
+    OpenSSLDependency | ExternalToolDependency, BeforeValidator(_runtime_dependency)
+]
 
 
 class ProbeCommand(BaseModel):

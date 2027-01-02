@@ -59,6 +59,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from qureddy.core.evaluation import InterpretationDisplay
+    from qureddy.core.models import ScanScore
 
 POLICY_ID = "qureddy-readiness"
 POLICY_VERSION = "1"
@@ -354,6 +355,8 @@ def build_interpretation(
     evidence: list[Evidence],
     failure_category: FailureCategory | None,
     protocol: str | None = None,
+    *,
+    score: ScanScore | None = None,
 ) -> ScanInterpretation:
     """Build stable posture axes and provenance from observed findings."""
     protocol = _resolve_protocol(findings, evidence, protocol)
@@ -363,7 +366,7 @@ def build_interpretation(
     unresolved = _is_pqc_unresolved(failure_category)
     if protocol == "cert":
         auth = _authentication_axis(signals, not_testable=blocked)
-        axes, hygiene, display = certificate_posture(findings, evidence, auth)
+        axes, hygiene, display = certificate_posture(findings, evidence, auth, score)
         exposure = HndlExposure.UNKNOWN
         headline = display.overall_status
     else:
@@ -404,14 +407,16 @@ def build_scan_summary(
     smtp_asset_id: str | None = None,
 ) -> ScanSummary:
     """Use one scoring and inventory boundary even for pre-interpreted saved evidence."""
-    if interpretation is None:
-        interpretation = build_interpretation(findings, evidence, failure_category, protocol)
     measured = [] if _is_pqc_unresolved(failure_category) else evidence
     categories = scan_nist_quantum_security_levels(measured)
     # TLS selects successful probes independently of a failed primary attempt.
     # Email keeps unresolved DNS questions on both capture and replay.
     scored = evidence if protocol.casefold() in {"email", "tls"} else measured
     score, reason, policy, deliveries = scan_quscore(protocol, scored, findings, assessed_at)
+    if interpretation is None:
+        interpretation = build_interpretation(
+            findings, evidence, failure_category, protocol, score=score
+        )
     return ScanSummary(
         target=target.locator,
         finding_count=len(findings),

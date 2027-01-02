@@ -5,9 +5,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  {{- $title := "Quantum Threat Exposure Report"}}
-  {{- if .DNSPolicy}}{{$title = "DNS Security Assessment"}}{{end}}
-  <title>{{$title}}</title>
+  {{- $mail := eq .Scan.ScannerName "email"}}
+  {{- $title := ""}}
+  {{- if .DNSPolicy}}{{$title = "DNS Security Assessment"}}{{else if $mail}}{{$title = "Quantum Threat Exposure Report"}}{{end}}
+  <title>{{if $title}}{{$title}}{{else}}BreachSAFE · {{upper .Scan.ScannerName}} scan{{end}}</title>
   <style>
     /* Keep the print page, browser canvas and evidence colors in the same theme. */
     :root {
@@ -16,7 +17,7 @@
       --good: #185f40; --good-bg: #e9f3eb; --good-rule: #247d52;
       --caution: #844611; --caution-bg: #fcf1dd; --gold: #8b652b;
       --action-bg: #f8e9cc; --action-ink: #10161c;
-      --danger: #a3251f; --danger-bg: #fff1ec; --high: #af4408;
+      --danger: #a3251f; --danger-bg: #fff1ec; --vulnerable: #af4408;
       --cwe: #b73d3d; --total: #105650;
       --hero: #f0ede4; --hero-ink: var(--ink); --hero-detail: var(--secondary); --hero-rule: #ccc6b8;
       --hero-alert: #a14107; --hero-link: var(--total);
@@ -31,7 +32,7 @@
       --good: #86ddb5; --good-bg: #102a23; --good-rule: #71c7a0;
       --caution: #ffbf71; --caution-bg: #30251a; --gold: #c5a36a;
       --action-bg: #2a2319; --action-ink: #fff4dc;
-      --danger: #ff9c97; --danger-bg: #351c22; --high: #ffac75;
+      --danger: #ff9c97; --danger-bg: #351c22; --vulnerable: #ffac75;
       --cwe: #d47777; --total: #8ee2d2;
       --hero: #151c24; --hero-ink: white; --hero-detail: #e2edf4; --hero-rule: #466077;
       --hero-alert: #ffab65; --hero-link: #c5e6ed;
@@ -39,7 +40,7 @@
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Atkinson Hyperlegible Next', 'Inter', system-ui, sans-serif; background: var(--canvas); color: var(--ink); }
-    .wordmark { display: flex; align-items: center; }
+    .wordmark { display: flex; align-items: center; font-size: 16px; }
     .wordmark img { width: 17px; height: 30px; margin-right: 8px; }
     .font-mono { font-family: 'JetBrains Mono', monospace; }
 
@@ -48,7 +49,7 @@
       font: 14px/1.4 'Atkinson Hyperlegible Next', Arial, sans-serif; overflow-wrap: anywhere; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
-    .wordmark strong { font-size: 16px; letter-spacing: 1.7px; }
+    .wordmark strong { letter-spacing: 1.7px; }
     .product { color: var(--accent); font-size: 17px; }
     .report-title, .report-label { font: bold 11px/1.4 'JetBrains Mono', monospace; letter-spacing: 1px; text-transform: uppercase; }
 
@@ -84,6 +85,8 @@
     .report-hero a { color: var(--hero-link); text-underline-offset: 2px; }
     .tls-session { font-size: 12px; color: var(--secondary); margin: 7px 0 0; }
     .tls-session b { color: var(--good); }
+    .tls-session a { color: var(--total); text-underline-offset: 2px; }
+    .tls-session a::before { content: " · "; }
     .report-hero .report-label { color: var(--total); }
     /* Keep the scanner's rating across scopes. A subtotal has no letter grade. */
     body { --score: var(--secondary); --score-bg: var(--panel); }
@@ -95,6 +98,10 @@
     .report-grade { width: 27%; padding-left: 18px; border-left: 1px solid var(--hero-rule); font-size: 11px; }
     .report-grade strong { font-size: 40px; letter-spacing: -1px; }
     .report-grade b { font-size: 25px; margin-left: 6px; }
+    .score-source { padding: 6px 13px; border: 1px solid var(--line); border-left: 3px solid var(--accent);
+      border-radius: 5px; background: var(--panel); }
+    .score-source .report-label { display: block; color: var(--total); }
+    .score-source ul { list-style: none; font-size: 13px; font-weight: bold; }
     .report-track { height: 5px; background: var(--track); border-radius: 3px; margin-bottom: 3px; }
     .report-track div { height: 100%; background: var(--score); border-radius: inherit; }
     .report-path { border: 1px solid var(--line); border-radius: 5px; border-spacing: 0; }
@@ -102,6 +109,13 @@
     .report-path > div + div { border-left: 1px solid var(--line); }
     .report-path strong { display: block; margin: 2px 0; font-size: 15px; }
     .report-path .cwes { font-size: 13px; }
+    {{if .TLS}}
+    .report-path .report-label { letter-spacing: .4px; }
+    .report-path > div { border-top: 3px solid transparent; }
+    {{end}}
+    .report-path .cwe-summary { border-top: 3px solid var(--cwe); background: var(--danger-bg); }
+    .cwe-count { display: inline-block; white-space: nowrap; }
+    .cwe-summary .cwe-count { display: block; line-height: 1.5; }
     .cwe, .report-action a.cwe { color: var(--cwe); }
     .report-path .positive { border-top: 3px solid var(--good-rule); background: var(--good-bg); color: var(--good); }
     .report-path a { color: inherit; text-underline-offset: 2px; }
@@ -166,7 +180,9 @@
     .report-table.findings code { font-size: 10.5px; }
     .report-table.findings th:last-child { width: 14%; }
     .report-table.findings th:nth-child(3) { width: 29%; }
-    .report-table .high, .report-table .critical { color: var(--danger); font-weight: bold; }
+    .report-table .high, .report-table .critical,
+    [data-severity="high"], [data-severity="critical"] { color: var(--danger); font-weight: bold; }
+    [data-readiness="quantum_vulnerable"] { color: var(--vulnerable); }
     .report-table .medium { color: var(--caution); font-weight: bold; }
     .report-table.policy th:last-child { width: 10%; }
     .report-table.policy th:first-child { width: 46%; }
@@ -193,7 +209,8 @@
       .page { padding: 0; }
       /* Keep the brand and title on one line across print engines. */
       header { display: table; width: 100%; }
-      .wordmark, .product { display: table-cell; vertical-align: middle; white-space: nowrap; }
+      .wordmark, .product, .score-source { display: table-cell; vertical-align: middle; white-space: nowrap; }
+      .score-source { width: 27%; }
       .wordmark img { vertical-align: middle; }
       .product { text-align: right; }
       .page .target-row { display: table; width: 100%; }
@@ -221,6 +238,7 @@
       .wordmark { display: contents; }
       .report-title { grid-row: 2; grid-column: 1 / -1; margin: 0; padding: 0; border: 0; }
       .product { grid-row: 1; grid-column: 3; }
+      .score-source { grid-column: 1 / -1; }
     }
     @media screen and (max-width: 650px) {
       .page { padding: 16px; }
@@ -236,13 +254,20 @@
   </style>
 </head>
 <body data-rating="{{.Scan.QuScoreRating}}">
+  {{$scoreName := "BreachSAFE Score"}}
+  {{if $mail}}{{$scoreName = "QUSCORE™"}}{{end}}
   <div class="page">
     <header>
-      <div class="wordmark"><img alt="" src="data:image/png;base64,{{.HelmetPNG}}"><strong>BREACHSAFE</strong><h1 class="report-title">{{upper $title}}</h1></div>
-      <b class="product">QuReddy</b>
+      <h1 class="wordmark"><img alt="" src="data:image/png;base64,{{.HelmetPNG}}"><strong>BREACHSAFE</strong>{{with $title}}<span class="report-title">{{upper .}}</span>{{end}}</h1>
+      {{if $mail}}<b class="product">QuReddy</b>{{else}}
+      {{with .Scan.ScoreSources}}
+      <aside class="score-source">
+        <span class="report-label">Score based on</span>
+        <ul>{{range .}}<li>{{.}}</li>{{end}}</ul>
+      </aside>
+      {{end}}{{end}}
     </header>
 
-    {{$mail := eq .Scan.ScannerName "email"}}
     {{$local := false}}
     {{range .IKEExchanges}}{{if .Installed}}{{$local = true}}{{end}}{{end}}
     {{$ikeNotice := and (eq .Scan.ScannerName "ike") (eq .Scan.Status "rejected" "notified" "no_response")}}
@@ -297,36 +322,31 @@
       </div>
       {{else}}
       <div class="report-grade">
-        <span class="report-label">{{if .TLS}}{{template "tlsScope" .Scan.QuScoreScope}} QuScore{{else}}QUSCORE™{{end}}</span>
+        <span class="report-label">{{$scoreName}}</span>
         {{if .Scan.QuScore}}<div><strong>{{.Total}}</strong> {{with .Scan.QuScoreRating}}<b>{{.}}</b>{{end}}</div>
         {{else}}<h2>Ungraded</h2>{{end}}
         {{if .Scan.AllIKEProposalsRejected}}<span class="scope">Rejected 3 of 3 modes</span>{{end}}
         {{if and .DNSPolicy (ne .Scan.QuScoreStatus "provisional")}}<span class="scope">DNS policy</span>{{else if not .TLS}}<span class="scope">{{.ScoreContext}}</span>{{end}}
         {{if .Scan.QuScore}}
-        <div class="report-track" role="meter" aria-label="QuScore" aria-valuemin="{{.Minimum}}" aria-valuemax="{{.Maximum}}" aria-valuenow="{{.Total}}">
+        <div class="report-track" role="meter" aria-label="{{$scoreName}}" aria-valuemin="{{.Minimum}}" aria-valuemax="{{.Maximum}}" aria-valuenow="{{.Total}}">
           <div style="width: {{printf "%.2f" .Percent}}%;"></div>
         </div>
         <div class="report-line"><span>{{.Minimum}}</span><span>{{.Maximum}}</span></div>
-
         {{end}}
       </div>
       {{end}}
     </section>
     {{if .TLS}}
     {{if and .Factors .Scan.QuScoreReason}}<p class="detail-line">{{.Scan.QuScoreReason}}</p>{{end}}
+    {{$exchangePanel := and .TLS.Exchange (ne .TLS.PathSource .TLS.FallbackSource) (not .CWECounts)}}
     <section class="report-band report-path">
-      {{if .TLS.SameClassicalPath}}
-      <div><span class="report-label">Negotiated protocol</span><strong>{{.TLS.Protocol}}</strong><code>{{.TLS.PathSource}}</code></div>
-      {{else}}
+      {{if .CWECounts}}
+      <div class="cwe-summary">{{template "cweExposure" .}}</div>
+      {{else if $exchangePanel}}
       <div{{if eq .TLS.Protection "Hybrid" "Post-quantum"}} class="positive"{{end}}>
-        <span class="report-label">{{if .TLS.Exchange}}{{.TLS.Protection}} exchange{{else if .Factors}}Score based on{{else}}Key exchange{{end}}</span>
-        <strong>{{if .TLS.Exchange}}{{.TLS.Exchange}}{{else if .TLS.Protocol}}{{.TLS.Protocol}}{{if eq .Scan.QuScoreScope "tls_offer"}} offer{{end}}{{else}}Unconfirmed{{end}}</strong>
-        {{range .TLS.Groups}}{{if eq .EvidenceID $.TLS.PathSource}}
-          {{if .IsMLKEM}}
-            <a href="https://csrc.nist.gov/pubs/fips/203/final" title="NIST FIPS 203">{{if eq .KEM .Group}}NIST FIPS 203{{else}}{{.KEM}}{{end}}</a>
-            {{if .Level}} · {{if eq .KEM .Group}}Category{{else}}NIST category{{end}} {{.Level}}{{end}}
-          {{end}}
-        {{end}}{{end}}<code>{{.TLS.PathSource}}</code>
+        <span class="report-label">{{.TLS.Protection}} exchange</span>
+        <strong>{{.TLS.Exchange}}</strong>
+        {{template "tlsKEM" .}}
       </div>
       {{end}}
       <div{{if eq .TLS.FallbackStatus "acceptable"}} class="positive"{{else if eq .TLS.FallbackStatus "action_needed"}} class="caution"{{end}}>
@@ -341,6 +361,10 @@
         {{if and .TLS.Reference (ne .TLS.Reference .Target.Host)}} · {{.TLS.Reference}}{{end}}
         {{with .TLS.TrustSource}}<code>{{.}}</code>{{end}}
       </div>
+      <div>
+        <span class="report-label">TLS offered</span>
+        <strong>{{or .TLS.Offered "Unconfirmed"}}</strong>
+      </div>
     </section>
     {{if gt (len .TLS.Groups) 1}}
     <div class="tls-groups">
@@ -349,10 +373,12 @@
     {{end}}
     {{if .Factors}}
     <p class="tls-session">
-      {{template "tlsScope" .Scan.QuScoreScope}} &nbsp; · &nbsp;
+      {{if eq .Scan.QuScoreScope "tls_offer"}}Scored offer{{else}}{{template "tlsScope" .Scan.QuScoreScope}}{{end}} &nbsp; · &nbsp;
       {{if .Highlighted "protocol"}}<b>{{.TLS.Protocol}}</b>{{else}}{{.TLS.Protocol}}{{end}}
       &nbsp; · &nbsp; {{if .Highlighted "cipher"}}<b>{{.TLS.Cipher}}</b>{{else}}{{.TLS.Cipher}}{{end}}
       {{with .TLS.Exchange}} &nbsp; · &nbsp; {{if $.Highlighted "pq_kex"}}<b>{{.}}</b>{{else}}{{.}}{{end}}{{end}}
+      {{if and .TLS.Exchange (not $exchangePanel)}}{{template "tlsKEM" .}}{{end}}
+      &nbsp; · &nbsp; <code>{{.TLS.PathSource}}</code>
     </p>
     {{end}}
 
@@ -378,10 +404,10 @@
       {{with .Scan.SMTPGroup}}<div><span class="report-label">NEGOTIATED KEX</span><strong>{{.}}{{with $.Scan.NISTNegotiated}} · NIST {{.}}{{end}}</strong></div>{{end}}
       {{with .Scan.SMTPIssuer}}<div><span class="report-label">ISSUER SIGNATURE</span><strong>{{.}}{{with $.Scan.SMTPIssuerLevel}} · NIST {{.}}{{end}}</strong></div>{{end}}
       {{else}}
-      <div><span class="report-label">Highest severity</span><strong>{{or .Scan.HighestSeverity "None" | title}}</strong></div>
-      <div><span class="report-label">CWE exposure</span><strong class="cwes">{{range $id, $n := .CWECounts}}<span class="cwe">{{$id}}</span> ×{{$n}}  {{else}}None recorded{{end}}</strong></div>
+      <div{{if .CWECounts}} class="cwe-summary"{{end}}>{{template "cweExposure" .}}</div>
+      <div><span class="report-label">Highest severity</span><strong data-severity="{{.Scan.HighestSeverity}}">{{or .Scan.HighestSeverity "None" | title}}</strong></div>
       {{if .InventoryLevels}}<div><span class="report-label">NIST inventory</span><strong>{{.InventoryLevels}}</strong></div>{{end}}
-      {{with .Scan.Readiness}}<div><span class="report-label">Readiness</span><strong>{{. | readiness | title}}</strong></div>{{end}}
+      {{with .Scan.Readiness}}<div><span class="report-label">Readiness</span><strong data-readiness="{{.}}">{{. | readiness | title}}</strong></div>{{end}}
       {{end}}
     </section>
     {{end}}
@@ -441,7 +467,7 @@
 
     {{if .Factors}}
     <section>
-      <div class="report-line"><h2>{{if not .Scan.QuScore}}Measured factors{{else if $message}}Message scoring inputs{{else}}QuScore breakdown{{end}}</h2><small>{{if .TLS}}QuScore v2 · {{template "tlsScope" .Scan.QuScoreScope}}{{else}}{{.ScoreContext}}{{end}}</small></div>
+      <div class="report-line"><h2>{{if not .Scan.QuScore}}Measured factors{{else if $message}}Message scoring inputs{{else if $mail}}QuScore breakdown{{else}}Score breakdown{{end}}</h2><small>{{if .TLS}}Scoring method v2 · {{template "tlsScope" .Scan.QuScoreScope}}{{else}}{{.ScoreContext}}{{end}}</small></div>
       <table class="report-table report-factors">
         <thead><tr><th>Factor</th><th>Scored observation</th><th>Evidence ID</th><th>Points</th></tr></thead>
         <tbody>
@@ -462,7 +488,7 @@
           <tr><td colspan="3">Raw score</td><td>{{.Raw}}</td></tr>
           <tr><td colspan="3">{{if gt .Raw .Total}}Ceiling{{else}}Floor{{end}}</td><td>{{.Total}}</td></tr>
           {{end}}
-          {{if .Scan.QuScore}}<tr class="score-total"><td colspan="3">{{if .TLS}}{{template "tlsScope" .Scan.QuScoreScope}}{{else if $message}}Normalized message score{{else}}QuScore{{end}}{{if .Scan.QuScoreRating}}{{if not $message}} total{{end}} · {{.Scan.QuScoreRating}}{{else}} subtotal{{end}}</td><td>{{.Total}}</td></tr>{{end}}
+          {{if .Scan.QuScore}}<tr class="score-total"><td colspan="3">{{if .TLS}}{{template "tlsScope" .Scan.QuScoreScope}}{{else if $message}}Normalized message score{{else}}Score{{end}}{{if .Scan.QuScoreRating}}{{if not $message}} total{{end}} · {{.Scan.QuScoreRating}}{{else}} subtotal{{end}}</td><td>{{.Total}}</td></tr>{{end}}
         </tbody>
       </table>
     </section>
@@ -555,7 +581,7 @@
         <strong class="report-label">{{if .DNSPolicy}}SPF · DMARC · MTA-STS · TLS-RPT · CAA{{else if .Coverage}}Scan coverage{{else if .TLS}}Coverage not recorded{{else if $local}}Discovery · {{if eq .Scan.Status "no_response"}}No response{{else}}{{.Scan.Status}}{{end}}{{else}}Scan {{.Scan.Status}}{{end}}</strong>
         {{end}}
         {{if or (not .DNSPolicy) .Findings}}
-        <small>{{.Scan.FindingCount}} finding{{if ne .Scan.FindingCount "1"}}s{{end}}{{with .Scan.HighestSeverity}} · Highest severity {{.}}{{end}}{{if $inline}} · {{(index .Findings 0).EvidenceLabel}}{{end}}</small>
+        <small>{{.Scan.FindingCount}} finding{{if ne .Scan.FindingCount "1"}}s{{end}}{{with .Scan.HighestSeverity}} · Highest severity <span data-severity="{{.}}">{{.}}</span>{{end}}{{if $inline}} · {{(index .Findings 0).EvidenceLabel}}{{end}}</small>
         {{end}}
       </div>
       {{with .Scan.FailureCategory}}<p>Scan status · {{$.Scan.Status}}{{if ne . $.Scan.Status}} &nbsp; / &nbsp; {{.}}{{end}}</p>{{end}}
@@ -576,7 +602,7 @@
     </section>
     {{end}}
     <footer>
-      <div class="report-id">QuReddy {{.ScannerVersion}}{{with .Scan.ID}} &nbsp; · &nbsp; {{.}}{{end}}</div>
+      <div class="report-id">Scanner v{{.ScannerVersion}}{{with .Scan.ID}} &nbsp; · &nbsp; {{.}}{{end}}</div>
       <div class="footer-inner">
         <div class="footer-links">
           {{/* WeasyPrint renders inline SVGs separately, without the link's currentColor. */}}
@@ -606,6 +632,15 @@
   </div>
 </body>
 </html>
+{{- define "cweExposure" -}}
+  <span class="report-label">CWE exposure</span> <strong class="cwes">{{range $id, $n := .CWECounts}}<span class="cwe-count"><span class="cwe">{{$id}}</span> ×{{$n}}</span> {{else}}None recorded{{end}}</strong>
+{{- end -}}
 {{- define "tlsScope" -}}
   {{if eq . "session"}}TLS session{{else if eq . "tls_probe"}}Alternate TLS probe{{else if eq . "tls_offer"}}TLS offer{{end}}
+{{- end -}}
+{{- define "tlsKEM" -}}
+  {{range .TLS.Groups}}{{if and (eq .EvidenceID $.TLS.PathSource) .IsMLKEM}}
+    <a href="https://csrc.nist.gov/pubs/fips/203/final" title="NIST FIPS 203">{{if eq .KEM .Group}}NIST FIPS 203{{else}}{{.KEM}}{{end}}</a>
+    {{if .Level}} · {{if eq .KEM .Group}}Category{{else}}NIST category{{end}} {{.Level}}{{end}}
+  {{end}}{{end}}
 {{- end -}}

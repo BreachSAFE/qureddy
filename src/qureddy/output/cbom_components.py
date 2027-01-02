@@ -365,13 +365,13 @@ def add_certificate_component(
     sig_alg_ref = _add_signature_algorithm_component(bom, certificate, provides_edges)
     bom.components.add(
         Component(
-            name=certificate.subject,
+            name=certificate.subject or certificate.san_identity or certificate.serial_number,
             type=ComponentType.CRYPTOGRAPHIC_ASSET,
             bom_ref=ref,
             crypto_properties=CryptoProperties(
                 asset_type=CryptoAssetType.CERTIFICATE,
                 certificate_properties=CertificateProperties(
-                    subject_name=certificate.subject,
+                    subject_name=certificate.subject or None,
                     issuer_name=certificate.issuer,
                     certificate_format="X.509",
                     not_valid_before=_certificate_date(certificate.not_valid_before),

@@ -115,6 +115,25 @@ def _basic_constraints(extensions: x509.Extensions) -> dict[str, object]:
     }
 
 
+def _san_label(name: x509.GeneralName) -> str:
+    """Keep a SAN's type visible without inventing a subject distinguished name."""
+    if isinstance(name, x509.DNSName):
+        return f"DNS:{name.value}"
+    if isinstance(name, x509.DirectoryName):
+        return f"DirectoryName:{name.value.rfc4514_string()}"
+    if isinstance(name, x509.OtherName):
+        return f"OtherName:{name.type_id.dotted_string}:{name.value.hex()}"
+    return f"{type(name).__name__}:{name.value}"
+
+
+def _critical_san_identity(extensions: x509.Extensions) -> str | None:
+    """Label a subjectless certificate with its first populated critical SAN."""
+    san = _extension(extensions, x509.SubjectAlternativeName)
+    if san is None or not san.critical:
+        return None
+    return next((_san_label(name) for name in san.value if name.value), None)
+
+
 def _extensions(parsed: x509.Certificate) -> dict[str, object]:
     """Keep an unreadable extension set distinct from absent extensions."""
     try:
@@ -125,6 +144,7 @@ def _extensions(parsed: x509.Certificate) -> dict[str, object]:
         identifier = authority.value.key_identifier if authority else None
         return {
             "usage_readable": True,
+            "san_identity": None if parsed.subject else _critical_san_identity(extensions),
             "authority_key_identifier": identifier.hex(":").upper() if identifier else None,
             "key_usage": _usage_names(ku.value) if ku else None,
             "extended_key_usage": tuple(x.dotted_string for x in eku.value) if eku else None,
@@ -141,6 +161,7 @@ def _extensions(parsed: x509.Certificate) -> dict[str, object]:
     ):
         return {
             "usage_readable": False,
+            "san_identity": None,
             "authority_key_identifier": None,
             "key_usage": None,
             "extended_key_usage": None,

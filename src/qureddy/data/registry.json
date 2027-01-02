@@ -130,6 +130,29 @@
       ]
     },
     "tls.cert.observed": {
+      "outcomes": {
+        "a_plus": {
+          "headline": "The public key and issuer signature both use {algorithm}.",
+          "distinct_headline": "The public key uses {key}. The issuer signature uses {signature}.",
+          "action": "Verify the certificate chain against the trust store your clients use before deployment."
+        },
+        "inventory": {
+          "headline": "Certificate algorithms identified.",
+          "action": "Review the issuer signature and subject key separately before deployment."
+        },
+        "weak": {
+          "headline": "Certificate checks identified a weakness.",
+          "action": "Review the certificate findings and replace affected certificates before use."
+        },
+        "review": {
+          "headline": "Certificate findings require review.",
+          "action": "Review the certificate findings and plan any required reissuance."
+        },
+        "unavailable": {
+          "headline": "Certificate details unavailable.",
+          "action": "Check the certificate input and parsing diagnostics."
+        }
+      },
       "description": "A certificate inventory connects key material and issuer dependencies to the business services that depend on them. NIST SP 1800-16B §§5.1.1 and 5.1.2 cover inventory and ownership. Recording the subject key and issuer signature separately helps identify which part of a trust path needs migration.",
       "remediation": "Record the certificate fingerprint, issuer, subject key, signature algorithm, validity period, service owner and deployment locations. Reconcile the inventory with CA records and active installations. Confirm each renewal has an owner and review remaining classical signing dependencies.",
       "references": [

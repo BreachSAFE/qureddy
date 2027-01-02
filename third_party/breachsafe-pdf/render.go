@@ -74,6 +74,22 @@ func (p *DNSPolicy) Control(category string) string {
 	return ""
 }
 
+// The current CBOM attributes one score to one scanner. Protocol inventory
+// and linked certificates do not establish additional scoring inputs.
+func (s ScanProperties) ScoreSources() []string {
+	if s.QuScore == "" || s.ScannerName == "" {
+		return nil
+	}
+	name := strings.ToUpper(s.ScannerName)
+	switch s.ScannerName {
+	case "cert":
+		name = "certificate"
+	case "wallet", "email":
+		name = s.ScannerName
+	}
+	return []string{"BreachSAFE " + name + " scan"}
+}
+
 // ScoreContext preserves the scope and limitations of inventory and offer scores.
 func (rd *ReportData) ScoreContext() string {
 	scope := rd.Scan.QuScoreScope

@@ -151,11 +151,14 @@ are null. The endpoint defaults below apply only to connection targets.
 
 TLS records the primary OpenSSL runtime and the legacy helper when applicable.
 Certificate imports record the local executable without inspecting TLS groups.
-Live IKE discovery records `ike-scan`. Offline strongSwan review and SSH emit an empty array.
+Live IKE discovery records `ike-scan` and the external tools that contributed
+to the scan. The scanner name distinguishes the IKE OpenSSL adapter from
+the local OpenSSL runtime used for certificate imports. Offline strongSwan
+review and SSH emit an empty array.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `name` | string | `openssl`, `openssl-legacy` or `ike-scan` |
+| `name` | string | `openssl`, `openssl-legacy`, `ike-scan` or `swanctl` |
 | `path` | string or null | Resolved local executable |
 | `version` | string or null | Local tool version when available |
 | `supports_tls13_groups` | optional boolean | Whether group inspection returned a nonempty list. Omitted if unmeasured. |
@@ -318,7 +321,8 @@ and subject public key occupy separate fields.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `subject` | string | Certificate subject distinguished name |
+| `subject` | string | Certificate subject distinguished name. An empty distinguished name stays empty. |
+| `san_identity` | optional string | First populated entry in a critical subject alternative name extension when the subject is empty, for example `DNS:example.org`. Rich and CycloneDX use it as a display label. |
 | `issuer` | string | Issuer distinguished name |
 | `not_valid_before` | RFC 3339 string or null | Validity start; null when OpenSSL text is unparseable |
 | `not_valid_after` | RFC 3339 string or null | Validity end; null when OpenSSL text is unparseable |
@@ -893,9 +897,16 @@ NIST category, and there is no host key offer. The
 ## 13. JSONL projection
 
 `--format jsonl` emits one compact record per finding, followed by any
-`tls13_ciphersuite` rows and a final `scan_summary` object. Each suite
-row carries the `evidence_id` of the explicit probe, including failed or
-declined attempts. The summary repeats TLS `transport_mode` and preserves
+`tls13_ciphersuite` rows and a final `scan_summary` object. Each suite row
+identifies the explicit attempt in `evidence_id`. A generic handshake failure
+gives `state: "inconclusive"` and `observation_type: "not_testable"`. When
+another handshake negotiated that suite on the same asset and runtime,
+`negotiated_evidence_id` links to the successful observation in `scan.json`.
+
+The scan can finish with `status: "completed"` while the
+`tls.tls13_ciphersuite_sweep` coverage receipt reports `partial` for a mix of
+successful and inconclusive attempts or `failed` when all handshakes fail.
+The summary repeats TLS `transport_mode` and preserves
 a null `starttls_mode` for direct TLS. Check `status` and `failure_category`
 for collection errors. IKE summaries include typed probe and dependency rows.
 

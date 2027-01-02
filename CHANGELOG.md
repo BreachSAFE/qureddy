@@ -177,6 +177,15 @@ flowchart TD
 - TLS JSON reloads directly into `ScanResult`. The renderer no longer adds
   the undeclared `tls13_ciphersuites` array. Rich and JSONL still report
   each suite from its recorded evidence (#2055).
+- TLS 1.3 suite probes reuse a confirmed key exchange. Rich and JSONL mark
+  generic handshake failures as inconclusive and link any successful
+  negotiation of the same suite on that endpoint and runtime (#2067).
+- Offline certificate scans retain end-entity certificates with an empty
+  subject and a critical subject alternative name (SAN). Rich and CycloneDX
+  use the SAN to label the certificate.
+- TLS reports lead with CWE counts and list every observed TLS version
+  on the right. PDF and HTML separate the scored offer from the inventory
+  and identify the scanner that contributed to the BreachSAFE Score.
 - Public X.509 certificates, fingerprints, issuer identifiers and occurrence
   references survive offline JSON replay. Wallet transport retains the
   presented chain. Bundles keep the 140-column findings CSV and add quoted

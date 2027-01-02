@@ -7,7 +7,8 @@ from __future__ import annotations
 import operator
 from typing import TYPE_CHECKING, Any
 
-from qureddy.core.models import ObservationType
+from qureddy.core.models import FailureCategory, ObservationType
+from qureddy.core.policy import is_tls13_negotiation
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
 
 if TYPE_CHECKING:
@@ -21,7 +22,12 @@ _TLS13_SUITE_EVIDENCE_TYPES = frozenset(
         "tls.negotiation.ciphersuite",
     }
 )
-_ACCEPTED_OBSERVATIONS = frozenset({ObservationType.NEGOTIATED, ObservationType.OBSERVED})
+_SUITE_STATES = {
+    ObservationType.NEGOTIATED: "accepted",
+    ObservationType.OBSERVED: "accepted",
+    ObservationType.NOT_OFFERED: "declined",
+    ObservationType.OFFERED: "offered",
+}
 
 
 def is_tls13_suite_probe(evidence: Evidence) -> bool:
@@ -38,25 +44,56 @@ def is_tls13_suite_probe(evidence: Evidence) -> bool:
     return probe is not None and "-ciphersuites" in probe.command.args
 
 
+def suite_attempt_view(evidence: Evidence) -> Evidence:
+    """Correct a saved suite attribution for display while retaining its ID and raw probe."""
+    if evidence.evidence_type != "tls.probe.not_offered" or not is_tls13_suite_probe(evidence):
+        return evidence
+    return evidence.model_copy(
+        update={
+            "evidence_type": "tls.probe.failure",
+            "observation_type": ObservationType.NOT_TESTABLE,
+            "failure_category": FailureCategory.TLS_HANDSHAKE_FAILED,
+            "notes": (f"TLS 1.3 handshake failed with {evidence.cipher_suite}",),
+        }
+    )
+
+
 def tls13_suite_state(evidence: Evidence) -> str:
-    """Map canonical observation state to the suite-sweep vocabulary."""
-    if evidence.observation_type in _ACCEPTED_OBSERVATIONS:
-        return "accepted"
-    if evidence.observation_type is ObservationType.NOT_OFFERED:
-        return "declined"
-    if evidence.observation_type is ObservationType.OFFERED:
-        return "offered"
-    return "not_tested"
+    """Describe the explicit attempt, including saved OpenSSL handshake failures."""
+    evidence = suite_attempt_view(evidence)
+    if evidence.failure_category is FailureCategory.TLS_HANDSHAKE_FAILED:
+        return "inconclusive"
+    return _SUITE_STATES.get(evidence.observation_type, "not_tested")
 
 
 def is_accepted_tls13_suite(evidence: Evidence) -> bool:
     """Return whether one suite observation can become a CBOM asset."""
-    return is_tls13_suite_probe(evidence) and evidence.observation_type in _ACCEPTED_OBSERVATIONS
+    return is_tls13_suite_probe(evidence) and tls13_suite_state(evidence) == "accepted"
+
+
+def _negotiated_suites(result: ScanResult) -> dict[tuple[str, str, str], str]:
+    """Index the first successful handshake, including the primary group probes."""
+    negotiated: dict[tuple[str, str, str], str] = {}
+    for item in result.evidence:
+        if is_tls13_negotiation(item) and item.runtime and item.cipher_suite:
+            name, _ = cipher_suite_identity(item.cipher_suite)
+            negotiated.setdefault((item.asset_id, item.runtime, name), item.id)
+    return negotiated
 
 
 def tls13_suite_rows(result: ScanResult) -> list[dict[str, Any]]:
-    """Project explicit TLS 1.3 suite probes into one deterministic row shape."""
-    rows = [_suite_row(evidence) for evidence in result.evidence if is_tls13_suite_probe(evidence)]
+    """Keep the attempt and link a successful handshake on the same asset and runtime."""
+    negotiated = _negotiated_suites(result)
+    rows = []
+    for evidence in result.evidence:
+        if not is_tls13_suite_probe(evidence):
+            continue
+        row = _suite_row(suite_attempt_view(evidence))
+        if evidence.runtime and row["state"] != "accepted":
+            key = (evidence.asset_id, evidence.runtime, row["name"])
+            if key in negotiated:
+                row["negotiated_evidence_id"] = negotiated[key]
+        rows.append(row)
     return sorted(rows, key=operator.itemgetter("name", "evidence_id"))
 
 
@@ -86,6 +123,7 @@ def _suite_row(evidence: Evidence) -> dict[str, Any]:
 __all__ = [
     "is_accepted_tls13_suite",
     "is_tls13_suite_probe",
+    "suite_attempt_view",
     "tls13_suite_rows",
     "tls13_suite_state",
 ]

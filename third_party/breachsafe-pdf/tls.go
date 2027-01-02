@@ -6,6 +6,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -16,6 +17,7 @@ import (
 )
 
 type tlsAssessment struct {
+	Offered                                       string
 	Rejected                                      []string
 	TrustSource, Reference, ChainError, NameMatch string
 	Protocol, Protection, Fallback, Issuer        string
@@ -103,9 +105,38 @@ func (p *tlsAssessment) IdentityFailed() bool {
 	return p.NameMatch == "mismatch" || (p.ChainError != "" && p.ChainError != "0")
 }
 
-// A classical control can be the scored session itself, not a second path.
-func (p *tlsAssessment) SameClassicalPath() bool {
-	return p.Protection == "Classical" && p.PathSource != "" && p.PathSource == p.FallbackSource
+// The CBOM writer emits one protocol asset per observed version. A scored
+// path describes one exchange, and a rejected probe stays on the endpoint.
+func offeredTLSVersions(components []Component) (string, error) {
+	type version struct{ major, minor uint16 }
+	var versions []version
+	for i := range components {
+		c := &components[i]
+		if c.Type != "cryptographic-asset" || string(c.CryptoProperties["assetType"]) != `"protocol"` {
+			continue
+		}
+		var protocol struct{ Type, Version string }
+		if err := json.Unmarshal(c.CryptoProperties["protocolProperties"], &protocol); err != nil {
+			return "", fmt.Errorf("invalid protocol properties: %w", err)
+		}
+		if protocol.Type != "tls" || protocol.Version == "" {
+			continue
+		}
+		var v version
+		if _, err := fmt.Sscanf(protocol.Version, "%d.%d", &v.major, &v.minor); err != nil ||
+			fmt.Sprintf("%d.%d", v.major, v.minor) != protocol.Version {
+			return "", fmt.Errorf("invalid TLS protocol version")
+		}
+		versions = append(versions, v)
+	}
+	slices.SortFunc(versions, func(a, b version) int {
+		return cmp.Or(cmp.Compare(b.major, a.major), cmp.Compare(b.minor, a.minor))
+	})
+	var labels []string
+	for _, v := range slices.Compact(versions) {
+		labels = append(labels, fmt.Sprintf("%d.%d", v.major, v.minor))
+	}
+	return strings.Join(labels, ", "), nil
 }
 
 func (p *tlsAssessment) RejectedVersions() string {

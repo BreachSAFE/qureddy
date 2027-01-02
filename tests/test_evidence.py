@@ -205,7 +205,7 @@ def test_cipher_suite_probe_uses_existing_negotiation_evidence_shape() -> None:
     assert evidence.duration_ms == probe.duration_ms
 
 
-def test_cipher_suite_probe_decline_keeps_suite_axis_evidence() -> None:
+def test_cipher_suite_handshake_failure_keeps_suite_axis_evidence() -> None:
     probe = ProbeResult(
         command=ProbeCommand(executable="openssl", args=(), timeout_seconds=30),
         return_code=1,
@@ -221,10 +221,10 @@ def test_cipher_suite_probe_decline_keeps_suite_axis_evidence() -> None:
         expected_cipher_suite="TLS_CHACHA20_POLY1305_SHA256",
     )
 
-    assert evidence.evidence_type == "tls.probe.not_offered"
+    assert evidence.evidence_type == "tls.probe.failure"
     assert evidence.protocol_version == "TLSv1.3"
     assert evidence.cipher_suite == "TLS_CHACHA20_POLY1305_SHA256"
-    assert evidence.notes == ("server declined offered ciphersuite TLS_CHACHA20_POLY1305_SHA256",)
+    assert evidence.notes == ("TLS 1.3 handshake failed with TLS_CHACHA20_POLY1305_SHA256",)
     assert evidence.probe_identity == "tls13-ciphersuite"
     assert evidence.probe_role is ProbeRole.CIPHERSUITE_COVERAGE
     assert evidence.attempt_number == probe.attempt_number

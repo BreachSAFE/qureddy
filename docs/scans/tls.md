@@ -59,6 +59,18 @@ cipher suites separately, checks older TLS versions and records the
 certificates the server presents. Certificate inventory does not
 establish chain trust.
 
+For each TLS 1.3 suite, QuReddy reuses a key exchange that succeeded on
+the same endpoint and OpenSSL runtime. If the group probes found none,
+OpenSSL offers its default groups. The server can then select a different
+group, such as P-256.
+
+Read `inconclusive` as the outcome of one attempt. For example, a server
+can negotiate `TLS_AES_256_GCM_SHA384` with `MLKEM1024` and return alert
+40 on a different offer. [RFC 9846 §6.2](https://www.rfc-editor.org/rfc/rfc9846.html#section-6.2)
+defines that alert as a failure to agree on security parameters. It leaves
+the cause open. The suite table links the successful handshake under
+`Negotiated in`. QuScore keeps its original evidence reference.
+
 ## 3. Scan a STARTTLS endpoint
 
 Use the cleartext port and the application's upgrade protocol. To check
@@ -111,6 +123,20 @@ still have missing checks. Read the fields in this order.
 | `summary.quscore` | Read the [scope, status and factors](../reports/quscore-methods.md#scoring-pillars). A provisional transport subtotal leaves the certificate assessment open. |
 | `summary.readiness` and `summary.highest_severity` | A successful hybrid exchange can coexist with a critical finding. Review each finding separately. |
 | `summary.interpretation.hndl_exposure` | Check whether a classical fallback was also observed. |
+
+In PDF and HTML reports, **CWE exposure** leads the row when findings cite
+weaknesses. For example, `CWE-327 ×12` means 12 findings cite CWE-327.
+Use the evidence IDs in **Findings** to trace them to individual probes.
+
+**TLS offered** lists the TLS versions observed in the CBOM, newest first.
+For example, `1.3, 1.2, 1.0` leaves the status of TLS 1.1 open until you
+check coverage for an explicit rejection or an incomplete probe.
+**Unconfirmed** means the CBOM contains no observed TLS version.
+
+The **Score based on** box identifies the source of the **BreachSAFE Score**.
+The line below the boxes identifies the session, probe or offer and its
+evidence ID. The [score breakdown](../reports/quscore-methods.md#scoring-pillars)
+shows which observations changed the grade.
 
 Try this on the [saved Cloudflare PQ test report](../samples/tls/pq.cloudflareresearch.com.json)
 from the repository root with `jq`. To check your IMAP scan, change the
