@@ -42,6 +42,22 @@ def digest_name(protocol: Protocol, namespace: str, number: int) -> str | None:
     return next((a.name for role, a in parts if role is ComponentRole.DIGEST), None)
 
 
+def ssh_transport_component(
+    evidence_type: str, name: str
+) -> tuple[ComponentRole, AlgorithmSpec] | None:
+    """Resolve an offered primitive in the namespace of its SSH name-list."""
+    if evidence_type == "ssh.cipher":
+        namespace = "iana-ssh.cipher"
+    elif evidence_type == "ssh.mac":
+        namespace = "iana-ssh.mac"
+        # The OpenSSH suffix specifies packet ordering. The base name identifies the MAC.
+        name = name.removesuffix("-etm@openssh.com")
+    else:
+        return None
+    parts = builtin_catalog().resolve_components(Protocol.SSH, namespace, name)
+    return parts[0] if len(parts) == 1 else None
+
+
 _TLS_SUITE_NAME = "iana-tls.cipher-suite-name"
 _TLS_SUITE_CODE = "iana-tls.cipher-suite"
 _TLS13_ROLES = frozenset({ComponentRole.CONFIDENTIALITY, ComponentRole.DIGEST})

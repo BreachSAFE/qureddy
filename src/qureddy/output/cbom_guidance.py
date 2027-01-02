@@ -12,9 +12,16 @@ from cyclonedx.model import Property
 from cyclonedx.model.crypto import CryptoAssetType, CryptoPrimitive
 
 from qureddy.core.crypto_catalog import Protocol
-from qureddy.core.crypto_catalog.builtin import IKEV2_KE, SSH_KEX, TLS_GROUP_NAME, builtin_catalog
+from qureddy.core.crypto_catalog.builtin import (
+    IKEV2_KE,
+    SSH_KEX,
+    TLS_GROUP_NAME,
+    builtin_catalog,
+    ssh_transport_component,
+)
 from qureddy.core.ike import ikev2_named_transform, ikev2_transform_field, ikev2_transform_oid
 from qureddy.core.vocabulary import ObservationType
+from qureddy.output.cbom_assets import POSITIVE_OBSERVATIONS, algorithm_ref
 from qureddy.output.cbom_components import certificate_signature_ref
 
 if TYPE_CHECKING:
@@ -23,34 +30,40 @@ if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
     from cyclonedx.model.component import Component
 
-    from qureddy.core.crypto_catalog import AlgorithmSpec
+    from qureddy.core.crypto_catalog import AlgorithmSpec, ComponentRole
     from qureddy.core.crypto_catalog.evaluation import UsageDecision
     from qureddy.core.crypto_catalog.guidance import NistStatus
     from qureddy.core.models import Evidence, ScanResult
 
 
-type _IkeTransforms = dict[str, tuple[tuple[str, AlgorithmSpec], ...]]
+type _Parts = tuple[tuple[str, AlgorithmSpec], ...]
+type _IkeTransforms = dict[str, _Parts]
+type _SshTransports = dict[tuple[str, str], tuple[ComponentRole, AlgorithmSpec]]
 
 
 def _identities(
-    component: Component, ike_transforms: _IkeTransforms
-) -> tuple[tuple[str, AlgorithmSpec], ...]:
-    """Prefer an exact scheme over a generic OID that omits its curve or hash."""
+    component: Component, ike_transforms: _IkeTransforms, ssh_transports: _SshTransports
+) -> tuple[_Parts, str | None]:
+    """Return usage roles and the OID supported by the protocol evidence."""
     crypto = component.crypto_properties
     if crypto is None or crypto.asset_type != CryptoAssetType.ALGORITHM:
-        return ()
+        return (), None
     if (
         crypto.algorithm_properties
         and crypto.algorithm_properties.primitive is CryptoPrimitive.COMBINER
     ):
-        return ()  # Each constituent has its own component and usage rules.
+        return (), None  # Each constituent has its own component and usage rules.
     name = component.name
+    # CBOM references fold case, while SSH names are case-sensitive.
+    if transport := ssh_transports.get((component.bom_ref.value or "", name)):
+        return (transport,), transport[1].oid
     if name in ike_transforms:
-        return ike_transforms[name]
-    return _named_identities(name, crypto.oid)
+        parts = ike_transforms[name]
+        return parts, ikev2_transform_oid(parts[0]) if len(parts) == 1 else None
+    return _named_identities(name, crypto.oid), None
 
 
-def _named_identities(name: str, oid: str | None) -> tuple[tuple[str, AlgorithmSpec], ...]:
+def _named_identities(name: str, oid: str | None) -> _Parts:
     """Use a full scheme ahead of a generic family OID."""
     catalog = builtin_catalog()
     for protocol, namespace, value in (
@@ -68,7 +81,7 @@ def _named_identities(name: str, oid: str | None) -> tuple[tuple[str, AlgorithmS
     return _algorithm_identity(name, oid)
 
 
-def _algorithm_identity(name: str, oid: str | None) -> tuple[tuple[str, AlgorithmSpec], ...]:
+def _algorithm_identity(name: str, oid: str | None) -> _Parts:
     catalog = builtin_catalog()
     for namespace, value in (("standard-name", name), ("ike.ecp-name", name), ("oid", oid)):
         if value and (algorithm := catalog.resolve_algorithm(namespace, value)):
@@ -171,6 +184,18 @@ def _ike_transforms(result: ScanResult) -> _IkeTransforms:
     return transforms
 
 
+def _ssh_transports(result: ScanResult) -> _SshTransports:
+    """Index observed SSH ciphers and MACs by component reference and exact offer."""
+    return {
+        (algorithm_ref(row.algorithm), row.algorithm): part
+        for row in result.evidence
+        if row.protocol == "ssh"
+        and row.observation_type in POSITIVE_OBSERVATIONS
+        and row.algorithm
+        and (part := ssh_transport_component(row.evidence_type, row.algorithm))
+    }
+
+
 def _signer_sizes(result: ScanResult) -> dict[str, int]:
     sizes = {}
     for row in result.evidence:
@@ -198,15 +223,11 @@ def add_usage_guidance(bom: Bom, result: ScanResult) -> None:
     """Keep hypothetical uses separate from observed endpoint operations."""
     as_of = _guidance_date(result.scan.completed_at)
     ike_transforms = _ike_transforms(result)
+    ssh_transports = _ssh_transports(result)
     signer_sizes = _signer_sizes(result)
     for component in tuple(bom.components):
         bits = signer_sizes.get(component.bom_ref.value or "")
-        parts = _identities(component, ike_transforms)
-        oid = (
-            ikev2_transform_oid(parts[0])
-            if component.name in ike_transforms and len(parts) == 1
-            else None
-        )
+        parts, oid = _identities(component, ike_transforms, ssh_transports)
         properties = [
             prop
             for role, algorithm in parts
