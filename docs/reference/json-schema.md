@@ -151,11 +151,14 @@ are null. The endpoint defaults below apply only to connection targets.
 
 TLS records the primary OpenSSL runtime and the legacy helper when applicable.
 Certificate imports record the local executable without inspecting TLS groups.
-Live IKE discovery records `ike-scan`. Offline strongSwan review and SSH emit an empty array.
+Live IKE discovery records `ike-scan` and the external tools that contributed
+to the scan. The scanner name distinguishes the IKE OpenSSL adapter from
+the local OpenSSL runtime used for certificate imports. Offline strongSwan
+review and SSH emit an empty array.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `name` | string | `openssl`, `openssl-legacy` or `ike-scan` |
+| `name` | string | `openssl`, `openssl-legacy`, `ike-scan` or `swanctl` |
 | `path` | string or null | Resolved local executable |
 | `version` | string or null | Local tool version when available |
 | `supports_tls13_groups` | optional boolean | Whether group inspection returned a nonempty list. Omitted if unmeasured. |
