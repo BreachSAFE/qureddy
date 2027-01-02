@@ -893,9 +893,16 @@ NIST category, and there is no host key offer. The
 ## 13. JSONL projection
 
 `--format jsonl` emits one compact record per finding, followed by any
-`tls13_ciphersuite` rows and a final `scan_summary` object. Each suite
-row carries the `evidence_id` of the explicit probe, including failed or
-declined attempts. The summary repeats TLS `transport_mode` and preserves
+`tls13_ciphersuite` rows and a final `scan_summary` object. Each suite row
+identifies the explicit attempt in `evidence_id`. A generic handshake failure
+gives `state: "inconclusive"` and `observation_type: "not_testable"`. When
+another handshake negotiated that suite on the same asset and runtime,
+`negotiated_evidence_id` links to the successful observation in `scan.json`.
+
+The scan can finish with `status: "completed"` while the
+`tls.tls13_ciphersuite_sweep` coverage receipt reports `partial` for a mix of
+successful and inconclusive attempts or `failed` when all handshakes fail.
+The summary repeats TLS `transport_mode` and preserves
 a null `starttls_mode` for direct TLS. Check `status` and `failure_category`
 for collection errors. IKE summaries include typed probe and dependency rows.
 

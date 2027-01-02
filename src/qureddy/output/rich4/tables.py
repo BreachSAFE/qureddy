@@ -25,7 +25,7 @@ from qureddy.output.rich4.styles import (
     styled,
     value,
 )
-from qureddy.output.tls13_suites import tls13_suite_rows
+from qureddy.output.tls13_suites import suite_attempt_view, tls13_suite_rows
 
 if TYPE_CHECKING:
     from qureddy.core.certificate import CertificateDetails
@@ -117,12 +117,23 @@ def coverage_table(receipts: tuple[CoverageReceipt, ...]) -> Table | None:
 def observation_table(index: RenderIndex, *, verbosity: int = 0) -> Group:
     """Render evidence by state, summarizing noisy inventories by default."""
     panels: list[Text | Table] = []
+    observations = tuple(map(suite_attempt_view, index.result.evidence))
     for section_label, groups in _OBSERVATION_SECTIONS:
-        section_panels = _observation_section(index, groups, verbosity)
+        section_panels = _observation_section(
+            observations, index.result.target.scheme, groups, verbosity
+        )
         if section_panels:
             panels.append(Text(section_label, style=_section_style(section_label)))
             panels.extend(section_panels)
     return Group(*panels)
+
+
+def _suite_label(name: str, identifiers: Sequence[str], group: str | None) -> str:
+    """Keep the full IANA name on one line at the 80-column report width."""
+    details = [item for item in identifiers if item != name]
+    if group:
+        details.append(group)
+    return name + ("\n" + " · ".join(details) if details else "")
 
 
 def tls13_suite_table(result: ScanResult) -> Table | None:
@@ -134,23 +145,21 @@ def tls13_suite_table(result: ScanResult) -> Table | None:
     role = value(rows[0]["probe_role"])
     table = _record_table(
         f"TLS 1.3 ciphersuites · profile={profile} · role={role}",
-        ("State", "Ciphersuite", "IANA ID", "Group", "Runtime", "Attempt", "Evidence ID"),
+        ("State", "Ciphersuite", "Evidence ID"),
     )
     for row in rows:
-        table.add_row(
-            row["state"],
-            row["name"],
-            ", ".join(row["iana_identifiers"]) or "—",
-            value(row["negotiated_group"]),
-            value(row["runtime"]),
-            value(row["attempt_number"]),
-            short_identifier(row["evidence_id"]),
-        )
+        suite = _suite_label(row["name"], row["iana_identifiers"], row["negotiated_group"])
+        evidence = short_identifier(row["evidence_id"])
+        evidence += f"\n{value(row['runtime'])} · attempt {value(row['attempt_number'])}"
+        if witness := row.get("negotiated_evidence_id"):
+            evidence += f"\nNegotiated in\n{short_identifier(witness)}"
+        table.add_row(row["state"], suite, evidence)
     return table
 
 
 def _observation_section(
-    index: RenderIndex,
+    observations: tuple[Evidence, ...],
+    scheme: str,
     groups: tuple[tuple[str, tuple[str, ...], str], ...],
     verbosity: int,
 ) -> list[Text | Table]:
@@ -159,10 +168,10 @@ def _observation_section(
     for label, states, style_state in groups:
         records = tuple(
             item
-            for item in index.result.evidence
+            for item in observations
             if item.observation_type.value in states
             and (
-                index.result.target.scheme not in {"email", "dns"}
+                scheme not in {"email", "dns"}
                 or any((item.algorithm, item.cipher_suite, item.negotiated_group))
             )
         )
@@ -170,7 +179,7 @@ def _observation_section(
             continue
         show_rows = any(
             (
-                index.result.target.scheme == "ike",
+                scheme == "ike",
                 verbosity >= _EXPANDED_EVIDENCE_VERBOSITY,
                 style_state in {"negotiated", "observed"},
             )
@@ -363,7 +372,7 @@ def evidence_details(index: RenderIndex) -> Group:
                 ("notes", " | ".join(item.notes) if item.notes else None),
             ),
         )
-        for item in index.result.evidence
+        for item in map(suite_attempt_view, index.result.evidence)
     ]
     return Group(*panels)
 

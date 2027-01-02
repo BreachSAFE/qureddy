@@ -18,7 +18,7 @@ from qureddy.core.models import (
 )
 from qureddy.scanners.tls._collection import _probe_cipher_suite
 from qureddy.scanners.tls._evidence import build_asset
-from qureddy.scanners.tls._optional_axes import _certificate_group
+from qureddy.scanners.tls._optional_axes import _confirmed_group
 from qureddy.scanners.tls.openssl_probe import TLS13_CIPHERSUITES
 
 
@@ -185,7 +185,7 @@ def test_suite_coverage_uses_the_final_attempt_and_keeps_local_errors(monkeypatc
     assert recovered.failure_category is None
 
 
-def test_certificate_group_requires_matching_handshake() -> None:
+def test_confirmed_group_requires_matching_handshake() -> None:
     """Reject a requested group without a confirmed negotiation for this scan."""
     asset = build_asset(_target())
     found = _evidence().model_copy(
@@ -204,5 +204,5 @@ def test_certificate_group_requires_matching_handshake() -> None:
         found.model_copy(update={"expected_group": None}),
         found.model_copy(update={"failure_category": FailureCategory.PARSE_AMBIGUOUS}),
     ]
-    assert _certificate_group(rejected, asset, "modern") is None
-    assert _certificate_group([*rejected, found], asset, "modern") == "MLKEM1024"
+    assert _confirmed_group(rejected, asset, "modern") is None
+    assert _confirmed_group([*rejected, found], asset, "modern") == "MLKEM1024"

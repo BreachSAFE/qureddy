@@ -41,7 +41,7 @@ class _OptionalAxisContext:
     timeout_seconds: int
     probe_executor: ThreadPoolExecutor
     probe_deadline: float
-    certificate_group: str | None
+    confirmed_group: str | None
 
 
 def _submit_legacy(
@@ -103,7 +103,7 @@ def _submit_cert(
         timeout_seconds=context.timeout_seconds,
         runtime=context.modern_runtime,
         starttls=context.scanner.starttls,
-        group=context.certificate_group,
+        group=context.confirmed_group,
     )
 
 
@@ -193,6 +193,7 @@ def _submit_cipher_suite(
         asset=context.asset,
         openssl_path=context.openssl_path,
         runtime=context.modern_runtime,
+        group=context.confirmed_group,
         timeout_seconds=context.timeout_seconds,
         probe_executor=context.probe_executor,
         probe_deadline=context.probe_deadline,
@@ -228,7 +229,7 @@ def _run_optional_futures(
     legacy_openssl_path: str | None,
     legacy_runtime: str | None,
     timeout_seconds: int,
-    certificate_group: str | None,
+    confirmed_group: str | None,
 ) -> tuple[
     tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]],
     tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]] | None,
@@ -254,7 +255,7 @@ def _run_optional_futures(
             timeout_seconds,
             probe_executor,
             deadline,
-            certificate_group,
+            confirmed_group,
         )
         modern, compatibility, cert, cipher_suite = _submit_optional_futures(executor, context)
         return (
@@ -277,7 +278,7 @@ def _new_group_negotiations(primary: list[Evidence], suites: list[Evidence]) -> 
     return additional
 
 
-def _certificate_group(evidence: list[Evidence], asset: Asset, runtime: str) -> str | None:
+def _confirmed_group(evidence: list[Evidence], asset: Asset, runtime: str) -> str | None:
     """Reuse a scanner-selected group only after a matching TLS 1.3 handshake."""
     for item in evidence:
         if (
@@ -322,7 +323,7 @@ def collect_optional_axes(
         None if compatibility_coverage else legacy_openssl_path,
         legacy_runtime,
         timeout_seconds,
-        _certificate_group(evidence, asset, modern_runtime),
+        _confirmed_group(evidence, asset, modern_runtime),
     )
     findings.extend(
         classify_evidence(asset, _new_group_negotiations(evidence, cipher_suite_result[0]))

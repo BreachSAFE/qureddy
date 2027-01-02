@@ -130,8 +130,9 @@ def collect_cipher_suite_evidence(
     timeout_seconds: int,
     probe_executor: ThreadPoolExecutor,
     probe_deadline: float,
+    group: str | None = None,
 ) -> tuple[list[Evidence], CoverageReceipt]:
-    """Acquire the bounded TLS 1.3 ciphersuite axis independently of groups."""
+    """Vary the suite while holding a confirmed key exchange fixed when available."""
     log = get_logger(__name__)
     log.info("probe.phase.start", phase="tls13_ciphersuite", candidates=TLS13_CIPHERSUITES)
     observations, incomplete = run_bounded_probes(
@@ -144,6 +145,7 @@ def collect_cipher_suite_evidence(
             runtime=runtime,
             timeout_seconds=timeout_seconds,
             cipher_suite=cipher_suite,
+            group=group,
             probe_deadline=probe_deadline,
         ),
         max_workers=MAX_INDIVIDUAL_PROBE_WORKERS,
@@ -195,6 +197,7 @@ def _probe_cipher_suite(
     timeout_seconds: int,
     cipher_suite: str,
     probe_deadline: float,
+    group: str | None = None,
 ) -> tuple[tuple[Evidence, ...], bool]:
     remaining = probe_deadline - time.monotonic()
     if remaining <= 0:
@@ -206,6 +209,7 @@ def _probe_cipher_suite(
         openssl_path=openssl_path,
         timeout_seconds=probe_timeout,
         cipher_suite=cipher_suite,
+        group=group,
         starttls=scanner.starttls,
     )
     evidence = tuple(
@@ -213,11 +217,14 @@ def _probe_cipher_suite(
             asset=asset,
             probe=result,
             expected_cipher_suite=cipher_suite,
+            expected_group=group,
             runtime=runtime,
         )
         for result in results
     )
-    return evidence, evidence[-1].failure_category is not None
+    # Only a deadline leaves this job unfinished. The receipt separately
+    # counts completed handshakes whose outcomes were inconclusive.
+    return evidence, evidence[-1].return_code == -1
 
 
 def collect_legacy_lane(

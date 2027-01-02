@@ -94,6 +94,7 @@ def run_cipher_suite_probe(
     timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
     attempt_number: int = 1,
     cipher_suite: str,
+    group: str | None = None,
     starttls: StartTLSMode | None = None,
 ) -> ProbeResult:
     """Probe one TLS 1.3 ciphersuite without multiplying over groups."""
@@ -103,9 +104,12 @@ def run_cipher_suite_probe(
         port,
         sni,
         cipher_suite=cipher_suite,
+        group=group,
         starttls=starttls,
     )
-    return _run_probe(args, timeout_seconds=timeout_seconds, attempt_number=attempt_number)
+    return _run_probe(
+        args, timeout_seconds=timeout_seconds, attempt_number=attempt_number, suite_probe=True
+    )
 
 
 def _build_probe_args(
@@ -142,19 +146,28 @@ def _build_probe_args(
     )
 
 
+def _probe_failure(transcript: str, *, suite_probe: bool) -> FailureCategory | None:
+    """Preserve transport failures and limit peer declines to group probes."""
+    failure, matched = classify_failure_detail(transcript)
+    # RFC 9846 §6.2: handshake_failure cannot identify a rejected suite,
+    # even when we repeat a previously negotiated key exchange.
+    if suite_probe or not matched or failure is not FailureCategory.TLS_HANDSHAKE_FAILED:
+        return failure
+    return None if is_server_decline(transcript) else failure
+
+
 def _run_probe(
     args: list[str],
     *,
     timeout_seconds: int,
     attempt_number: int,
+    suite_probe: bool = False,
 ) -> ProbeResult:
     """Execute one probe and preserve raw streams plus combined parser input.
 
     Launch, timeout, and non-zero-exit handling stay in the existing executor
     and failure classifier. This function records their result and supplies
-    the complete combined transcript to the TLS evidence parser. Every caller
-    deliberately forces a key-exchange group, so a protocol decline can be
-    interpreted as capability evidence after ordinary failure precedence runs.
+    the complete combined transcript to the TLS evidence parser.
     """
     started = datetime.now(UTC)
     log_subprocess_start(args, timeout_seconds, attempt_number)
@@ -168,17 +181,7 @@ def _run_probe(
     assert return_code is not None  # noqa: S101 -- OK launch guarantees an exit code
     duration_ms = int((datetime.now(UTC) - started).total_seconds() * 1000)
     parser_input = combined_probe_output(outcome.stdout, outcome.stderr)
-    # Preserve classifier precedence: resets, timeouts, and connect failures
-    # survive alerts; only a matched generic handshake failure may be declined.
-    failure, matched_signature = (
-        classify_failure_detail(parser_input) if return_code else (None, False)
-    )
-    if (
-        matched_signature
-        and failure is FailureCategory.TLS_HANDSHAKE_FAILED
-        and is_server_decline(parser_input)
-    ):
-        failure = None
+    failure = _probe_failure(parser_input, suite_probe=suite_probe) if return_code else None
     log_subprocess_complete(
         args,
         return_code,

@@ -59,6 +59,18 @@ cipher suites separately, checks older TLS versions and records the
 certificates the server presents. Certificate inventory does not
 establish chain trust.
 
+For each TLS 1.3 suite, QuReddy reuses a key exchange that succeeded on
+the same endpoint and OpenSSL runtime. If the group probes found none,
+OpenSSL offers its default groups. The server can then select a different
+group, such as P-256.
+
+Read `inconclusive` as the outcome of one attempt. For example, a server
+can negotiate `TLS_AES_256_GCM_SHA384` with `MLKEM1024` and return alert
+40 on a different offer. [RFC 9846 §6.2](https://www.rfc-editor.org/rfc/rfc9846.html#section-6.2)
+defines that alert as a failure to agree on security parameters. It leaves
+the cause open. The suite table links the successful handshake under
+`Negotiated in`. QuScore keeps its original evidence reference.
+
 ## 3. Scan a STARTTLS endpoint
 
 Use the cleartext port and the application's upgrade protocol. To check

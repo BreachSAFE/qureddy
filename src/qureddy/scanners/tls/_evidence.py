@@ -106,18 +106,18 @@ def evidence_from_cipher_suite_probe(
     asset: Asset,
     probe: ProbeResult,
     expected_cipher_suite: str,
+    expected_group: str | None = None,
     runtime: str | None = None,
 ) -> Evidence:
-    """Project one independent TLS 1.3 ciphersuite probe into existing evidence."""
-    evidence = _suite_outcome(asset, probe, expected_cipher_suite)
-    notes: tuple[str, ...]
-    if evidence.evidence_type == "tls.probe.not_offered":
-        notes = (f"server declined offered ciphersuite {expected_cipher_suite}",)
-    elif evidence.evidence_type == "tls.probe.failure":
-        notes = (
-            f"probe for ciphersuite {expected_cipher_suite} failed",
-            *evidence.notes[1:],
+    """Record the offer separately from the parameters confirmed by the server."""
+    evidence = _suite_outcome(asset, probe, expected_cipher_suite, expected_group)
+    if evidence.evidence_type == "tls.probe.failure":
+        message = (
+            f"TLS 1.3 handshake failed with {expected_cipher_suite}"
+            if evidence.failure_category is FailureCategory.TLS_HANDSHAKE_FAILED
+            else f"probe for ciphersuite {expected_cipher_suite} failed"
         )
+        notes = (message, *filter(None, evidence.notes[1:]))
     else:
         notes = (*evidence.notes, f"requested TLS 1.3 ciphersuite {expected_cipher_suite}")
     return evidence.model_copy(
@@ -125,7 +125,6 @@ def evidence_from_cipher_suite_probe(
             "cipher_suite": evidence.cipher_suite or expected_cipher_suite,
             "protocol_version": evidence.protocol_version or "TLSv1.3",
             "runtime": runtime,
-            "probe_role": ProbeRole.CIPHERSUITE_COVERAGE,
             "probe_identity": _TLS13_CIPHERSUITE_PROBE_IDENTITY,
             "attempt_number": probe.attempt_number,
             "return_code": probe.return_code,
@@ -135,12 +134,17 @@ def evidence_from_cipher_suite_probe(
     )
 
 
-def _suite_outcome(asset: Asset, probe: ProbeResult, expected_cipher_suite: str) -> Evidence:
-    """Require a matching TLS version and suite for a positive result."""
+def _suite_outcome(
+    asset: Asset, probe: ProbeResult, expected_cipher_suite: str, expected_group: str | None
+) -> Evidence:
+    """Require the requested TLS version, suite and any pinned group to match."""
+    role = ProbeRole.CIPHERSUITE_COVERAGE
     if probe.failure_category is not None or probe.return_code != 0:
-        evidence = _evidence_for_probe_failure(asset, probe, None, None)
+        evidence = _evidence_for_probe_failure(asset, probe, expected_group, role)
     else:
-        parsed = parse_brief_output(probe.parser_input or probe.stdout_excerpt, expected_group=None)
+        parsed = parse_brief_output(
+            probe.parser_input or probe.stdout_excerpt, expected_group=expected_group
+        )
         if (
             parsed.failure_category is not None
             or parsed.protocol_version != "TLSv1.3"
@@ -152,11 +156,11 @@ def _suite_outcome(asset: Asset, probe: ProbeResult, expected_cipher_suite: str)
                 failure_category=parsed.failure_category or FailureCategory.PARSE_AMBIGUOUS,
                 notes=parsed.notes or ("unconfirmed TLS 1.3 ciphersuite selection",),
             )
-            evidence = _evidence_for_parse_failure(asset, probe, failure, None, None).model_copy(
-                update={"observation_type": ObservationType.NOT_TESTABLE}
-            )
+            evidence = _evidence_for_parse_failure(
+                asset, probe, failure, expected_group, role
+            ).model_copy(update={"observation_type": ObservationType.NOT_TESTABLE})
         else:
-            evidence = _evidence_for_negotiation(asset, probe, parsed, None, None)
+            evidence = _evidence_for_negotiation(asset, probe, parsed, expected_group, role)
     return evidence
 
 
@@ -166,7 +170,11 @@ def _evidence_for_probe_failure(
     expected_group: str | None,
     probe_role: ProbeRole | None,
 ) -> Evidence:
-    if probe.failure_category is None and is_server_decline(probe.parser_input):
+    if (
+        probe_role is not ProbeRole.CIPHERSUITE_COVERAGE
+        and probe.failure_category is None
+        and is_server_decline(probe.parser_input)
+    ):
         return Evidence(
             id=new_id("ev"),
             asset_id=asset.id,
