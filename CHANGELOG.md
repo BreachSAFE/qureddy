@@ -183,8 +183,9 @@ flowchart TD
 - Offline certificate scans retain end-entity certificates with an empty
   subject and a critical subject alternative name (SAN). Rich and CycloneDX
   use the SAN to label the certificate.
-- TLS reports show CWE counts next to the session details on the first
-  PDF page and in HTML. The findings table keeps each evidence reference.
+- TLS reports lead with CWE counts and list every observed TLS version
+  on the right. PDF and HTML separate the scored offer from the inventory
+  and identify the scanner that contributed to the BreachSAFE Score.
 - Public X.509 certificates, fingerprints, issuer identifiers and occurrence
   references survive offline JSON replay. Wallet transport retains the
   presented chain. Bundles keep the 140-column findings CSV and add quoted

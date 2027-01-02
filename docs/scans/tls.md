@@ -124,10 +124,18 @@ still have missing checks. Read the fields in this order.
 | `summary.readiness` and `summary.highest_severity` | A successful hybrid exchange can coexist with a critical finding. Review each finding separately. |
 | `summary.interpretation.hndl_exposure` | Check whether a classical fallback was also observed. |
 
-In PDF and HTML reports, **CWE exposure** counts findings that cite each
-weakness. For example, `CWE-327 ×12` means 12 findings cite CWE-327.
+In PDF and HTML reports, **CWE exposure** leads the row when findings cite
+weaknesses. For example, `CWE-327 ×12` means 12 findings cite CWE-327.
 Use the evidence IDs in **Findings** to trace them to individual probes.
-The [score breakdown](../reports/quscore-methods.md#scoring-pillars)
+
+**TLS offered** lists the TLS versions observed in the CBOM, newest first.
+For example, `1.3, 1.2, 1.0` leaves the status of TLS 1.1 open until you
+check coverage for an explicit rejection or an incomplete probe.
+**Unconfirmed** means the CBOM contains no observed TLS version.
+
+**BreachSAFE Score** identifies the contributing scanner. The line below
+the boxes identifies the session, probe or offer used for scoring and its
+evidence ID. The [score breakdown](../reports/quscore-methods.md#scoring-pillars)
 shows which observations changed the grade.
 
 Try this on the [saved Cloudflare PQ test report](../samples/tls/pq.cloudflareresearch.com.json)
