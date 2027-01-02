@@ -5,9 +5,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  {{- $title := "Quantum Threat Exposure Report"}}
-  {{- if .DNSPolicy}}{{$title = "DNS Security Assessment"}}{{end}}
-  <title>{{$title}}</title>
+  {{- $mail := eq .Scan.ScannerName "email"}}
+  {{- $title := ""}}
+  {{- if .DNSPolicy}}{{$title = "DNS Security Assessment"}}{{else if $mail}}{{$title = "Quantum Threat Exposure Report"}}{{end}}
+  <title>{{if $title}}{{$title}}{{else}}BreachSAFE · {{upper .Scan.ScannerName}} scan{{end}}</title>
   <style>
     /* Keep the print page, browser canvas and evidence colors in the same theme. */
     :root {
@@ -39,7 +40,7 @@
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Atkinson Hyperlegible Next', 'Inter', system-ui, sans-serif; background: var(--canvas); color: var(--ink); }
-    .wordmark { display: flex; align-items: center; }
+    .wordmark { display: flex; align-items: center; font-size: 16px; }
     .wordmark img { width: 17px; height: 30px; margin-right: 8px; }
     .font-mono { font-family: 'JetBrains Mono', monospace; }
 
@@ -48,7 +49,7 @@
       font: 14px/1.4 'Atkinson Hyperlegible Next', Arial, sans-serif; overflow-wrap: anywhere; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
-    .wordmark strong { font-size: 16px; letter-spacing: 1.7px; }
+    .wordmark strong { letter-spacing: 1.7px; }
     .product { color: var(--accent); font-size: 17px; }
     .report-title, .report-label { font: bold 11px/1.4 'JetBrains Mono', monospace; letter-spacing: 1px; text-transform: uppercase; }
 
@@ -97,8 +98,10 @@
     .report-grade { width: 27%; padding-left: 18px; border-left: 1px solid var(--hero-rule); font-size: 11px; }
     .report-grade strong { font-size: 40px; letter-spacing: -1px; }
     .report-grade b { font-size: 25px; margin-left: 6px; }
-    .score-source { margin-top: 5px; color: var(--hero-detail); }
-    .score-source span { font-weight: bold; white-space: nowrap; }
+    .score-source { padding: 6px 13px; border: 1px solid var(--line); border-left: 3px solid var(--accent);
+      border-radius: 5px; background: var(--panel); }
+    .score-source .report-label { display: block; color: var(--total); }
+    .score-source ul { list-style: none; font-size: 13px; font-weight: bold; }
     .report-track { height: 5px; background: var(--track); border-radius: 3px; margin-bottom: 3px; }
     .report-track div { height: 100%; background: var(--score); border-radius: inherit; }
     .report-path { border: 1px solid var(--line); border-radius: 5px; border-spacing: 0; }
@@ -204,7 +207,8 @@
       .page { padding: 0; }
       /* Keep the brand and title on one line across print engines. */
       header { display: table; width: 100%; }
-      .wordmark, .product { display: table-cell; vertical-align: middle; white-space: nowrap; }
+      .wordmark, .product, .score-source { display: table-cell; vertical-align: middle; white-space: nowrap; }
+      .score-source { width: 27%; }
       .wordmark img { vertical-align: middle; }
       .product { text-align: right; }
       .page .target-row { display: table; width: 100%; }
@@ -232,6 +236,7 @@
       .wordmark { display: contents; }
       .report-title { grid-row: 2; grid-column: 1 / -1; margin: 0; padding: 0; border: 0; }
       .product { grid-row: 1; grid-column: 3; }
+      .score-source { grid-column: 1 / -1; }
     }
     @media screen and (max-width: 650px) {
       .page { padding: 16px; }
@@ -247,13 +252,18 @@
   </style>
 </head>
 <body data-rating="{{.Scan.QuScoreRating}}">
-  {{$mail := eq .Scan.ScannerName "email"}}
   {{$scoreName := "BreachSAFE Score"}}
   {{if $mail}}{{$scoreName = "QUSCORE™"}}{{end}}
   <div class="page">
     <header>
-      <div class="wordmark"><img alt="" src="data:image/png;base64,{{.HelmetPNG}}"><strong>BREACHSAFE</strong><h1 class="report-title">{{upper $title}}</h1></div>
-      {{if $mail}}<b class="product">QuReddy</b>{{end}}
+      <h1 class="wordmark"><img alt="" src="data:image/png;base64,{{.HelmetPNG}}"><strong>BREACHSAFE</strong>{{with $title}}<span class="report-title">{{upper .}}</span>{{end}}</h1>
+      {{if $mail}}<b class="product">QuReddy</b>{{else}}
+      {{with .Scan.ScoreSources}}
+      <aside class="score-source">
+        <span class="report-label">Score based on</span>
+        <ul>{{range .}}<li>{{.}}</li>{{end}}</ul>
+      </aside>
+      {{end}}{{end}}
     </header>
 
     {{$local := false}}
@@ -320,9 +330,6 @@
           <div style="width: {{printf "%.2f" .Percent}}%;"></div>
         </div>
         <div class="report-line"><span>{{.Minimum}}</span><span>{{.Maximum}}</span></div>
-        {{if and (not $mail) .Scan.ScannerName}}
-        <div class="score-source">Score based on: <span>{{if eq .Scan.ScannerName "cert"}}Certificate{{else}}{{upper .Scan.ScannerName}}{{end}} scanner</span></div>
-        {{end}}
         {{end}}
       </div>
       {{end}}

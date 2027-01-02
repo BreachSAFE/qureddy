@@ -24,7 +24,12 @@ CBOM -> shared ReportData model    -> embedded HTML template
 The print backend uses WeasyPrint so the default container user can print
 without launching a browser. The Go build uses only the standard library.
 
-DNS scans use the DNS Security Assessment heading. Other scanners use the Quantum Threat Exposure Report. The converter reads
+The **Score based on** box names the scanner that produced the score.
+An ungraded inventory omits this box. DNS reports retain their DNS Security
+Assessment heading. Email reports use the separate header contract in
+`src/qureddy/output/email_document.py`.
+
+The converter reads
 the assessment from the CBOM once. The same template places the target,
 decision, score, recommendation and coverage in the HTML and PDF. A missing
 grade leaves the recommendation and observed findings visible. After a
@@ -52,6 +57,11 @@ QuReddy supplies the recommended action, the fallback observation and the
 factor highlights. The trust panel links the recorded OpenSSL chain result
 and DNS or IP match to the same leaf occurrence and endpoint. Each missing
 check stays unverified. The converter never reconnects to the server.
+
+The TLS report groups CWE citations in the first box when findings cite
+weaknesses. **TLS offered** lists distinct versions from the CBOM's TLS
+protocol assets in descending order. The scored offer, session or alternate
+probe appears separately with its evidence ID.
 
 The TLS executive report uses the scanner's headline, hardening explanation,
 long-term risk and recommended action. It pairs these with the measured TLS

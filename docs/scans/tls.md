@@ -133,8 +133,8 @@ For example, `1.3, 1.2, 1.0` leaves the status of TLS 1.1 open until you
 check coverage for an explicit rejection or an incomplete probe.
 **Unconfirmed** means the CBOM contains no observed TLS version.
 
-**BreachSAFE Score** identifies the contributing scanner. The line below
-the boxes identifies the session, probe or offer used for scoring and its
+The **Score based on** box identifies the source of the **BreachSAFE Score**.
+The line below the boxes identifies the session, probe or offer and its
 evidence ID. The [score breakdown](../reports/quscore-methods.md#scoring-pillars)
 shows which observations changed the grade.
 
