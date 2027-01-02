@@ -318,7 +318,8 @@ and subject public key occupy separate fields.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `subject` | string | Certificate subject distinguished name |
+| `subject` | string | Certificate subject distinguished name. An empty distinguished name stays empty. |
+| `san_identity` | optional string | First populated entry in a critical subject alternative name extension when the subject is empty, for example `DNS:example.org`. Rich and CycloneDX use it as a display label. |
 | `issuer` | string | Issuer distinguished name |
 | `not_valid_before` | RFC 3339 string or null | Validity start; null when OpenSSL text is unparseable |
 | `not_valid_after` | RFC 3339 string or null | Validity end; null when OpenSSL text is unparseable |

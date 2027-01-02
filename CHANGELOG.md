@@ -180,6 +180,9 @@ flowchart TD
 - TLS 1.3 suite probes reuse a confirmed key exchange. Rich and JSONL mark
   generic handshake failures as inconclusive and link any successful
   negotiation of the same suite on that endpoint and runtime (#2067).
+- Offline certificate scans retain end-entity certificates with an empty
+  subject and a critical subject alternative name (SAN). Rich and CycloneDX
+  use the SAN to label the certificate.
 - Public X.509 certificates, fingerprints, issuer identifiers and occurrence
   references survive offline JSON replay. Wallet transport retains the
   presented chain. Bundles keep the 140-column findings CSV and add quoted

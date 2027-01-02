@@ -89,6 +89,7 @@ class CertificateDetails(BaseModel):
         default=None, pattern=r"^[0-9a-f]{64}$", exclude_if=is_none
     )
     authority_key_identifier: str | None = Field(default=None, exclude_if=is_none)
+    san_identity: str | None = Field(default=None, exclude_if=is_none)
     subject: str
     issuer: str
     not_valid_before: str | None
@@ -113,7 +114,12 @@ class CertificateDetails(BaseModel):
             return data
         if isinstance(pem := data.get("pem"), str):
             return certificate_fields(data, pem)
-        identity = ("sha256_fingerprint", "public_key_sha256", "authority_key_identifier")
+        identity = (
+            "sha256_fingerprint",
+            "public_key_sha256",
+            "authority_key_identifier",
+            "san_identity",
+        )
         if any(data.get(name) is not None for name in identity):
             raise ValueError("certificate identity requires a public certificate")
         return data

@@ -328,7 +328,7 @@ def _certificate_table(evidence: Evidence, cert: CertificateDetails, title: str)
         (
             ("evidence_id", short_identifier(evidence.id)),
             ("runtime", evidence.runtime),
-            ("subject", cert.subject),
+            ("critical SAN", cert.san_identity) if cert.san_identity else ("subject", cert.subject),
             ("issuer", cert.issuer),
             ("valid_from", cert.not_valid_before),
             ("valid_until", cert.not_valid_after),

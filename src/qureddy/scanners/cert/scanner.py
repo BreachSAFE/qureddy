@@ -137,7 +137,7 @@ def _parse_certificate_block(
     certificate = parse_certificate(openssl_path, pem, timeout_seconds=timeout_seconds).model_copy(
         update={"source_path": str(certificate_path.resolve()), "source_block": block_index}
     )
-    if not certificate.subject or not certificate.issuer or not certificate.serial:
+    if not certificate.issuer or not certificate.serial:
         raise CertificateParseError("OpenSSL returned incomplete certificate fields")
     return certificate
 
@@ -146,9 +146,18 @@ def _certificate_evidence(asset: Asset, certificate: CertificateObservation, pem
     """Preserve the original block and source alongside the typed certificate facts."""
     kind = "directory" if asset.asset_type == "x509.certificate.directory" else "file"
     certificate = certificate.model_copy(update={"input_kind": kind})
-    return evidence_from_certificate(
-        asset, certificate.public_details(pem), runtime="openssl/offline"
-    ).model_copy(
+    details = certificate.public_details(pem)
+    # RFC 5280 §§4.1.2.6 and 4.2.1.6 allow an empty subject only for a
+    # non-issuing certificate with its identity in a critical SAN.
+    if not details.subject and (
+        not details.san_identity
+        or details.is_ca
+        or {"keyCertSign", "cRLSign"}.intersection(details.key_usage or ())
+    ):
+        raise CertificateParseError(
+            "empty subject requires a non-issuing certificate with a critical SAN"
+        )
+    return evidence_from_certificate(asset, details, runtime="openssl/offline").model_copy(
         update={
             "protocol": "cert",
             "notes": (
