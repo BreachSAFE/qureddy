@@ -14,7 +14,7 @@ from qureddy.core.quscore import (
     tls_fallback,
 )
 from qureddy.core.quscore_factors import preferred_tls13_suite
-from qureddy.core.vocabulary import AxisStatus, ObservationType
+from qureddy.core.vocabulary import DEPRECATED_TLS_VERSIONS, AxisStatus, ObservationType
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -92,7 +92,8 @@ def _scored_transport(result: ScanResult, score: QuScoreResult) -> Evidence:
 
 def _fallback_label(status: AxisStatus, detail: str | None) -> str:
     if status is AxisStatus.ACTION_NEEDED:
-        name = "TLS 1.0" if detail == "TLSv1" else (detail or "Classical").replace("TLSv", "TLS ")
+        detail = detail or "Classical"
+        name = DEPRECATED_TLS_VERSIONS.get(detail, detail.replace("TLSv", "TLS "))
         return f"{name} accepted"
     if status is AxisStatus.ACCEPTABLE:
         return f"{detail} alone rejected" if detail else "Classical control rejected"

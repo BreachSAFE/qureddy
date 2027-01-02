@@ -26,6 +26,8 @@ from qureddy.core.models import (
     Readiness,
     Severity,
 )
+from qureddy.core.rules import rule_text
+from qureddy.core.vocabulary import DEPRECATED_TLS_VERSIONS
 from qureddy.scanners.common.finding_types import (
     FINDING_TYPE_CLASSICAL_PROTOCOL,
     FINDING_TYPE_LEGACY_PROTOCOL_NOT_OFFERED,
@@ -144,9 +146,6 @@ def cipher_evidence_from_legacy_result(
     ]
 
 
-_DEPRECATED_PROTOCOLS = frozenset({"TLSv1", "TLSv1.1"})
-
-
 def _not_offered_finding(
     asset: Asset,
     evidence: Evidence,
@@ -220,11 +219,11 @@ def finding_from_legacy_result(
         if result.probe_incomplete:
             # Sweep didn't complete — cannot confirm "not offered", skip finding.
             return ()
-        if result.protocol_version in _DEPRECATED_PROTOCOLS:
+        if result.protocol_version in DEPRECATED_TLS_VERSIONS:
             return (_not_offered_finding(asset, evidence, result, runtime),)
         return ()
     matched = weak_ciphers(result.accepted_ciphers)
-    deprecated_protocol = result.protocol_version in _DEPRECATED_PROTOCOLS
+    deprecated_protocol = result.protocol_version in DEPRECATED_TLS_VERSIONS
     cipher_list = ", ".join(result.accepted_ciphers)
     findings: list[Finding] = []
     if deprecated_protocol:
@@ -300,8 +299,10 @@ def _legacy_protocol_finding(
         protocol_version=result.protocol_version,
         algorithm=result.accepted_ciphers[0] if result.accepted_ciphers else None,
         references=("https://csrc.nist.gov/pubs/sp/800/52/r2/final",),
-        remediation=(
-            f"Disable {result.protocol_version}. Configure minimum protocol version to TLS 1.2 or TLS 1.3."
+        remediation=rule_text(
+            FINDING_TYPE_LEGACY_PROTOCOL_OFFERED,
+            "action",
+            protocol=DEPRECATED_TLS_VERSIONS[result.protocol_version],
         ),
     )
 

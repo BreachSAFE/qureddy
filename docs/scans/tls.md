@@ -107,6 +107,7 @@ still have missing checks. Read the fields in this order.
 | `scan.status`, `summary.failure_category` | Check for a collection error even if some probes succeeded. |
 | `coverage[]` | Inspect the scope, state and reason for each incomplete or skipped check. |
 | `evidence[]` | Compare `probe_role` and `expected_group` with `observation_type` and `negotiated_group`. A requested group alone establishes no peer support. |
+| `summary.interpretation.display.evaluation.hardening` | Check which TLS versions to disable. If the server accepted TLS 1.1 and rejected TLS 1.0, the instruction names only TLS 1.1. A separate hybrid key exchange recommendation stays in `recommended_action`. |
 | `summary.quscore` | Read the [scope, status and factors](../reports/quscore-methods.md#scoring-pillars). A provisional transport subtotal leaves the certificate assessment open. |
 | `summary.readiness` and `summary.highest_severity` | A successful hybrid exchange can coexist with a critical finding. Review each finding separately. |
 | `summary.interpretation.hndl_exposure` | Check whether a classical fallback was also observed. |
