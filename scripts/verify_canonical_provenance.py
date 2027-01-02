@@ -38,7 +38,10 @@ def forbidden_references(repository_root: Path) -> list[str]:
     failures: list[str] = []
     for path in tracked_files(repository_root):
         try:
-            content = path.read_text(encoding="utf-8")
+            # Git stores the link text. Tracked targets have their own entries.
+            content = (
+                str(path.readlink()) if path.is_symlink() else path.read_text(encoding="utf-8")
+            )
         except UnicodeDecodeError:
             continue
         if FORBIDDEN_REPOSITORY_PATTERN.search(content):
