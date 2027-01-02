@@ -17,7 +17,7 @@
       --good: #185f40; --good-bg: #e9f3eb; --good-rule: #247d52;
       --caution: #844611; --caution-bg: #fcf1dd; --gold: #8b652b;
       --action-bg: #f8e9cc; --action-ink: #10161c;
-      --danger: #a3251f; --danger-bg: #fff1ec; --high: #af4408;
+      --danger: #a3251f; --danger-bg: #fff1ec; --vulnerable: #af4408;
       --cwe: #b73d3d; --total: #105650;
       --hero: #f0ede4; --hero-ink: var(--ink); --hero-detail: var(--secondary); --hero-rule: #ccc6b8;
       --hero-alert: #a14107; --hero-link: var(--total);
@@ -32,7 +32,7 @@
       --good: #86ddb5; --good-bg: #102a23; --good-rule: #71c7a0;
       --caution: #ffbf71; --caution-bg: #30251a; --gold: #c5a36a;
       --action-bg: #2a2319; --action-ink: #fff4dc;
-      --danger: #ff9c97; --danger-bg: #351c22; --high: #ffac75;
+      --danger: #ff9c97; --danger-bg: #351c22; --vulnerable: #ffac75;
       --cwe: #d47777; --total: #8ee2d2;
       --hero: #151c24; --hero-ink: white; --hero-detail: #e2edf4; --hero-rule: #466077;
       --hero-alert: #ffab65; --hero-link: #c5e6ed;
@@ -180,7 +180,9 @@
     .report-table.findings code { font-size: 10.5px; }
     .report-table.findings th:last-child { width: 14%; }
     .report-table.findings th:nth-child(3) { width: 29%; }
-    .report-table .high, .report-table .critical { color: var(--danger); font-weight: bold; }
+    .report-table .high, .report-table .critical,
+    [data-severity="high"], [data-severity="critical"] { color: var(--danger); font-weight: bold; }
+    [data-readiness="quantum_vulnerable"] { color: var(--vulnerable); }
     .report-table .medium { color: var(--caution); font-weight: bold; }
     .report-table.policy th:last-child { width: 10%; }
     .report-table.policy th:first-child { width: 46%; }
@@ -403,9 +405,9 @@
       {{with .Scan.SMTPIssuer}}<div><span class="report-label">ISSUER SIGNATURE</span><strong>{{.}}{{with $.Scan.SMTPIssuerLevel}} · NIST {{.}}{{end}}</strong></div>{{end}}
       {{else}}
       <div{{if .CWECounts}} class="cwe-summary"{{end}}>{{template "cweExposure" .}}</div>
-      <div><span class="report-label">Highest severity</span><strong>{{or .Scan.HighestSeverity "None" | title}}</strong></div>
+      <div><span class="report-label">Highest severity</span><strong data-severity="{{.Scan.HighestSeverity}}">{{or .Scan.HighestSeverity "None" | title}}</strong></div>
       {{if .InventoryLevels}}<div><span class="report-label">NIST inventory</span><strong>{{.InventoryLevels}}</strong></div>{{end}}
-      {{with .Scan.Readiness}}<div><span class="report-label">Readiness</span><strong>{{. | readiness | title}}</strong></div>{{end}}
+      {{with .Scan.Readiness}}<div><span class="report-label">Readiness</span><strong data-readiness="{{.}}">{{. | readiness | title}}</strong></div>{{end}}
       {{end}}
     </section>
     {{end}}
@@ -579,7 +581,7 @@
         <strong class="report-label">{{if .DNSPolicy}}SPF · DMARC · MTA-STS · TLS-RPT · CAA{{else if .Coverage}}Scan coverage{{else if .TLS}}Coverage not recorded{{else if $local}}Discovery · {{if eq .Scan.Status "no_response"}}No response{{else}}{{.Scan.Status}}{{end}}{{else}}Scan {{.Scan.Status}}{{end}}</strong>
         {{end}}
         {{if or (not .DNSPolicy) .Findings}}
-        <small>{{.Scan.FindingCount}} finding{{if ne .Scan.FindingCount "1"}}s{{end}}{{with .Scan.HighestSeverity}} · Highest severity {{.}}{{end}}{{if $inline}} · {{(index .Findings 0).EvidenceLabel}}{{end}}</small>
+        <small>{{.Scan.FindingCount}} finding{{if ne .Scan.FindingCount "1"}}s{{end}}{{with .Scan.HighestSeverity}} · Highest severity <span data-severity="{{.}}">{{.}}</span>{{end}}{{if $inline}} · {{(index .Findings 0).EvidenceLabel}}{{end}}</small>
         {{end}}
       </div>
       {{with .Scan.FailureCategory}}<p>Scan status · {{$.Scan.Status}}{{if ne . $.Scan.Status}} &nbsp; / &nbsp; {{.}}{{end}}</p>{{end}}
