@@ -124,6 +124,12 @@ still have missing checks. Read the fields in this order.
 | `summary.readiness` and `summary.highest_severity` | A successful hybrid exchange can coexist with a critical finding. Review each finding separately. |
 | `summary.interpretation.hndl_exposure` | Check whether a classical fallback was also observed. |
 
+In PDF and HTML reports, **CWE exposure** counts findings that cite each
+weakness. For example, `CWE-327 ×12` means 12 findings cite CWE-327.
+Use the evidence IDs in **Findings** to trace them to individual probes.
+The [score breakdown](../reports/quscore-methods.md#scoring-pillars)
+shows which observations changed the grade.
+
 Try this on the [saved Cloudflare PQ test report](../samples/tls/pq.cloudflareresearch.com.json)
 from the repository root with `jq`. To check your IMAP scan, change the
 filename to `reports/imap/scan.json`.

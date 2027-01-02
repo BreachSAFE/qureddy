@@ -84,6 +84,8 @@
     .report-hero a { color: var(--hero-link); text-underline-offset: 2px; }
     .tls-session { font-size: 12px; color: var(--secondary); margin: 7px 0 0; }
     .tls-session b { color: var(--good); }
+    .tls-session .cwes { color: var(--ink); font-size: 13px; }
+    .cwe-count { display: inline-block; white-space: nowrap; }
     .report-hero .report-label { color: var(--total); }
     /* Keep the scanner's rating across scopes. A subtotal has no letter grade. */
     body { --score: var(--secondary); --score-bg: var(--panel); }
@@ -347,13 +349,16 @@
       {{range .TLS.Groups}}<div><strong>{{.Group}}</strong> <code>{{.EvidenceID}}</code></div>{{end}}
     </div>
     {{end}}
-    {{if .Factors}}
-    <p class="tls-session">
+    {{if or .Factors .CWECounts}}
+    <div class="report-line tls-session">
+      {{if .Factors}}<span>
       {{template "tlsScope" .Scan.QuScoreScope}} &nbsp; · &nbsp;
       {{if .Highlighted "protocol"}}<b>{{.TLS.Protocol}}</b>{{else}}{{.TLS.Protocol}}{{end}}
       &nbsp; · &nbsp; {{if .Highlighted "cipher"}}<b>{{.TLS.Cipher}}</b>{{else}}{{.TLS.Cipher}}{{end}}
       {{with .TLS.Exchange}} &nbsp; · &nbsp; {{if $.Highlighted "pq_kex"}}<b>{{.}}</b>{{else}}{{.}}{{end}}{{end}}
-    </p>
+      </span>{{end}}
+      {{if .CWECounts}}<span>{{template "cweExposure" .}}</span>{{end}}
+    </div>
     {{end}}
 
     {{else if .DNSPolicy}}
@@ -379,7 +384,7 @@
       {{with .Scan.SMTPIssuer}}<div><span class="report-label">ISSUER SIGNATURE</span><strong>{{.}}{{with $.Scan.SMTPIssuerLevel}} · NIST {{.}}{{end}}</strong></div>{{end}}
       {{else}}
       <div><span class="report-label">Highest severity</span><strong>{{or .Scan.HighestSeverity "None" | title}}</strong></div>
-      <div><span class="report-label">CWE exposure</span><strong class="cwes">{{range $id, $n := .CWECounts}}<span class="cwe">{{$id}}</span> ×{{$n}}  {{else}}None recorded{{end}}</strong></div>
+      <div>{{template "cweExposure" .}}</div>
       {{if .InventoryLevels}}<div><span class="report-label">NIST inventory</span><strong>{{.InventoryLevels}}</strong></div>{{end}}
       {{with .Scan.Readiness}}<div><span class="report-label">Readiness</span><strong>{{. | readiness | title}}</strong></div>{{end}}
       {{end}}
@@ -606,6 +611,9 @@
   </div>
 </body>
 </html>
+{{- define "cweExposure" -}}
+  <span class="report-label">CWE exposure</span> <strong class="cwes">{{range $id, $n := .CWECounts}}<span class="cwe-count"><span class="cwe">{{$id}}</span> ×{{$n}}</span> {{else}}None recorded{{end}}</strong>
+{{- end -}}
 {{- define "tlsScope" -}}
   {{if eq . "session"}}TLS session{{else if eq . "tls_probe"}}Alternate TLS probe{{else if eq . "tls_offer"}}TLS offer{{end}}
 {{- end -}}
