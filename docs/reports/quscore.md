@@ -8,8 +8,15 @@ A service can negotiate hybrid TLS and still accept a connection that uses X2551
 
 1. [What does QuScore measure?](#1-what-does-quscore-measure)
 2. [How do I read my grade?](#2-how-do-i-read-my-grade)
+   - [Missing or limited grade](#what-if-a-grade-is-missing-or-limited)
 3. [What changes my score?](#3-what-changes-my-score)
+   - [Add the contributions](#add-the-contributions-from-the-report)
+   - [Hybrid TLS and fallback](#why-can-hybrid-tls-13-still-earn-a-b)
+   - [Deductions and grade limits](#apply-deductions-and-grade-limits)
 4. [What do the reports show?](#4-what-do-the-reports-show)
+   - [BadSSL](#badssl-398-f)
+   - [Cloudflare PQ test](#cloudflare-pq-test-600-c)
+   - [PQC lab](#pqc-lab-820-a)
 5. [Where can I find the scoring rules?](#5-where-can-i-find-the-scoring-rules)
 
 ## 1. What does QuScore measure?
@@ -90,7 +97,7 @@ not establish how often clients use it or that anyone forced a downgrade.
 
 Standalone X25519 cost **30 points** and capped the TLS grade at **689 B**.
 With fallback alone the result would be **710 − 30 = 680 B**. The ceiling
-does not reduce 680 further. A higher raw result, such as 735, would drop to 689.
+does not reduce 680 further.
 
 The test endpoint also accepted deprecated TLS (−20), 3DES (−35) and
 static RSA (−25). Each category counts once. The complete result was
@@ -99,8 +106,30 @@ static RSA (−25). Each category counts once. The complete result was
 A high grade can still accompany a failed certificate check. Read the
 trust result separately before relying on a connection.
 
+<!-- begin tls-policy:scores -->
+
+**What happens when the ceiling binds?** In the [three-policy lab](../masterclasses/tls-security.md#6-from-post-quantum-support-to-enforcement),
+the two hybrid runs had the same exchange, protocol, cipher and leaf issuer.
+
+| TLS lab | Signed contributions | Raw | Ceiling | QuScore |
+| --- | --- | ---: | ---: | ---: |
+| Hybrid preferred | 300 + 125 + 140 + 110 + 90 - 30 | 735 | 689 | **689 B** |
+| Hybrid required | 300 + 125 + 140 + 110 + 90 | 765 | 850 | **765 A** |
+| Pure ML-KEM | 300 + 180 + 140 + 110 + 90 | 820 | 850 | **820 A+** |
+
+With hybrid preferred, the listener accepted X25519 alone (`evidence/0006`).
+That cost **30 points**. The fallback ceiling reduced
+the raw score of **735** to **689 B**.
+Both hybrid runs earned **125 points** for key exchange.
+The ML-KEM-1024 exchange earned **180**.
+
+[![CLI showing the 689 B assessment with X25519 accepted.](../samples/tls/policy/optional.svg)](../samples/tls/policy/optional.pdf)
+
+<!-- end tls-policy:scores -->
+
 ## 4. What do the reports show?
 
+These three assessments date from December 29 and 30, 2026.
 Each preview shows the first page of a Quantum Threat Exposure Report.
 Select a page to open the full PDF with its findings. The CycloneDX
 cryptography bill of materials (CBOM) links each factor to its evidence.

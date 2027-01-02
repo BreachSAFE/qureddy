@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 864 400">
+<title>QuReddy CLI assessment</title>
+<rect width="100%" height="100%" rx="14" fill="#101b2a"/>
+<g font-family="Menlo,DejaVu Sans Mono,monospace" font-size="17" xml:space="preserve">
+<text x="22" y="33" fill="#e0eaf4">QuReddy 0.15.23 by BreachSAFE · https://github.com/breachsafe/qureddy</text>
+<text x="22" y="56" fill="#e0eaf4">╭─ Assessment ─────────────────────────────────────────────────────────────────╮</text>
+<text x="22" y="79" fill="#e0eaf4">│  127.0.0.1:52277                                                    TLS 1.3  │</text>
+<text x="22" y="102" fill="#e0eaf4">│                                                                              │</text>
+<text x="22" y="125" fill="#86eadd">│  ● 689 (B) · TLS session                       QuScore™                      │</text>
+<text x="22" y="148" fill="#86eadd">│    ████████████████████░░░░░░░░                300 to 850                    │</text>
+<text x="22" y="171" fill="#e0eaf4">│                                                                              │</text>
+<text x="22" y="194" fill="#e0eaf4">│  ● Low · 8 findings                            Highest severity              │</text>
+<text x="22" y="217" fill="#e0eaf4">│  ● Hybrid                                      Negotiated protection         │</text>
+<text x="22" y="240" fill="#e0eaf4">│  ● X25519 accepted                             Fallback exposure             │</text>
+<text x="22" y="263" fill="#e0eaf4">│  ● ML-DSA-87                                   Leaf issuer                   │</text>
+<text x="22" y="286" fill="#e0eaf4">│  ● Limited                                     Evidence status               │</text>
+<text x="22" y="309" fill="#e0eaf4">│    Verified                                    Certificate chain             │</text>
+<text x="22" y="332" fill="#e0eaf4">│    localhost · match                           Certificate SAN               │</text>
+<text x="22" y="355" fill="#e0eaf4">│  Confirmed classical fallback limits the TLS grade to B.                     │</text>
+<text x="22" y="378" fill="#e0eaf4">╰──────────────────────────────────────────────────────────────────────────────╯</text>
+</g></svg>

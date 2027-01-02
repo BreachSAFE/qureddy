@@ -23,6 +23,7 @@ the source links for complete definitions and surrounding error handling.
 6. [Docstrings](#6-docstrings)
 7. [CLI command body](#7-cli-command-body-typer)
 8. [JSON output](#8-json-output)
+9. [Refresh the TLS examples](#9-refresh-the-tls-examples)
 
 ## 1. Pydantic models
 
@@ -179,3 +180,63 @@ The renderer applies wire ordering, serializes the model in JSON mode
 and supplies canonical finding hashes. It writes one document and a
 trailing newline. Capture diagnostics separately as described in the
 [CLI design rules](cli-design-rules.md#3-output-and-exit-status).
+
+## 9. Refresh the TLS examples
+
+Run the [three-policy comparison](../masterclasses/tls-security.md#6-from-post-quantum-support-to-enforcement)
+from the repository root. Use the [development environment](development.md#3-set-up-a-development-environment)
+with Go for the bundled report converter and Poppler for `pdftotext` and
+`pdftoppm`. Python's TLS library and the OpenSSL executable both need
+`X25519MLKEM768`, `MLKEM1024` and `ML-DSA-87` support.
+
+```sh
+just refresh-examples
+just docs
+git status --short
+git diff -- README.md docs
+```
+
+The [capture command](../../scripts/refresh_examples.py) opens one loopback
+port and issues a temporary certificate for `localhost`. It runs the local
+QuReddy CLI once per group policy. Only the child scans trust the lab
+certificate. The terminal prints the bundle directory under `build/`.
+
+To rebuild from the same observations, use the directory from that run.
+
+```sh
+just refresh-examples --from-dir "$BUNDLE_DIR"
+just refresh-examples --check
+```
+
+Each bundle must contain its manifest, native scan, Rich output, CBOM,
+Nuclei export, PDF and HTML. The refresh checks coverage, certificate
+identity and X25519 controls before replacing the marked sections.
+The [capture index](../samples/tls/policy/captures.json) records each
+scan ID, score, evidence references and SHA-256 digests. Full native
+bundles stay local because they include executable paths.
+
+Review the [comparison](../samples/tls/policy/comparison.svg), PDF previews
+and CLI panels alongside the Markdown. The offline check in `just docs`
+compares the published files and sections with the index. It runs without
+a listener or Poppler. The December 2026 reports and earlier integration
+screenshots keep their original inputs. [Import the new exports](../reports/sample-output.md#1-read-quscore-and-findings)
+separately when updating those views.
+
+For deployments with a local import and screenshot script, choose one
+destination per invocation. These commands write records to that deployment.
+
+```sh
+just refresh-examples --kryptonite "$KRYPTONITE_ADAPTER"
+just refresh-examples --defectdojo "$DEFECTDOJO_ADAPTER"
+```
+
+Supply an executable you trust. For each policy it receives three arguments
+in order, the absolute CBOM or Nuclei path, the scan ID and a destination
+PNG path. The script handles authentication, imports the file, opens the
+corresponding record and saves its screenshot. Use the scan ID to identify
+retries. A failure stops the remaining imports. Earlier saves can persist.
+
+Review each PNG and its digest receipt under `build/` before sharing it.
+Check the displayed record and redact deployment details. The digest links
+the files used in the invocation. Only a review of the view can establish
+which record the application displayed.

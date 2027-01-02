@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-theme="white">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quantum Threat Exposure Report</title>
+  <style>
+     
+    :root {
+      --paper: #fafaf7; --canvas: var(--panel); --panel: #f2f2ee; --line: #d8dce1;
+      --ink: #10161c; --secondary: #485563; --muted: #5f6a76; --accent: #166c65;
+      --good: #185f40; --good-bg: #e9f3eb; --good-rule: #247d52;
+      --caution: #844611; --caution-bg: #fcf1dd; --gold: #8b652b;
+      --action-bg: #f8e9cc; --action-ink: #10161c;
+      --danger: #a3251f; --danger-bg: #fff1ec; --high: #af4408;
+      --cwe: #b73d3d; --total: #105650;
+      --hero: #f0ede4; --hero-ink: var(--ink); --hero-detail: var(--secondary); --hero-rule: #ccc6b8;
+      --hero-alert: #a14107; --hero-link: var(--total);
+      --track: #d4d0c5; --amber: #805500;
+      print-color-adjust: exact;
+    }
+    :root[data-theme="white"] .report-table { background: #fff; }
+    :root[data-theme="black"] {
+      color-scheme: dark;
+      --paper: #0c1015; --canvas: #0c1015; --panel: #1b232d; --line: #303940;
+      --ink: #f1f4f5; --secondary: #c5d1da; --muted: #a4afb9; --accent: #71c7c0;
+      --good: #86ddb5; --good-bg: #102a23; --good-rule: #71c7a0;
+      --caution: #ffbf71; --caution-bg: #30251a; --gold: #c5a36a;
+      --action-bg: #2a2319; --action-ink: #fff4dc;
+      --danger: #ff9c97; --danger-bg: #351c22; --high: #ffac75;
+      --cwe: #d47777; --total: #8ee2d2;
+      --hero: #151c24; --hero-ink: white; --hero-detail: #e2edf4; --hero-rule: #466077;
+      --hero-alert: #ffab65; --hero-link: #c5e6ed;
+      --track: #384755; --amber: #ffcf6f;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Atkinson Hyperlegible Next', 'Inter', system-ui, sans-serif; background: var(--canvas); color: var(--ink); }
+    .wordmark { display: flex; align-items: center; }
+    .wordmark img { width: 17px; height: 30px; margin-right: 8px; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+    @page { size: A4; margin: 7mm 10mm 22mm; background: var(--paper); }
+    .page { width: 100%; max-width: 210mm; margin: 0 auto; padding: 24px 36px; background: var(--paper);
+      font: 14px/1.4 'Atkinson Hyperlegible Next', Arial, sans-serif; overflow-wrap: anywhere; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+    .wordmark strong { font-size: 16px; letter-spacing: 1.7px; }
+    .product { color: var(--accent); font-size: 17px; }
+    .report-title, .report-label { font: bold 11px/1.4 'JetBrains Mono', monospace; letter-spacing: 1px; text-transform: uppercase; }
+
+    .detail-line { margin-top: 6px; font-size: 12px; color: var(--secondary); break-inside: avoid; }
+    .report-title { display: inline-block; margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--line); color: var(--secondary); }
+    footer { break-inside: avoid; }
+    .footer-inner { display: flex; justify-content: space-between; align-items: center; padding-top: 8px; flex-wrap: wrap; }
+    .footer-link { display: inline-block; margin-right: 1rem; color: var(--muted); text-decoration: none; font-size: 0.7rem; }
+    .footer-link:hover { color: var(--accent); }
+    .footer-link svg { vertical-align: middle; }
+
+    .report-line { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; }
+    .report-line > * { min-width: 0; }
+    section .report-line h2 { white-space: nowrap; flex: none; }
+    .target-row { align-items: center; }
+    .protocol { display: inline-block; vertical-align: .3em; margin-right: 4px; padding: 4px 8px; border-radius: 4px;
+      background: var(--accent); color: var(--paper); font: bold 14px/1 'JetBrains Mono', monospace; letter-spacing: .7px; }
+    .page .target-row h2 { flex: 1 1 auto; font-size: 27px; letter-spacing: -.7px; }
+    .page .target-row.long-target h2 { width: 100%; font: bold 16px/1.4 monospace; letter-spacing: 0; }
+    .long-target .protocol { vertical-align: middle; }
+    .page h2 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 18px; letter-spacing: -.3px; break-after: avoid; }
+    .page section, .target-row { margin-top: 14px; }
+    .page small, .report-muted { color: var(--muted); font-size: 12px; }
+     
+    .report-band { display: table; table-layout: fixed; width: 100%; break-inside: avoid; }
+    .report-band > div { display: table-cell; vertical-align: middle; }
+    .report-hero { background: var(--hero); color: var(--hero-ink); border-radius: 9px; padding: 17px 20px; }
+    .report-hero > div:first-child { padding-right: 20px; }
+    .report-hero h2 { font-size: 22px; line-height: 1.16; margin: 5px 0 7px; }
+    .report-hero p { color: var(--hero-detail); font-size: 13px; line-height: 1.36; }
+    .report-hero .report-alert, .report-hero .warning :is(.report-label,h2) { color: var(--hero-alert); }
+    .report-hero .error :is(.report-label,h2) { color: var(--danger); }
+    .report-hero a { color: var(--hero-link); text-underline-offset: 2px; }
+    .tls-session { font-size: 12px; color: var(--secondary); margin: 7px 0 0; }
+    .tls-session b { color: var(--good); }
+    .report-hero .report-label { color: var(--total); }
+     
+    body { --score: var(--secondary); --score-bg: var(--panel); }
+    body[data-rating="A+"], body[data-rating="A"] { --score: var(--good); --score-bg: var(--good-bg); }
+    body[data-rating="B+"], body[data-rating="B"] { --score: var(--amber); --score-bg: var(--action-bg); }
+    body[data-rating="C"] { --score: var(--hero-alert); --score-bg: var(--caution-bg); }
+    body[data-rating="D"], body[data-rating="F"] { --score: var(--danger); --score-bg: var(--danger-bg); }
+    .report-grade strong, .report-grade b, .report-grade h2 { color: var(--score); }
+    .report-grade { width: 27%; padding-left: 18px; border-left: 1px solid var(--hero-rule); font-size: 11px; }
+    .report-grade strong { font-size: 40px; letter-spacing: -1px; }
+    .report-grade b { font-size: 25px; margin-left: 6px; }
+    .report-track { height: 5px; background: var(--track); border-radius: 3px; margin-bottom: 3px; }
+    .report-track div { height: 100%; background: var(--score); border-radius: inherit; }
+    .report-path { border: 1px solid var(--line); border-radius: 5px; border-spacing: 0; }
+    .report-path > div { padding: 10px 13px; background: var(--panel); vertical-align: top; font-size: 12px; }
+    .report-path > div + div { border-left: 1px solid var(--line); }
+    .report-path strong { display: block; margin: 2px 0; font-size: 15px; }
+    .report-path .cwes { font-size: 13px; }
+    .cwe, .report-action a.cwe { color: var(--cwe); }
+    .report-path .positive { border-top: 3px solid var(--good-rule); background: var(--good-bg); color: var(--good); }
+    .report-path a { color: inherit; text-underline-offset: 2px; }
+    .report-path code { display: block; margin-top: 3px; font-size: 11px; }
+    .report-path .caution { background: var(--caution-bg); color: var(--caution); }
+    .report-path .failed { background: var(--danger-bg); color: var(--danger); }
+    .tls-groups { display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 10px; border: 1px solid var(--line);
+      border-top: 0; font-size: 11px; color: var(--good); break-before: avoid; break-inside: avoid; }
+    .tls-groups code { color: var(--secondary); font-size: 10px; }
+    .page code { font-family: 'JetBrains Mono', monospace; }
+    .report-identity { margin-top: 9px; font-size: 13px; break-inside: avoid; }
+    .report-identity code { display: block; color: var(--muted); font-size: 11px; }
+    .report-action { background: var(--action-bg); padding: 9px 14px 10px; border-left: 5px solid var(--gold); break-inside: avoid; }
+    .report-action strong { display: block; margin-bottom: 5px; color: var(--caution);
+      font-family: 'Atkinson Hyperlegible Next', Arial, sans-serif; letter-spacing: 1.18px; }
+    .report-action b { display: block; color: var(--action-ink); font-size: 15px; line-height: 1.36; }
+    .report-action p { color: var(--secondary); margin-top: 2px; font-size: 13.5px; line-height: 1.3; }
+    .report-action a { color: var(--secondary); text-underline-offset: 2px; white-space: nowrap; }
+    .report-action a + a { margin-left: 10px; }
+    .report-action:is(.grade-D,.grade-F) { --action-ink: var(--ink); border-color: var(--danger); background: var(--danger-bg); }
+    .report-action:is(.grade-D,.grade-F) strong { color: var(--danger); }
+    .report-table { border-collapse: collapse; table-layout: fixed; width: 100%; margin-top: 5px; font-size: 13px; }
+    .report-table tr { break-inside: avoid; }
+    .report-table th, .report-table td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+    .report-table th { font-size: 12px; color: var(--secondary); background: var(--panel); }
+    .report-table th:nth-child(2) { width: 34%; }
+    .report-table th:nth-child(3) { width: 24%; }
+    .report-table th:last-child { width: 19%; }
+    .report-table td:first-child { font-weight: bold; }
+    .report-table td:last-child, .report-table th:last-child { text-align: right; }
+    .report-table code { font-size: 11.5px; font-weight: normal; }
+    .report-factors th:last-child, .report-factors td:last-child { width: 13%; text-align: right; font-weight: bold; }
+    .report-factors .score-total { background: var(--score-bg); color: var(--score); font-weight: bold; }
+    .report-table .positive { background: var(--good-bg); color: var(--good); font-weight: bold; }
+    .report-table .positive td:first-child { border-left: 3px solid var(--good-rule); }
+    .signature-status { font-weight: bold; color: var(--secondary); background: var(--panel); }
+    .signature-status[data-status="post_quantum"] { color: var(--good); background: var(--good-bg); }
+    .signature-status[data-status="classical"] { color: var(--caution); background: var(--caution-bg); }
+    .report-factors .deduction { color: var(--danger); }
+    .report-factors .fallback { background: var(--caution-bg); color: var(--caution); }
+    .report-factors .fallback td:first-child { border-left: 3px solid var(--gold); }
+    .report-coverage { border-top: 1px solid var(--line); padding-top: 9px; break-inside: avoid; font-size: 12px; }
+    .report-coverage .positive { color: var(--good); }
+    .report-coverage p { margin-top: 3px; color: var(--caution); }
+    .report-id { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line); font: 10px/1.4 monospace; color: var(--muted); break-after: avoid; }
+    .footer-hndl { margin-left: auto; white-space: nowrap; }
+    .footer-hndl a { color: var(--accent); font-size: 12px; font-weight: bold;
+      text-decoration: underline; text-underline-offset: 2px; }
+    .report-table th { overflow-wrap: normal; }
+    .report-factors th:nth-child(2) { width: 39%; }
+    .report-table thead { display: table-header-group; }
+    .report-table td { overflow-wrap: anywhere; }
+    .report-table.ike th:first-child { width: 28%; }
+    .report-table.ike th:nth-child(2) { width: 12%; }
+    .report-table.ike th:nth-child(3) { width: 38%; }
+    .report-table.ike th:last-child { width: 22%; }
+    .report-table.ike .session td { text-align: left; font-size: 11px; overflow-wrap: anywhere; }
+    .report-table.ike .session strong { color: var(--muted); }
+    .report-table.findings th:first-child { width: 43%; }
+    .report-table.findings th:nth-child(2) { width: 14%; }
+    .report-table.findings td:first-child { font-weight: normal; }
+    .report-table.findings code { font-size: 10.5px; }
+    .report-table.findings th:last-child { width: 14%; }
+    .report-table.findings th:nth-child(3) { width: 29%; }
+    .report-table .high, .report-table .critical { color: var(--danger); font-weight: bold; }
+    .report-table .medium { color: var(--caution); font-weight: bold; }
+    .report-table.policy th:last-child { width: 10%; }
+    .report-table.policy th:first-child { width: 46%; }
+    .report-table.policy th:nth-child(2) { width: 24%; }
+    .report-table.policy a { color: var(--accent); text-underline-offset: 2px; }
+    .report-table.policy .credit_full { color: var(--good); background: var(--good-bg); font-weight: bold; }
+    .report-table.policy :is(.credit_zero,.credit_partial) { color: var(--caution); background: var(--caution-bg); font-weight: bold; }
+    .report-table.policy th:nth-child(3):not(:last-child) { width: 18%; }
+    .report-table.policy code { overflow-wrap: anywhere; font-size: 10px; }
+    .report-table .caution { color: var(--caution); background: var(--caution-bg); font-weight: bold; }
+    .report-table.policy code { font-weight: normal; }
+    .report-table.policy tbody td { padding: 5px 8px; }
+    .report-table.dns tr:target { background: var(--action-bg); }
+    .report-table.dns th:nth-child(3) { width: 12%; }
+    .report-table.dns th:nth-child(2) { width: 38%; }
+    .report-table.dns th:nth-child(4) { width: 14%; }
+    .report-table.dns td:nth-child(-n+2) { font: 10.5px/1.3 monospace; }
+    .report-table.dns th:last-child { width: 19%; }
+    .report-hero .scope { display: block; font-size: 12px; margin: 0 0 6px; }
+    .report-hero .grade-note { margin-top: 5px; font-size: 12px; }
+    .report-path .report-label { color: inherit; }
+    @media print {
+      body { background: var(--paper); }
+      .page { padding: 0; }
+       
+      header { display: table; width: 100%; }
+      .wordmark, .product { display: table-cell; vertical-align: middle; white-space: nowrap; }
+      .wordmark img { vertical-align: middle; }
+      .product { text-align: right; }
+      .page .target-row { display: table; width: 100%; }
+      .page .target-row h2 { display: table-cell; line-height: 1.18; }
+      .page .target-row .report-muted { display: table-cell; text-align: right; white-space: nowrap; vertical-align: middle; }
+      .page .target-row.long-target, .page .target-row.long-target h2, .page .target-row.long-target .report-muted { display: block; text-align: left; }
+      .finding-list { break-inside: avoid; }
+      .dns-observations { break-inside: avoid; break-after: avoid; }
+      .report-table.findings { font-size: 12px; }
+      footer { position: fixed; left: 0; right: 0; bottom: -16mm; }
+      .page section, .target-row, .report-id { margin-top: 11px; }
+      .report-table th, .report-table td { padding: 3px 8px; }
+      
+    }
+    @media screen and (max-width: 700px) {
+      header { display: grid; grid-template-columns: auto 1fr auto; column-gap: 0; }
+      .wordmark { display: contents; }
+      .report-title { grid-row: 2; grid-column: 1 / -1; margin: 0; padding: 0; border: 0; }
+      .product { grid-row: 1; grid-column: 3; }
+    }
+    @media screen and (max-width: 650px) {
+      .page { padding: 16px; }
+      .report-band, .report-band > div { display: block; width: 100%; }
+      .report-grade { margin-top: 12px; padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--hero-rule); }
+      .report-path > div + div { border-left: 0; margin-top: 6px; }
+      .tls-groups { grid-template-columns: 1fr; gap: 5px; }
+      .tls-groups code { float: right; }
+      .report-table th, .report-table td { font-size: 12px; padding: 5px 3px; overflow-wrap: anywhere; }
+      .report-table th:last-child { width: 21%; }
+      .report-factors th:last-child { width: 16%; }
+    }
+  </style>
+</head>
+<body data-rating="A&#43;">
+  <div class="page">
+    <header>
+      <div class="wordmark"><img alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAACACAYAAACoVi&#43;eAAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAASKADAAQAAAABAAAAgAAAAABJVOX1AAA1oElEQVR4Ae2dCZhcV3Xn73u1V&#43;97a5dtGWEc8CIbYjAgL3jBlg0GxUBYh2FNIMkk&#43;TIkIWOSfONMZjKThS0J4BASYyKDjRSvWKaJLYwINo6NbCzJlizZUrd636q6tvfm9z&#43;vqtStlm21pJ5M&#43;LhSvfWu/3vOueece&#43;9r534efo7AiSDgnUjik5X2TW&#43;6ZmmQ8DYEFfcG54IdpUpwy4P33fHMycr/RPL5dwXo4jdftyoMg&#43;s9573H89zLwyCMhwTP9/Z4QfgPFRd&#43;re&#43;ezbtPpIEnmvbfBaCLL756mZeKv8M574OAsbZUKPrTU9OBT2ti8biLJxN&#43;MpUEKvc0h5ugqH948L4t&#43;060sceT/v8pQK95zZXNDW3xqzwv/kmAOa9cKsdHh4eC3NS0e&#43;ObLnGnrT3d3bv5Drf7p7tce1eHa25r9ZPJVCUIgkcB6q9c0f92X9/tY8fT0ONNEzvehAtN9/rLN5ybziT&#43;0PMTvwlbrRkfG/MO7NtPu0P39ne/033okx/3ynDXD7b9wB06cNDN5GccVBU6niXT6WXxeOwS57szTjt9zXN7dr/rgHN94ULrcDzxFx2gCy7YmDn9jFMvi8cSf&#43;PFYhfP5KZTAwf7w0MHD7qeJUvdR3/zk&#43;76D7zHS7e3e08/s8c9AkAjh4acD6uVyxWXm54GrFwYjydSyWTyTOf5b1x56vOxzta1jx08uLN0PI1eSJpFBeg1l1zTk01Xfs1LxP7UBeHyseHhoB/qmBofd68852z3G7/72&#43;6ya65ylWTCFYPA7du7D4C2u5HBQRfzqRqSGwJypUIBappyQSUIkU3tcT/2hni6kjlt9don9&#43;zZObmQBi80bnyhCRYSP&#43;O7Fc733h1WwraB5w8EY2OR&#43;LjoskvcR379V71XnHNWOAMwhXLZlWIxVzSGUwmIaxiozkNezJVLFTc0OOSKxULY3tmZgZ7eU/GCO4gMux2OqtQnM2jgWLQQhF7BeW64DADTuWkaV3SrTj3Vvf0dG71XnXOWK1YqrsSvSA2K0EoJeRSoNmEwp8U8doz9LghCk03FQpFs/WHPD0U9dRyV9GSHRQXI94OSC7wJsYovliGUyyWXL5VELa7CvYRIEUCKNN7AUSTC7FaTHEDEcb7lE4uL/dwwHCdsFzUsKkDlICjSphFfAMV8a&#43;DMTF6CV8wUMmoZQCXQEPVURCmzoBEw9VAFyfcFtq94I7F44j82QL5fKnmBG4koSAB5TuyRy&#43;VcuRIYxRhIAgryKVfh4ZYgtNCxayjpmUACHAHke/5osQQ5LnJYVApKVNLF0PdGRQg0iMZBKQCUZ&#43;iuIJcEnAEEe4kUSgASGAq8qgJiWM0CQZq2ACLGSCxR&#43;Y9NQbl4oYRgHTeAaBT0gFAuu3xuBgoSvWCa8qvwvMiNwLJ/emFddwQ8ZCR2FbD8HwbiAjEXNSwqBflTqZIXMyEdSAap5wOUvzxyqFyU/PZMUNNQA0iyCGIintosWPWbFfTOZJkXYn4MpwqQ4yKHRQUoCFJlL6xMinAEjjq/guwpYEbMFIvGRRLMEtAFySFYrAbKEdAYZUkexWIwK8INCpNSJWwXNSwqQBMTjpHYTQZhWIA1AAQZE5QR0nkT1oDjFQBohl8BXhObieWEnCiJgU6HOgCiLN&#43;XDCJ6OZjgxX9sgHa8Ag6qBNO0Kyfbis43AGbyeTeD&#43;aAhyAAClTyIiMUEh8CxK5Fclc30SLqUWMyF/gwSf6qvr0&#43;q1KKGRaUgt2kTg1JsCt6aionFRAK0fmamwG8GvYdrWp7npzPatMmkWouNzQyk6IkN8dzDiXk/LOV4KtwWNSwuQGqAV1HbJyU/Ip1GACGDAEndL1DyoiABZM0lnmplhyr9SEXQI84&#43;NpsXhrlSObboOpCQX2yAMC1iJfTeiUhIR8UVDCCGegARa01jsObLmBvcmwwCjoh6hLBQ48d/EaBAwtk2HYsvvpkhgBbVmlcBnl9hkPLH8AVF8oOmyxmWB6QSrZ4BkVyVgjSaaSATJBYMm9pdaMqmTA1ynUATX/QhXnVYdAryzRzwxsVeUvJ0lrkhgIqhF&#43;agoDzDmc5FeA5iikYvQ&#43;jwgWQGsFGic1NJtIXDbxfvatEpqODHS2nPjRk44hEoqFhABuXz4Qw60STgTEk3glAKoBNg2SvglrW4dmMHGbxQIXkQJxeLpX42ZFC8VEG0hCNGQQzTkr3yC03L5www08ieaYTRjCholi0mIKMQsViUHmnGLebL9FRy5mcDoFgsX2K4GmOIRr5K&#43;KJWyyeUx41aKkM9sJjMD8DCcEP&#43;gIBkUV0SmcINazIlpDzMvg3G/bGxnw2ARpJJGuIjg1xFfmaBVMF9OoUMGkPoTEBBOX4zPGP&#43;yygkgrHOXIzqEbtJQJO&#43;wGA/BhUuuhatGiy6kF4Wi5k9RtdjjwGTSEAuWFhsAmE9jSNohl/JAKqYW7UOTZWKRDYCVpo0ZJgn1sTDDz/8swHQXXfdVULujNKyohoY4yZgEj4HBU0gRnIAUwSwImwmn3MUONtoHskhPTVsI0se0yUY51EtcjXN4pwWm4K8yy&#43;/rif0Yud5fiyBJY7vnSKRMXncHVMzDPcAVIZbNAdWAbio3YbOYQiAQqNXTFq05xKei3evX78&#43;vTiQzM11UYb5devWJZqXLn2ZV4q/G5/r2&#43;n9NUwzBwJBFrpGomkA8hHU8J0LENY&#43;4ITyMurl0YIwQ2/iuBSl8zMu1nz5JZe95eZirLD5gbvuGjxakpPx7KQCtHHjxtjg&#43;Mzp9PaH/QqLE/xwibTmiYmJcHx0zJXkJEPgSqaMY4uF03nnMsiXUhGAkDF4UI2pDh&#43;ECuwm7bvoDh543mVGMmFDc2OqpbXl4tB3F8fD5GPrL7/6K/ly/pbtW7cOnAxQZudx0mZW16/f0Ilq&#43;5FYLP4XAHAl8&#43;pNh/r7g0P9h8LJySmEsGa&#43;5HGO2Ce9&#43;hSXWbMG2ytwfjGHzcMINnjA5Xb8xJWHEVlQlvxHUXxVmdEPNUBOxOnJSTc1MRmWyTORSPYyLX1FIpZcv&#43;qUl031rj1t3/O7d580LfuEATrzzDOTr3z1a1&#43;Dlvvn9PSv5HP5toEDB4PBQ4dCm71AxsjNmunucqmWFleBinAruszKFS576mrnxZEtlZIr7XvajX&#43;vz&#43;V27nSe7A2oxgyzGjVxb6OZAEbQayTMMzsSAVVyqWRqWSKZ2JAI46etXrFm9&#43;rVS4f37t0bqeWzSWKB1ycE0Pr1b2lt6ux4L8zxl/TuucOAcvD5A6i5TOswORgyavW&#43;7HR3xtuuc2s&#43;8nHndfe4sSefcKXRUZdeudI1v/x0XIp5N9p3vxu4dZObfuJJvCNyIcUjyjFwIuoRBdmvCphGNQElwZ6bzmnuHoLz4qlU6pXxhH&#43;pi2VGlva&#43;bM/&#43;/U&#43;dkFFbr8ICgXWvY9lcKuH9lhfGPpbLTacH&#43;weCyalJpnMCl0il3C9c8Gr3i9dd57Jnn&#43;t2hgl3MFdwI0887ka&#43;c7cLRoZc2yvOcPFEzA1ue9BN7dwFVWGt43UEbANCrHVYXM&#43;u5uGnJp9UcR6FTMD5nJtam1xXdw/ripJTZa/yWX&#43;m8hd9fXf2L7R9tfizS649e8nzBesvX9OQyXymEnrvmmBBwqGB/mAGADymhM887xz3rg&#43;&#43;35116UXukaLv7tk34A5N5lmZAWtRmkarYO9uN37fXW70&#43;w&#43;5Mqs2jGJUEwR15O&#43;Rg2w2QHOrZL5qHomILAggk1ickXPpVNJ19Xb72aYmxr3w7xGAN/T13b23GntBp1oRx5rIW3/ZhrWxePJPgkr52uGhoXDo0GBYQK60d3a4t7/v3e49/&#43;k9yJpWf8tILtiyf8hNMAeGEDK6CCfH3NS277mxe&#43;5wRZbBRKYDFIOkiCfjLpvJIp6wy5RGaNYR0DX/MWbBwsCYrQ5YIzjonT0HJHQu19nd7bW1t5LMu415kE9997ubn1KUhQTL&#43;1gTvO6ia9am0rEbmZR66xDyZvDQECtbAnfKy9e6X/3t33BXXHGpN1KqeN8amAy2PD/CLGqJdkH6kH/hJ4&#43;68Ts3u&#43;lHf&#43;xCRh850KTVeDSkuakJgLtcQ1ODKyK7xoZH&#43;I2a8ihkJJy1TkggRYeqMav0Vvnau6qJa0gBEu/auzs88tag&#43;C2W2HzqwTtv22lJjvFwzEL6DZdtOCUR825gCueXhgcHAWfQBu1XrDvb/f6Nn3HrX/9af7BUDm/tnwpv2zdKQ8uyvp03k3O5bX1u8CtfdDO7dlXbiLlJBTPZrOvp7UFmdLt0NmNASFvONjTYO5kkGsqlOwqkw8EQsNsaZvbk8GPBCscy3yZqpLBMJv0KYG49ZcWpP967d/cxr3M8JoDWr39zr0vEP8ky3Y&#43;OjY6GhwYOhZouPuPsV7nf&#43;&#43;Mb3Hlnv9IfKlaCWw9Nu9v2jaEMhi5Jzct7drmxr/&#43;dG739VpTCaVhKeinvEknX0dXlepYtcY1Qj8wIOfInJyTkK&#43;g2Ccdo5LKNjRQbNx2qxPMIjKpsisCI6Arw9C&#43;KQBEWMTqJpjTNJGdbOpU&#43;C8qtrFh2yuP79j09ZQi/xOElAXrd665pimW96yjn0&#43;gcyYGBgbDMiLOKFan/5dP/1V346nP9ERw5m4fy7pvPT5gciDOaTd632Y3c9EWXR/ETAKIAP&#43;a5ltZW17N0qWtra3MoePiGym5saMgNHDjgxkmnhVZllMF4OulSAJlpyEJNGc01m6PNlE0BAk4RYNbCWegcBihqu9gTSsrnpCt5rJo9B3m3r/2UFbsOPvPMSyqULw4QpsOaysxrcFX9KTMRvSy&#43;DApM&#43;HUs6XYf&#43;sTH3YarLvMnWQR031jB3XxgElMCg/PJR93oTZ9zE3dtcWiKzmcoFzhZWKi7d4mxUyqdYhEZrlY07IH9&#43;9wEymTzpVe41jesd/mhYTfx7F5XhKIELGsSRVFeYxPUBGBiuRJyyiAi32qIvGq60aOaPWfvI4pTebh6w3RjNhmP&#43;b8A/A93tDXuP3jw4Isqky9qi104mluFUvMxtN81w4NDgRY/pRqb3KVXv9ldt/Etbgr/xH0TRXdzf94Vhsdc7t7b3fjmTS4YG7UF4eriGJVsRoPuXgKXJpNQmEh&#43;xg3397tJAEz9wtlu6bVvdY3nnO8mf/I4bzExSDONnZbPP&#43;daploR4J0hMsS1MiJlG7LhCBQ3OjImyoggMpw4iO3sWufahR4hhFCSZhhtRweHg0Rv96pY3P/1TGvPPmK&#43;qNB&#43;QYDWrLkylfRjl6Mhv3VibDycmBhnxEm4l591pnvvB9/nyswBb50oBTf3z7ihxx91Uzd/xU3/6PvUCwEM1agTs5mM6&#43;jsdC3trVBDDDuqADsNOxaPO7dkuev65Q&#43;4ptevd/GGRrOzwhIGLKJfTRLVyeIYGxllPVHOtXW2u6aWljAN6/UIbGTTyAgjpTkWAcCGxAgUpY2w4p7/urZA3Saw41LZdNjW1npFwvfvv/DCq2568ME7RmtRjjy/IEAd1B9h&#43;yGmaJJUJKgwT9y&#43;pN279u3XuaUrVvhb80Hw9f2jbv/t33KT3/iqKx866GLJFLUJXBxTQTKmTfYXS3yFlobtof4DrkCclquude1XXONSy5bZQqoKwJmfiFELpUgiw1qmhupKs7D9z/djpE6zAr/T2LWjp8uE&#43;NDgIXuOWFRUDhE4Rza0di91YXxkLIQSYwjtj3pN/nbefZ9fHcdaXJ2PCtC6dRuymbR/FdL4HEYtkzuJVNo76/x17vVXXe6&#43;m6u4rz262&#43;3628&#43;76fvuNOMyBvuogo2wYEdPN6NTo1G5ZjBGWL47grsje&#43;46t/yat7mGM1&#43;JdoR1DjBGJiIVjFYZsXrBFUFUobNMLCiSFxPjE26GlSGt7W0ogR2oA1m3NL3CjWPbDQ9CTVqRF5EOSavp5zXbcwUAHx8dD5JdidN9L37t&#43;vXr/62vr&#43;&#43;oo9pRAWpo8DvoyA9pBcbkBAu4EXDdVOjia6&#43;GYeP&#43;l&#43;7uC576q79w5ScfczGGZPV&#43;HJJHm/ZgKVbFx41l6Ck3NNDvCqmM6/3oJ1zzhW&#43;AnRpk0YdogREPiVz4xcRZaky1gcYyNoibOOZ51OAiAn2IheZaLdvGfo50KuV1iKoaG8OhgUEEP6oCeWmxjRA2KqyCZCc9h90nAbupucllfP/6crbtS0TGILTSOR0O8wC64IILMrEG/0305rn0WCi5gYnsVp99tkuec67723/8ZrADcBykbeBA0k1QS2dPD5XMikM8/M3hMKbEOLpP9rxXu9Ub3&#43;kya1/OSqmSKyOgMcyq4KgiVJgOqNh4yjVUYw0BtCoJ2X10F4ElDhxBNuFzch3dnWFrW5vXkM166RXLQsml4cFRoyZRomWjYixYzlwxeYkii94VpNOZlYmgcvWrLrvsrx&#43;7997pasT6aR5AXhOaWxheX65UPHrD5mGykHTzq85yt/z9P7lHvvAF56Mde&#43;gwCewnCeHW9g4oSKvhy&#43;E4FRwaOOS83uWu930fdK0XXuQQRC7EvSrN2FhKghhQBEXd8MRQlfyqtUijmXFYtaoS/tE7xYvYrkAjDz530E1PTIXIJI&#43;RDrOiM8xmG9wgVMZzy1&#43;irAZ2hD5EBNtOAXBzaxEqSm7scelbiDQPoDl6ELwY92IN56CVfWpqaiqhEcSDXVJtnW4KSnrqn76B968A5cSNPJcsW&#43;5a2lrE7caK/fv3uzHitVx2hVsKS2VfdQ7EgvVeZOo0KEljQ84IHPyIgAU4CvYc2nDFARq7Y4erjI6YDlSjGjXP0Kojpgul0ClaDCGdStmn6IxUOu3JvvORazNMc8thZxkIqVoeXLNKjfgJl25o7IWGH2zInL1ncPAJRa6HORSUz2AdVfwraE2DyE&#43;d7FPq1PP73cS&#43;vbgqwjCZThrPt7a1I418tFvpFoNG8sm1Z7iVsFPjOesAgFxQ8UOAQMZQGwDhmQ3jAoi86YioxsgFYKtTT1Q7tUQQzQ5RdECttlPYco1M0bwaiqzL4T7p6u1CA2/wOpFNmWwDsmkAaslRptLVEBIRs/SGLVftne2JMBZ/c1tb7gFKm&#43;NgmwNQfCLRGDSGl2gFqrYh2XCiOmJ5iUoamxu9zt5eRqoG65XxsQk3SK8X01nX&#43;a73uM4rN7hYU4sroVBGI5LGKriUnhL7yFyIAFJHqrIAple&#43;PBICSzBFoBDT5sJow6wm8Vqhip1i1hos4kDUS65olApbO9tg/XZUgrRbint3dHjYjchDgN4k9VL/pKnnGdGKeB2SqcQb/azfSpZzdKI6QGKvIOmtpgVnyNeLPLERQA2SfGnv6MDA7DRDUoblML0ySmWyZ69zq69/p8u&#43;7AxAY9cOtlQkZ6g&#43;a6HJT5QCAXEPQAJM/6VR62j/ITKNNoojQKIQUcc8eJSfRaCJGpGi/9ZgAQ5f2STkYP8g1DTtOru6GTwyZuJkso3IxwFb6W8UTD5iszz70RKp1tMwFV&#43;Bj/35HTt21KmoDhBz6Kku3z8PzbkJZ7tpa6qHtOEuXBLNDImq&#43;zhy6RCkXG5pct3v/8&#43;u49LLYPxMNDpBadZC5I5IX&#43;wlXtIwbqQiAhFFqXYKtDRqY/W9kZPeqX&#43;jsxCw2Bryoyslq&#43;KmDHSj9HpmN5ZaD6Ymcxip&#43;1EH2l1HRzu6WdZLpVeE0stG0Z3kHhab5VmK09rammAg&#43;MXGxpWw2VEAavC8FFU5Xw2UraSGtDE69cBSSYZ5KXxC36jmvPPdso3vcplT1pjxiKobVdIUPVUWyjFRFwEUAVKlDoGl1gCSrqIG6pHSHb43iNReA4bziwTFrQFleXLQMymYJahS1JSfzntdaN/yQcku1Bmnn9l8UhzlyWT6/3z0XcyBw6FOQY2pVLpUCM&#43;URw93quvu6bWMpAROoVT1444oNjW77g98yLVfAtUwzJdxIVir8CvaVp0AOSIqEAsJJDsb2fAY9hIGtRborLhVvVkUJ4CssVFriRBRRO1UTXz4OVcKgtrcsQZo7Vl0jsBDNk1Oher4DhReuVya4YAUBjAuY9sBWYIAUrH02nI20UJKjEXrrrqpwUq5VDfrC1boufaSNre22NzTaP&#43;AG4Kt0med7Va9870uffrpDtuD5WBQjRolqmGUYgU9Q1EkY8QewkwAcIzi6bVueFZttj0PxZZijQBzQhEsAadaYznXLpWVQpQnF/YiSmD0WE1rkaqp9EjgqSNKrCIZOHDI5RnRJE8zDRm3ZNlSN4ZqYN0YuJ64Fy5DHu/F9KCHq7YYc&#43;kxLyj2UHILOgSuhYz5hvuf3eemMDw7fukdruPqa5zPaBVgC0lwhwDCNgMaVvE8wNCQLVDsn94DnijGQORcG71EVtYOA08tpO6iIgM3arM9tBfRlVGX3VehMjKsXldPKifiRmMuYlspnCNpZi&#43;Jq6fj45O2RrKTiYYmPA1tnZ1Ule4Jwkzc81ZhYv2QaIcBYg4pzste2ImVEy6QCn8AR5ZbcYpb&#43;Z73uUbmtjSq4RAiHUHDDcDY8K0Gq8L0vlGDnaPKseEEvqbxgBGFGnCCkWCNUgNwsCsP/V4oiMps8UJVKAmYebRlD3l&#43;RD7qKdXLhHgkm4oFtPADjGjoal1LekOWnkBk1MULV/t&#43;V1302AX&#43;X63RXaKGjGIq9B8achlYatlHPuGSzIaW0Z7Zv1RtAOcKskYasQhTlMAju66CY&#43;2MNGViHGYpsZD946ymWDzN9nEnzdp&#43;9cZF0siaag3TVQSOpeBgmPFUoabbGNlaouh5/ajVafXnNbAif5PUFg1G0u9gx5Vea7kOkPQ/N4miE3NBu3p8dHTcxZBByz72SRdH9wnQa3xRjnLHMNHILYGrVRqwWfSrXqvJph9AYUZVqpBQABDpSDI7DFieRe8BmLz0i2RWVEzUKEEZhYguONYpQNcGNflXI9VOR97Xn1MH60ComqkmdB7y0C&#43;mEc4xZW5ihbYtZW1AHSC7aCo3ekE8bFBjpBcopXo7QLLjjXKxH37f&#43;dhHAbaVt3S5Y/O6NdyiKroaaGmV0J5GwPAuei5KI4iYVCkL1ZYYUVgmPK02mivrbeJWY1kKS2zP9FQXtbe8UYL6vaJHAEsHE2VqI3ATCmNzSyu2WpKhnyEeeWr5oFxqjr&#43;CGGH2oy1ZTBjhKBcDCN&#43;Kx&#43;dEYtFWEhrLgoIQi901IZS1M3B8zHmPPOL8nz7h8Ly74PSXOe&#43;0l7lKawdUxQdb2PulzOwgu0tVrfaWETZ1B3hrgzrAIiiBmk90uXrkktW7qMm1cz0KaSx3S2UHiyhgLJfDz3VLWVYO&#43;aYzSQxrhHFrs0snk6hGfihXRy1E5ZFIVdHBhRlYrm7EG0BMv4h0cNJE/0IJ5LwcbJ1QkgkY52HBq23&#43;oQEv3n/QhQ//a5hYvjIsrzndqyxd4cIsmrZZqJIlanVUNGxoKoqJKxXPP3GVXXJg7zvpsMTsYVR&#43;xEq1GIoapdNbXdVDHRxrnVG9hAjLYEyeSFVpaMj62ueq&#43;qAMFug4OcyBblY&#43;lmFENBBiLNWWqveGATQZnwpbwsa8ypdiGKDjVPh8hNGEULF/ts77cZ5tx2V4mVcsrvGe3uXHn9nlEi2tQWXVqa64eo1X6eiEqvD/qMGSUaoHvAVBkUtEGZJfGt24k5nGCxVsbbCq2o3JG93WYLGMrFnqaWuBPbK&#43;tbn4LBTf0taMA6/JY7qIHIzjc5hPj9APm0gVIHt&#43;nTxPqWVfy10Zqu1UrFQY1QalKBhA6Xw28JrDEZG7Nr1VWO5WxvrlMhqsJDxkZXr&#43;E/ffffsnL3nre9tdaeqiMIxdTwvfgGLR7T/6I5fe8ZgLenqD0spTXXnZKlfBJxNolCqL7SJwrIXKTHqT1UE140J40vB6zaKIERDVyto7Ic7PWIgcklBLE3JFsiWbTSFCROl0TxDshJjuCLzKt2bGUo889NCm/KWXX3spjI5gVTkqVCEq0daTILw5T&#43;FljNiGtwaQ9pYy9zioJJrtdBWMPDRo9bJANb&#43;utSOMb9x4Q2LTphuGiXorGuftsWzbqazS2BC6&#43;NsA6&#43;zEgeczPv6jRKYhrCxfEQqsUhcaBEaO2FW9bzRpXahrKJZn&#43;JqidwKgWmkuuCK24lo7IuNSHYfhaSZDQ1Ojx8wJuiYUWQkG&#43;fUB9Df8ste3dettI7Mzo&#43;xI4KkMKycqQYShkc10Nt8fqGj&#43;uxoMIO0tbexIPB8ixpnF1BRCWKCRMRpUpkc0r00m6nEudtQFWFUd30lef7Zuw4YvdAapdSUvfBsNujpWyJ8W3/lTL/H0The2dQQzp73cFRkBy40tWgbESjLqQMV0rbqK06zetZrVz4xDEo9EYLIPr0LWzCD84CZbSMNURvAY2W2Kx71vDx949mkWmfNsfsD/Y5JOHWR4W5SI8eU&#43;1tQ4he2Lx9k&#43;UQ0G0I4dm8rLT33ns55XHk5lMj0x6lTApcGSMea4GF0Aieoj/136QKFgaWoZ1M4Pb9kiy/UBftsuueadN2LIXRImwuvxSL7eGxtta/jRNlZwNAbF3mVuZsVqV&#43;zs5rM4GdpmQohkxv9iZUNKOoEAk36n6WdNDEjosgqEzoZagmCA3z1&#43;LPhGaSr5L319m446bUNu9YBRJH0ywsaOHFQg1MvHiYzpQj/cOTqamQsQOQTl3PQQK&#43;V2pTPpHi1BKaH3lA4ecOlVq10Jq5eBBjUgbGyYidEq92Lf7Am2bv66luPefObGjbcumfbWMuheg/x6Xyw3dUpm95Px1DM7w3JbR5hfeYrLL0Ne4SWQIJKaFNWeW67SzOG34fNubmnWV6isKcj9PbDRliBZ&#43;TzTvU9vrRqVSvFSAbGXYdTEqonY2eKrQHoB4MUhOT4o8mRT0&#43;R8h5nHZI3nNW9nncCF6XTaTeByze/e5ZpPX4OwbRYVaatFO9AuIctDL1UZvd&#43;xaVNxh3OMfO7x9W/e&#43;GU0hUtZibcRWfTa&#43;ODB9gbNYcXxNZG/5Iy61wILrhgukDMNrhVHFwUzj1v5MXFuYfTcsvX&#43;O5&#43;NIi7sSEd1kVnaJhJq/Mw5gV6IfwhTzH8GK3NPzZJX7tHgz8XeRGKGPnwQ7ipnG5u4ZCbzp0&#43;CKWYGjjMvmxXWHbw4VwkXGvru3NT/nc3f/IeBxvhGGvoZHO39YQxmFij8DKAqBRkV0Z/qUthIguEOOvnD9991&#43;2fvP05wrL5BuBZ2atT3QwSSyoGawjTeC61JohLbg0R5DqvWAdp9110FPnb0byTag9GGXhh3uWf3uok9TzuvGR&#43;S9JtKuYtcLnr/&#43;99/3PskRFU0fYIfmwz1T8xUZS0pS/wXMArRW3s/zX6PeXNWUaxjO2pVLsWcz/DfwqpclEbJPsqCbhsas/Q7Q5xf2RrXspJZoQ6QnvnF2CgLu7&#43;DT4glaxlX0CTg9h&#43;Qli1MrMZgsjDNyP/aZw&#43;OXTMrjwVfQtUamoyfDBweqLr6VbGJrkRZXBFZmrbF5/a4Ais5NrIU5wwWnPosdqdNsDGFyUZrYIoIXtobK4U/gr1wXRwOcwAaHEzkEGJ3Q&#43;6lRgQjNpYb/8lP3MTu3a7CjICmd7C6VzIYfHT95desOZzNQq8icCwVlTwse2ZjoFVpEWCHQVtoOVH8i666ah0s&#43;svc9UxiIWguTyJIgUGJX0Y60INTfkn63Zzi5gDEcF8sziT/DQB2NjY0suyZicGhQTe67QGXZ&#43;XpBBnDuVoT9Wog/8yGDRvgu4UHhn6RhkkejSCqhNGKkYvdcICeqOpsyBZeknOXXbbxFFdJ/CES&#43;FU5xqEJABJ7KV&#43;xsBaPIufg4NhWdt3MYS&#43;VNwcgq0AqNwnZ/4CvzDmGVicqyu18yuWxuTS9O4QJgqjI8NmbDdOl2P98/eXXaVRbUAiwtaMKqo7oO0ptNYkQsnsONRkkpySj2IKxuuiKa9YWvcJfMvpezDqnBPtHjHqssuojuoipajaxhUOBV3j0oYcemsNe9WpZguoh7/sFTIZHVRtcsdQfMwBKamTNjw9go6wQG8bjyHNmirx3xPzgy5dccd35s/M4pmtDAQoxOoqAkaiW9SolsUY6Fk2RFhguefNb34Te81V2OF7BTE1yANNJezqUdZQ5xhHyR6MXZewtj5ekutjb2UXN04pnnkmXW5bln6WqFdwGMEA1z64e14YGPLHrpzZVIiHHUl4WRMauQIS&#43;4pIrr/s8U5pf3bp1s5TElwhmzRCHqtXaXhMKFGjspreGDgeEFEuHjwmkSzdsWBkU/Y/j1PwA&#43;lN3vlAMBrEKpgBHpG/lKUt&#43;UoijXYzhc7GYNh/PD/MA6uoahJhbxlDmZ7BdcNICEO5SfQyy&#43;/zXuK49z7j&#43;LbcxJz/IStSC68ThnUmlVtHOP6rE3bsuvvK6v&#43;NbAt&#43;6b8tLfr2XZgv&#43;qFK11ldveRixgIHFkFcsRZ8&#43;md&#43;E6IlkTdEV34Ui&#43;l6cb6eijMbGxybZNzNk8&#43;&#43;mU4ksVQC8y3/sWxnjeubxrceq4&#43;uIAuYB1NfXFV5yxYw&#43;ilCkAbAR6VEaK0wSsvDGtV5&#43;hcuzW2f8gX/ByzGhaVumdTuClo72eCIRPwvK&#43;1/04G8A1B3U4OvtWe/7mzZtqlvHUfm6pWY1qqlWau7tYaiOjFdrAzscMwPjhfNho3dUvOLVbDtfBpX4fPYi4HOn4QTTOxIRBn6NUk32RyhpFkOA4T/LxeOI3qOEeQApDqgyo6OM1Ys8IFPtK5UGGra0ue63/RLCu&#43;AmfvBDPqARun74e5zRgZVegdSDZDy&#43;kmI/VCmXTh0dTV5PDvK&#43;1QMVqlZXUkcBPU3NiFpicsmeqp/tQg2ZX//BicIHUWh/hyjL5Xcu8E3qsfHxYGJsEluZuiL5lWVEhboiD06o78Ztyjoq066OepgH0MaNrK4bDbH9maoiieqlZmg0kxNfc9heW4fr2vgOnnpuYvt2FEif&#43;aUCu3QOuBSjHPtJA1ajMvh4yUKswrq8uQDV/CVqflRtzgJjPgb1Sh9NUST/5bQ0y9xWwP4R1vrkrH5Rq835JUhU&#43;3o&#43;uuR/jXPtOWpNslxGWTxKmDfMs3SNPXJYvQxicjEbPBpZijOsSUDB0jpD9CG/pcN1A1LbRRdHPh14Ut9b1Z5SLTuRakHqBqYCmo4sF8&#43;AMtYvOmjsAB2BFD3Qm1mB5qDOzXpgl5i0YQu/hHSbqfGpSL9Rtxh9VqmzXpLaz68Ogzg8Kg&#43;Kai6mZuZhoVLmPRzs6mLlmt9CnZJSoBRJFQ9oOCsjZY/Zdqay5ucb2N234S2u69rrnN/caLJKPIlFLGOQevppNk3Kl3G0ENVWefNWJVlhutOFGikZQUDLxWFTndW1J85d&#43;YlPJEGoBeqw2QTkQtT2KJNqrOgkOhUVRa&#43;MeHgBm2mC2EAKO1LF5DwslHrew/QzM&#43;yL9Hso0GeuKAKZnEU5WgnPHLTzbBKQjwFo2Ug8GTZc8DrX8to3QDX0p&#43;JypmAIKkxUwtg8gPQqqnqEhSoe0kBVx/TqWW9FDVH8uRSU378f345rgrjj&#43;qqnyowAIC/LUOfqRa0wlcMzPRX&#43;NhdGh/Mx/e5yuZCcFa1&#43;OQ&#43;geDfTrkGwSlRTEsWosuTItkIDCdgBief6kXkF4FRBD&#43;eWelHBvIHm1mVGLgy0nOQFg6jHyqie601SQyCrWr8fmYFfTjRAGY0I5xgrcu21pa1noGyrbAZH6zqiIzVHkYzKmVHXtdebzbJ28CgEMw&#43;gxmI6QaVP02qW2vdWAczYCj0dUCgMYIzVJJP4&#43;exT0GpY&#43;4q4CiatPmZLN8GmYRuP5gTxHtXCl8umO&#43;Ja1emIqNoRMKIcTSDYF2PIicnNOXUNvJkmMNQmD0&#43;sYs1UKepQ/eaE6AHxq6&#43;iSFbPoj5vFHZU4uFKrXKZk4ybOYXqZS5XSqMln65vrYqCaAu5kodYDDAMGADzoBCxmm8gVTwfpzcObFoJe9FosRsFJ7FTtDByTiDKASbHD8SZ88/u2&#43;XSQ/1wtan8xgIiRJbEMcfVCk7eJBDscQVfi5rqgY/kaP2x/mQCDgYri7R6XYO5dgUYPIqe8prbCC6ekQAzRNZ3ktUba0sdHfPYbC5A7A/LtnhM3rtTiwhhfWvDilQBgGFsJtbSNb1vkrW6qkwLywHDClXB2ipAKlpdmQfQ0POJrQx5X6LxezOHDnpNP33UpcbxNEjQUnttn&#43;pgWwPOeqnPtzCZ8OUj/1wEM4DtLFhJitIZvuoACKRIznARhfqF3VbvBJIu9T01nUl3npYhWpxZhzkArXtmJgWrnI2G2cLyWPUNUcmKHND10YOYfKW3cJozR2nZWuU0R6qV67YhRXH5Zys5mAWmxfNkkNwqhUTlFhTGL5H9cHb/Xq8RkBLTE1pq7DpZvc/yOLLxtjCV8tn775zvg2YerQ1AUUU0MFAoyOrfYfrQtdW82gDVtxaia3GH1l5q2SGmyfkpLzNvQJkDUGtrPMNfHrhYyWdk&#43;Vp&#43;OiKPACeQf9puqZRYSBRWBUx104cBogpGLIawZmWDa9ZHTyyrWYdtmzdr6uAmBrSvobfnsk//1Ovct9t1sdmFXTxav74VG/DP77vz23L6zwuIgQ7qktQcnw3VFiOqq&#43;pg8FhlqlfV1lg0wLS2UYicZ&#43;xupBreqXw87FVnnrlxDpvNBoicgh7afaF9xg8bSwgbuaqXYLmAVezEMQqS4I7AASRp1&#43;QkQS0E1aHMTiqtvkzbiBkyd4y2WjKJds&#43;3DpLui9DfbbHCTKVx&#43;JBrKOQ1/72d9P/nu9/ZvK0add4JCNrpgKTKsQKtxYpGM2qYRHeH4aqBpAra/0gXmp7OySpJ0J9abd8wu7A6QMyMZsK4dzF5L5&#43;amsSqqE8Nqcns7WK&#43;fmKMKWKVDyACRcOrfsgjgekjhxRX9ZPXDirTXGUzLgWZG0cNW7WPPXR/hWb0Hbx6EkI7MWc&#43;192SvveoCWoPQ9cGMAnZYFGJtRfVcx2nOnL2QvWzUAMRatKmFlkHiI8r/ZZkL&#43;/ruNQvksVimpat0xy3lsSKciyPKm&#43;HGH9FXAcCw5fuEC3gBAmukUdyG3jxiDqVVjKIviX/sCEMU3N6Jarh4eP999z&#43;Q8D8HCPnHci9vylOpG&#43;d7wE4HD9i2bCVkmExUSrvVFnqakH3/KonzlG3mX5afa63loSo4hjarEUxKxKl8lrYrG6j1i/4uvdEOZm6iSFvQ1t7e4c2sxT05QSNLPxCNosUMQi1QcW&#43;tUGtpMiJ5RCmVA4KYmYwqq2Ih1kIzA0mrLNlf749Zg2ZdQgLE/dgMH4/Hp8uPfRQ3zzf8Kyo7jmASfleK7InbpRKNUzqqDqzg5AzzCKZVKcexatiKcdfGx4KNr3oyV3FfGH7jh1b6uxTpyDNJlam3Y/B4n/L0699YJaHgFBBkHJpZNhVtCFXL6rg1AxMsZin3YfVCqpgKs9qJT&#43;JntJeffyCJ5WvzbWc50zcHS1BqlRKUS5ra4IYepB1Sg0blR&#43;J4Bo4yqH6NnpZB0edm2E5XmcPmzB87xBbm/6wt7d5zqxxHSBls20bI0sQu4n87oeK/CYZoAJHgVNFG/&#43;ffdYYVMO9wLHXGsmoFn7RalQsedVbcirmJ9kt/ZIAWcJjPFTyPt&#43;xcI0ShypDNTRQqixWrbE9jdCojlq1/KNKQ/Qe20jbqTayM3R/MlIpPH4ka88BSOljhZFBmv7fSDzEanTfpmRJrcy0CTe3Z48ra6sUlYnKiapj7ssaBfFCaoAWRBFSdFSHLk5WSMW9DBZ&#43;mjL4HpPK4Kf/KtcKqZFKtURu9cSOiqC6Uz/8Vqat0523hsXga0fbkjkPIJF6Mpj&#43;MbncmMXF2gHCsJ1VQCNWcXDA5fc8A2CR1hwVrMJJIW26&#43;kBVlaDmluGzPM8ei1Ic35F1TGypdgn8yIz0jKLVEFG7EIhgis6GiFUrojKekqaBbQidXR1aSrOPlRmf6evbMlLLZ/Z5HkB6eS&#43;bW8OZ8t8D9N1sSvNaWpoNcVFwGa/d5E/YNolOZF93oTLGalAYK5oO501vytKH&#43;ZJI6nna9OGIL3g1G/s5kZjOgfcxM&#43;gA06Rrb2elUAfVYKq9lhgQ5WiNWEd3l8ec2AyTYv/judjMLuLAsfPDUQFSNCFKhn&#43;WiMeeZXrHz7Bzz&#43;QKu3gKB593U3xuC7Fsn8VSfNVNX6CqkZB6UwIUSzLBtJDssVnV5&#43;6lw5Htq6eAIpt4mYqG&#43;Go0cld95hfDsxrrcZYzU9vXWZBFf/t/nStXvq2FG/XMj7h4QYCIF&#43;THij9kBP/v7E3P8Y0f9EDMQ/5V2HI5/vhjrsgyveiDbKokxaFJ4483yjZXAh8iwbZPIIza16378CzyOqIWC76NMSZ72GEIaBotUolOqkdUl2hgN6aq5669JHySwrW3twGOd2ehOPOFh&#43;7/5&#43;frEY5y8WIAue3b75ooT&#43;W30OjP2974rm7Jauunkq384BtkaNdAw4&#43;K8W0PqUQReXMUBeHx43VzR0d&#43;jo1zlLoc&#43;6OY10juCbGY4UHKSP7MyoJ6qHGcLIr&#43;nkezDOFuG9IfpW5/tO27d4u1XjS8KEBK&#43;cAD97BqPPxr5M032zravHZWfCloHJ95bp8b&#43;cFDjlVfJrR9sRj6UPQeecUIgxTVtoimSmXqqPaYRV7A4YYbbsDZFmYBJKGtA6KXOUGIKPBCnSWE1FESyt29&#43;jpefD&#43;C69PPJcoMREeXO0peCy8JkCLyx2CfZpLiRkylH3QijzQ8Wo&#43;h5k8/9aQb/RFTP6IiWKw2usnCNoNV2rTnZytJT2sbTzhs376dBXNeC41OyNVaoxwpqhYMlWoxAglw&#43;OucBg4K8EjZd3/AMue&#43;F5M7syt5TACRIJwY3v8Ybf50LJHc1d3T7UcfaKAGyJnxx37sxh75V3RmzLmqLkQvm9Vvbn/PS&#43;PSeFF7bHalXuy6VGpMl8PAzAypEZI9UYgurNwqXcmfBcXoczo&#43;WxKm0e5viM1M3n4s2not12MFyGntcWHi0DYo9lNs8j3IxlgKZf88NQzYCzrOSvvpp55AUEcjWaRICiQ50/wkdZ03P1arxELOmohkqGiRrWdmRp3JarxFbmAlAa5V&#43;L1Lu/3Gxix7C7w/zldyNwPO2ELKO2aAlCnrZ/JhYewenEu/yxK9kd6lSxn&#43;WYCkOmHETj3xEzNHalZ1jc3gvxSW8kkBiC&#43;EyKpkmGdYMPKJxqtao3WH3LNPTixZ0u03NDWxxsC/ke0VX/7h1q34dRcWFgSQshZ5TpanbmOf6u/zAbbxJYCUzvBNMlWWmuPPNk2eqNQTc0O&#43;6SBM4Q&#43;Y585cWFWj2Ej8LBop&#43;xxgL/mcKLfGXIqhMvU9jl6B09xc9EP/Twph/osPPHB835xeMECqxMP33TdenKncgi3xB5nGhsmly5axtorF5lROIBGkXNueLX21l1rzl63Rfk9CgHP4aonXqAkFK095gpCAElul0nHYqhdDu6nAwHFjwct/7vv33jvHQl9INY4LIBUg10QpF3yNmn06K5CWL/P1RSj1oILMEl3bn&#43;rT9I8XNGmItpcncDBWrVSapQMZ7UjlU6fAVhkoecnyJX5TYyN/GMD9EX/q5bMnAo6qeUIVto&#43;jFfyvQi6/y9czx5ctX&#43;4D1uGepeb6NA19y2Sk16Ih&#43;gSwiZKGgSgRCtJMhEhHbFbB0c9HTKyTGviLeOHvlSaLX8Bcwnl1YuGEAFLRmq8ar&#43;S&#43;xuzm78BmI0sBqbk5Mm5NBqmngzCOdteqIfrEqktqsSoLu6IhPgKosbkBcOicTGYYcH57Ish/5aGH7jmqdb7Q8k8YIBUomVTKhTdD9r/FmuP&#43;JfRka2sbsllCmvn7CssDnI8BVDghXUi&#43;aIiymXwb7IPeUA6zr04ykI9XPkdJv&#43;ZmJv9R9VkoEC8U/6QApMzljZwa9b6BcfoJPii5txdZILetDfWQEA1rwkN6QoKazbYpcuK772FG4OsTzXxawqe8p1AKP&#43;4Xp76pUfaFGns8z08aQCr84Ye35PioxRZGk48n4oknepYs8fk6OBwhQeo1hfHyCQHExEuaTVnNMFZKn1fuJn8Wu/8IO/SjU8MH7wacuYuIjgeRI9KcVICUN3&#43;JpTA1fOA&#43;WOCjuGEfamppktsWOR42sUv1hHQh1ro2oNe0sjMwwbdhWUnJXJoXfrjvvsQDL7TL8Ij2Lvj2pAOkGqiy39t6xzYmIj8Gi92BJ0DrJlm15p8QQEHChwLDZhmmaKG38KdMfuW&#43;uzY/6tyRq2gXjMMLJlgUgKqlBd/959vYXlX4VXS4v8NCa2UEmrfS4wVrdpQX&#43;KJJ77OZzbsjX6z81r9855/lz4HjFi/IslzUsHf37rHlp636Ia7GFfTGyKoVSx7de5x/72L1KS9fhQY9FoTlm7ZtvWP3ola8mvmiA6Ry9j399BR/DORHJW/mmZ6Ojuknnpj7rcJjbWhH2xv708mDj3zv/u/0H2uan8f7OQI/R&#43;D/awT&#43;L2yK6UO734bZAAAAAElFTkSuQmCC"><strong>BREACHSAFE</strong><h1 class="report-title">QUANTUM THREAT EXPOSURE REPORT</h1></div>
+      <b class="product">QuReddy</b>
+    </header>
+
+    
+    
+    
+    
+    
+    
+    
+    <div class="report-line target-row">
+      <h2><span class="protocol">TLS</span> 127.0.0.1:52277</h2>
+      <span class="report-muted">2027-01-02 15:44 UTC</span>
+    </div>
+    
+    <section class="report-band report-hero">
+      
+      
+      
+      <div>
+        
+        
+        <span class="report-label">
+          Post-quantum key exchange
+        </span>
+        <h2>Pure post-quantum key exchange was observed.</h2>
+        <p>No immediate protocol hardening issue identified</p>
+
+        
+      </div>
+      
+      <div class="report-grade">
+        <span class="report-label">Alternate TLS probe QuScore</span>
+        <div><strong>820</strong> <b>A&#43;</b></div>
+        
+        
+        
+        
+        <div class="report-track" role="meter" aria-label="QuScore" aria-valuemin="300" aria-valuemax="850" aria-valuenow="820">
+          <div style="width: 94.55%;"></div>
+        </div>
+        <div class="report-line"><span>300</span><span>850</span></div>
+
+        
+      </div>
+      
+    </section>
+    
+    
+    <section class="report-band report-path">
+      
+      <div class="positive">
+        <span class="report-label">Post-quantum exchange</span>
+        <strong>ML-KEM-1024</strong>
+        
+          
+            <a href="https://csrc.nist.gov/pubs/fips/203/final" title="NIST FIPS 203">NIST FIPS 203</a>
+             · Category 5
+          
+        <code>evidence/0005</code>
+      </div>
+      
+      <div class="positive">
+        <span class="report-label">Classical fallback</span>
+        <strong>X25519 alone rejected</strong>
+        <code>evidence/0006</code>
+      </div>
+      <div class="positive">
+        <span class="report-label">Trust check · OpenSSL</span>
+        <strong>Chain verified</strong>
+        Hostname matched
+         · localhost
+        <code>evidence/0013</code>
+      </div>
+    </section>
+    
+    
+    <p class="tls-session">
+      Alternate TLS probe &nbsp; · &nbsp;
+      <b>TLS 1.3</b>
+      &nbsp; · &nbsp; <b>AES-256-GCM</b>
+       &nbsp; · &nbsp; <b>ML-KEM-1024</b>
+    </p>
+    
+
+    
+    
+    <section class="report-action grade-A&#43;">
+      <div class="report-line">
+        <strong class="report-label">RECOMMENDED ACTION</strong>
+        <small>
+          
+            <a href="https://csrc.nist.gov/pubs/fips/204/final">NIST FIPS 204</a>
+          
+        </small>
+      </div>
+      
+      
+      
+        <b>Continue monitoring negotiated post-quantum protection.</b>
+      
+      
+    </section>
+    
+
+    
+
+    
+    <section>
+      <div class="report-line"><h2>QuScore breakdown</h2><small>QuScore v2 · Alternate TLS probe</small></div>
+      <table class="report-table report-factors">
+        <thead><tr><th>Factor</th><th>Scored observation</th><th>Evidence ID</th><th>Points</th></tr></thead>
+        <tbody>
+          <tr><td>Base</td><td>Starting score</td><td>–</td><td>300</td></tr>
+          
+          
+          <tr class="positive">
+            
+            <td>Key exchange</td>
+            <td>ML-KEM-1024</td>
+            
+            <td><code>evidence/0005</code></td><td>&#43;180</td>
+          </tr>
+          
+          
+          <tr class="positive">
+            
+            <td>Protocol</td>
+            <td>TLS 1.3</td>
+            
+            <td><code>evidence/0005</code></td><td>&#43;140</td>
+          </tr>
+          
+          
+          <tr class="positive">
+            
+            <td>Cipher</td>
+            <td>AES-256-GCM</td>
+            
+            <td><code>evidence/0005</code></td><td>&#43;110</td>
+          </tr>
+          
+          
+          <tr class="positive">
+            
+            <td>Leaf issuer</td>
+            <td>ML-DSA-87</td>
+            
+            <td><code>evidence/0013</code></td><td>&#43;90</td>
+          </tr>
+          
+          
+          <tr class="score-total"><td colspan="3">Alternate TLS probe total · A&#43;</td><td>820</td></tr>
+        </tbody>
+      </table>
+    </section>
+    
+    
+    
+    <section>
+      <div class="report-line"><h2>Signatures and identity</h2>
+        <small>1 handshake</small>
+      </div>
+      
+      <table class="report-table">
+        <thead><tr><th>Signed item</th><th>Signature</th><th>Evidence ID</th><th>Classification</th></tr></thead>
+        <tbody>
+          
+          
+          <tr title="TLS handshake · ML-DSA-87 · observed. Post-quantum signature algorithm.">
+            <td>TLS handshake</td>
+            <td title="ML-DSA-87">ML-DSA-87</td>
+            <td><code>evidence/0005</code></td>
+            <td class="signature-status" data-status="post_quantum">
+              Post-quantum
+            </td>
+          </tr>
+          
+          
+          <tr title="Certificate issuer · ML-DSA-87 · observed. Post-quantum signature algorithm.">
+            <td>Leaf certificate</td>
+            <td title="ML-DSA-87">ML-DSA-87</td>
+            <td><code>evidence/0013</code></td>
+            <td class="signature-status" data-status="post_quantum">
+              Post-quantum
+            </td>
+          </tr>
+          
+        </tbody>
+      </table>
+      
+      
+      <div class="report-identity">
+        <strong>localhost</strong>
+         · Issued by localhost
+         · Leaf expires 2027-01-03 15:44 UTC
+        <code>Leaf SHA-256 &nbsp; a964283132dbd9d6971ea1219b35bad9c49d3578484cd74a951b4a5022b2f7ba</code>
+      </div>
+      
+    </section>
+    
+
+    
+
+    
+
+
+    
+    
+    
+    <section class="report-coverage">
+      <div class="report-line">
+        
+        <strong class="report-label positive">Server rejected TLS 1.0, TLS 1.1, TLS 1.2</strong>
+        
+        
+        <small>7 findings · Highest severity info</small>
+        
+      </div>
+      
+      
+      
+    </section>
+    
+    <section class="finding-list">
+      <h2>Findings</h2>
+      <table class="report-table findings">
+        <thead><tr><th>Observation</th><th>CWE</th><th>Evidence ID</th><th>Severity</th></tr></thead>
+        <tbody>
+          
+          <tr title="tls.pq.negotiated_pure"><td>TLS 1.3 negotiated a pure post-quantum group</td><td>–</td><td><code>evidence/0005</code></td><td class="info">Info</td></tr>
+          
+          <tr title="tls.legacy.protocol_not_offered"><td>TLSv1 not offered</td><td>–</td><td><code>evidence/0007</code></td><td class="info">Info</td></tr>
+          
+          <tr title="tls.legacy.protocol_not_offered"><td>TLSv1.1 not offered</td><td>–</td><td><code>evidence/0008</code></td><td class="info">Info</td></tr>
+          
+          <tr title="tls.legacy.protocol_not_offered"><td>TLSv1 not offered</td><td>–</td><td><code>evidence/0010</code></td><td class="info">Info</td></tr>
+          
+          <tr title="tls.legacy.protocol_not_offered"><td>TLSv1.1 not offered</td><td>–</td><td><code>evidence/0011</code></td><td class="info">Info</td></tr>
+          
+          <tr title="tls.cert.signature_algorithm"><td>Certificate issuer signature: ML-DSA-87 (post-quantum)</td><td>–</td><td><code>Certificate · evidence/0013</code></td><td class="info">Info</td></tr>
+          
+          <tr title="tls.cert.role.leaf"><td>Certificate role: leaf</td><td>–</td><td><code>Certificate · evidence/0013</code></td><td class="info">Info</td></tr>
+          
+        </tbody>
+      </table>
+    </section>
+    
+    <footer>
+      <div class="report-id">QuReddy 0.15.23 &nbsp; · &nbsp; qr-scan-tls-127-0-0-1-52277-20270102T154439Z-ec212627c34180e00223</div>
+      <div class="footer-inner">
+        <div class="footer-links">
+          
+          
+          <a href="mailto:secure@breachsafe.io" class="footer-link font-mono">
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="#485563"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/></svg>
+            secure@breachsafe.io
+          </a>
+          <a href="https://breachsafe.io" class="footer-link font-mono">
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="#485563"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM4.332 8.027a6.012 6.012 0 011.912-2.706C6.512 5.73 6.974 6 7.5 6A1.5 1.5 0 019 7.5V8a2 2 0 004 0 2 2 0 011.523-1.943A5.977 5.977 0 0116 10c0 .34-.028.675-.083 1H15a2 2 0 00-2 2v2.197A5.973 5.973 0 0110 16v-2a2 2 0 00-2-2 2 2 0 01-2-2 2 2 0 00-1.668-1.973z" clip-rule="evenodd"/></svg>
+            breachsafe.io
+          </a>
+          <a href="https://github.com/BreachSAFE/qureddy" class="footer-link font-mono">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="#485563"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+            GitHub
+          </a>
+          <a href="https://hub.docker.com/r/breachsafe/qureddy" class="footer-link font-mono">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="#485563"><path d="M13.983 11.078h2.119a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.119a.185.185 0 00-.185.185v1.888c0 .102.083.185.185.185m-2.954-5.43h2.118a.186.186 0 00.186-.186V3.574a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.186m0 2.716h2.118a.187.187 0 00.186-.186V6.29a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.887c0 .102.082.185.185.186m-2.93 0h2.12a.186.186 0 00.184-.186V6.29a.185.185 0 00-.185-.185H8.1a.185.185 0 00-.185.185v1.887c0 .102.083.185.185.186m-2.964 0h2.119a.186.186 0 00.185-.186V6.29a.185.185 0 00-.185-.185H5.136a.186.186 0 00-.186.185v1.887c0 .102.084.185.186.186m5.893 2.715h2.118a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m-2.93 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.083.185.185.185m-2.964 0h2.119a.185.185 0 00.185-.185V9.006a.185.185 0 00-.184-.186h-2.12a.186.186 0 00-.186.186v1.887c0 .102.084.185.186.185m-2.92 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.082.185.185.185M23.763 9.89c-.065-.051-.672-.51-1.954-.51-.338.001-.676.03-1.01.087-.248-1.7-1.653-2.53-1.716-2.566l-.344-.199-.226.327c-.284.438-.49.922-.612 1.43-.23.97-.09 1.882.403 2.661-.595.332-1.55.413-1.744.42H.751a.751.751 0 00-.75.748 11.376 11.376 0 00.692 4.062c.545 1.428 1.355 2.48 2.41 3.124 1.18.723 3.1 1.137 5.275 1.137.983.003 1.963-.086 2.93-.266a12.248 12.248 0 003.823-1.389c.98-.567 1.86-1.288 2.61-2.136 1.252-1.418 1.998-2.997 2.553-4.4h.221c1.372 0 2.215-.549 2.68-1.009.309-.293.55-.65.707-1.046l.098-.288Z"/></svg>
+            Docker
+          </a>
+        </div>
+        
+        <span class="footer-hndl"><a href="https://breachsafe.io/hndl">Harvest now, decrypt later ↗</a></span>
+      </div>
+
+    </footer>
+  </div>
+</body>
+</html>
