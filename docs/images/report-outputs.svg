@@ -498,7 +498,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 </g>
 </g>
 <text class="copy" x="245" y="926" font-size="31" text-anchor="start" font-weight="700" fill="#eef6ff">CSV</text>
-<text x="245" y="966" font-size="24" text-anchor="start" letter-spacing="0" fill="#f0ba69" >scan.csv</text>
+<text x="245" y="966" font-size="24" text-anchor="start" letter-spacing="0" fill="#f0ba69" >findings.csv</text>
 <text class="copy" x="245" y="1006" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">One row per finding</text>
 <text class="copy" x="245" y="1037" font-size="20" text-anchor="start" font-weight="400" fill="#a3b5c7">140 columns for Excel or ArcherySec.</text>
 </g>
@@ -987,9 +987,9 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 </g>
 <text x="161" y="1918" font-size="23" text-anchor="start" letter-spacing="0" fill="#78dacc" >Public PEM captured</text>
 <text class="copy" x="161" y="1957" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">From evidence[].certificate</text>
-<text x="520" y="1918" font-size="23" text-anchor="start" letter-spacing="0" fill="#78dacc" >certificate.pem</text>
+<text x="520" y="1918" font-size="23" text-anchor="start" letter-spacing="0" fill="#78dacc" >certificates.pem</text>
 <text class="copy" x="520" y="1957" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">Every captured PEM block</text>
-<text x="874" y="1918" font-size="23" text-anchor="start" letter-spacing="0" fill="#78dacc" >evidence.csv</text>
+<text x="874" y="1918" font-size="23" text-anchor="start" letter-spacing="0" fill="#78dacc" >certificates.csv</text>
 <text class="copy" x="874" y="1957" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">One row per PEM occurrence</text>
 <path d="M40,2002L1240,2002" fill="none" stroke="#344655" stroke-width="1.6"/>
 <text x="40" y="2053" font-size="24" text-anchor="start" letter-spacing="0" fill="#eef6ff" >--output-dir</text>

@@ -483,11 +483,11 @@ bit has different consequences for the two keys.
 prohibit `keyEncipherment`. For [ML-KEM](https://www.rfc-editor.org/rfc/rfc9935.html#section-5),
 a present `keyUsage` extension must contain only `keyEncipherment`.
 
-To check the leaf from a TLS bundle, run this in the directory containing
-its public `certificate.pem`.
+To inspect certificates from a TLS bundle, run this in the directory
+containing `certificates.pem`. The file can hold the full presented chain.
 
 ```sh
-docker run --rm --network none -v "$PWD/certificate.pem:/cert.pem:ro" \
+docker run --rm --network none -v "$PWD/certificates.pem:/cert.pem:ro" \
   docker.io/breachsafe/qureddy:latest scan cert /cert.pem --format json |
   jq '{id: .evidence[0].id, reason: .summary.quscore_reason, assessment: .summary.quscore}'
 ```

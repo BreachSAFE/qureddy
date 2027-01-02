@@ -125,7 +125,7 @@ For seven native commands the [renderer](../../src/qureddy/cli/_render.py)
 receives a `ScanResult`. It can write several formats from one capture.
 Directory and image inventories follow the [Theia path](#1-how-a-scan-reaches-a-report).
 
-[![One native result supplies the standard reports, individual finding exports and the CBOM. HTML and PDF read the same CBOM. Captured PEM adds certificate and evidence files. The manifest is published last.](../images/report-outputs.svg)](../images/report-outputs.svg)
+[![One native result supplies the standard reports, individual finding exports and the CBOM. HTML and PDF read the same CBOM. Captured certificates add matching PEM and CSV files. The manifest is published last.](../images/report-outputs.svg)](../images/report-outputs.svg)
 
 ### Which fields survive each export
 
@@ -137,7 +137,7 @@ same run. A matching rule or algorithm can appear on several findings.
 | --- | --- | --- |
 | [`scan.json`](../../src/qureddy/output/json.py) | `findings[].finding_hash` | Resolve every `evidence_ids[]` against `evidence[].id`. Keep the finding and evidence asset IDs separate. |
 | [`scan.jsonl`](../../src/qureddy/output/jsonl_finding.py) | `finding_hash` on each finding line | `info.metadata.evidence_ids`. Skip TLS 1.3 suite rows and the final summary when counting findings. |
-| [`scan.csv`](../../src/qureddy/output/csv_fields.py) | `finding_hash` column | `evidence_ids` contains space-separated IDs. The [primary evidence](../../src/qureddy/output/csv_prisma.py) supplies individual observation columns. |
+| [`findings.csv`](../../src/qureddy/output/csv_fields.py) | `finding_hash` column | `evidence_ids` contains space-separated IDs. The [primary evidence](../../src/qureddy/output/csv_prisma.py) supplies individual observation columns. |
 | [`scan.nuclei.jsonl`](../../src/qureddy/output/nuclei_jsonl.py) | `matcher-name` | Read `meta["qureddy:evidence_ids"]`. Nuclei emits one event per finding and no summary. |
 | [`scan.sarif`](../../src/qureddy/output/sarif.py) | `runs[].results[].fingerprints.finding_hash` | Read `properties.evidence_ids` on that result. Find the assessment in `runs[].properties["qureddy:assessment"]`. |
 | [`scan.ocsf.jsonl`](../../src/qureddy/output/ocsf.py) | Find the `enrichments[]` entry named `finding_info.uid`. Read `data.finding_hash`. | The same entry holds `data.evidence_ids`. The event’s `finding_info.uid` holds the native finding ID. |

@@ -78,7 +78,7 @@ def test_cbom_evidence_pairing(reports: Path, artifact: str, change: str) -> Non
     _check_rejection(reports, path)
 
 
-@pytest.mark.parametrize("artifact", ["report.csv", "bundle/scan.csv"])
+@pytest.mark.parametrize("artifact", ["report.csv", "bundle/findings.csv"])
 @pytest.mark.parametrize(
     ("field", "value"), [("summary_target", "wrong"), ("summary_finding_count", "1")]
 )

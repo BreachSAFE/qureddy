@@ -110,7 +110,7 @@ def test_session_exports_bind_one_ike_and_esp_selection_to_each_attempt(tmp_path
     sessions = [r["ike_session"] for r in rows if "ike_session" in r]
     assert len(sessions) == 3
     assert sessions[-1]["log_sha256"] == props[prefix + "log_sha256"]
-    for path in tmp_path.glob("scan.*"):
+    for path in (*tmp_path.glob("scan.*"), tmp_path / "findings.csv"):
         assert b"client.invalid" not in path.read_bytes()
         assert b"responder.invalid" not in path.read_bytes()
 

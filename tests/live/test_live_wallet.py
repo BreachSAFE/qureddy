@@ -207,7 +207,7 @@ def test_real_output_dir_writes_the_complete_projection_bundle(tmp_path: Path) -
     completed = _run("scan", "wallet", BTC_UNSPENT, "--output-dir", str(tmp_path))
     assert completed.returncode == 0, completed.stderr
     written = sorted(path.name for path in tmp_path.iterdir())
-    # certificate.pem appears whenever the indexer's leaf was captured, which
+    # certificates.pem appears whenever the indexer's leaf was captured, which
     # needs an OpenSSL the capability gate accepts.
     assert {
         "scan.cdx.json",
@@ -215,7 +215,7 @@ def test_real_output_dir_writes_the_complete_projection_bundle(tmp_path: Path) -
         "scan.jsonl",
         "scan.rich.txt",
         "scan.md",
-        "scan.csv",
+        "findings.csv",
         "cbom.md",
         "manifest.json",
     } <= set(written)
@@ -225,10 +225,11 @@ def test_real_output_dir_writes_the_complete_projection_bundle(tmp_path: Path) -
         "scan.jsonl",
         "scan.rich.txt",
         "scan.md",
-        "scan.csv",
+        "findings.csv",
         "cbom.md",
         "manifest.json",
-        "certificate.pem",
+        "certificates.pem",
+        "certificates.csv",
     }
     for name in written:
         assert (tmp_path / name).stat().st_size > 0, name

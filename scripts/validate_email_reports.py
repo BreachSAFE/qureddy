@@ -45,7 +45,7 @@ _LOCATOR = f"email://{_DOMAIN}"
 _HEADERS = Path(__file__).resolve().parents[1] / "tests/fixtures/email/prisma-headers.csv"
 _BUNDLE = {
     "scan.json",
-    "scan.csv",
+    "findings.csv",
     "scan.cdx.json",
     "scan.jsonl",
     "scan.rich.txt",
@@ -231,7 +231,7 @@ def _bundle(directory: Path, expected: Links, metadata: Record) -> None:
     bundle_score = result.summary.quscore_metadata()
     _check(bundle_score == metadata, path, "bundle and standalone QuScore differ")
     _check(links == expected, path, "bundle and standalone findings differ")
-    _csv(directory / "scan.csv", links, scan, metadata, bundled=True)
+    _csv(directory / "findings.csv", links, scan, metadata, bundled=True)
     _events(directory / "scan.jsonl", links, scan, metadata)
     # validate_bundle already checked the schema, manifest and scores.
     cbom = directory / "scan.cdx.json"

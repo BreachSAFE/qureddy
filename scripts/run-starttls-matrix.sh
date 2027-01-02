@@ -69,5 +69,5 @@ run_scan postgres 127.0.0.1:5432 postgres
 run_scan mysql 127.0.0.1:3306 mysql
 
 printf '\nEvidence root: %s\n' "$QUREDDY_OUT"
-printf 'Each target has stdout.txt, stderr.txt, run.log, scan artifacts, and certificate.pem when observed.\n'
+printf 'Each target has stdout.txt, stderr.txt, run.log, scan artifacts, and certificates.pem when observed.\n'
 exit "$overall_exit"

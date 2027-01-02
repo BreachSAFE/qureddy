@@ -921,7 +921,7 @@ to save the HTML and open it in a browser.
 
 #### Excel and ArcherySec
 
-Open the [140-column BadSSL CSV](docs/samples/badssl/scan.csv) in Excel
+Open the [140-column BadSSL CSV](docs/samples/badssl/findings.csv) in Excel
 and filter by `rule_id` to group findings by check. For ArcherySec, choose
 the **Prisma CSPM** import format. The importer selects the columns it supports.
 
@@ -971,7 +971,7 @@ reports/delivery/
 ├── scan.md
 ├── scan.json
 ├── scan.jsonl
-├── scan.csv
+├── findings.csv
 ├── scan.cdx.json
 ├── scan.nuclei.jsonl
 ├── scan.sarif
@@ -980,8 +980,9 @@ reports/delivery/
 └── manifest.json
 ```
 
-Scans that capture public certificates may also generate `certificate.pem`
-and `evidence.csv`.
+`findings.csv` contains one row per finding. When QuReddy captures public
+certificates, `certificates.pem` contains the PEM blocks and `certificates.csv`
+links each block to its evidence ID. See `scan.json` for all observations.
 
 ### 7.2 Verify the evidence
 

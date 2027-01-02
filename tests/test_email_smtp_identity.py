@@ -148,7 +148,7 @@ def test_independent_invocations_and_bundle_agree(tmp_path: Path, outcome: str) 
     folder = tmp_path / "bundle"
     result = runner.invoke(app, [*args, "--output-dir", str(folder)])
     assert result.exit_code == 0, result.stderr
-    files = [(folder / f"scan.{suffix}").read_text() for suffix in ("json", "csv", "jsonl")]
+    files = [(folder / name).read_text() for name in ("scan.json", "findings.csv", "scan.jsonl")]
     assert _session_hashes(*files) == (digest,) * 3
 
 

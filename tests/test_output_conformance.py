@@ -111,9 +111,9 @@ def test_bundle_with_certificate_publishes_each_artifact_once(tmp_path: Path) ->
 
     manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
     names = [artifact["name"] for artifact in manifest["artifacts"]]
-    assert names.count("certificate.pem") == 1
-    assert names.count("evidence.csv") == 1
-    assert (tmp_path / "certificate.pem").read_text(encoding="ascii") == f"{leaf.pem}\n"
+    assert names.count("certificates.pem") == 1
+    assert names.count("certificates.csv") == 1
+    assert (tmp_path / "certificates.pem").read_text(encoding="ascii") == f"{leaf.pem}\n"
 
 
 def test_bundle_validator_rejects_manifest_that_omits_artifacts(tmp_path: Path) -> None:

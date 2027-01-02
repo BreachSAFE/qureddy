@@ -149,7 +149,7 @@ and use `--network none` to isolate the scan.
 Reports and logs can contain target names, IP addresses, ports, SNI, public
 certificate PEM, local paths, algorithm names, bounded subprocess excerpts
 and digests. Protect these files according to the sensitivity of the target.
-Include `certificate.pem` and `evidence.csv` when reviewing a bundle for sharing.
+Include `certificates.pem` and `certificates.csv` when reviewing a bundle for sharing.
 
 ## 9. Report a vulnerability
 

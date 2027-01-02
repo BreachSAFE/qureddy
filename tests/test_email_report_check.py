@@ -52,7 +52,7 @@ def test_bundle_corruption(reports: Path, change: str) -> None:
     path = bundle / "manifest.json"
     manifest = json.loads(path.read_bytes())
     entries = {e["name"]: e for e in manifest["artifacts"]}
-    entry = entries["scan.csv"]
+    entry = entries["findings.csv"]
     artifact = bundle / entry["name"]
     if change in {"lost_csv", "duplicate"}:
         if change == "lost_csv":
@@ -72,7 +72,7 @@ def test_bundle_corruption(reports: Path, change: str) -> None:
         artifact.write_bytes(raw)
         entry.update(size=len(raw), sha256=hashlib.sha256(raw).hexdigest())
     path.write_text(json.dumps(manifest))
-    with pytest.raises(ValueError, match=r"scan\.csv|manifest\.json"):
+    with pytest.raises(ValueError, match=r"findings\.csv|manifest\.json"):
         validate_reports(reports)
 
 
@@ -323,7 +323,7 @@ def _refresh_entry(path: Path) -> None:
         "report.jsonl",
         "report.nuclei",
         "bundle/scan.json",
-        "bundle/scan.csv",
+        "bundle/findings.csv",
         "bundle/scan.jsonl",
     ],
 )
@@ -340,7 +340,7 @@ def test_duplicate_finding_id_preserves_hashes_but_fails_validation(
     _check_rejection(reports, path)
 
 
-@pytest.mark.parametrize("artifact", ["report.csv", "bundle/scan.csv"])
+@pytest.mark.parametrize("artifact", ["report.csv", "bundle/findings.csv"])
 @pytest.mark.parametrize(
     ("field", "value"),
     [

@@ -59,7 +59,7 @@ def check_grade(text, scan, artifact):
 if not __debug__:
     sys.exit("Enable Python assertions to validate the reports")
 documents = {"scan.json", "scan.cdx.json", "report.pdf", "report.html"}
-extras = {"scan.jsonl", "scan.csv", "scan.rich.txt", "scan.md", "cbom.md", "scan.sarif"}
+extras = {"scan.jsonl", "findings.csv", "scan.rich.txt", "scan.md", "cbom.md", "scan.sarif"}
 for folder in (Path("selected"), Path("bundle")):
     files = {p.name for p in folder.iterdir()}
     scan = json.loads((folder / "scan.json").read_bytes())

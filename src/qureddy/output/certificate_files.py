@@ -14,8 +14,8 @@ if TYPE_CHECKING:
     from qureddy.core.certificate import CertificateDetails
     from qureddy.core.models import Evidence, ScanResult
 
-_PEM = "certificate.pem"
-_CSV = "evidence.csv"
+_PEM = "certificates.pem"
+_CSV = "certificates.csv"
 CERTIFICATE_FILES = (_PEM, _CSV)
 
 _COLUMNS = (

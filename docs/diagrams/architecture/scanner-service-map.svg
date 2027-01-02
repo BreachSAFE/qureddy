@@ -1617,7 +1617,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 </g>
 </g>
 <text class="copy" x="609" y="1616" font-size="27" text-anchor="start" font-weight="650" fill="#eef6ff">CSV</text>
-<text x="609" y="1655" font-size="21" text-anchor="start" letter-spacing="0" fill="#f0ba69" >scan.csv</text>
+<text x="609" y="1655" font-size="21" text-anchor="start" letter-spacing="0" fill="#f0ba69" >findings.csv</text>
 
 <g id="art-nuclei">
 <g transform="translate(521 1803)">
