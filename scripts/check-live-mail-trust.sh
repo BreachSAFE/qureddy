@@ -250,7 +250,7 @@ from pathlib import Path
 
 directory, state, owner, *hosts = sys.argv[1:]
 report = json.loads((Path(directory) / "scan.json").read_text())
-with (Path(directory) / "scan.csv").open(newline="") as stream:
+with (Path(directory) / "findings.csv").open(newline="") as stream:
     row, = (item for item in csv.DictReader(stream) if item["rule_id"] == "email.dane")
 finding, = (item for item in report["findings"] if item["rule_id"] == "email.dane")
 links = finding["evidence_ids"]

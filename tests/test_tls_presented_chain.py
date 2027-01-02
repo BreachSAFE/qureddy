@@ -128,7 +128,7 @@ def test_served_chain_roundtrip(tmp_path: Path, include_root: bool, openssl: str
         reproducible=True,
         compact=False,
     )
-    assert files["certificate.pem"] == "".join(pems)
+    assert files["certificates.pem"] == "".join(pems)
     certs = [item["certificate"] for item in json.loads(files["scan.json"])["evidence"]]
     assert [c["chain"]["wire_index"] for c in certs] == list(range(len(names)))
     assert [c["chain"]["display_index"] for c in certs] == list(reversed(range(len(names))))

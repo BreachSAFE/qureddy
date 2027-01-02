@@ -44,7 +44,7 @@ maps each flag combination to a destination.
 ## Writer inputs
 
 - [`_render_projection_files`](../../src/qureddy/cli/_render.py) writes
-  `scan.json`, `scan.jsonl`, `scan.csv`, `scan.md` and full-detail `scan.rich.txt`.
+  `scan.json`, `scan.jsonl`, `findings.csv`, `scan.md` and full-detail `scan.rich.txt`.
   [JSONL](../../src/qureddy/output/jsonl.py) emits findings, applicable TLS 1.3
   suite rows and a final summary. `--format nuclei` emits findings only.
   SARIF and OCSF are also opt-in.
@@ -56,15 +56,17 @@ maps each flag combination to a destination.
   rendered header’s identity, grade and scope with the result. For PDF,
   the check reads the first page with `pdftotext`.
 - [`certificate_artifacts`](../../src/qureddy/output/certificate_files.py)
-  adds `certificate.pem` and `evidence.csv` only when public PEM is present.
+  adds `certificates.pem` and `certificates.csv` only when public PEM is present.
   Both preserve repeated occurrences and TLS wire order. Join the CSV to
   `scan.json` by evidence ID because a fingerprint can repeat.
 
 ## Bundle publication
 
 [`publish_bundle`](../../src/qureddy/cli/_bundle.py) writes `manifest.json`
-last with the size and SHA-256 digest of each artifact. It stages the
-files first and attempts rollback if a replacement fails. A valid manifest
+last with the size and SHA-256 digest of each artifact. Before replacing
+or retiring findings and certificate exports, it matches each existing file
+to the previous manifest by name, size and digest. It stages the new files
+and attempts rollback if a replacement fails. A valid manifest
 establishes which bytes were published. To check the exported fields,
 [compare projections from the same run](../masterclasses/architecture.md#5-compare-the-same-finding).
 

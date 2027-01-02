@@ -38,15 +38,15 @@ def test_output_dir_writes_observed_certificate(tmp_path: Path) -> None:
         compact=False,
     )
 
-    assert (run_dir / "certificate.pem").read_text(encoding="ascii") == f"{leaf.pem}\n"
+    assert (run_dir / "certificates.pem").read_text(encoding="ascii") == f"{leaf.pem}\n"
 
 
 def test_output_dir_removes_certificate_from_previous_run(tmp_path: Path) -> None:
     """A run without certificate evidence cannot retain an older leaf PEM."""
     run_dir = tmp_path / "run"
     run_dir.mkdir()
-    stale = run_dir / "certificate.pem"
-    publish_bundle(run_dir, {"certificate.pem": b"-----BEGIN CERTIFICATE-----\nstale\n"})
+    stale = run_dir / "certificates.pem"
+    publish_bundle(run_dir, {"certificates.pem": b"-----BEGIN CERTIFICATE-----\nstale\n"})
 
     result = CliRunner().invoke(
         app,
@@ -170,7 +170,7 @@ def test_output_dir_emits_correlated_json_and_cbom_from_one_scan(tmp_path: Path)
         "scan.jsonl",
         "scan.rich.txt",
         "scan.md",
-        "scan.csv",
+        "findings.csv",
         "cbom.md",
     }
     assert "scan.rich4.txt" not in {item["name"] for item in manifest["artifacts"]}

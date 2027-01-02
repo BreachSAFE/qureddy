@@ -131,7 +131,7 @@ def _scope(bundle: Path, fields: dict[str, Any], rich: str, props: list[dict[str
 
 def _csv(bundle: Path, ids: list[str], fields: dict[str, Any]) -> None:
     """Zero findings must still produce the CSV header."""
-    with (bundle / "scan.csv").open(encoding="utf-8", newline="") as stream:
+    with (bundle / "findings.csv").open(encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream)
         assert reader.fieldnames
         assert "quscore_score" in reader.fieldnames

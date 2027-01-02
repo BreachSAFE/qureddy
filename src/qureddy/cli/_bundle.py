@@ -31,7 +31,7 @@ REPORT_NAMES = MappingProxyType(
         OutputFormat.JSON: "scan.json",
         OutputFormat.CBOM: "scan.cdx.json",
         OutputFormat.JSONL: "scan.jsonl",
-        OutputFormat.CSV: "scan.csv",
+        OutputFormat.CSV: "findings.csv",
         OutputFormat.MARKDOWN: "scan.md",
         OutputFormat.PDF: "report.pdf",
         OutputFormat.HTML: "report.html",
@@ -48,6 +48,9 @@ _OPTIONAL = (
     REPORT_NAMES[OutputFormat.OCSF],
     REPORT_NAMES[OutputFormat.NUCLEI],
 )
+# Retire old exports only when the preceding manifest owns their exact bytes.
+_RETIRED = frozenset({"scan.csv", "certificate.pem", "evidence.csv"})
+_CHECK_ON_REFRESH = _RETIRED.union(_OPTIONAL)
 _MANIFEST = "manifest.json"
 _SCHEMA = "qureddy.output_bundle.v1"
 _MAX_HOST_LENGTH = 200
@@ -109,39 +112,45 @@ def managed_names(directory: Path, files: Iterable[str]) -> tuple[str, ...]:
     except OSError as exc:
         _fail(f"cannot read bundle manifest in {directory}: {exc.strerror}", EXIT_USAGE)
     # Only accept generated basenames. A manifest must never name an arbitrary path.
-    documents = (
+    previous = (
         name
         for entry in prior
-        if isinstance(name := entry.get("name"), str) and _ENDPOINT_DOCUMENT.fullmatch(name)
+        if isinstance(name := entry.get("name"), str)
+        and (name in _RETIRED or _ENDPOINT_DOCUMENT.fullmatch(name))
     )
-    return tuple(dict.fromkeys((_MANIFEST, *files, *_OPTIONAL, *documents)))
+    return tuple(dict.fromkeys((_MANIFEST, *files, *_OPTIONAL, *previous)))
 
 
-def _check_replacement(path: Path, *, owned: bool, manifest: bool, document: bool) -> None:
-    """Protect bundle files from standalone writes and edited documents from refresh."""
+def _requires_ownership(name: str, *, manifest: bool) -> bool:
+    """A directory selection also chooses the findings and endpoint filenames for the user."""
+    if manifest and name in _CHECK_ON_REFRESH:
+        return True
+    return name == REPORT_NAMES[OutputFormat.CSV] or _ENDPOINT_DOCUMENT.fullmatch(name) is not None
+
+
+def _check_replacement(path: Path, *, owned: bool, manifest: bool, protected: bool) -> None:
+    """Protect bundle files from standalone writes and edited exports from refresh."""
     if not manifest and owned:
         _fail("reports belong to a bundle. Use --output-dir or another directory", EXIT_USAGE)
-    if not owned and (manifest or document):
+    if protected and not owned:
         _fail(
             f"move unrelated or edited artifact before reusing output directory: {path}",
             EXIT_USAGE,
         )
 
 
-def _check_ownership(
-    directory: Path, files: dict[str, bytes], names: tuple[str, ...], *, manifest: bool
-) -> None:
+def _check_ownership(directory: Path, names: tuple[str, ...], *, manifest: bool) -> None:
     """Recheck file digests just before publication so a user edit survives a refresh."""
     prior = _prior_artifacts(directory)
     for name in names:
         path = directory / name
         if name == _MANIFEST or not path.is_file():
             continue
-        document = _ENDPOINT_DOCUMENT.fullmatch(name)
-        if manifest and name in files and not document:
+        protected = _requires_ownership(name, manifest=manifest)
+        if manifest and not protected:
             continue
         owned = _artifact(path) in prior
-        _check_replacement(path, owned=owned, manifest=manifest, document=bool(document))
+        _check_replacement(path, owned=owned, manifest=manifest, protected=protected)
 
 
 def publish_bundle(
@@ -155,7 +164,7 @@ def publish_bundle(
     try:
         if names is None:
             names = managed_names(output_dir, files) if manifest else tuple(files)
-        _check_ownership(output_dir, files, names, manifest=manifest)
+        _check_ownership(output_dir, names, manifest=manifest)
         with tempfile.TemporaryDirectory(
             prefix=".qureddy-bundle-", dir=output_dir, ignore_cleanup_errors=True
         ) as folder:

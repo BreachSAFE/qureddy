@@ -43,7 +43,7 @@ def test_shared_csv_and_bundle(tmp_path: Path) -> None:
     assert run.exit_code == 0, run.output
     assert not run.stdout
     scan = json.loads((output / "scan.json").read_bytes())
-    bundled = list(csv.DictReader(io.StringIO((output / "scan.csv").read_text())))
+    bundled = list(csv.DictReader(io.StringIO((output / "findings.csv").read_text())))
     assert {row["scan_id"] for row in bundled} == {scan["scan"]["scan_id"]}
     assert {row["finding_hash"] for row in bundled} == {row["finding_hash"] for row in rows}
     manifest = json.loads((output / "manifest.json").read_bytes())
@@ -51,7 +51,7 @@ def test_shared_csv_and_bundle(tmp_path: Path) -> None:
     names = {item["name"] for item in manifest["artifacts"]}
     assert names == {
         "scan.json",
-        "scan.csv",
+        "findings.csv",
         "scan.cdx.json",
         "scan.jsonl",
         "scan.rich.txt",

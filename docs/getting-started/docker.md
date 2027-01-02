@@ -230,7 +230,7 @@ keeps both files after Docker removes the container. Compare the scan IDs
 and the policy assessment. Both reports use the same CBOM from one scan.
 
 To save selected files in another folder, use `-o` with a directory and
-repeat `--format` for each export. This command writes only `scan.json`, `scan.csv` and
+repeat `--format` for each export. This command writes only `scan.json`, `findings.csv` and
 `scan.sarif` in `reports/selected`.
 
 ```sh

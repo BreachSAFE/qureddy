@@ -143,6 +143,9 @@ flowchart TD
 
 ### Changed
 
+- Directory exports now use `findings.csv` for the 140-column Prisma report,
+  `certificates.csv` for certificate occurrences and `certificates.pem` for
+  the corresponding PEM blocks. Explicit `-o FILE` paths stay unchanged.
 - TLS assessments name the confirmed TLS 1.0 and TLS 1.1 offers. Mixed
   handshakes retain the hybrid key exchange recommendation (#2087).
 - DNS reports distinguish direct publication units, assessment coverage
@@ -171,6 +174,9 @@ flowchart TD
 
 ### Fixed
 
+- Bundle refresh checks the previous manifest before replacing or retiring
+  findings and certificate exports. Unrelated or edited exports stop
+  publication before any file changes ([#2065](https://github.com/BreachSAFE/qureddy/issues/2065)).
 - DNS reports separate controls assessed from credit earned and identify
   unresolved checks and inapplicable DANE checks. The [DNSSEC guide](docs/concepts/dnssec.md#from-dns-query-to-pdf)
   traces the report back to individual answers (#2102).
@@ -180,8 +186,8 @@ flowchart TD
 - Public X.509 certificates, fingerprints, issuer identifiers and occurrence
   references survive offline JSON replay. Wallet transport retains the
   presented chain. Bundles keep the 140-column findings CSV and add quoted
-  public certificates in `evidence.csv` when captured (#2059).
-- Bundle checks compare the ordered public chain and evidence CSV with
+  public certificates in `certificates.csv` when captured (#2059).
+- Bundle checks compare the ordered public chain and certificate CSV with
   `scan.json` even when the manifest matches an incomplete export (#1409).
 - Verified SMTP connections report the negotiated NIST category, including
   classical zero, separately from the issuer signature and inventory. A single

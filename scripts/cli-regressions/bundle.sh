@@ -57,7 +57,7 @@ check_csv() {
     # CSV fields can contain literal newlines and commas. Use a CSV reader.
     ruby -rcsv -rjson -e '
         scan = JSON.parse(File.read("scan.json"))
-        rows = CSV.read("scan.csv", headers: true)
+        rows = CSV.read("findings.csv", headers: true)
         reported = rows.map { |row| row.values_at("scan_id", "finding_id", "finding_hash") }
         expected = scan.fetch("findings").map do |finding|
             [scan.fetch("scan").fetch("scan_id"), finding.fetch("id"), finding.fetch("finding_hash")]

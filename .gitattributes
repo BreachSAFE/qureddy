@@ -51,7 +51,7 @@ docs/samples/badssl/* linguist-generated=true
 # Keep CLI exports byte-for-byte, including the renderer's indented blank lines.
 docs/samples/tls/policy/* linguist-generated=true
 docs/samples/tls/policy/*.html -text whitespace=-blank-at-eol
-docs/samples/badssl/scan.csv -text whitespace=cr-at-eol
+docs/samples/badssl/findings.csv -text whitespace=cr-at-eol
 docs/samples/badssl/report.html -text whitespace=-blank-at-eol
 docs/samples/ike/*.cdx.json linguist-generated=true
 docs/samples/ike/*.nuclei.jsonl linguist-generated=true

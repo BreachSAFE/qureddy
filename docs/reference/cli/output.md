@@ -39,7 +39,7 @@ scans always emit Theia's CycloneDX inventory.
 | `jsonl` | `scan.jsonl` | Findings, explicit TLS 1.3 suite probes when present and a final summary |
 | `cbom` | `scan.cdx.json` | [CycloneDX 1.7 cryptographic inventory](../cbom.md) |
 | `markdown` | `scan.md` | Scan summary for a ticket or repository |
-| `csv` | `scan.csv` | Finding rows for the Prisma CSPM importer |
+| `csv` | `findings.csv` | Finding rows for the Prisma CSPM importer |
 | `nuclei` | `scan.nuclei.jsonl` | Finding events for DefectDojo |
 | `sarif` | `scan.sarif` | Rules, results and fingerprints for code review |
 | `ocsf` | `scan.ocsf.jsonl` | One OCSF event per finding |
@@ -86,13 +86,26 @@ using files from the same directory.
 | Contents | Files |
 | --- | --- |
 | Full report and event stream | `scan.json`, `scan.jsonl` |
-| Findings and human summaries | `scan.csv`, `scan.rich.txt`, `scan.md` |
+| One row per finding, 140 Prisma CSPM columns | `findings.csv` |
+| Human summaries | `scan.rich.txt`, `scan.md` |
 | Inventory and its Markdown view | `scan.cdx.json`, `cbom.md` |
-| When public certificate PEM data is present | `certificate.pem`, `evidence.csv` |
+| Public certificates, when captured | `certificates.pem` and `certificates.csv` |
 | Publication record | `manifest.json` |
 
 Request `nuclei`, `sarif`, `ocsf`, `html` or `pdf` explicitly to add them.
 Review public certificates, hostnames and local paths before sharing.
+
+Each row in `certificates.csv` corresponds to one block in `certificates.pem`.
+Repeated certificates keep their original positions. Match `evidence_id` to
+`evidence[].id` in `scan.json` to find the observation behind a row.
+
+With `--format csv -o DIR/`, QuReddy refuses to overwrite an existing
+`findings.csv`. Use `-o FILE` to choose a specific output file.
+
+When refreshing an existing bundle, QuReddy checks the previous manifest
+before replacing the findings and certificate exports. An unrelated or
+edited export stops the refresh with exit code `4`. Keep the existing
+files and choose a fresh directory for the next scan.
 
 ## Verify a manifest
 

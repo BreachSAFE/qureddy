@@ -161,7 +161,7 @@ def test_single_group_certificate_fingerprint(tmp_path: Path) -> None:
     (leaf,) = (row for row in payload["evidence"] if row["evidence_type"] == "tls.cert.signature")
     assert leaf["observation_type"] == "observed"
     original = (tmp_path / "server.crt").read_text()
-    assert (bundle / "certificate.pem").read_text().strip() == original.strip()
+    assert (bundle / "certificates.pem").read_text().strip() == original.strip()
     bom = json.loads((bundle / "scan.cdx.json").read_text())
     (certificate,) = (
         item["cryptoProperties"]["certificateProperties"]

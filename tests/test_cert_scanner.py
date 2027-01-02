@@ -153,10 +153,10 @@ def test_scan_cert_concatenated_pem_keeps_each_certificate_and_bundle_artifact(
     run_dir = tmp_path / "bundle"
     run_dir.mkdir()
     _render_bundle(result, run_dir, reproducible=True, compact=False)
-    certificate_pem = (run_dir / "certificate.pem").read_bytes()
+    certificate_pem = (run_dir / "certificates.pem").read_bytes()
     assert certificate_pem.count(b"-----BEGIN CERTIFICATE-----") == 2
     manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
-    artifact = next(item for item in manifest["artifacts"] if item["name"] == "certificate.pem")
+    artifact = next(item for item in manifest["artifacts"] if item["name"] == "certificates.pem")
     assert artifact["size"] == len(certificate_pem)
     assert artifact["sha256"] == sha256(certificate_pem).hexdigest()
 
@@ -177,7 +177,7 @@ def test_scan_cert_directory_keeps_each_certificate_in_bundle(tmp_path: Path) ->
     run_dir = tmp_path / "bundle"
     run_dir.mkdir()
     _render_bundle(result, run_dir, reproducible=True, compact=False)
-    assert (run_dir / "certificate.pem").read_text(encoding="ascii").count(
+    assert (run_dir / "certificates.pem").read_text(encoding="ascii").count(
         "-----BEGIN CERTIFICATE-----"
     ) == 2
 
@@ -207,7 +207,7 @@ def test_scan_cert_bundle_excludes_non_certificate_pem_bytes(tmp_path: Path) -> 
     run_dir = tmp_path / "bundle"
     run_dir.mkdir()
     _render_bundle(result, run_dir, reproducible=True, compact=False)
-    exported = (run_dir / "certificate.pem").read_text(encoding="ascii")
+    exported = (run_dir / "certificates.pem").read_text(encoding="ascii")
     assert exported.strip() == public.read_text(encoding="ascii").strip()
     assert "PRIVATE KEY" not in exported
     assert "prefix" not in exported

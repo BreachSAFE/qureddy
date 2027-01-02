@@ -61,7 +61,7 @@ csv_projection() {
 
 rc=0
 for bundle in "$@"; do
-    csv_projection "$bundle/scan.csv" >"$work/csv" || exit 2
+    csv_projection "$bundle/findings.csv" >"$work/csv" || exit 2
     rebuild_cbom "$(cd "$bundle" && pwd)" <"$bundle/scan.json" >"$work/rebuilt" || exit 2
     summary=$(jq -ce -s --slurpfile csv "$work/csv" --slurpfile lines "$bundle/scan.jsonl" \
         --slurpfile nuclei "$bundle/scan.nuclei.jsonl" \

@@ -57,7 +57,7 @@ failed = False
 for domain, expected in (("qureddy.test", direct), ("mail.qureddy.test", inherited)):
     folder = Path(lab) / domain
     scan = json.loads((folder / "scan.json").read_text())
-    with (folder / "scan.csv").open(newline="") as stream:
+    with (folder / "findings.csv").open(newline="") as stream:
         rows = tuple(csv.DictReader(stream))
     dns = {e["id"]: d for e in scan["evidence"] if (d := e.get("dns")) and d["rrtype"] == "TXT"}
     for rule in ("email.dmarc", "email.dmarc.rua", "email.dmarc.ruf"):

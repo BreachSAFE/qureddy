@@ -154,7 +154,7 @@ The filenames below apply to a QuReddy bundle. The linked formats open
 | Summarize a change in a ticket | **Markdown** · `scan.md` | Human-readable assessment and supporting observations |
 | Investigate a finding | [**JSON**](../../tests/artifacts/reports/delivery.json) · `scan.json` | All assets, observations, findings and the assessment |
 | Process the scan as a stream | [**JSONL**](../../tests/artifacts/reports/delivery.jsonl) · `scan.jsonl` | Findings, explicit TLS 1.3 suite probes and a final summary |
-| Filter findings in a spreadsheet | [**CSV**](../../tests/artifacts/reports/delivery.csv) · `scan.csv` | One row per finding with evidence IDs |
+| Filter findings in a spreadsheet | [**CSV**](../../tests/artifacts/reports/delivery.csv) · `findings.csv` | One row per finding with evidence IDs |
 | Import into DefectDojo | [**Nuclei JSONL**](../../tests/artifacts/reports/delivery.nuclei.jsonl) · `scan.nuclei.jsonl` | One event per finding, keyed by `matcher-name` |
 | Review results in a code scanning tool | [**SARIF**](../../tests/artifacts/reports/delivery.sarif) · `scan.sarif` | Rules, results and finding fingerprints |
 | Feed a security event pipeline | [**OCSF JSONL**](../../tests/artifacts/reports/delivery.ocsf.jsonl) · `scan.ocsf.jsonl` | Finding events with linked evidence IDs |
@@ -169,8 +169,8 @@ See the [format reference](../reference/cli/output.md) for bundle options and th
 - **Missing certificate.** Check `evidence[].certificate` in the native
   JSON, then find its [CBOM component](../reference/cbom.md) and compare
   the [output projections](../architecture/report-publication.md#output-projections).
-  When the bundle includes public PEM, [`evidence.csv`](../../src/qureddy/output/certificate_files.py)
-  links each block in `certificate.pem` to its source observation.
+  When the bundle includes public PEM, [`certificates.csv`](../../src/qureddy/output/certificate_files.py)
+  links each block in `certificates.pem` to its source observation.
 - **Missing DefectDojo finding.** Only findings generate Nuclei events.
   Check `findings[]` in `scan.json` and match the hash in `scan.nuclei.jsonl`. If
   the event is present, review the import in DefectDojo. The native

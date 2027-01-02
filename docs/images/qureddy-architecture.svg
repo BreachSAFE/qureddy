@@ -907,7 +907,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <rect x="738" y="1554" width="314" height="80" rx="10" class="soft" />
     <text x="895" y="1586" class="head center teal">Inventory and audit</text>
     <text x="895" y="1614" class="sub center">BreachSAFE CBOM Visualizer</text>
-    <text x="82" y="1673" class="note">With public certificates, the bundle also includes certificate.pem and evidence.csv.</text>
+    <text x="82" y="1673" class="note">With public certificates, the bundle also includes certificates.pem and certificates.csv.</text>
     <text x="82" y="1702" class="note">Import files into downstream tools separately.</text>
     <text x="1050" y="1702" class="tag teal" text-anchor="end">BREACHSAFE.IO</text>
   </g>

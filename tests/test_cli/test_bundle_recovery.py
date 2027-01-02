@@ -70,8 +70,8 @@ def test_interrupted_recovery_retains_backup(
 def test_unowned_certificate_is_never_retired(tmp_path: Path, *, edited: bool) -> None:
     """A matching name alone cannot authorize removing an optional artifact."""
     if edited:
-        publish_bundle(tmp_path, {"certificate.pem": b"old"})
-    (tmp_path / "certificate.pem").write_bytes(b"mine")
+        publish_bundle(tmp_path, {"certificates.pem": b"old"})
+    (tmp_path / "certificates.pem").write_bytes(b"mine")
     original = _contents(tmp_path)
     with pytest.raises(typer.Exit) as failure:
         publish_bundle(tmp_path, {"scan.json": b"next"})

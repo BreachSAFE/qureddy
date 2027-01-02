@@ -33,7 +33,7 @@ def _capture(root: Path, algorithm: str) -> Path:
     }
     assert {"X25519MLKEM768", "X25519"} <= groups
     assert tls["summary"]["quscore"]["rating"]
-    leaf = bundle / "certificate.pem"
+    leaf = bundle / "certificates.pem"
     assert leaf.read_bytes().strip() == (root / "server.crt").read_bytes().strip()
     return leaf
 
@@ -149,7 +149,7 @@ def _check_exports(bundle: Path, report: dict[str, Any]) -> None:
         assert entry["value"] == event["resources"][0]["uid"] == report["target"]["locator"]
         assert entry["data"] == fields
     _check_cbom(bundle, report, fields)
-    _check_csv(bundle / "scan.csv", ids, fields)
+    _check_csv(bundle / "findings.csv", ids, fields)
 
 
 def _check_cbom(bundle: Path, report: dict[str, Any], fields: dict[str, Any]) -> None:
@@ -231,7 +231,7 @@ def test_multiple_live_leaves_have_no_single_certificate_score(
 ) -> None:
     source = tmp_path / "both.pem"
     source.write_bytes(
-        (loopback_bundle / "certificate.pem").read_bytes() + b"\n" + rsa_leaf.read_bytes()
+        (loopback_bundle / "certificates.pem").read_bytes() + b"\n" + rsa_leaf.read_bytes()
     )
     report = _scan_cert(source, tmp_path / "cert")
     assert len(report["evidence"]) == 2

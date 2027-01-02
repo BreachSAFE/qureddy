@@ -14,6 +14,7 @@ from qureddy.output.certificate_files import CERTIFICATE_FILES, certificate_arti
 from qureddy.scanners.common.receipts import decode_receipt
 
 REQUIRED_ARTIFACTS = (
+    "findings.csv",
     "scan.json",
     "scan.cdx.json",
     "scan.jsonl",

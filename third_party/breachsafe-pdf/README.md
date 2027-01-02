@@ -63,7 +63,7 @@ pre-observation timeout in the executive summary. Raw coverage receipts remain
 in the CBOM. A timeout by itself leaves the protocol result unresolved.
 
 Both executive formats omit the PEM appendix. The full public certificates
-and evidence IDs remain in the CBOM. In a bundle, `certificate.pem` also
+and evidence IDs remain in the CBOM. In a bundle, `certificates.pem` also
 contains the public certificates.
 
 A provisional policy subtotal keeps its number without a letter. Only a missing numeric
